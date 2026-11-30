@@ -102,7 +102,7 @@
     return client.storage.from(BUCKET).getPublicUrl(path).data?.publicUrl||"";
   }
   function kindLabel(item){
-    return item.kind==="feature"?"NEW FEATURE":
+    return item.kind==="paid-sponsor"?"SPONSORED":item.kind==="feature"?"NEW FEATURE":
       item.kind==="discover"?"DISCOVER STUDYLAB":"STUDYLAB ANNOUNCEMENT";
   }
   function openProfile(){
@@ -176,6 +176,7 @@
   }
   function explore(item){
     interactionUntil=Date.now()+2000;
+    if(item?.ends_at&&Date.parse(item.ends_at)<=Date.now()){void loadAnnouncements();return;}
     if(item?.target_path)navigate(item.target_path);
   }
   function render(){
@@ -278,7 +279,9 @@
   async function loadAnnouncements(){
     if(!client)return;
     const generation=++loadGeneration;
-    const {data,error}=await readBanners();
+    const [{data,error}, sponsors] = await Promise.all([
+      readBanners(), window.StudyLabSponsored?.banners(client) || [],
+    ]);
     if(generation!==loadGeneration)return;
     if(error){
       console.warn("Announcements unavailable:",error.message);
@@ -288,6 +291,7 @@
     historyItems=(data||[]).filter(x=>x.published&&new Date(x.starts_at).getTime()<=now
       &&safeDestination(x.target_path));
     items=historyItems.filter(x=>!x.ends_at||new Date(x.ends_at).getTime()>now);
+    items.unshift(...sponsors.filter(x=>Date.parse(x.ends_at)>now&&safeDestination(x.target_path)));
     stopTransition();
     current=Math.min(current,Math.max(0,items.length-1));
     render();scheduleRotation();
@@ -681,7 +685,9 @@
       return "Published";
     }
     async function refreshList(){
-      const {data,error}=await readBanners();
+      const [{data,error}, sponsors] = await Promise.all([
+      readBanners(), window.StudyLabSponsored?.banners(client) || [],
+    ]);
       list.replaceChildren(listTitle);
       if(error){emptyMessage(list,error.message);return;}
       if(!data?.length){emptyMessage(list,"No banners yet. Create the first post above.");return;}

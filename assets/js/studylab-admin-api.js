@@ -637,6 +637,16 @@
     return rpc("studylab_guardian_settings", { p_settings: settings ?? null });
   }
   window.StudyLabAdminAPI = Object.freeze({
+    campaigns: async (before) => {
+      requireAccess();
+      return rpc("studylab_admin_sponsored_campaigns", {p_before: before});
+    },
+    campaignAction: async (operation, data) => {
+      requireAccess();
+      if (preview || connectedPreview) throw Error("Campaign changes require the live dashboard.");
+      const method = operation === "publish" ? "studylab_admin_publish_campaign" : "studylab_admin_pause_campaign";
+      return rpc(method, data);
+    },
     expenses: async (before) => {
       requireAccess();
       return rpc("studylab_admin_expenses", {p_before: before});

@@ -434,5 +434,114 @@
     await run();
   }
 
-  window.StudyLabAdminGrowth = Object.freeze({ render, revenue, controls, health });
+  async function campaigns(host, api) {
+    const panel = element("article", null, "sladmin-card slgrowth");
+    const form = element("form", null, "slgrowth-toolbar");
+    const placement = element("select");
+    for (const [key, label] of [["banner", "Announcement banner"], ["left", "Left pop-up"],
+      ["right", "Right pop-up"], ["center", "Centre pop-up"]]) {
+      const option = element("option", label);
+      option.value = key;
+      placement.append(option);
+    }
+    placement.setAttribute("aria-label", "Sponsored placement");
+    const fields = [
+      ["Title", "text", 100], ["Description", "text", 250],
+      ["HTTPS link", "url", 1500], ["Button label", "text", 24],
+      ["Popup duration (seconds)", "number", 0],
+    ].map(([label, type, limit]) => {
+      const field = element("input");
+      field.type = type;
+      field.placeholder = label;
+      field.setAttribute("aria-label", label);
+      field.required = true;
+      if (limit) field.maxLength = limit;
+      return field;
+    });
+    const [title, body, link, label, duration] = fields;
+    duration.min = 5;
+    duration.max = 30;
+    duration.value = 15;
+    const publish = element("button", "Publish for 7 days");
+    const more = element("button", "Load older campaigns");
+    more.type = "button";
+    more.hidden = true;
+    const state = element("p", "Loading sponsored campaigns…");
+    state.setAttribute("role", "status");
+    const rows = element("div");
+    const readOnly = api.preview || api.connectedPreview;
+    form.hidden = readOnly;
+    form.append(placement, ...fields, publish);
+    panel.append(element("h3", "Sponsored campaigns"),
+      element("p", "Announcement banners reach all Home audiences. Sponsored pop-ups reach eligible free accounts."),
+      form, state, rows, more);
+    host.append(panel);
+    let cursor = null;
+    async function load(before = null) {
+      more.disabled = true;
+      try {
+        const entries = await api.campaigns(before);
+        if (!panel.isConnected) return;
+        if (before === null) rows.replaceChildren();
+        state.textContent = entries.length || rows.children.length ? "" : "No sponsored campaigns.";
+        for (const item of entries) {
+          const row = element("div", null, "slgrowth-control");
+          const copy = element("div");
+          const expiry = new Date(item.expires_at);
+          const expired = expiry.getTime() <= Date.now();
+          copy.append(element("strong", item.title), element("p", item.placement + " · " +
+            (expired ? "Expired" : item.paused ? "Paused" : "Active")),
+            element("small", "Ends " + expiry.toLocaleString("en-LK", { timeZone: "Asia/Colombo" })));
+          row.append(copy);
+          if (!readOnly && !expired) {
+            const action = element("button", item.paused ? "Resume" : "Pause");
+            action.type = "button";
+            action.addEventListener("click", async () => {
+              action.disabled = true;
+              try {
+                await api.campaignAction("pause", { p_id: item.id, p_paused: !item.paused });
+                await load();
+              } catch (error) {
+                state.textContent = error.message;
+                action.disabled = false;
+              }
+            });
+            row.append(action);
+          }
+          rows.append(row);
+        }
+        cursor = entries.at(-1)?.id || null;
+        more.hidden = entries.length < 25;
+      } catch (error) {
+        state.textContent = error.message || "Campaign service unavailable.";
+      } finally {
+        more.disabled = false;
+      }
+    }
+    more.addEventListener("click", () => { void load(cursor); });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        const destination = new URL(link.value);
+        if (destination.protocol !== "https:" || destination.username || destination.password) {
+          throw Error("Use an HTTPS destination without credentials.");
+        }
+        if (!window.confirm("Publish this age-appropriate, contextual sponsored campaign on StudyLab?")) return;
+        publish.disabled = true;
+        await api.campaignAction("publish", {
+          p_placement: placement.value, p_title: title.value, p_body: body.value,
+          p_link: destination.href, p_label: label.value, p_seconds: Number(duration.value),
+        });
+        form.reset();
+        await load();
+      } catch (error) {
+        state.textContent = error.message;
+      } finally {
+        publish.disabled = false;
+      }
+    });
+    await load();
+  }
+
+  window.StudyLabAdminGrowth = Object.freeze({ render, revenue, controls, health, campaigns });
 })();

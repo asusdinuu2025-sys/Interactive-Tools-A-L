@@ -8,6 +8,7 @@
     "Revenue & Expenses",
     "Platform Controls",
     "System Health",
+    "StudyLab Ads",
     "Plus Management",
     "Verification Requests",
     "Users",
@@ -253,6 +254,7 @@
     host.replaceChildren();
     if (active === "Overview") return overview(host, version);
     if (active === "Analytics & Growth") return window.StudyLabAdminGrowth.render(host, api);
+    if (active === "StudyLab Ads") return window.StudyLabAdminGrowth.campaigns(host, api);
     if (active === "System Health") return window.StudyLabAdminGrowth.health(host, api);
     if (active === "Platform Controls") return window.StudyLabAdminGrowth.controls(host, api);
     if (active === "Revenue & Expenses") return window.StudyLabAdminGrowth.revenue(host, api);

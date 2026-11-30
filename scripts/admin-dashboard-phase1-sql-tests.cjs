@@ -35,7 +35,7 @@ async function main() {
     INSERT INTO public.studylab_social_posts VALUES ('2024-01-01 18:30Z',
       '00000000-0000-0000-0000-000000000002', 'approved');
   `);
-  for (const file of ["20261130100000_admin_registration_growth.sql", "20261130100100_admin_platform_controls.sql", "20261130100200_admin_revenue_periods.sql", "20261130100300_admin_operating_expenses.sql"]) {
+  for (const file of ["20261130100000_admin_registration_growth.sql", "20261130100100_admin_platform_controls.sql", "20261130100200_admin_revenue_periods.sql", "20261130100300_admin_operating_expenses.sql", "20261130100400_admin_sponsored_campaigns.sql"]) {
     await db.exec(fs.readFileSync("supabase/migrations/" + file, "utf8"));
   }
   await db.exec("SET ROLE authenticated; SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002'");
@@ -74,8 +74,39 @@ async function main() {
   assert.deepEqual((await db.query("SELECT * FROM public.studylab_chat_messages")).rows, [{id: 1}]);
   await db.exec("RESET ROLE");
   assert.equal((await db.query("SELECT * FROM studylab_private.activity")).rows.length, 4);
+  await db.exec(`CREATE FUNCTION public.studylab_plus_status() RETURNS jsonb LANGUAGE sql STABLE AS
+    $$ SELECT jsonb_build_object('active', auth.uid() = '00000000-0000-0000-0000-000000000003'::uuid) $$;
+    SET ROLE authenticated;
+  `);
+  await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001'");
+  const publish = "SELECT public.studylab_admin_publish_campaign($1,'Example','Contextual education campaign','https://example.edu/','View',15)";
+  await db.query(publish, ["banner"]);
+  await db.query(publish, ["center"]);
+  await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000003'");
+  const ads = async (popup) =>
+    (await db.query("SELECT public.studylab_sponsored_campaigns($1) AS data", [popup])).rows[0].data;
+  assert.equal((await ads(false))[0].placement, "banner");
+  assert.deepEqual(await ads(true), []);
+  await assert.rejects(db.query(publish, ["left"]), /Admin access required/);
+  await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002'");
+  assert.equal((await ads(true))[0].placement, "center");
+  await db.exec(`RESET ROLE;
+    CREATE TABLE public.studylab_plus_billing_orders (id integer, environment text, user_id uuid);
+    CREATE TABLE public.studylab_plus_billing_subscriptions
+      (order_id integer, environment text, state text, paid_until timestamptz);
+    INSERT INTO public.studylab_plus_billing_orders VALUES
+      (1, 'live', '00000000-0000-0000-0000-000000000002');
+    INSERT INTO public.studylab_plus_billing_subscriptions VALUES (1, 'live', 'active', now() + interval '1 day');
+    SET ROLE authenticated;
+  `);
+  assert.deepEqual(await ads(true), []);
+  assert.equal((await ads(false)).length, 1);
+  await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001'");
+  await db.query("SELECT public.studylab_admin_pause_campaign(2,true)");
+  assert.deepEqual(await ads(true), []);
+  assert.equal((await ads(false)).length, 1);
   await db.close();
-  console.log("PASS: Phase 1 analytics timezone, authorization, heatmap, table restrictions, data restoration and audit.");
+  console.log("PASS: Phase 1 analytics timezone, authorization, heatmap, table restrictions, auditable expenses and sponsored placements, including paid and complimentary Plus exclusion.");
 }
 
 main().catch((error) => {
