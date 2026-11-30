@@ -19,9 +19,6 @@ html[data-theme=light] .sl-plus-eyebrow{color:#566587}html[data-theme=light] .sl
 html[data-sl-lite=on] .sl-plus-dialog::backdrop{backdrop-filter:none}
 
 .sl-plus-member-badge{display:inline-flex;align-items:center;margin:4px auto 6px;padding:3px 10px;border:1px solid #ac9aff88;border-radius:99px;background:#8266cf28;color:inherit;font-size:.73rem;font-weight:800;letter-spacing:.04em}
-[data-plus-cover="aurora"]{background-image:radial-gradient(ellipse at 20% 0%,#7d51c555,transparent 55%),radial-gradient(ellipse at 85% 5%,#35b8a84d,transparent 52%)!important}
-[data-plus-cover="ocean"]{background-image:radial-gradient(ellipse at 20% 0%,#1679bd66,transparent 60%),radial-gradient(ellipse at 90% 5%,#26c5d455,transparent 55%)!important}
-[data-plus-cover="sunset"]{background-image:radial-gradient(ellipse at 20% 0%,#e38b4c55,transparent 58%),radial-gradient(ellipse at 90% 5%,#b75b9955,transparent 50%)!important}
 [data-plus-frame="violet"]{outline:2px solid #b29bff;outline-offset:3px}
 [data-plus-frame="cyan"]{outline:2px solid #62e2ec;outline-offset:3px}
 [data-plus-frame="gold"]{outline:2px solid #e2b96b;outline-offset:3px}
@@ -64,18 +61,35 @@ html[data-theme=light] .sl-plus-dialog{color-scheme:light;scrollbar-color:#7487a
  .sl-plus-plans .sl-plus-plan li{margin:3px 0}
 }
 /* Original, lightweight banner-like artwork; no external images or tracking. */
-[data-plus-cover]:not([data-plus-cover="default"]){background-color:#14223e;background-size:cover;background-position:center}
-[data-plus-cover="aurora"]{background-image:radial-gradient(ellipse at 8% 2%,#09c3a775,transparent 45%),radial-gradient(ellipse at 90% 0%,#8d4fdd8f,transparent 64%),linear-gradient(155deg,#112b39,#212040)!important}
-[data-plus-cover="ocean"]{background-image:radial-gradient(ellipse at 48% -8%,#56e4f485,transparent 62%),repeating-radial-gradient(ellipse at 30% 120%,#2988b83b 0 2px,transparent 4px 40px),linear-gradient(145deg,#11436a,#10203d)!important}
-[data-plus-cover="sunset"]{background-image:radial-gradient(circle at 76% 12%,#ffce8b80,transparent 24%),linear-gradient(155deg,#783d7777,#c8754c66 35%,#40284f 70%,#14213b)!important}
-[data-plus-cover="galaxy"]{background-image:radial-gradient(circle at 12% 18%,#dcd9ff 0 1px,transparent 2px),radial-gradient(circle at 76% 12%,#dddfff 0 1px,transparent 2px),radial-gradient(ellipse at 78% 10%,#d9aaff9e,transparent 22%),radial-gradient(ellipse at 26% 30%,#4369d59c,transparent 38%),linear-gradient(140deg,#0b132e,#38235a 47%,#101b38)!important}
-[data-plus-cover="nebula"]{background-image:radial-gradient(ellipse at 14% 8%,#f47bdba1,transparent 35%),radial-gradient(ellipse at 92% 24%,#755ff8a6,transparent 42%),radial-gradient(ellipse at 40% 50%,#2b75c482,transparent 60%),linear-gradient(150deg,#231233,#111c3a)!important}
-[data-plus-cover="starlight"]{background-image:radial-gradient(circle,#d0e2ffbb 0 1px,transparent 1.6px),radial-gradient(circle,#d1b9ff99 0 1px,transparent 1.5px),linear-gradient(155deg,#18264c,#10152e)!important;background-size:37px 37px,63px 63px,cover!important}
-[data-plus-cover="mountains"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 250'%3E%3Ccircle cx='364' cy='49' r='29' fill='%23f8cc9e' opacity='.72'/%3E%3Cpath d='M0 192 104 76 165 147 254 43 366 169 421 104 480 168V250H0Z' fill='%236b78a9' opacity='.64'/%3E%3Cpath d='M0 219 126 135 201 196 296 107 480 215V250H0Z' fill='%232d4266'/%3E%3Cpath d='M224 78 254 43 288 84 254 66Z' fill='%23e2edff' opacity='.75'/%3E%3C/svg%3E"),linear-gradient(160deg,#586486,#253551 45%,#142039)!important;background-size:100% auto,cover!important;background-repeat:no-repeat}
-[data-plus-cover="forest"]{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 240'%3E%3Cg fill='%231e6b55' opacity='.65'%3E%3Cpath d='M20 200 74 64 128 200Z M84 230 155 41 226 230Z M294 230 369 36 444 230Z M390 230 450 90 510 230Z'/%3E%3C/g%3E%3Cpath d='M0 220Q140 170 240 220T480 205V240H0Z' fill='%23133137'/%3E%3C/svg%3E"),linear-gradient(150deg,#386c59,#192f40)!important;background-size:100% auto,cover!important;background-repeat:no-repeat}
-[data-plus-cover="sakura"]{background-image:radial-gradient(circle at 20% 14%,#f7b5d588,transparent 35%),radial-gradient(circle at 85% 0%,#ed99ca66,transparent 43%),linear-gradient(145deg,#714266,#2a2948 65%,#202440)!important}
-[data-plus-cover="midnight"]{background-image:radial-gradient(ellipse at 70% -5%,#4684ce66,transparent 48%),linear-gradient(155deg,#132941,#090f24)!important}
-[data-plus-cover="prism"]{background-image:conic-gradient(from 110deg at 26% 0%,#35b4bc6e,#6952ab8c,#ce669788,#35b4bc6e),linear-gradient(130deg,#172845,#21253e)!important}
+[data-plus-cover="arcade"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/arcade.jpg")}
+[data-plus-cover="aurora"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/aurora.jpg")}
+[data-plus-cover="celebration"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/celebration.jpg")}
+[data-plus-cover="chalkboard"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/chalkboard.jpg")}
+[data-plus-cover="citrus"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/citrus.jpg")}
+[data-plus-cover="crystal"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/crystal.jpg")}
+[data-plus-cover="deep-space"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/deep-space.jpg")}
+[data-plus-cover="fairy-sunset"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/fairy-sunset.jpg")}
+[data-plus-cover="forest"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/forest.jpg")}
+[data-plus-cover="galaxy"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/galaxy.jpg")}
+[data-plus-cover="golden"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/golden.jpg")}
+[data-plus-cover="lavender"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/lavender.jpg")}
+[data-plus-cover="midnight"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/midnight.jpg")}
+[data-plus-cover="mist"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/mist.jpg")}
+[data-plus-cover="moonbase"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/moonbase.jpg")}
+[data-plus-cover="nebula"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/nebula.jpg")}
+[data-plus-cover="ocean"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/ocean.jpg")}
+[data-plus-cover="paris-gold"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/paris-gold.jpg")}
+[data-plus-cover="paris-sky"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/paris-sky.jpg")}
+[data-plus-cover="prism"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/prism.jpg")}
+[data-plus-cover="sakura"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/sakura.jpg")}
+[data-plus-cover="starlight"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/starlight.jpg")}
+[data-plus-cover="sunset"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/sunset.jpg")}
+[data-plus-cover="tropical"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/tropical.jpg")}
+[data-plus-cover="twilight"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/twilight.jpg")}
+[data-plus-cover="violet-fairy"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/violet-fairy.jpg")}
+[data-plus-cover]:not([data-plus-cover="default"]){background-color:#14223e;background-image:var(--sl-plus-wallpaper)!important;background-size:cover;background-position:center}
+.sl-pv-dialog[data-plus-cover]:not([data-plus-cover="default"]),.sl-plus-appearance-sample[data-plus-cover]:not([data-plus-cover="default"]){background-image:linear-gradient(#10182c99,#10182cdd),var(--sl-plus-wallpaper)!important;color:#f5f8ff}
+.sl-pv-study-time:not([hidden]){display:inline-block;margin-top:4px;font-size:.82rem;font-weight:650;font-variant-numeric:tabular-nums}
 .sl-pv-dialog[data-plus-cover]:not([data-plus-cover="default"]){color:#f5f8ff;background-color:#14223e}
 html[data-theme=light] .sl-pv-dialog[data-plus-cover]:not([data-plus-cover="default"]){color:#f5f8ff}
 .sl-pv-dialog[data-plus-cover]:not([data-plus-cover="default"]) .sl-pv-eyebrow{color:#d2e8ff}
