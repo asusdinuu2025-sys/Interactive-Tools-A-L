@@ -11,7 +11,8 @@ create table studylab_private.sponsored_campaigns (
   published_at timestamptz not null default now(),
   expires_at timestamptz not null default (now() + interval '168 hours'),
   advertiser_id uuid,
-  review_state text not null default 'published' check (review_state in ('pending','published','removed')),
+  renewal_requested_at timestamptz,
+  review_state text not null default 'published' check (review_state in ('published','removed')),
   paused boolean not null default false
 );
 

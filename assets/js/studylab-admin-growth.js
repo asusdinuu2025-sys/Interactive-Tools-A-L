@@ -506,11 +506,12 @@
           const expiry = new Date(item.expires_at);
           const expired = expiry.getTime() <= Date.now();
           copy.append(element("strong", item.title), element("p", item.placement + " · " +
-            (item.review_state === "pending" ? "Awaiting review" : item.review_state === "removed" ? "Removed" : expired ? "Expired" : item.paused ? "Paused" : "Active")),
+            (item.review_state === "removed" ? "Removed" : expired ? "Expired" : item.paused ? "Paused" : "Active")),
             element("p", item.body),
             element("small", item.label + " · " + item.link));
           if (item.review_state === "published") {
-            copy.append(element("small", "Ends " + expiry.toLocaleString("en-LK", { timeZone: "Asia/Colombo" })));
+            copy.append(window.StudyLabCampaignTime.stamp(item.expires_at));
+            if (item.renewal_requested_at) copy.append(element("p", "Renewal requested"));
           }
           row.append(copy);
           if (!readOnly && item.review_state !== "removed") {
@@ -547,10 +548,24 @@
               }
               return edited;
             });
-            if (item.review_state === "pending") {
-              review("Approve", "approve", () => window.confirm("Publish this reviewed ad for seven days?") ? {} : null);
-            }
             review("Remove", "remove", () => window.confirm("Remove this ad from delivery?") ? {} : null);
+            if (item.renewal_requested_at) {
+              const renew = element("button", "Record confirmed renewal");
+              renew.type = "button";
+              renew.addEventListener("click", async () => {
+                const receipt = window.prompt("After verifying the one-week payment externally, enter its unique transaction reference.");
+                if (!receipt?.trim()) return;
+                renew.disabled = true;
+                try {
+                  await api.campaignAction("renew", {p_id: item.id, p_payment_reference: receipt.trim()});
+                  await load();
+                } catch (error) {
+                  state.textContent = error.message;
+                  renew.disabled = false;
+                }
+              });
+              actions.append(renew);
+            }
             row.append(actions);
           }
           if (!readOnly && !expired && item.review_state === "published") {

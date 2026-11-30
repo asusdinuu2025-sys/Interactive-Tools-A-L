@@ -647,6 +647,7 @@
       const method = {
         publish: "studylab_admin_publish_campaign", pause: "studylab_admin_pause_campaign",
         review: "studylab_admin_review_campaign", allow: "studylab_admin_allow_advertiser",
+        renew: "studylab_admin_record_campaign_renewal",
       }[operation];
       if (!method) throw Error("Unknown campaign action.");
       return rpc(method, data);

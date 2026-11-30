@@ -111,29 +111,50 @@ async function main() {
       (now(),false,'00000000-0000-0000-0000-000000000004'),
       (now(),false,'00000000-0000-0000-0000-000000000005');
   `);
-  await db.exec(fs.readFileSync("supabase/migrations/20261130100500_sponsored_advertiser_review.sql", "utf8"));
+  for (const migration of ["20261130100500_sponsored_advertiser_review.sql", "20261130100600_sponsored_campaign_renewals.sql"]) {
+    await db.exec(fs.readFileSync("supabase/migrations/" + migration, "utf8"));
+  }
   await db.exec("SET ROLE authenticated");
   await db.query("SELECT public.studylab_admin_allow_advertiser('00000000-0000-0000-0000-000000000004')");
   await db.query("SELECT public.studylab_admin_allow_advertiser('00000000-0000-0000-0000-000000000005')");
-  const submit = "SELECT public.studylab_advertiser_submit_popup('left','Advertiser title','For review','https://example.edu/','View',15)";
+  const submit = "SELECT public.studylab_advertiser_submit_popup('left','Advertiser title','Pop-up ad','https://example.edu/','View',15)";
+  const own = async () => (await db.query("SELECT public.studylab_advertiser_campaigns() AS data")).rows[0].data;
+  const renew = "SELECT public.studylab_advertiser_request_renewal(3)";
+  const receipt = "SELECT public.studylab_admin_record_campaign_renewal(3, $1)";
   await assert.rejects(db.query(submit), /Approved advertiser account required/);
+
   await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004'");
   await db.query(submit);
-  assert.deepEqual(await ads(true), []);
-  await assert.rejects(db.query("SELECT public.studylab_admin_review_campaign(3,'approve')"), /Admin access required/);
+  assert.equal((await ads(true))[0].title, "Advertiser title");
+  const original = Date.parse((await own())[0].expires_at);
+  await db.query(renew);
+  assert.equal(Date.parse((await own())[0].expires_at), original);
+  await assert.rejects(db.query(receipt, ["receipt-a"]), /Admin access required/);
+
   await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000005'");
-  const own = async () => (await db.query("SELECT public.studylab_advertiser_campaigns() AS data")).rows[0].data;
   assert.deepEqual(await own(), []);
+  await assert.rejects(db.query(renew), /Campaign unavailable for renewal/);
+
   await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001'");
-  await db.query("SELECT public.studylab_admin_review_campaign(3,'edit','Edited','Reviewed','https://example.edu/','View')");
-  await db.query("SELECT public.studylab_admin_review_campaign(3,'approve')");
-  assert.equal((await ads(true))[0].title, "Edited");
+  await db.query("SELECT public.studylab_admin_review_campaign(3,'edit','Edited','Updated','https://example.edu/','View')");
+  await db.query(receipt, ["receipt-a"]);
+  const extended = (await ads(true))[0];
+  assert.equal(extended.title, "Edited");
+  assert.equal(Date.parse(extended.expires_at), original + 168 * 3600000);
+
+  await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004'");
+  await db.query(renew);
+  await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001'");
+  await assert.rejects(db.query(receipt, ["RECEIPT-A"]), /duplicate key/);
+  assert.equal((await ads(true))[0].expires_at, extended.expires_at);
   await db.query("SELECT public.studylab_admin_review_campaign(3,'remove')");
   assert.deepEqual(await ads(true), []);
   await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004'");
   assert.equal((await own())[0].review_state, "removed");
+  await assert.rejects(db.query(renew), /Campaign unavailable for renewal/);
+
   await db.close();
-  console.log("PASS: Phase 1 analytics timezone, authorization, heatmap, table restrictions, auditable expenses and sponsored placements, including advertiser isolation, admin review, ad removal and Plus exclusion.");
+  console.log("PASS: Phase 1 analytics timezone, authorization, heatmap, table restrictions, auditable expenses and sponsored placements, including immediate publication, advertiser isolation, renewal deduplication, ad removal and Plus exclusion.");
 }
 
 main().catch((error) => {

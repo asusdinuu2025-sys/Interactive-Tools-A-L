@@ -43,7 +43,7 @@
     seconds.min = 5;
     seconds.max = 30;
     seconds.defaultValue = 15;
-    const submit = node("button", "Submit for review");
+    const submit = node("button", "Publish for 7 days");
     const close = node("button", "Close");
     close.type = "button";
     close.addEventListener("click", () => dialog?.close());
@@ -56,8 +56,8 @@
       if (dialog === panel) dialog = null;
     });
     form.append(options, ...fields, submit);
-    panel.append(title, node("p", "Ads are reviewed before publication. Approved pop-ups run for seven days."),
-      form, status, node("h3", "Recent submissions"), list, close);
+    panel.append(title, node("p", "Pop-ups publish immediately and run for seven days. Online renewal checkout is unavailable."),
+      form, status, node("h3", "Your campaigns"), list, close);
     document.body.append(panel);
     panel.showModal();
 
@@ -70,9 +70,35 @@
       }
       list.replaceChildren();
       for (const ad of data || []) {
-        const state = ad.review_state === "pending" ? "Awaiting review" : ad.review_state === "removed" ? "Removed"
-          : Date.parse(ad.expires_at) <= Date.now() ? "Expired" : ad.paused ? "Paused" : "Published";
-        list.append(node("li", ad.title + " · " + state));
+        const removed = ad.review_state === "removed";
+        const expired = Date.parse(ad.expires_at) <= Date.now();
+        const state = removed ? "Removed" : expired ? "Expired" : ad.paused ? "Paused" : "Published";
+        const row = node("li", ad.title + " · " + state + " ");
+        if (!removed && !expired) row.append(window.StudyLabCampaignTime.stamp(ad.expires_at));
+        if (!removed) {
+          if (ad.renewal_requested_at) {
+            row.append(node("p", "Renewal requested. Awaiting payment confirmation."));
+          } else {
+            const renew = node("button", "Request another week");
+            renew.type = "button";
+            renew.addEventListener("click", async () => {
+              if (account.getUser()?.id !== userId) return;
+              renew.disabled = true;
+              try {
+                const result = await client.rpc("studylab_advertiser_request_renewal", {p_id: ad.id});
+                if (result.error) throw result.error;
+                status.textContent = "Renewal requested. Online checkout is unavailable. Another week is added after confirmed payment.";
+                await load();
+              } catch (error) {
+                status.textContent = error.message;
+                renew.disabled = false;
+              }
+            });
+            row.append(renew);
+          }
+        }
+        list.append(row);
+
       }
     }
 
@@ -91,7 +117,7 @@
         });
         if (result.error) throw result.error;
         form.reset();
-        status.textContent = "Submitted for review.";
+        status.textContent = "Your pop-up ad is published.";
         await load();
       } catch (error) {
         status.textContent = error.message;

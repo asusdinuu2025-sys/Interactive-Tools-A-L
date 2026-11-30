@@ -31,7 +31,7 @@ begin
     raise exception 'Approved advertiser account required' using errcode = '42501';
   end if;
   return coalesce((select jsonb_agg(to_jsonb(c) order by c.id desc)
-    from (select id, title, placement, review_state, paused, expires_at
+    from (select id, title, placement, review_state, paused, expires_at, renewal_requested_at
           from studylab_private.sponsored_campaigns
           where advertiser_id = auth.uid() order by id desc limit 25) c), '[]'::jsonb);
 end;
@@ -53,13 +53,13 @@ begin
     raise exception 'Choose a pop-up placement' using errcode = '22023';
   end if;
   if (select count(*) from studylab_private.sponsored_campaigns
-      where advertiser_id = auth.uid() and review_state = 'pending') >= 5 then
-    raise exception 'You already have five submissions awaiting review' using errcode = '22023';
+      where advertiser_id = auth.uid() and review_state = 'published' and expires_at > now()) >= 5 then
+    raise exception 'You already have five unexpired campaigns' using errcode = '22023';
   end if;
   insert into studylab_private.sponsored_campaigns
     (placement,title,body,link,label,seconds,advertiser_id,review_state,paused)
   values (p_placement,btrim(p_title),btrim(p_body),btrim(p_link),btrim(p_label),p_seconds,
-    auth.uid(),'pending',true);
+    auth.uid(),'published',false);
 end;
 $$;
 
@@ -76,13 +76,9 @@ begin
     update studylab_private.sponsored_campaigns
     set title = btrim(p_title), body = btrim(p_body), link = btrim(p_link), label = btrim(p_label)
     where id = p_id and review_state <> 'removed';
-  elsif p_action = 'approve' then
-    update studylab_private.sponsored_campaigns
-    set review_state = 'published', paused = false, published_at = now(), expires_at = now() + interval '168 hours'
-    where id = p_id and review_state = 'pending';
   elsif p_action = 'remove' then
     update studylab_private.sponsored_campaigns
-    set review_state = 'removed', paused = true where id = p_id and review_state <> 'removed';
+    set review_state = 'removed', paused = true, renewal_requested_at = null where id = p_id and review_state <> 'removed';
   else
     raise exception 'Unknown review action' using errcode = '22023';
   end if;
