@@ -83,3 +83,10 @@
 .slgrowth-control h4, .slgrowth-control p { margin: 0 0 .35rem; }
 .slgrowth-control small { display: block; overflow-wrap: anywhere; }
 .slgrowth-enabled { color: #16a34a; }
+.slgrowth-revenue-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.25rem;
+  margin-block: 1.5rem;
+}
+.slgrowth-revenue-grid .slgrowth-total { margin-top: .3rem; }

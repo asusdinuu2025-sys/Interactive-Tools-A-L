@@ -181,14 +181,27 @@
     panel.append(element("h3", "Revenue overview"), state);
     host.append(panel);
     try {
-      const summary = await api.plusBillingSummary("live");
+      const summary = await api.revenuePeriods();
       if (!panel.isConnected) return;
-      state.textContent = summary.billing_ready ? "Live payment ledger" : "Live payment ledger · Provider connection unavailable";
-      const total = BigInt(summary.confirmed_receipts_minor);
-      const amount = number.format(total / 100n) + "." + String(total % 100n).padStart(2, "0");
-      panel.append(element("strong", "Rs. " + amount, "slgrowth-total"),
-        element("p", "Lifetime confirmed Plus receipts"),
-        element("p", "Processing fee, expense and profit totals are unavailable.", "sladmin-empty"));
+      if (!summary) {
+        state.textContent = "Live payment ledger unavailable.";
+        return;
+      }
+      state.textContent = summary.confirmed_count
+        ? "Confirmed StudyLab Plus receipts · Sri Lanka time"
+        : "No confirmed live receipts in the ledger.";
+      const stats = element("div", null, "slgrowth-revenue-grid");
+      const periods = [["Today", "today"], ["This week", "week"], ["This month", "month"],
+        ["This year", "year"], ["Lifetime", "lifetime"]];
+      for (const [label, key] of periods) {
+        const total = BigInt(summary[key]);
+        const amount = number.format(total / 100n) + "." + String(total % 100n).padStart(2, "0");
+        const card = element("div");
+        card.append(element("span", label), element("strong", "Rs. " + amount, "slgrowth-total"));
+        stats.append(card);
+      }
+      panel.append(stats, element("p", "Processing fee, expense and profit totals are unavailable.", "sladmin-empty"));
+
     } catch (_) {
       if (panel.isConnected) state.textContent = "Live payment ledger unavailable.";
     }
@@ -256,5 +269,45 @@
     }
   }
 
-  window.StudyLabAdminGrowth = Object.freeze({ render, revenue, controls });
+  async function health(host, api) {
+    const panel = element("article", null, "sladmin-card slgrowth");
+    const results = element("div");
+    const button = element("button", "Check again");
+    button.type = "button";
+    panel.append(element("h3", "System Health"), results, button);
+    host.append(panel);
+    async function run() {
+      button.disabled = true;
+      results.setAttribute("aria-busy", "true");
+      results.replaceChildren(element("p", "Checking dashboard connections…"));
+      const started = performance.now();
+      const [database, billing] = await Promise.allSettled([
+        api.platformStatus().then(() => Math.round(performance.now() - started)),
+        api.plusBillingSummary("live"),
+      ]);
+      if (!panel.isConnected) return;
+      results.replaceChildren();
+      const checks = [
+        ["Supabase admin API", database.status === "fulfilled"
+          ? "Responded in " + database.value + " ms" : "Unavailable"],
+        ["PayHere", billing.status === "fulfilled" && billing.value.billing_ready
+          ? "Provider connected" : "Provider status unavailable"],
+        ["Netlify credits and bandwidth", "Provider readings unavailable"],
+        ["Supabase usage and limits", "Provider readings unavailable"],
+        ["AI provider usage and limits", "Provider readings unavailable"],
+      ];
+      for (const [label, value] of checks) {
+        const row = element("div", null, "slgrowth-control");
+        row.append(element("strong", label), element("span", value));
+        results.append(row);
+      }
+      results.append(element("p", "Checked " + new Date().toLocaleString("en-LK", {timeZone: "Asia/Colombo"}), "slgrowth-detail"));
+      results.removeAttribute("aria-busy");
+      button.disabled = false;
+    }
+    button.addEventListener("click", run);
+    await run();
+  }
+
+  window.StudyLabAdminGrowth = Object.freeze({ render, revenue, controls, health });
 })();

@@ -299,7 +299,7 @@ async function setup(admin = true, options = {}) {
   assert.match(w.document.querySelector("#sladmin-mode").textContent,
     /real StudyLab profiles/i);
   assert.ok(calls.includes("studylab_admin_readonly_users_v1"));
-  w.document.querySelectorAll("#sladmin-tabs button")[1].click();
+  [...w.document.querySelectorAll("#sladmin-tabs button")].find(button => button.textContent === "Users").click();
   await wait();
   assert.match(w.document.querySelector(".sladmin-row").textContent, /Real Student/);
   assert.equal([...w.document.querySelectorAll(".sladmin-row-actions button")]
@@ -329,7 +329,7 @@ async function setup(admin = true, options = {}) {
     /real StudyLab database/);
   assert.ok(calls.includes("studylab_admin_users"));
   assert.ok(calls.includes("studylab_admin_content_list"));
-  w.document.querySelectorAll("#sladmin-tabs button")[1].click();
+  [...w.document.querySelectorAll("#sladmin-tabs button")].find(button => button.textContent === "Users").click();
   await wait();
   const registeredButtons = [...w.document.querySelectorAll(".sladmin-row-actions button")];
   assert.equal(registeredButtons.filter(b=>/badge|admin/i.test(b.textContent))

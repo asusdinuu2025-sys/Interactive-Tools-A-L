@@ -1,0 +1,67 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const { PGlite } = require("@electric-sql/pglite");
+
+async function main() {
+  const db = new PGlite();
+  await db.exec(`
+    CREATE ROLE anon;
+    CREATE ROLE authenticated;
+    CREATE SCHEMA auth;
+    CREATE SCHEMA storage;
+    CREATE SCHEMA studylab_private;
+    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS
+      $$ SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    CREATE FUNCTION public.studylab_social_is_admin() RETURNS boolean LANGUAGE sql STABLE AS
+      $$ SELECT auth.uid() = '00000000-0000-0000-0000-000000000001'::uuid $$;
+    CREATE TABLE auth.users (created_at timestamptz, is_anonymous boolean);
+    CREATE TABLE studylab_private.activity (actor uuid, action text, target text);
+    CREATE TABLE storage.objects (bucket_id text);
+    CREATE TABLE public.studylab_social_posts (created_at timestamptz, author_id uuid, status text);
+    CREATE TABLE public.studylab_social_comments (created_at timestamptz, author_id uuid, status text);
+    CREATE TABLE public.studylab_social_likes (created_at timestamptz, user_id uuid);
+    CREATE TABLE public.studylab_social_post_reactions (created_at timestamptz, user_id uuid);
+    CREATE TABLE public.studylab_social_post_images (id integer);
+    CREATE TABLE public.studylab_social_reports (id integer);
+    CREATE TABLE public.studylab_social_notifications (id integer);
+    CREATE TABLE public.studylab_chat_reactions (id integer);
+    CREATE TABLE public.studylab_chat_messages (id integer);
+    ALTER TABLE public.studylab_chat_messages ENABLE ROW LEVEL SECURITY;
+    CREATE POLICY test_chat_access ON public.studylab_chat_messages TO authenticated USING (true) WITH CHECK (true);
+    GRANT SELECT, INSERT ON public.studylab_chat_messages TO authenticated;
+    INSERT INTO public.studylab_chat_messages VALUES (1);
+    INSERT INTO auth.users VALUES ('2024-01-01 18:29Z', false), ('2024-01-01 18:30Z', false),
+      ('2024-01-01 18:30Z', true);
+    INSERT INTO public.studylab_social_posts VALUES ('2024-01-01 18:30Z',
+      '00000000-0000-0000-0000-000000000002', 'approved');
+  `);
+  for (const file of ["20261130100000_admin_registration_growth.sql", "20261130100100_admin_platform_controls.sql", "20261130100200_admin_revenue_periods.sql"]) {
+    await db.exec(fs.readFileSync("supabase/migrations/" + file, "utf8"));
+  }
+  await db.exec("SET ROLE authenticated; SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002'");
+  await assert.rejects(db.query("SELECT public.studylab_admin_registration_growth('today')"), /Admin access required/);
+  await assert.rejects(db.query("SELECT public.studylab_admin_set_feature('chat',false,'')"), /Admin access required/);
+  await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001'");
+  assert.equal((await db.query("SELECT public.studylab_admin_revenue_periods() AS data")).rows[0].data, null);
+  const result = await db.query("SELECT public.studylab_admin_registration_growth('custom','2024-01-02','2024-01-02') AS data");
+  const data = result.rows[0].data;
+  assert.equal(data.total, 2);
+  assert.equal(data.added, 1);
+  assert.equal(data.previous, 1);
+  assert.deepEqual(data.social.heatmap, [{ day: 2, hour: 0, count: 1 }]);
+  await db.query("SELECT public.studylab_admin_set_feature('chat',false,'Back shortly')");
+  assert.equal((await db.query("SELECT * FROM public.studylab_chat_messages")).rows.length, 0);
+  await assert.rejects(db.query("INSERT INTO public.studylab_chat_messages VALUES (2)"), /row-level security/);
+  assert.equal((await db.query("SELECT public.studylab_feature_enabled('social') AS enabled")).rows[0].enabled, true);
+  await db.query("SELECT public.studylab_admin_set_feature('chat',true,'')");
+  assert.deepEqual((await db.query("SELECT * FROM public.studylab_chat_messages")).rows, [{id: 1}]);
+  await db.exec("RESET ROLE");
+  assert.equal((await db.query("SELECT * FROM studylab_private.activity")).rows.length, 2);
+  await db.close();
+  console.log("PASS: Phase 1 analytics timezone, authorization, heatmap, table restrictions, data restoration and audit.");
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
