@@ -20,9 +20,21 @@ function validFrame(value){return typeof value==="string"&&(frames.includes(valu
 const effects=["default","aurora","galaxy","pulse","sakura","ocean"],bubbles=["default","violet","cyan","rose","mint","gold"],pets=["default","nebula","mint","rose","gold"],timerModes=["standard","compact","micro"];
 const plans=Object.freeze([{months:1,price:199,label:"Monthly"},{months:3,price:499,label:"3 months"},{months:12,price:1799,label:"Yearly"}]);
 const petShapes=["default","teardrop","square","orb"],petEyes=["default","round","pixel","arc","visor","softsquare","droplet","focused","sleepy","happy"],petGlows=["default","none","soft","neon","galaxy","spark"],petMouths=["default","smile","dot","none"];
+const petModels={
+ default:{name:"Original",controls:["shape","eyes","eyeColor","glow","mouth"]},
+ codex:{name:"Codex",controls:["bodyColor","trimColor","eyeColor","glow"]},
+ desk:{name:"Desk Bot",controls:["trimColor","eyes","eyeColor","mouth"]},
+ orbit:{name:"Orbit",controls:["bodyColor","eyeColor","glow"]},
+ rover:{name:"Rover",controls:["bodyColor","trimColor","eyes","mouth"]}
+};
 const workspaces=["default","aurora","ocean","galaxy","forest","sunset","prism"];
 const colorValue=(v)=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():"default";
-function details(v){return {shape:petShapes.includes(v?.shape)?v.shape:"default",eyes:petEyes.includes(v?.eyes)?v.eyes:"default",glow:petGlows.includes(v?.glow)?v.glow:"default",mouth:petMouths.includes(v?.mouth)?v.mouth:"default",eyeColor:colorValue(v?.eyeColor),timerAccent:"default",workspace:workspaces.includes(v?.workspace)?v.workspace:"default",rankDailyColor:colorValue(v?.rankDailyColor),rankWeeklyColor:colorValue(v?.rankWeeklyColor),rankPattern:patterns.includes(v?.rankPattern)?v.rankPattern:"default"};}
+function details(v){
+ const clean={shape:petShapes.includes(v?.shape)?v.shape:"default",eyes:petEyes.includes(v?.eyes)?v.eyes:"default",glow:petGlows.includes(v?.glow)?v.glow:"default",mouth:petMouths.includes(v?.mouth)?v.mouth:"default",eyeColor:colorValue(v?.eyeColor),timerAccent:"default",workspace:workspaces.includes(v?.workspace)?v.workspace:"default",rankDailyColor:colorValue(v?.rankDailyColor),rankWeeklyColor:colorValue(v?.rankWeeklyColor),rankPattern:patterns.includes(v?.rankPattern)?v.rankPattern:"default"};
+ if(Object.hasOwn(petModels,v?.petModel))clean.petModel=v.petModel;
+ for(const key of ["bodyColor","trimColor"]){if(v?.[key]!==undefined)clean[key]=colorValue(v[key]);}
+ return clean;
+}
 const patterns=["default","none","science","space","nature","music","books"],cardGlows=["default","none","soft","neon","halo"],chatFonts=["default","clean","classic","mono","italic","rog"];
 function appearance(s){const active=s?.active===true;return {active,cover:active?profileCover(s.cover):"default",frame:active&&validFrame(s.frame)?s.frame:"default",effect:active&&effects.includes(s.effect)?s.effect:"default",bubble:active&&bubbles.includes(s.bubble)?s.bubble:"default",pet:active&&pets.includes(s.pet)?s.pet:"default",timer:active&&timerModes.includes(s.timer)?s.timer:"standard",details:details(active?s.details:null),pattern:active&&patterns.includes(s.pattern)?s.pattern:"default",cardPattern:active&&patterns.includes(s.cardPattern)?s.cardPattern:"default",cardGlow:active&&cardGlows.includes(s.cardGlow)?s.cardGlow:"default",chatFont:active&&chatFonts.includes(s.chatFont)?s.chatFont:"default",rankDailyColor:active?colorValue(s.details?.rankDailyColor??s.rankDailyColor):"default",rankWeeklyColor:active?colorValue(s.details?.rankWeeklyColor??s.rankWeeklyColor):"default",rankPattern:active&&patterns.includes(s.details?.rankPattern??s.rankPattern)?(s.details?.rankPattern??s.rankPattern):"default"};}
 function hasPremiumDraft(s){const a=appearance({...s,active:true}),base=appearance({active:true});return JSON.stringify(a)!==JSON.stringify(base);}
@@ -99,10 +111,20 @@ function paintProfile(panel,avatar,name,state){
 }
 function paintPet(node,state){
  const prefs=details(state.active?state.details:null);
- node.dataset.plusPet=state.active?state.pet:"default";
- node.dataset.plusShape=prefs.shape;node.dataset.plusEyes=prefs.eyes;node.dataset.plusGlow=prefs.glow;node.dataset.plusMouth=prefs.mouth;
- node.style.removeProperty("--sl-plus-eye-color");if(prefs.eyeColor!=="default")node.style.setProperty("--sl-plus-eye-color",prefs.eyeColor);
- node.dataset.plusEyeColor=prefs.eyeColor==="default"?"default":"custom";
+ const model=prefs.petModel||"default";
+ const {controls}=petModels[model];
+ const setting=key=>controls.includes(key)?prefs[key]||"default":"default";
+ node.dataset.plusModel=model;
+ node.dataset.plusShape=setting("shape");
+ node.dataset.plusEyes=setting("eyes");
+ node.dataset.plusGlow=setting("glow");
+ node.dataset.plusMouth=setting("mouth");
+ for(const [key,property] of [["eyeColor","--sl-plus-eye-color"],["bodyColor","--sl-plus-pet-body"],["trimColor","--sl-plus-pet-trim"]]){
+  const value=setting(key);
+  if(value==="default")node.style.removeProperty(property);
+  else node.style.setProperty(property,value);
+ }
+ node.dataset.plusEyeColor=setting("eyeColor")==="default"?"default":"custom";
 }
 let studio=null;
 async function openStudio(initial="cover"){
@@ -138,9 +160,22 @@ async function openStudio(initial="cover"){
   paintAppearance(sample,sampleAvatar,draft);liveAvatar.dataset.plusActive="true";liveAvatar.dataset.plusFrame=sampleAvatar.dataset.plusFrame;liveAvatar.style.setProperty("--sl-plus-ring",sampleAvatar.style.getPropertyValue("--sl-plus-ring"));paintCard(live,draft);paintRank(dailyRank,{...draft,rankDailyColor:draft.details.rankDailyColor,rankWeeklyColor:draft.details.rankWeeklyColor,rankPattern:draft.details.rankPattern});paintRank(weeklyRank,{...draft,rankDailyColor:draft.details.rankDailyColor,rankWeeklyColor:draft.details.rankWeeklyColor,rankPattern:draft.details.rankPattern});paintChat(chat,draft);paintPet(pet,draft);
   sample.hidden=!["cover","frame"].includes(category);live.hidden=category!=="effect";rankBox.hidden=category!=="rank";chat.hidden=category!=="bubble";petBox.hidden=category!=="pet";workspaceSample.hidden=category!=="workspace";workspaceSample.dataset.plusWorkspace=draft.details.workspace;
   for(const button of tabs.children)button.setAttribute("aria-pressed",String(button.dataset.category===category));
-  for(const button of options.querySelectorAll("[data-option-key]")){const k=button.dataset.optionKey;button.setAttribute("aria-pressed",String(button.dataset.choice==="custom"?/^#[0-9a-f]{6}$/i.test(k.startsWith("details.")?draft.details[k.slice(8)]:draft[k]):(k.startsWith("details.")?draft.details[k.slice(8)]:draft[k])===button.dataset.choice));}
+  for(const button of options.querySelectorAll("[data-option-key]")){
+   const key=button.dataset.optionKey;
+   const value=(key.startsWith("details.")?draft.details[key.slice(8)]:draft[key])??"default";
+   const selected=button.dataset.choice==="custom"?/^#[0-9a-f]{6}$/i.test(value):value===button.dataset.choice;
+   button.setAttribute("aria-pressed",String(selected));
+  }
  }
- function set(k,v){if(k.startsWith("details."))draft.details[k.slice(8)]=v;else draft[k]=v;refresh();}
+ function set(k,v){
+  if(k.startsWith("details."))draft.details[k.slice(8)]=v;
+  else draft[k]=v;
+  if(k==="details.petModel"){
+   draft.pet="default";
+   renderOptions();
+   options.querySelector('[data-option-key="details.petModel"][data-choice="'+v+'"]')?.focus();
+  }else refresh();
+ }
  function tiles(title,key,values,kind){
   options.append(E("h3",title));const group=E("div",null,"sl-plus-tile-grid");for(const v of values){
    const button=E("button",null,"sl-plus-studio-tile");button.type="button";button.dataset.optionKey=key;button.dataset.choice=v;
@@ -152,10 +187,10 @@ async function openStudio(initial="cover"){
    else if(kind==="font"){swatch.dataset.plusChatFont=v;swatch.classList.add("sl-plus-font-swatch");swatch.textContent="Study 123";}
    else if(kind==="glow"){swatch.dataset.plusCardGlow=v;swatch.classList.add("sl-plus-glow-swatch");swatch.textContent="✧";}
    else if(kind==="color"){swatch.style.background=/^#[0-9a-f]{6}$/i.test(v)?v:"";swatch.textContent=v==="default"?"Auto":"";}
-   else if(kind==="pet"){const mini=E("span","••","sl-plus-pet-tile");mini.dataset.pet=v;swatch.append(mini);}
+   else if(kind==="pet"){const mini=E("span","••","sl-plus-pet-tile");mini.dataset.plusModel=v;swatch.append(mini);}
    else if(key==="details.eyes"){const face=E("span",null,"sl-plus-eye-tile");face.dataset.plusEyes=v;for(const side of ["left","right"]){const eye=E("span",null,"sl-plus-eye-tile-"+side);face.append(eye);}swatch.append(face);}
    else{swatch.textContent=key==="details.eyes"?({default:"▮ ▮",round:"● ●",pixel:"■ ■",arc:"⌒ ⌒"}[v]||"✧"):key==="details.shape"?({default:"▢",teardrop:"◕",square:"□",orb:"○"}[v]||"✧"):key==="timer"?"00:42":key==="details.mouth"?({default:"⌣",smile:"◡",dot:"•",none:"—"}[v]||"✧"):"✧";}
-   button.append(swatch,E("span",kind==="color"&&v!=="default"?v.toUpperCase():label(v)));button.onclick=()=>set(key,v);group.append(button);
+   button.append(swatch,E("span",kind==="pet"?petModels[v].name:kind==="color"&&v!=="default"?v.toUpperCase():label(v)));button.onclick=()=>set(key,v);group.append(button);
   }if(kind==="frame"||kind==="color"){const custom=E("button",null,"sl-plus-studio-tile");custom.type="button";custom.dataset.optionKey=key;custom.dataset.choice="custom";const swatch=E("span","◉","sl-plus-tile-swatch sl-plus-custom-swatch");custom.append(swatch,E("span","Custom"));const palette=E("div",null,"sl-plus-custom-palette");palette.hidden=true;const picker=E("input");picker.type="color";picker.setAttribute("aria-label","Custom colour");const value=k=>k.startsWith("details.")?draft.details[k.slice(8)]:draft[k];picker.value=/^#[0-9a-f]{6}$/i.test(value(key))?value(key):"#a78bfa";picker.oninput=()=>set(key,picker.value);for(const hex of ["#60a5fa","#a78bfa","#f9a8d4","#fbbf24","#34d399","#22d3ee","#e2e8f0","#f87171"]){const choice=E("button");choice.type="button";choice.style.background=hex;choice.setAttribute("aria-label",hex);choice.onclick=()=>{picker.value=hex;set(key,hex);};palette.append(choice);}palette.append(picker);custom.onclick=()=>{palette.hidden=!palette.hidden;custom.setAttribute("aria-expanded",String(!palette.hidden));};group.append(custom);options.append(group,palette);}else options.append(group);
  }
  function renderOptions(){
@@ -166,11 +201,28 @@ async function openStudio(initial="cover"){
   if(category==="effect"){tiles("Live studying card effects","effect",effects,"effect");tiles("Card watermark","cardPattern",patterns,"pattern");tiles("Card glow","cardGlow",cardGlows,"glow");}
   if(category==="rank"){tiles("Daily ranking colour","details.rankDailyColor",["default","#a78bfa","#22d3ee","#34d399","#f472b6","#fbbf24"],"color");tiles("Weekly ranking colour","details.rankWeeklyColor",["default","#a78bfa","#22d3ee","#34d399","#f472b6","#fbbf24"],"color");tiles("Ranking bar doodles","details.rankPattern",patterns,"pattern");}
   if(category==="bubble"){tiles("Chat bubble colours","bubble",bubbles,"bubble");tiles("Message typeface","chatFont",chatFonts,"font");}
-  if(category==="pet"){tiles("Robot finish","pet",pets,"pet");tiles("Body shape","details.shape",petShapes);tiles("Eye shape","details.eyes",petEyes);tiles("Eye colour","details.eyeColor",["default","#5de7ff","#bba0ff","#ffb6db","#8bffcb","#ffda7a"],"color");tiles("Aura","details.glow",petGlows);tiles("Mouth","details.mouth",petMouths);}
+  if(category==="pet"){
+   const colours=["default","#5de7ff","#bba0ff","#ffb6db","#8bffcb","#ffda7a"];
+   const model=draft.details.petModel||"default";
+   const fields={
+    shape:["Body shape",petShapes],eyes:["Eye shape",petEyes],eyeColor:["Eye colour",colours,"color"],
+    glow:[model==="codex"?"Shadow":"Aura",petGlows],mouth:["Mouth",petMouths],
+    bodyColor:["Shell colour",colours,"color"],trimColor:["Trim colour",colours,"color"]
+   };
+   tiles("Robot model","details.petModel",Object.keys(petModels),"pet");
+   for(const key of petModels[model].controls){
+    const [title,values,kind]=fields[key];
+    tiles(title,"details."+key,values,kind);
+   }
+  }
   refresh();
  }
  for(const [key,title] of Object.entries(groupNames)){const button=E("button",title);button.type="button";button.dataset.category=key;button.onclick=()=>{category=key;renderOptions();layout.scrollTop=0;};tabs.append(button);}
- reset.onclick=()=>{draft=appearance({active:true,timer:saved.timer});renderOptions();message.textContent="Defaults previewed. Apply to save.";};
+ reset.onclick=()=>{
+  draft=appearance({active:true,timer:saved.timer});
+  if(saved.details.petModel||saved.details.bodyColor||saved.details.trimColor)Object.assign(draft.details,{petModel:"default",bodyColor:"default",trimColor:"default"});
+  renderOptions();message.textContent="Defaults previewed. Apply to save.";
+ };
  apply.onclick=async()=>{apply.disabled=true;try{
   if(account.getUser()?.id!==user.id)throw Error("Session changed. Reopen the studio.");
   const latest=await profileState(user.id);if(account.getUser()?.id!==user.id)throw Error("Session changed.");

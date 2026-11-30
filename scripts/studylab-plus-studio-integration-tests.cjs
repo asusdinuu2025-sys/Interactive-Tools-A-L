@@ -14,6 +14,7 @@ async function sqlTest(){
  for(const id of [admin,member,free,guest]){await db.query("insert into auth.users(id,is_anonymous) values($1,$2)",[id,id===guest]);await db.query("insert into studylab_profiles(id) values($1)",[id]);}
  await db.exec(fs.readFileSync("supabase/plus-preview/plus_foundation.sql","utf8"));
  await db.exec(fs.readFileSync("supabase/migrations/20261128210024_studylab_plus_public_ranks.sql","utf8"));
+ await db.exec(fs.readFileSync("supabase/migrations/20261130180241_studylab_plus_pet_models.sql","utf8"));
  async function as(id,role="authenticated"){await db.exec("reset role");await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec("set role "+role);}
  const data=async(q,args=[]) => (await db.query(q,args)).rows[0].data;
  const save=(d=details)=>data("select studylab_plus_save_appearance('galaxy','#abcdef','aurora','mint','nebula','micro',$1::jsonb,'science','books','halo','mono') as data",[JSON.stringify(d)]);
@@ -41,6 +42,11 @@ async function sqlTest(){
  assert.deepEqual(legacyUpdate.details, { ...details, shape: "teardrop", eyes: "default", mouth: "dot" });
  await assert.rejects(save({...details,eyeColor:"url(unsafe)"}),/check constraint/);
  await assert.rejects(save({...details,extra:"unexpected"}),/check constraint/);
+ const codex={...details,petModel:"codex",bodyColor:"#112233",trimColor:"#ddeeff"};
+ assert.deepEqual((await save(codex)).details,codex);
+ assert.equal((await save(legacy)).details.petModel,"codex");
+ await assert.rejects(save({...codex,petModel:"unavailable"}),/check constraint/);
+ await assert.rejects(save({...codex,bodyColor:"url(unsafe)"}),/check constraint/);
  await as(free);
  const publicStyle=await data("select studylab_plus_profile_state($1) as data",[member]);
  assert.deepEqual(publicStyle,{active:true,cover:"galaxy",frame:"#abcdef",effect:"aurora",bubble:"mint",pattern:"science",cardPattern:"books",cardGlow:"halo",chatFont:"mono",rankDailyColor:"#a78bfa",rankWeeklyColor:"#22d3ee",rankPattern:"books"});
@@ -98,6 +104,28 @@ async function domTest(){
  assert.equal(pet.querySelector(".sl-plus-pet-sample").dataset.plusShape,"orb");pet.querySelector('[data-option-key="details.eyes"][data-choice="focused"]').click();assert.equal(pet.querySelector(".sl-plus-pet-sample").dataset.plusEyes,"focused");
  pet.querySelector(".sl-plus-apply").click();await wait(()=>!d.querySelector(".sl-plus-studio"));
  assert.equal((await api.ownAppearance()).details.shape,"orb");
+ await api.openStudio("pet");
+ const models=d.querySelector(".sl-plus-studio");
+ const choice=model=>models.querySelector('[data-option-key="details.petModel"][data-choice="'+model+'"]');
+ assert.equal(choice("default").getAttribute("aria-pressed"),"true");
+ assert.equal(models.querySelectorAll('[data-option-key="details.petModel"]').length,5);
+ const sample=models.querySelector(".sl-plus-pet-sample");
+ for(const [model,available,unavailable] of [
+  ["desk","mouth","bodyColor"],["orbit","glow","trimColor"],["rover","bodyColor","glow"],
+  ["codex","trimColor","shape"]
+ ]){
+  choice(model).click();
+  assert.equal(sample.dataset.plusModel,model);
+  assert.ok(models.querySelector('[data-option-key="details.'+available+'"]'));
+  assert.equal(models.querySelector('[data-option-key="details.'+unavailable+'"]'),null);
+ }
+ assert.equal(sample.dataset.plusShape,"default");
+ models.querySelector('[data-option-key="details.bodyColor"][data-choice="#bba0ff"]').click();
+ assert.equal(sample.style.getPropertyValue("--sl-plus-pet-body"),"#bba0ff");
+ models.querySelector(".sl-plus-apply").click();
+ await wait(()=>!d.querySelector(".sl-plus-studio"));
+ assert.equal((await api.ownAppearance()).details.petModel,"codex");
+ assert.equal((await api.ownAppearance()).details.bodyColor,"#bba0ff");
  await api.open();d.querySelector(".is-plus .sl-plus-action").click();assert.equal((await api.ownAppearance()).active,false);
  await api.openStudio("cover");d.querySelector(".sl-plus-apply").click();await wait(()=>d.querySelector(".sl-plus-plans")?.open);assert.ok(d.querySelector(".sl-plus-studio")?.open);d.querySelector(".sl-plus-plans .sl-plus-close").click();d.querySelector(".sl-plus-studio .sl-plus-close").click();const menu=d.createElement("div");menu.innerHTML='<button data-account-action="profile">Edit</button>';d.body.append(menu);await api.attachMenu(menu,()=>{},()=>{});assert.match(menu.querySelector(".sl-plus-menu-entry").textContent,/Try StudyLab Plus/);
  console.log("PASS: Free draft preview, gated Apply, demo activation, retained draft, pet preview/save, reset and zero database writes.");

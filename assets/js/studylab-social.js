@@ -388,6 +388,7 @@
   let adminRefreshAttempted = false;
   let sortMode = "newest";
   let feedHasLoaded = false;
+  let socialMaintenance = "";
   status.hidden = true;
 
   function accountClient() {
@@ -1369,7 +1370,42 @@
       if(!result.error&&account.getUser()?.id===uid&&panel.getAttribute("aria-hidden")!=="true")updateCommunityProfiles(result.data||[]);
     }catch(_){}
   }
-  window.addEventListener("studylab:social-visibility",e=>{clearInterval(communityTimer);if(e.detail?.open){communityTimer=setInterval(refreshCommunityProfiles,30000);if(feedHasLoaded)void refreshCommunityProfiles();}else{communityDialog?.close();}});
+  async function checkSocialMaintenance(client) {
+    try {
+      const {data} = await client.rpc("studylab_platform_status");
+      const setting = Array.isArray(data) && data.find(feature => feature.feature === "social");
+      if (setting) {
+        const previous = socialMaintenance;
+        socialMaintenance = setting.enabled ? "" : setting.message || "StudyLab Social is temporarily unavailable.";
+        form.inert = Boolean(socialMaintenance);
+        if (socialMaintenance && previous !== socialMaintenance) {
+          stream.replaceChildren(make("p", "sl-social-modal-copy", socialMaintenance));
+          setStatus(socialMaintenance);
+        } else if (previous && !socialMaintenance) setStatus("");
+      }
+    } catch (_) {
+      // Retain the last confirmed state while the connection recovers.
+    }
+    return Boolean(socialMaintenance);
+  }
+
+  async function refreshOpenSocial() {
+    if (document.hidden || feedLoadCount > 0) return;
+    const client = window.StudyLabAccount?.client;
+    if (!client) return;
+    const wasInMaintenance = Boolean(socialMaintenance);
+    if (await checkSocialMaintenance(client)) return;
+    if (wasInMaintenance) await loadFeed();
+    else if (feedHasLoaded) await refreshCommunityProfiles();
+  }
+
+  window.addEventListener("studylab:social-visibility", event => {
+    clearInterval(communityTimer);
+    if (event.detail?.open) {
+      communityTimer = setInterval(refreshOpenSocial, 30000);
+      if (feedHasLoaded || socialMaintenance) void refreshOpenSocial();
+    } else communityDialog?.close();
+  });
 
   async function loadFeed() {
     if (feedLoadCount > 0) return;
@@ -1393,13 +1429,10 @@
         user = refreshedSession?.user || account.getUser();
       }
       if (!user?.id) throw new Error("Student account not ready.");
-      const status = await account.client.rpc("studylab_platform_status");
-      const settings = Array.isArray(status.data) ? status.data : [];
-      const social = settings.find((feature) => feature.feature === "social");
-      if (social && !social.enabled) {
-        const message = social.message || "StudyLab Social is temporarily unavailable.";
-        stream.replaceChildren(make("p", "sl-social-modal-copy", message));
-        setStatus(message);
+      if (await checkSocialMaintenance(account.client)) {
+        if (!stream.firstElementChild?.classList.contains("sl-social-modal-copy")) {
+          stream.replaceChildren(make("p", "sl-social-modal-copy", socialMaintenance));
+        }
         return;
       }
 

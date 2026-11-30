@@ -74,7 +74,7 @@ function resumePanel(){
 if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",resumePanel,{once:true});else setTimeout(resumePanel,0);
 
 function mountQuick(panel){if(panel.querySelector(".slws-quick-extra"))return;const c=E("section",null,"study-quick-section slws-continue"),list=E("div");list.dataset.slwsContinue="";c.append(E("div","Continue activity","study-quick-section-title"),list);panel.insertBefore(c,panel.querySelector(".study-quick-progress"));const extra=E("section",null,"study-quick-section slws-quick-extra"),s=E("details"),n=E("details");s.append(E("summary","Workspace settings"));settings(s);n.dataset.slwsNotes="";n.append(E("summary","Quick Notes"));notes(n);extra.append(s,n);panel.append(extra);refreshContinue();}
-function mountHome(){const copy=d.querySelector(".sl-home-intro-copy");if(!copy||copy.querySelector("[data-slws-continue]"))return;const h=E("div",null,"slws-home-continue");h.dataset.slwsContinue="";h.hidden=true;copy.append(h);refreshContinue();}
+function mountHome(){const copy=d.querySelector(".sl-home-intro-copy");if(!copy||copy.querySelector("[data-slws-continue]"))return;const h=E("div",null,"slws-home-continue");h.dataset.slwsContinue="";h.hidden=true;copy.insertBefore(h,copy.querySelector("[data-advertiser-home]"));refreshContinue();}
 function mountRoom(panel,tasks){
  if(!panel||!tasks||panel.querySelector("#slStudyWorkspace"))return;
  const w=E("section",null,"sl-card sl-wide slws-room");w.id="slStudyWorkspace";const head=E("div",null,"sl-head");head.append(E("h3","My Study Workspace"),E("small","Tasks, notes and resources"));const nav=E("div",null,"slws-tabs");nav.setAttribute("role","group");nav.setAttribute("aria-label","Workspace sections");w.append(head,nav);tasks.before(w);

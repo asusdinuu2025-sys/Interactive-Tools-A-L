@@ -12,9 +12,9 @@
   <!-- /StudyLab favicons -->
     <!-- Intentionally isolated: the main site stylesheet has broad page-level rules.
          The admin workspace has its own complete stylesheet. -->
-    <link rel="stylesheet" href="assets/css/studylab-admin.css?v=pr114-sleek-icons-v1-workspace-v1-verify-v1" />
+    <link rel="stylesheet" href="assets/css/studylab-admin.css?v=pr114-sleek-icons-v1-workspace-v1-verify-v1-polish1" />
     <link rel="stylesheet" href="assets/css/studylab-admin-growth.css?v=6" />
-    <link rel="stylesheet" href="assets/css/studylab-popups.css?v=pr109-persistent-v1" />
+    <link rel="stylesheet" href="assets/css/studylab-popups.css?v=pr109-persistent-v1-polish1" />
     <link rel="stylesheet" href="assets/css/studylab-admin-guardian.css?v=polish-v1" />
   </head>
   <body class="sl-admin-page">
@@ -43,18 +43,25 @@
         </p>
         <div id="sladmin-workspace" hidden>
           <div id="sladmin-mode" class="sladmin-notice"></div>
-          <nav id="sladmin-tabs" class="sladmin-tabs" aria-label="Admin areas"></nav>
-          <div class="sladmin-panel-heading">
-            <div>
-              <p id="sladmin-kicker" class="sladmin-eyebrow">WORKSPACE</p>
-              <h2 id="sladmin-title">Overview</h2>
+          <div class="sladmin-workspace-layout">
+            <aside class="sladmin-section-nav">
+              <button id="sladmin-section-toggle" type="button" aria-controls="sladmin-tabs" aria-expanded="false">Sections · Overview</button>
+              <nav id="sladmin-tabs" class="sladmin-tabs" aria-label="Admin areas"></nav>
+            </aside>
+            <div class="sladmin-section-body">
+              <div class="sladmin-panel-heading">
+                <div>
+                  <p id="sladmin-kicker" class="sladmin-eyebrow">WORKSPACE</p>
+                  <h2 id="sladmin-title">Overview</h2>
+                </div>
+                <span id="sladmin-save-state" class="sladmin-chip">All changes saved</span>
+              </div>
+              <p id="sladmin-status" role="status" aria-live="polite"></p>
+              <section id="sladmin-content" aria-labelledby="sladmin-title">
+                <div class="sladmin-loading" role="status">Loading dashboard…</div>
+              </section>
             </div>
-            <span id="sladmin-save-state" class="sladmin-chip">All changes saved</span>
           </div>
-          <p id="sladmin-status" role="status" aria-live="polite"></p>
-          <section id="sladmin-content" aria-labelledby="sladmin-title">
-            <div class="sladmin-loading" role="status">Loading dashboard…</div>
-          </section>
         </div>
       </main>
       <footer class="sladmin-footer">
@@ -82,15 +89,15 @@
     </dialog>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.2/dist/umd/supabase.js"></script>
     <script src="assets/js/studylab-admin-config.js?v=pr115-host-verified-v1"></script>
-    <script src="assets/js/studylab-workspace.js?v=workspace-v1"></script>
-  <script src="assets/js/studylab-admin-api.js?v=guardian-live-v1-words-v1-instant-v1-post-v2-workspace-v1-verify-v1-plus-9-growth-9"></script>
+    <script src="assets/js/studylab-workspace.js?v=workspace-v1-polish1"></script>
+  <script src="assets/js/studylab-admin-api.js?v=guardian-live-v1-words-v1-instant-v1-post-v2-workspace-v1-verify-v1-plus-9-growth-9-polish1"></script>
     <script src="assets/js/studylab-popup-format.js?v=20261116-v1"></script>
     <script src="assets/js/studylab-admin-publisher.js?v=pr114-custom-sections-v1-media-v2"></script>
     <script src="assets/js/studylab-guardian-rules.js?v=guardian-live-v1"></script>
     <script src="assets/js/studylab-guardian-words.js?v=words-v1"></script>
     <script src="assets/js/studylab-admin-guardian.js?v=polish-v1-words-v1-instant-v1-post-v2"></script>
     <script src="assets/js/studylab-campaign-time.js?v=1"></script>
-    <script src="assets/js/studylab-admin-growth.js?v=10"></script>
-    <script src="assets/js/studylab-admin.js?v=guardian-v1-workspace-v1-verify-v1-plus-9-growth-9"></script>
+    <script src="assets/js/studylab-admin-growth.js?v=10-polish1"></script>
+    <script src="assets/js/studylab-admin.js?v=guardian-v1-workspace-v1-verify-v1-plus-9-growth-9-polish1"></script>
   </body>
 </html>

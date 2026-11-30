@@ -172,6 +172,13 @@
   async function navigate(tab) {
     active = tab;
     page = 0;
+    const sectionToggle = $("#sladmin-section-toggle");
+    if (sectionToggle) {
+      const focusWasInMenu = $("#sladmin-tabs").contains(document.activeElement);
+      sectionToggle.textContent = "Sections · " + tab;
+      sectionToggle.setAttribute("aria-expanded", "false");
+      if (focusWasInMenu && sectionToggle.getClientRects().length) sectionToggle.focus();
+    }
     $("#sladmin-title").textContent = tab;
     $("#sladmin-kicker").textContent =
       tab === "Overview"
@@ -228,7 +235,7 @@
 
   function renderPlusManagement(host) {
     const plusCard=el("article",undefined,"sladmin-card slws-device-card"),plusState=el("p","Checking Plus configuration…"),plusToggle=button("Enable Plus",async()=>{if(!confirm("Change StudyLab Plus rollout? Billing remains disabled."))return;plusToggle.disabled=true;try{const current=await api.plusStatus();await api.plusEnable(!current.enabled);await loadPlus();}catch(e){plusState.textContent=e.message;}});
-    plusToggle.disabled=true;plusCard.append(el("h3","StudyLab Plus"),el("p","Complimentary memberships and launch controls. Card payments are disabled."),plusState,plusToggle,button("Refresh membership status",()=>void loadPlus()));plusCard.style.marginTop="16px";host.append(plusCard);
+    plusToggle.disabled=true;plusCard.append(el("h3","StudyLab Plus"),el("p","Grant a registered student Plus without a payment."),plusState,plusToggle,button("Find a student to grant Plus",()=>navigate("Users")),button("Refresh membership status",()=>void loadPlus()));plusCard.style.marginTop="16px";host.append(plusCard);
     async function loadPlus(){try{const s=await api.plusStatus();if(!plusCard.isConnected)return;plusState.textContent=(s.enabled?"Enabled":"Disabled")+" · "+s.complimentary_count+" active complimentary grants";plusToggle.textContent=s.enabled?"Disable Plus":"Enable Plus";plusToggle.disabled=api.preview||api.connectedPreview;}catch(_){plusToggle.disabled=true;plusState.textContent="Membership status unavailable. The Plus database must be installed and verified before live rollout. Billing disabled.";}}
     if(api.plusStatus)void loadPlus();
     // Live and sandbox records are deliberately separate from complimentary access.
@@ -623,13 +630,61 @@
     ])
       dl.append(el("dt", key), el("dd", value));
     dialog.append(dl);
-    if(api.plusStatus){const section=el("section",undefined,"sladmin-card"),status=el("p","Checking membership…"),duration=el("select");duration.setAttribute("aria-label","Complimentary Plus duration");for(const [n,label] of [[7,"7 days"],[30,"30 days"],[90,"90 days"],[365,"1 year"],[-1,"Lifetime"]]){const o=el("option",label);o.value=String(n);duration.append(o);}duration.value="30";const grant=button("Grant / extend Plus",()=>change(Number(duration.value))),revoke=button("Revoke complimentary Plus",()=>change(0));grant.disabled=revoke.disabled=true;section.append(el("h3","Plus membership"),status,duration,grant,revoke);dialog.append(section);
-      async function refresh(){try{const s=await api.plusStatus(u.id);status.textContent=s.granted?(s.expires_at?"Complimentary · "+new Date(s.expires_at).toLocaleDateString():"Complimentary · Lifetime"):"Free account";grant.disabled=api.preview||api.connectedPreview||u.guest;revoke.disabled=grant.disabled||!s.granted;}catch(_){status.textContent="Membership database unavailable.";grant.disabled=revoke.disabled=true;}}
-      async function change(days){if(!confirm(days===0?"Revoke complimentary Plus?":"Grant or extend complimentary Plus for this account?"))return;grant.disabled=revoke.disabled=true;try{await api.plusGrant(u.id,days);await refresh();}catch(e){status.textContent=e.message;}}
-      void refresh();}
+    if (api.plusStatus && !u.guest) showComplimentaryPlus(dialog, u);
     document.body.append(dialog);
     dialog.addEventListener("close", () => dialog.remove());
     dialog.showModal();
+  }
+  function showComplimentaryPlus(dialog, user) {
+    const section = el("section", undefined, "sladmin-card");
+    const feedback = el("p", "Checking complimentary membership…");
+    feedback.setAttribute("role", "status");
+    const duration = el("select");
+    duration.setAttribute("aria-label", "Complimentary Plus duration");
+    for (const [days, label] of [[7,"7 days"],[30,"30 days"],[90,"90 days"],[365,"1 year"],[-1,"Lifetime"]]) {
+      const option = el("option", label);
+      option.value = String(days);
+      duration.append(option);
+    }
+    duration.value = "30";
+    const grant = el("button", "Grant complimentary Plus", "sladmin-primary");
+    const revoke = el("button", "Revoke complimentary Plus");
+    grant.type = revoke.type = "button";
+    const readOnly = api.preview || api.connectedPreview;
+    let membership;
+    function updateButtons(busy) {
+      grant.disabled = duration.disabled = busy || readOnly || !membership;
+      revoke.disabled = grant.disabled || !membership.granted;
+    }
+    async function refresh() {
+      membership = await api.plusStatus(user.id);
+      const expiry = membership.expires_at ? new Date(membership.expires_at).toLocaleDateString() : "Lifetime";
+      feedback.textContent = membership.granted ? "Complimentary access · " + expiry : "No complimentary grant";
+      if (!membership.enabled) feedback.textContent += " · Plus rollout is off";
+      if (readOnly) feedback.textContent += " · Use the live dashboard to make changes";
+      grant.textContent = membership.granted ? "Update complimentary Plus" : "Grant complimentary Plus";
+    }
+    async function change(days) {
+      const action = days === 0 ? "Revoke complimentary Plus for " : "Give complimentary Plus to ";
+      if (!confirm(action + (user.display_name || user.username || "this student") + "?")) return;
+      updateButtons(true);
+      try {
+        await api.plusGrant(user.id, days);
+        membership = null;
+        await refresh();
+      } catch (error) {
+        feedback.textContent = error.message || "Could not update this membership.";
+      } finally {
+        updateButtons(false);
+      }
+    }
+    grant.onclick = () => change(Number(duration.value));
+    revoke.onclick = () => change(0);
+    section.append(el("h3", "Complimentary Plus"), feedback, duration, grant, revoke);
+    dialog.append(section);
+    updateButtons(true);
+    void refresh().catch(() => { feedback.textContent = "Membership database unavailable."; })
+      .finally(() => updateButtons(false));
   }
   async function contentList(host, version) {
     rows = await api.content();
@@ -1268,6 +1323,10 @@
       grid.append(c);
     }
   }
+  const sectionToggle = $("#sladmin-section-toggle");
+  sectionToggle?.addEventListener("click", () => {
+    sectionToggle.setAttribute("aria-expanded", String(sectionToggle.getAttribute("aria-expanded") !== "true"));
+  });
   for (const tab of tabs)
     $("#sladmin-tabs").append(button(tab, () => navigate(tab)));
   (async () => {

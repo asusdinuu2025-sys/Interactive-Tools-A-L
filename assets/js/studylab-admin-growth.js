@@ -339,13 +339,18 @@
     const feedback = element("p", "Loading feature settings…");
     feedback.setAttribute("role", "status");
     const rows = element("div");
-    panel.append(title, feedback, rows);
+    const retry = element("button", "Refresh settings");
+    retry.type = "button";
+    retry.addEventListener("click", load);
+    panel.append(title, feedback, rows, retry);
     host.append(panel);
     async function refresh() {
       const settings = await api.platformStatus();
       if (!panel.isConnected) return;
       feedback.textContent = settings.every((setting) => setting.enabled)
         ? "Operational" : "Maintenance active";
+      if (api.preview) feedback.textContent += " · Changes stay in this preview";
+      if (api.connectedPreview) feedback.textContent += " · Use the live dashboard to make changes";
       rows.replaceChildren();
       for (const setting of settings) {
         const name = setting.feature === "chat" ? "Live Chat" : "StudyLab Social";
@@ -364,7 +369,7 @@
         const action = element("button", setting.enabled ? "Disable" : "Enable",
           setting.enabled ? "sladmin-danger" : "");
         action.type = "button";
-        action.disabled = api.preview || api.connectedPreview;
+        action.disabled = api.connectedPreview;
         action.addEventListener("click", async () => {
           let message = "";
           if (setting.enabled) {
@@ -388,11 +393,18 @@
         rows.append(row);
       }
     }
-    try {
-      await refresh();
-    } catch (_) {
-      if (panel.isConnected) feedback.textContent = "Platform settings unavailable.";
+    async function load() {
+      retry.disabled = true;
+      try {
+        await refresh();
+      } catch (error) {
+        rows.replaceChildren();
+        if (panel.isConnected) feedback.textContent = error.message || "Platform settings unavailable.";
+      } finally {
+        retry.disabled = false;
+      }
     }
+    await load();
   }
 
   async function health(host, api) {
@@ -471,11 +483,11 @@
     state.setAttribute("role", "status");
     const rows = element("div");
     const readOnly = api.preview || api.connectedPreview;
-    form.hidden = readOnly;
+    form.hidden = true;
     form.append(placement, ...fields, publish);
     const allow = element("button", "Approve verified adult advertiser");
     allow.type = "button";
-    allow.hidden = readOnly;
+    allow.hidden = true;
     allow.addEventListener("click", async () => {
       const id = window.prompt("Enter the StudyLab account ID after verifying the advertiser is an eligible adult.");
       if (!id) return;
@@ -499,6 +511,7 @@
       try {
         const entries = await api.campaigns(before);
         if (!panel.isConnected) return;
+        form.hidden = allow.hidden = readOnly;
         if (before === null) rows.replaceChildren();
         state.textContent = entries.length || rows.children.length ? "" : "No sponsored campaigns.";
         for (const item of entries) {

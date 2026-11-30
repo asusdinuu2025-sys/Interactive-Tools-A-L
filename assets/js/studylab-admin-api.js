@@ -9,6 +9,10 @@
     "sb_publishable_zd8S3PcyicJX6Cgyh0ez8A_sUSTCuiB",
   );
   const KEY = "studylab-admin-preview-v1";
+  const defaultPlatformFeatures = [
+    {feature: "chat", enabled: true, message: ""},
+    {feature: "social", enabled: true, message: ""},
+  ];
   let state, user, seed, livePreviewStats = null, livePreviewError = null;
   const clone = (x) => JSON.parse(JSON.stringify(x));
   async function rpc(name, args) {
@@ -154,6 +158,9 @@
         !Array.isArray(stored) && stored.owner === user.id;
       const cleanArray = (key, valid) => sameOwner && Array.isArray(stored[key])
         ? stored[key].filter(valid) : [];
+      const savedFeatures = cleanArray("platformFeatures", item => item &&
+        typeof item.feature === "string" && typeof item.enabled === "boolean" &&
+        typeof item.message === "string" && item.message.length <= 300);
       state = {
         owner: user.id,
         content: cleanArray("content", (x) => x && typeof x.id === "string" && x.draft && typeof x.draft === "object"),
@@ -162,6 +169,8 @@
         media: cleanArray("media", (x) => x && typeof x.path === "string"),
         deleted: cleanArray("deleted", (x) => typeof x === "string"),
         popups: cleanArray("popups", (x) => x && typeof x.id === "string"),
+        platformFeatures: defaultPlatformFeatures.map(setting =>
+          savedFeatures.find(item => item.feature === setting.feature) || setting),
         users: cleanArray("users", (x) => x && typeof x.id === "string" &&
           typeof x.display_name === "string" && typeof x.username === "string"),
       };
@@ -667,12 +676,31 @@
     },
     platformStatus: async () => {
       requireAccess();
-      return rpc("studylab_platform_status");
+      if (preview) return clone(state.platformFeatures || defaultPlatformFeatures);
+      const { data, error } = await client.rpc("studylab_platform_status");
+      if (error?.code === "PGRST202" || error?.code === "42883") {
+        throw Error("Chat and Social controls need the platform-controls migration on this database.");
+      }
+      if (error) throw Error(error.message);
+      if (!Array.isArray(data) || !["chat", "social"].every(name =>
+        data.some(setting => setting.feature === name && typeof setting.enabled === "boolean"))) {
+        throw Error("The server did not return both Chat and Social settings.");
+      }
+      return data.filter(setting => setting.feature === "chat" || setting.feature === "social");
     },
     setPlatformFeature: async (feature, enabled, message) => {
       requireAccess();
-      if (preview || connectedPreview) throw Error("Feature controls require the live dashboard.");
-      return rpc("studylab_admin_set_feature", {p_feature: feature, p_enabled: enabled, p_message: message});
+      if (!["chat", "social"].includes(feature) || typeof enabled !== "boolean") throw Error("Invalid feature setting.");
+      const maintenanceMessage = enabled ? "" : String(message || "").trim();
+      if (maintenanceMessage.length > 300) throw Error("Use a maintenance message of 300 characters or fewer.");
+      if (connectedPreview) throw Error("Feature controls require the live dashboard.");
+      if (preview) {
+        state.platformFeatures = (state.platformFeatures || defaultPlatformFeatures).map(setting =>
+          setting.feature === feature ? {feature, enabled, message: maintenanceMessage} : setting);
+        persist();
+        return;
+      }
+      return rpc("studylab_admin_set_feature", {p_feature: feature, p_enabled: enabled, p_message: maintenanceMessage});
     },
     registrationGrowth: async (range, start, end) => {
       requireAccess();
