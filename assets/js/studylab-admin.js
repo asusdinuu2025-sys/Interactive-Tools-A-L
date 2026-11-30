@@ -4,6 +4,7 @@
     api = window.StudyLabAdminAPI;
   const tabs = [
     "Overview",
+    "Analytics & Growth",
     "Users",
     "Admins",
     "Content",
@@ -213,6 +214,7 @@
   async function renderPanel(host, version) {
     host.replaceChildren();
     if (active === "Overview") return overview(host, version);
+    if (active === "Analytics & Growth") return window.StudyLabAdminGrowth.render(host, api);
     if (active === "Users" || active === "Admins")
       return userList(host, version);
     if (active === "Content" || active === "Sections")

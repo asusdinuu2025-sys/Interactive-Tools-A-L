@@ -637,6 +637,10 @@
     return rpc("studylab_guardian_settings", { p_settings: settings ?? null });
   }
   window.StudyLabAdminAPI = Object.freeze({
+    registrationGrowth: async (range, start, end) => {
+      requireAccess();
+      return rpc("studylab_admin_registration_growth", {p_range: range, p_start: start, p_end: end});
+    },
     guardianPreview,
     guardianSettings,
     plusBillingSummary:async(environment='live')=>{requireAccess();if(!['live','sandbox'].includes(environment))throw Error('Invalid billing environment.');return rpc('studylab_plus_admin_billing_summary',{p_environment:environment});},
