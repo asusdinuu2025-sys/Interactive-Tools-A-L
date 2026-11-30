@@ -22,7 +22,7 @@
     title.id = "sl-advertiser-title";
     const form = node("form");
     const options = node("select");
-    for (const [key, text] of [["left", "Left pop-up"], ["right", "Right pop-up"], ["center", "Centre pop-up"]]) {
+    for (const [key, text] of [["banner", "Announcement banner"], ["left", "Left pop-up"], ["right", "Right pop-up"], ["center", "Centre pop-up"]]) {
       const option = node("option", text);
       option.value = key;
       options.append(option);
@@ -43,7 +43,7 @@
     seconds.min = 5;
     seconds.max = 30;
     seconds.defaultValue = 15;
-    const submit = node("button", "Publish for 7 days");
+    const submit = node("button", "Purchase 7 days");
     const close = node("button", "Close");
     close.type = "button";
     close.addEventListener("click", () => dialog?.close());
@@ -56,7 +56,7 @@
       if (dialog === panel) dialog = null;
     });
     form.append(options, ...fields, submit);
-    panel.append(title, node("p", "Pop-ups publish immediately and run for seven days. Online renewal checkout is unavailable."),
+    panel.append(title, node("p", "Your campaign starts automatically after payment confirmation."),
       form, status, node("h3", "Your campaigns"), list, close);
     document.body.append(panel);
     panel.showModal();
@@ -76,27 +76,18 @@
         const row = node("li", ad.title + " · " + state + " ");
         if (!removed && !expired) row.append(window.StudyLabCampaignTime.stamp(ad.expires_at));
         if (!removed) {
-          if (ad.renewal_requested_at) {
-            row.append(node("p", "Renewal requested. Awaiting payment confirmation."));
-          } else {
-            const renew = node("button", "Request another week");
-            renew.type = "button";
-            renew.addEventListener("click", async () => {
-              if (account.getUser()?.id !== userId) return;
-              renew.disabled = true;
-              try {
-                const result = await client.rpc("studylab_advertiser_request_renewal", {p_id: ad.id});
-                if (result.error) throw result.error;
-                status.textContent = "Renewal requested. Online checkout is unavailable. Another week is added after confirmed payment.";
-                await load();
-              } catch (error) {
-                status.textContent = error.message;
-                renew.disabled = false;
-              }
-            });
-            row.append(renew);
-          }
+          const renew = node("button", "Purchase another week");
+          renew.type = "button";
+          renew.onclick = async () => {
+            try {
+              const checkout = await import("./studylab-checkout.mjs");
+              if (!await checkout.available()) throw Error("Payments are currently unavailable.");
+              await checkout.openCheckout("renew", {campaign: ad.id, placement: ad.placement});
+            } catch (error) { status.textContent = error.message; }
+          };
+          row.append(renew);
         }
+
         list.append(row);
 
       }
@@ -111,14 +102,10 @@
         if (destination.protocol !== "https:" || destination.username || destination.password) {
           throw Error("Use an HTTPS destination without credentials.");
         }
-        const result = await client.rpc("studylab_advertiser_submit_popup", {
-          p_placement: options.value, p_title: headline.value, p_body: description.value,
-          p_link: destination.href, p_label: label.value, p_seconds: Number(seconds.value),
-        });
-        if (result.error) throw result.error;
-        form.reset();
-        status.textContent = "Your pop-up ad is published.";
-        await load();
+        const checkout = await import("./studylab-checkout.mjs");
+        if (!await checkout.available()) throw Error("Payments are currently unavailable.");
+        await checkout.openCheckout("ad", {placement:options.value, title:headline.value, body:description.value,
+          link:destination.href, label:label.value, seconds:Number(seconds.value)});
       } catch (error) {
         status.textContent = error.message;
       } finally {

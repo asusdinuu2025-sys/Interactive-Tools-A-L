@@ -198,7 +198,7 @@ async function open(feature){
  head.append(E("span","STUDYLAB MEMBERSHIP","sl-plus-eyebrow"),x);
  const title=E("h2",currentDemo()?"Your Plus demo":state.active?"Your StudyLab Plus":"Make StudyLab yours");
  const sub=E("p",feature?"Unlock "+String(feature):"All your learning tools stay free. Plus adds more ways to personalize.");
- const banner=E("p",state.active?(state.expires_at?"Complimentary · Expires "+new Date(state.expires_at).toLocaleDateString():"Complimentary · No expiry"):preview?"Test mode · No real payments or membership changes":"Purchases not available yet.","sl-plus-notice");
+ const banner=E("p",state.active?(state.expires_at?"Plus · Expires "+new Date(state.expires_at).toLocaleDateString():"Complimentary · No expiry"):preview?"Test mode · No real payments or membership changes":"Purchases not available yet.","sl-plus-notice");
  const grid=E("div",null,"sl-plus-grid");
  for(const plus of [false,true]){
   const card=E("section",null,"sl-plus-plan"+(plus?" is-plus":""));card.append(E("h3",plus?"✦ StudyLab Plus":"StudyLab Free"),E("strong",plus?"Rs. 199 / month":"Rs. 0","sl-plus-price"),E("p",plus?"Choose your billing period":"All essential learning tools"));
@@ -208,6 +208,7 @@ async function open(feature){
     const reward = E("p", null, "sl-plus-xp-note");
     reward.setAttribute("aria-live", "polite");
     function selectPlan(plan) {
+      card.dataset.planMonths = String(plan.months);
       const amount = plan.price.toLocaleString("en-LK");
       price.textContent = "Rs. " + amount + " / " + (plan.months === 1 ? "month" : plan.months + " months");
       reward.textContent = "This purchase adds " + amount + " XP to your total once your payment is confirmed.";
@@ -229,6 +230,15 @@ async function open(feature){
     card.append(choices);
   }
   const action=E("button",plus?(currentDemo()?"Plus demo active":state.active?"Membership active":"Checkout not available yet"):(currentDemo()?"Free plan (demo)":state.active?"Free plan":"Your current plan"),"sl-plus-action");action.type="button";action.disabled=true;if(preview&&plus){action.disabled=false;action.textContent=currentDemo()?"Switch to Free demo":"Try Plus demo";action.onclick=()=>{if(root.StudyLabAccount?.getUser?.()?.id!==session){close();return;}setDemo(!currentDemo());close();};}card.append(action);
+  if (plus && !preview && state.enabled && eligible(root.StudyLabAccount?.getUser?.())) {
+    import("./studylab-checkout.mjs").then(async checkout => {
+      if (!await checkout.available()) return;
+      banner.textContent = "Choose a one-time membership period.";
+      action.disabled = false;
+      action.textContent = state.active ? "Extend Plus" : "Purchase Plus";
+      action.onclick = () => checkout.openCheckout("plus", {months:Number(card.dataset.planMonths)});
+    }).catch(() => {});
+  }
   const list=E("ul");for(const f of (plus?["Everything in Free",...planned]:core))list.append(E("li",f));card.append(list);
   
   grid.append(card);

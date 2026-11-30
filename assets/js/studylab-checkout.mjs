@@ -1,0 +1,76 @@
+const service = "/.netlify/functions/payhere";
+export async function available() {
+  try {
+    const response = await fetch(service,{cache:"no-store"});
+    return response.ok && (await response.json()).enabled === true;
+  } catch { return false; }
+}
+
+export async function openCheckout(product,details) {
+  const old = document.querySelector("#sl-payment-checkout");
+  if (old) return;
+  const dialog = document.createElement("dialog");
+  dialog.id = "sl-payment-checkout";
+  dialog.className = "sl-advertiser-dialog";
+  dialog.setAttribute("aria-label","PayHere checkout");
+  const form = document.createElement("form");
+  const title = document.createElement("h2");
+  title.textContent = "Billing details";
+  const summary = document.createElement("p");
+  const price = product === "plus" ? ({1:199,3:499,12:1799})[details.months] :
+    ({banner:499,left:999,right:999,center:1499})[details.placement];
+  summary.textContent = "One-time payment" + (price ? " · Rs. "+price.toLocaleString("en-LK") : "");
+  const fields = [["first_name","First name","given-name"],["last_name","Last name","family-name"],
+    ["phone","Phone number","tel"],["address","Street address","street-address"],["city","City","address-level2"]];
+  form.append(title,summary);
+  for (const [name,label,autocomplete] of fields) {
+    const wrapper = document.createElement("label");
+    wrapper.textContent = label;
+    const field = document.createElement("input");
+    field.required = true;
+    field.name = name;
+    field.maxLength = 200;
+    field.autocomplete = autocomplete;
+    wrapper.append(field);
+    form.append(wrapper);
+  }
+  const message=document.createElement("p");
+  message.setAttribute("role","status");
+  const pay = document.createElement("button");
+  pay.textContent = "Continue to PayHere";
+  const close=document.createElement("button");
+  close.type="button";
+  close.textContent="Cancel";
+  close.onclick=()=>dialog.close();
+  form.append(message,pay,close);
+  dialog.append(form);
+  document.body.append(dialog);
+  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  dialog.showModal();
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    pay.disabled=true;
+    try {
+      const token=(await window.StudyLabAccount.client.auth.getSession()).data?.session?.access_token;
+      if (!token) throw Error("Sign in to continue.");
+      const response=await fetch(service,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+        body:JSON.stringify({product,details,customer:Object.fromEntries(new FormData(form))})});
+      const result=await response.json();
+      if (!response.ok) throw Error(result.error || "Checkout unavailable.");
+      if (!["https://www.payhere.lk/pay/checkout","https://sandbox.payhere.lk/pay/checkout"].includes(result.endpoint))
+        throw Error("Payment destination unavailable.");
+      if (!dialog.open) return;
+      const redirect=document.createElement("form");
+      redirect.method="post";
+      redirect.action=result.endpoint;
+      for (const [key,value] of Object.entries(result.fields)) {
+        const field=document.createElement("input");
+        field.type="hidden"; field.name=key; field.value=value;
+        redirect.append(field);
+      }
+      document.body.append(redirect);
+      redirect.submit();
+    } catch(error) { message.textContent=error.message; pay.disabled=false; }
+  };
+}
+

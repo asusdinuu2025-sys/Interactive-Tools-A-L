@@ -309,7 +309,7 @@
         return;
       }
       state.textContent = summary.confirmed_count
-        ? "Confirmed StudyLab Plus receipts · Sri Lanka time"
+        ? "Confirmed receipts · Sri Lanka time"
         : "No confirmed live receipts in the ledger.";
       const stats = element("div", null, "slgrowth-revenue-grid");
       const periods = [["Today", "today"], ["This week", "week"], ["This month", "month"],
@@ -321,6 +321,7 @@
         stats.append(card);
       }
       panel.append(stats);
+      if (summary.plus_minor != null) panel.append(element("p", "StudyLab Plus " + money(summary.plus_minor) + " · StudyLab Ads " + money(summary.ads_minor)));
       if (summary.confirmed_count && summary.monthly.some((period) => BigInt(period.total) > 0n)) {
         panel.append(element("h4", "Monthly confirmed revenue"));
         chart(panel, summary.monthly, true);
