@@ -472,9 +472,25 @@
     const readOnly = api.preview || api.connectedPreview;
     form.hidden = readOnly;
     form.append(placement, ...fields, publish);
+    const allow = element("button", "Approve verified adult advertiser");
+    allow.type = "button";
+    allow.hidden = readOnly;
+    allow.addEventListener("click", async () => {
+      const id = window.prompt("Enter the StudyLab account ID after verifying the advertiser is an eligible adult.");
+      if (!id) return;
+      try {
+        allow.disabled = true;
+        await api.campaignAction("allow", { p_user: id.trim() });
+        state.textContent = "Advertiser access approved.";
+      } catch (error) {
+        state.textContent = error.message;
+      } finally {
+        allow.disabled = false;
+      }
+    });
     panel.append(element("h3", "Sponsored campaigns"),
       element("p", "Announcement banners reach all Home audiences. Sponsored pop-ups reach eligible free accounts."),
-      form, state, rows, more);
+      allow, form, state, rows, more);
     host.append(panel);
     let cursor = null;
     async function load(before = null) {
@@ -490,10 +506,54 @@
           const expiry = new Date(item.expires_at);
           const expired = expiry.getTime() <= Date.now();
           copy.append(element("strong", item.title), element("p", item.placement + " · " +
-            (expired ? "Expired" : item.paused ? "Paused" : "Active")),
-            element("small", "Ends " + expiry.toLocaleString("en-LK", { timeZone: "Asia/Colombo" })));
+            (item.review_state === "pending" ? "Awaiting review" : item.review_state === "removed" ? "Removed" : expired ? "Expired" : item.paused ? "Paused" : "Active")),
+            element("p", item.body),
+            element("small", item.label + " · " + item.link));
+          if (item.review_state === "published") {
+            copy.append(element("small", "Ends " + expiry.toLocaleString("en-LK", { timeZone: "Asia/Colombo" })));
+          }
           row.append(copy);
-          if (!readOnly && !expired) {
+          if (!readOnly && item.review_state !== "removed") {
+            const actions = element("div", null, "slgrowth-toolbar");
+            const review = (label, operation, payload) => {
+              const action = element("button", label);
+              action.type = "button";
+              action.addEventListener("click", async () => {
+                const extras = payload();
+                if (!extras) return;
+                action.disabled = true;
+                try {
+                  await api.campaignAction("review", { p_id: item.id, p_action: operation, ...extras });
+                  await load();
+                } catch (error) {
+                  state.textContent = error.message;
+                  action.disabled = false;
+                }
+              });
+              actions.append(action);
+            };
+            review("Edit", "edit", () => {
+              const edited = {};
+              for (const [key, label] of [["title", "Title"], ["body", "Description"],
+                ["link", "HTTPS destination"], ["label", "Button label"]]) {
+                const value = window.prompt(label, item[key]);
+                if (value === null) return null;
+                edited["p_" + key] = value;
+              }
+              let link; try { link = new URL(edited.p_link); } catch (_) {}
+              if (!link || link.protocol !== "https:" || link.username || link.password) {
+                state.textContent = "Use an HTTPS destination without credentials.";
+                return null;
+              }
+              return edited;
+            });
+            if (item.review_state === "pending") {
+              review("Approve", "approve", () => window.confirm("Publish this reviewed ad for seven days?") ? {} : null);
+            }
+            review("Remove", "remove", () => window.confirm("Remove this ad from delivery?") ? {} : null);
+            row.append(actions);
+          }
+          if (!readOnly && !expired && item.review_state === "published") {
             const action = element("button", item.paused ? "Resume" : "Pause");
             action.type = "button";
             action.addEventListener("click", async () => {

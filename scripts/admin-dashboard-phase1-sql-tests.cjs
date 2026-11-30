@@ -105,8 +105,35 @@ async function main() {
   await db.query("SELECT public.studylab_admin_pause_campaign(2,true)");
   assert.deepEqual(await ads(true), []);
   assert.equal((await ads(false)).length, 1);
+  await db.exec(`RESET ROLE;
+    ALTER TABLE auth.users ADD COLUMN id uuid UNIQUE;
+    INSERT INTO auth.users(created_at,is_anonymous,id) VALUES
+      (now(),false,'00000000-0000-0000-0000-000000000004'),
+      (now(),false,'00000000-0000-0000-0000-000000000005');
+  `);
+  await db.exec(fs.readFileSync("supabase/migrations/20261130100500_sponsored_advertiser_review.sql", "utf8"));
+  await db.exec("SET ROLE authenticated");
+  await db.query("SELECT public.studylab_admin_allow_advertiser('00000000-0000-0000-0000-000000000004')");
+  await db.query("SELECT public.studylab_admin_allow_advertiser('00000000-0000-0000-0000-000000000005')");
+  const submit = "SELECT public.studylab_advertiser_submit_popup('left','Advertiser title','For review','https://example.edu/','View',15)";
+  await assert.rejects(db.query(submit), /Approved advertiser account required/);
+  await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004'");
+  await db.query(submit);
+  assert.deepEqual(await ads(true), []);
+  await assert.rejects(db.query("SELECT public.studylab_admin_review_campaign(3,'approve')"), /Admin access required/);
+  await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000005'");
+  const own = async () => (await db.query("SELECT public.studylab_advertiser_campaigns() AS data")).rows[0].data;
+  assert.deepEqual(await own(), []);
+  await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001'");
+  await db.query("SELECT public.studylab_admin_review_campaign(3,'edit','Edited','Reviewed','https://example.edu/','View')");
+  await db.query("SELECT public.studylab_admin_review_campaign(3,'approve')");
+  assert.equal((await ads(true))[0].title, "Edited");
+  await db.query("SELECT public.studylab_admin_review_campaign(3,'remove')");
+  assert.deepEqual(await ads(true), []);
+  await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000004'");
+  assert.equal((await own())[0].review_state, "removed");
   await db.close();
-  console.log("PASS: Phase 1 analytics timezone, authorization, heatmap, table restrictions, auditable expenses and sponsored placements, including paid and complimentary Plus exclusion.");
+  console.log("PASS: Phase 1 analytics timezone, authorization, heatmap, table restrictions, auditable expenses and sponsored placements, including advertiser isolation, admin review, ad removal and Plus exclusion.");
 }
 
 main().catch((error) => {

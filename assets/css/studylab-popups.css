@@ -198,3 +198,15 @@ body[data-theme="light"] .slpopup-toast .slpopup-close {
   translate: -50% -50%;
 }
 .slpopup-sponsored > small { padding-right: 2.5rem; }
+.sl-advertiser-dialog {
+  color: inherit;
+  background: var(--surface, Canvas);
+  width: min(36rem, calc(100% - 2rem));
+  max-height: 85vh;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 1rem;
+  padding: 1.5rem;
+}
+.sl-advertiser-dialog::backdrop { background: rgb(0 0 0 / .55); }
+.sl-advertiser-dialog form { display: grid; gap: .65rem; }
+.sl-advertiser-dialog :is(input, select, button) { font: inherit; padding: .55rem; }

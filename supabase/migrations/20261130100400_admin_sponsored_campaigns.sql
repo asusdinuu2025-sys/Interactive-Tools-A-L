@@ -10,6 +10,8 @@ create table studylab_private.sponsored_campaigns (
   seconds integer not null check (seconds between 5 and 30),
   published_at timestamptz not null default now(),
   expires_at timestamptz not null default (now() + interval '168 hours'),
+  advertiser_id uuid,
+  review_state text not null default 'published' check (review_state in ('pending','published','removed')),
   paused boolean not null default false
 );
 
@@ -49,7 +51,7 @@ begin
   return coalesce((select jsonb_agg(to_jsonb(c) order by c.published_at desc, c.id desc)
     from (select id, placement, title, body, link, label, seconds, published_at, expires_at
       from studylab_private.sponsored_campaigns
-      where not paused and expires_at > now() and (placement <> 'banner') = p_popup
+      where review_state = 'published' and not paused and expires_at > now() and (placement <> 'banner') = p_popup
       order by published_at desc, id desc limit case when p_popup then 1 else 20 end) c), '[]'::jsonb);
 end;
 $$;
@@ -93,7 +95,7 @@ begin
     raise exception 'Admin access required' using errcode = '42501';
   end if;
   update studylab_private.sponsored_campaigns set paused = p_paused
-  where id = p_id and expires_at > now() and paused is distinct from p_paused;
+  where id = p_id and review_state = 'published' and expires_at > now() and paused is distinct from p_paused;
   if found then
     insert into studylab_private.activity(actor, action, target)
     values (auth.uid(), case when p_paused then 'Pause sponsored campaign' else 'Resume sponsored campaign' end, p_id::text);

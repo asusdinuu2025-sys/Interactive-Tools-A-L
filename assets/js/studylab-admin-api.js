@@ -644,7 +644,11 @@
     campaignAction: async (operation, data) => {
       requireAccess();
       if (preview || connectedPreview) throw Error("Campaign changes require the live dashboard.");
-      const method = operation === "publish" ? "studylab_admin_publish_campaign" : "studylab_admin_pause_campaign";
+      const method = {
+        publish: "studylab_admin_publish_campaign", pause: "studylab_admin_pause_campaign",
+        review: "studylab_admin_review_campaign", allow: "studylab_admin_allow_advertiser",
+      }[operation];
+      if (!method) throw Error("Unknown campaign action.");
       return rpc(method, data);
     },
     expenses: async (before) => {
