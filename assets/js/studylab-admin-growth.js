@@ -194,5 +194,67 @@
     }
   }
 
-  window.StudyLabAdminGrowth = Object.freeze({ render, revenue });
+  async function controls(host, api) {
+    const panel = element("article", null, "sladmin-card slgrowth");
+    const title = element("h3", "Platform Controls");
+    const feedback = element("p", "Loading feature settings…");
+    feedback.setAttribute("role", "status");
+    const rows = element("div");
+    panel.append(title, feedback, rows);
+    host.append(panel);
+    async function refresh() {
+      const settings = await api.platformStatus();
+      if (!panel.isConnected) return;
+      feedback.textContent = settings.every((setting) => setting.enabled)
+        ? "Operational" : "Maintenance active";
+      rows.replaceChildren();
+      for (const setting of settings) {
+        const name = setting.feature === "chat" ? "Live Chat" : "StudyLab Social";
+        const description = setting.feature === "chat"
+          ? "Control platform messaging" : "Control community posts and interactions";
+        const row = element("section", null, "slgrowth-control");
+        const label = element("div");
+        const state = element("strong", setting.enabled ? "Enabled" : "Disabled",
+          setting.enabled ? "slgrowth-enabled" : "");
+        label.append(element("h4", name), element("p", description), state);
+        if (setting.message) label.append(element("p", setting.message));
+        if (setting.modified_at) {
+          const date = new Date(setting.modified_at).toLocaleString("en-LK", {timeZone: "Asia/Colombo"});
+          label.append(element("small", date + (setting.modified_by ? " · " + setting.modified_by : "")));
+        }
+        const action = element("button", setting.enabled ? "Disable" : "Enable",
+          setting.enabled ? "sladmin-danger" : "");
+        action.type = "button";
+        action.disabled = api.preview || api.connectedPreview;
+        action.addEventListener("click", async () => {
+          let message = "";
+          if (setting.enabled) {
+            message = window.prompt("Disable " + name + "? Enter an optional maintenance message, then select OK.");
+            if (message === null) return;
+            if (message.length > 300) {
+              feedback.textContent = "Use a maintenance message of 300 characters or fewer.";
+              return;
+            }
+          }
+          action.disabled = true;
+          try {
+            await api.setPlatformFeature(setting.feature, !setting.enabled, message);
+            await refresh();
+          } catch (error) {
+            feedback.textContent = error.message;
+            action.disabled = false;
+          }
+        });
+        row.append(label, action);
+        rows.append(row);
+      }
+    }
+    try {
+      await refresh();
+    } catch (_) {
+      if (panel.isConnected) feedback.textContent = "Platform settings unavailable.";
+    }
+  }
+
+  window.StudyLabAdminGrowth = Object.freeze({ render, revenue, controls });
 })();

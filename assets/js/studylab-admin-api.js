@@ -637,6 +637,15 @@
     return rpc("studylab_guardian_settings", { p_settings: settings ?? null });
   }
   window.StudyLabAdminAPI = Object.freeze({
+    platformStatus: async () => {
+      requireAccess();
+      return rpc("studylab_platform_status");
+    },
+    setPlatformFeature: async (feature, enabled, message) => {
+      requireAccess();
+      if (preview || connectedPreview) throw Error("Feature controls require the live dashboard.");
+      return rpc("studylab_admin_set_feature", {p_feature: feature, p_enabled: enabled, p_message: message});
+    },
     registrationGrowth: async (range, start, end) => {
       requireAccess();
       return rpc("studylab_admin_registration_growth", {p_range: range, p_start: start, p_end: end});

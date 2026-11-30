@@ -72,3 +72,14 @@
   border-radius: .25rem;
   background: rgba(22, 163, 74, var(--heat));
 }
+.slgrowth-control {
+  border-top: 1px solid var(--ad-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 0;
+}
+.slgrowth-control h4, .slgrowth-control p { margin: 0 0 .35rem; }
+.slgrowth-control small { display: block; overflow-wrap: anywhere; }
+.slgrowth-enabled { color: #16a34a; }
