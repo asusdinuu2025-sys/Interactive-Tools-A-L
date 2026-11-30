@@ -81,7 +81,7 @@ w.eval(read("assets/js/studylab-content.js"));
   const gridCard=doc.querySelector('[data-cms-id="sl-test-grid-card"]');
   assert.equal(gridCard.parentElement,grid.querySelector(".sl-cms-grid"));
   assert.equal(gridCard.querySelector(".sl-cms-open").textContent,"Open resource");
-  const css=read("assets/css/studylab-content.css");
+  const css=read("assets/css/studylab-content.css").replace(/\r\n/g,"\n");
   assert(css.includes('section.sl-cms-section[data-layout="list"] > .sl-cms-grid > a.sl-cms-card'),
     "New compact row layout must be strictly limited to list sections");
   assert(css.includes('section.sl-cms-section .sl-cms-list-icon {display:none;}'),

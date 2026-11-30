@@ -1393,6 +1393,16 @@
         user = refreshedSession?.user || account.getUser();
       }
       if (!user?.id) throw new Error("Student account not ready.");
+      const status = await account.client.rpc("studylab_platform_status");
+      const settings = Array.isArray(status.data) ? status.data : [];
+      const social = settings.find((feature) => feature.feature === "social");
+      if (social && !social.enabled) {
+        const message = social.message || "StudyLab Social is temporarily unavailable.";
+        stream.replaceChildren(make("p", "sl-social-modal-copy", message));
+        setStatus(message);
+        return;
+      }
+
       setupSocialNotifications(account.client, user.id);
       const adminResult = await account.client.rpc("studylab_social_is_admin");
       isAdmin = !adminResult.error && adminResult.data === true;

@@ -637,6 +637,47 @@
     return rpc("studylab_guardian_settings", { p_settings: settings ?? null });
   }
   window.StudyLabAdminAPI = Object.freeze({
+    campaigns: async (before) => {
+      requireAccess();
+      return rpc("studylab_admin_sponsored_campaigns", {p_before: before});
+    },
+    campaignAction: async (operation, data) => {
+      requireAccess();
+      if (preview || connectedPreview) throw Error("Campaign changes require the live dashboard.");
+      const method = {
+        publish: "studylab_admin_publish_campaign", pause: "studylab_admin_pause_campaign",
+        review: "studylab_admin_review_campaign", allow: "studylab_admin_allow_advertiser",
+        renew: "studylab_admin_record_campaign_renewal",
+      }[operation];
+      if (!method) throw Error("Unknown campaign action.");
+      return rpc(method, data);
+    },
+    expenses: async (before) => {
+      requireAccess();
+      return rpc("studylab_admin_expenses", {p_before: before});
+    },
+    recordExpense: async (expense) => {
+      requireAccess();
+      if (preview || connectedPreview) throw Error("Expenses require the live dashboard.");
+      return rpc("studylab_admin_record_expense", expense);
+    },
+    revenuePeriods: async () => {
+      requireAccess();
+      return rpc("studylab_admin_revenue_periods");
+    },
+    platformStatus: async () => {
+      requireAccess();
+      return rpc("studylab_platform_status");
+    },
+    setPlatformFeature: async (feature, enabled, message) => {
+      requireAccess();
+      if (preview || connectedPreview) throw Error("Feature controls require the live dashboard.");
+      return rpc("studylab_admin_set_feature", {p_feature: feature, p_enabled: enabled, p_message: message});
+    },
+    registrationGrowth: async (range, start, end) => {
+      requireAccess();
+      return rpc("studylab_admin_registration_growth", {p_range: range, p_start: start, p_end: end});
+    },
     guardianPreview,
     guardianSettings,
     plusBillingSummary:async(environment='live')=>{requireAccess();if(!['live','sandbox'].includes(environment))throw Error('Invalid billing environment.');return rpc('studylab_plus_admin_billing_summary',{p_environment:environment});},

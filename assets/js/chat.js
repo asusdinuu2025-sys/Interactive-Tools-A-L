@@ -1008,6 +1008,16 @@
   async function loadMessages() {
     if (!client) return;
 
+    const status = await client.rpc("studylab_platform_status");
+    const settings = Array.isArray(status.data) ? status.data : [];
+    const chat = settings.find((feature) => feature.feature === "chat");
+    if (chat && !chat.enabled) {
+      const message = chat.message || "Chat is temporarily unavailable.";
+      renderInitial([]);
+      setStatus(false, message);
+      return;
+    }
+
     const { data, error } = await client
       .from(CONFIG.table)
       .select(selectMessageColumns())

@@ -1,0 +1,50 @@
+const {PGlite}=require("@electric-sql/pglite");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+(async()=>{
+  const db=new PGlite();
+  await db.exec(`create schema auth; create schema studylab_private;
+    create role anon; create role authenticated; create role service_role;
+    create table auth.users(id uuid primary key,is_anonymous boolean);
+    create function auth.uid() returns uuid language sql as $$ select '00000000-0000-0000-0000-000000000001'::uuid $$;
+    create table public.studylab_profiles(id uuid primary key,deleted_at timestamptz);
+    create table public.studylab_plus_settings(singleton boolean,enabled boolean);
+    create table public.studylab_plus_grants(user_id uuid,expires_at timestamptz);
+    create table public.studylab_plus_billing_orders(id uuid primary key,user_id uuid,environment text,plan_months int,amount_minor int);
+    create table public.studylab_plus_billing_subscriptions(order_id uuid,environment text,provider_subscription_id text,state text,paid_until timestamptz);
+    create table public.studylab_plus_billing_payments(environment text,provider_payment_id text,order_id uuid,amount_minor int,currency text,state text);
+    create table studylab_private.approved_advertisers(user_id uuid);
+    create table studylab_private.sponsored_campaigns(id bigint generated always as identity primary key,placement text,title text,body text,
+      link text,label text,seconds int,advertiser_id uuid,review_state text default 'published',expires_at timestamptz default now()+interval '168 hours',renewal_requested_at timestamptz);
+    create function public.studylab_advertiser_submit_popup(text,text,text,text,text,integer) returns void language sql as $$select$$;
+    insert into auth.users values(auth.uid(),false);
+    insert into public.studylab_profiles values(auth.uid(),null);
+    insert into public.studylab_plus_settings values(true,true);
+    insert into studylab_private.approved_advertisers values(auth.uid());`);
+  await db.exec(fs.readFileSync("supabase/migrations/20261130100700_payhere_orders.sql","utf8"));
+  const order=async(product,details,environment="live")=>(await db.query(
+    "select public.studylab_create_checkout(auth.uid(),$1,$2,$3) o",[environment,product,JSON.stringify(details)])).rows[0].o;
+  const capture=(o,receipt,mode="live")=>db.query("select public.studylab_capture_checkout($1,$2,$3,$4)",[o.id,mode,receipt,o.amount_minor]);
+  const plus=await order("plus",{months:3});
+  assert.equal(plus.amount_minor,49900);
+  await capture(plus,"p1"); await capture(plus,"p1");
+  assert.equal((await db.query("select count(*)::int n from public.studylab_plus_billing_payments")).rows[0].n,1);
+  assert.equal((await db.query("select public.studylab_plus_status() s")).rows[0].s.active,true);
+  const creative={placement:"left",title:"A",body:"B",link:"https://example.edu",label:"Learn",seconds:15};
+  const ad=await order("ad",creative);
+  assert.equal((await db.query("select * from studylab_private.sponsored_campaigns")).rows.length,0);
+  await capture(ad,"p2");
+  const renewal=await order("renew",{campaign:1});
+  const expiry=async()=>Date.parse((await db.query("select expires_at from studylab_private.sponsored_campaigns where id=1")).rows[0].expires_at);
+  const before=await expiry();
+  await capture(renewal,"p3"); await capture(renewal,"p3");
+  assert.equal(await expiry()-before,168*3600000);
+  const test=await order("ad",creative,"sandbox");
+  await capture(test,"p4","sandbox");
+  assert.equal((await db.query("select * from studylab_private.sponsored_campaigns")).rows.length,1);
+  await db.exec("set role authenticated");
+  await assert.rejects(capture(plus,"p1"),/permission denied/);
+  await db.close();
+  console.log("PASS: paid publication, renewal, Plus activation, replay handling, sandbox isolation and RPC privileges.");
+})().catch(e=>{console.error(e);process.exitCode=1});
+
