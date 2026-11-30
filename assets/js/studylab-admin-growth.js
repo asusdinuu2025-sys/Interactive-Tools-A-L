@@ -102,6 +102,7 @@
         } else {
           chart(results, data.periods);
         }
+        if (data.social) social(results, data.social);
       } catch (error) {
         if (panel.isConnected && current === revision) {
           results.replaceChildren(element("p", "Registration analytics unavailable. " + error.message, "sladmin-empty"));
@@ -120,5 +121,78 @@
     return load();
   }
 
-  window.StudyLabAdminGrowth = Object.freeze({ render });
+  function social(host, data) {
+    const section = element("section", null, "slgrowth-social");
+    section.append(element("h3", "StudyLab Social activity"),
+      element("p", "Currently retained activity · Sri Lanka time"));
+    const metrics = [["Posts", "posts"], ["Comments", "comments"],
+      ["Likes", "likes"], ["Reactions", "reactions"]];
+    const maximum = Math.max(1, ...metrics.map(([, key]) => Number(data[key])));
+    for (const [label, key] of metrics) {
+      const row = element("div", null, "slgrowth-metric");
+      const value = Number(data[key]);
+      const progress = element("meter");
+      progress.max = maximum;
+      progress.value = value;
+      progress.setAttribute("aria-label", label);
+      row.append(element("strong", label + " · " + number.format(value)), progress);
+      section.append(row);
+    }
+    section.append(element("p", number.format(data.contributors) + " distinct contributors"));
+    host.append(section);
+    if (!data.heatmap.length) {
+      section.append(element("p", "No retained Social activity in this period.", "sladmin-empty"));
+      return;
+    }
+    const scroll = element("div", null, "slgrowth-heat-scroll");
+    const grid = element("div", null, "slgrowth-heat");
+    const detail = element("p", "Select a time slot to see its activity.", "slgrowth-detail");
+    detail.setAttribute("aria-live", "polite");
+    const cells = new Map(data.heatmap.map(({ day, hour, count }) => [day + ":" + hour, Number(count)]));
+    const peak = Math.max(...cells.values());
+    const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    grid.append(element("span"));
+    for (let hour = 0; hour < 24; hour++) {
+      grid.append(element("small", hour % 4 === 0 ? String(hour).padStart(2, "0") : ""));
+    }
+    for (const [index, day] of days.entries()) {
+      grid.append(element("span", day.slice(0, 3)));
+      for (let hour = 0; hour < 24; hour++) {
+        const count = cells.get((index + 1) + ":" + hour) || 0;
+        const label = day + " " + String(hour).padStart(2, "0") + ":00 · " + number.format(count) + " events";
+        const cell = element("button", null, "slgrowth-cell");
+        cell.type = "button";
+        cell.title = label;
+        cell.setAttribute("aria-label", label);
+        cell.style.setProperty("--heat", String(count ? .25 + .75 * count / peak : .1));
+        for (const action of ["focus", "mouseenter", "click"]) {
+          cell.addEventListener(action, () => { detail.textContent = label; });
+        }
+        grid.append(cell);
+      }
+    }
+    scroll.append(grid);
+    section.append(scroll, element("p", "Low → High · intensity scaled to the busiest time slot"), detail);
+  }
+
+  async function revenue(host, api) {
+    const panel = element("article", null, "sladmin-card slgrowth");
+    const state = element("p", "Loading verified live payment records…");
+    panel.append(element("h3", "Revenue overview"), state);
+    host.append(panel);
+    try {
+      const summary = await api.plusBillingSummary("live");
+      if (!panel.isConnected) return;
+      state.textContent = summary.billing_ready ? "Live payment ledger" : "Live payment ledger · Provider connection unavailable";
+      const total = BigInt(summary.confirmed_receipts_minor);
+      const amount = number.format(total / 100n) + "." + String(total % 100n).padStart(2, "0");
+      panel.append(element("strong", "Rs. " + amount, "slgrowth-total"),
+        element("p", "Lifetime confirmed Plus receipts"),
+        element("p", "Processing fee, expense and profit totals are unavailable.", "sladmin-empty"));
+    } catch (_) {
+      if (panel.isConnected) state.textContent = "Live payment ledger unavailable.";
+    }
+  }
+
+  window.StudyLabAdminGrowth = Object.freeze({ render, revenue });
 })();

@@ -12,6 +12,7 @@ declare
   coverage date;
   width_days integer;
   cutoff timestamptz;
+  activity jsonb;
   result jsonb;
 begin
   if auth.uid() is null or not coalesce(public.studylab_social_is_admin(), false) then
@@ -69,7 +70,36 @@ begin
       'periods', (select jsonb_agg(to_jsonb(points) order by points.start) from points))
   into result from totals;
 
-  return result;
+  with retained_events as (
+    select created_at, author_id as actor, 'posts' as metric
+    from public.studylab_social_posts where status = 'approved'
+    union all
+    select created_at, author_id, 'comments'
+    from public.studylab_social_comments where status = 'approved'
+    union all
+    select created_at, user_id, 'likes' from public.studylab_social_likes
+    union all
+    select created_at, user_id, 'reactions' from public.studylab_social_post_reactions
+  ), local_events as (
+    select created_at at time zone 'Asia/Colombo' as happened, actor, metric
+    from retained_events
+    where created_at >= first_day::timestamp at time zone 'Asia/Colombo'
+      and created_at < cutoff
+  ), heatmap as (
+    select extract(isodow from happened)::integer as day,
+           extract(hour from happened)::integer as hour, count(*) as count
+    from local_events group by 1, 2
+  )
+  select jsonb_build_object(
+    'posts', count(*) filter (where metric = 'posts'),
+    'comments', count(*) filter (where metric = 'comments'),
+    'likes', count(*) filter (where metric = 'likes'),
+    'reactions', count(*) filter (where metric = 'reactions'),
+    'contributors', count(distinct actor),
+    'heatmap', coalesce((select jsonb_agg(to_jsonb(heatmap)) from heatmap), '[]'::jsonb)
+  ) into activity from local_events;
+
+  return result || jsonb_build_object('social', activity);
 end;
 $$;
 

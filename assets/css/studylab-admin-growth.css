@@ -53,3 +53,22 @@
 }
 .slgrowth-point:is(:hover, :focus-visible) { outline: 2px solid #16a34a; border-radius: 50%; }
 .slgrowth-axis { justify-content: space-between; margin-top: .5rem; }
+.slgrowth-social { margin-top: 2rem; border-top: 1px solid var(--ad-line); padding-top: 1.5rem; }
+.slgrowth-metric { display: grid; gap: .35rem; margin: .65rem 0; }
+.slgrowth-metric meter { width: 100%; height: .65rem; accent-color: #3b82f6; }
+.slgrowth-heat-scroll { overflow-x: auto; }
+.slgrowth-heat {
+  min-width: 41rem;
+  display: grid;
+  grid-template-columns: 3rem repeat(24, minmax(1rem, 1fr));
+  gap: .25rem;
+  align-items: center;
+}
+.sl-admin-page .slgrowth-cell {
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: .25rem;
+  background: rgba(22, 163, 74, var(--heat));
+}
