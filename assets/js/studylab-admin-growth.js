@@ -15,8 +15,8 @@
     return node;
   }
 
-  function chart(host, periods) {
-    const chart = element("div", null, "slgrowth-chart");
+  function chart(host, periods, financial = false) {
+    const chart = element("div", null, financial ? "slgrowth-chart slgrowth-chart-revenue" : "slgrowth-chart");
     const detail = element("p", "Focus or select a point for details.", "slgrowth-detail");
     detail.setAttribute("aria-live", "polite");
     const max = Math.max(1, ...periods.map(({ total }) => Number(total)));
@@ -38,8 +38,10 @@
     svg.append(area, line);
     chart.append(svg);
     for (const [index, period] of periods.entries()) {
-      const label = period.start + " to " + period.end + " · " + number.format(period.total) +
-        " registered · " + number.format(period.added) + " new";
+      const label = period.start + " to " + period.end + " · " + (financial
+        ? money(period.total) + " confirmed"
+        : number.format(period.total) + " registered · " + number.format(period.added) + " new");
+
       const point = element("button", null, "slgrowth-point");
       point.type = "button";
       point.title = label;
@@ -175,11 +177,130 @@
     section.append(scroll, element("p", "Low → High · intensity scaled to the busiest time slot"), detail);
   }
 
+  function money(value) {
+    const total = BigInt(value);
+    return "Rs. " + number.format(total / 100n) + "." + String(total % 100n).padStart(2, "0");
+  }
+
+  async function expenses(host, api) {
+    const panel = element("article", null, "sladmin-card slgrowth");
+    const form = element("form", null, "slgrowth-toolbar");
+    const category = element("select");
+    for (const value of ["Netlify", "Supabase", "Domain", "AI provider", "Other"]) {
+      category.append(element("option", value));
+    }
+    category.setAttribute("aria-label", "Expense category");
+    const amount = element("input");
+    amount.inputMode = "decimal";
+    amount.placeholder = "Amount in LKR";
+    amount.setAttribute("aria-label", "Amount in LKR");
+    amount.required = true;
+    const date = element("input");
+    date.type = "date";
+    date.setAttribute("aria-label", "Expense date");
+    date.required = true;
+    const note = element("input");
+    note.placeholder = "Note";
+    note.setAttribute("aria-label", "Expense note");
+    note.maxLength = 300;
+    const save = element("button", "Record expense");
+    const cancel = element("button", "Cancel correction");
+    cancel.type = "button";
+    cancel.hidden = true;
+    const next = element("button", "Load older expenses");
+    next.type = "button";
+    next.hidden = true;
+    const list = element("div");
+    const feedback = element("p", "Loading operating expenses…");
+    feedback.setAttribute("role", "status");
+    const readOnly = api.preview || api.connectedPreview;
+    form.hidden = readOnly;
+    form.append(category, amount, date, note, save, cancel);
+    panel.append(element("h3", "Operating expenses"), element("p", "Manually recorded LKR entries"), form, feedback, list, next);
+    host.append(panel);
+    let correcting = null;
+    let cursor = null;
+    function reset() {
+      correcting = null;
+      form.reset();
+      note.required = false;
+      cancel.hidden = true;
+      save.textContent = "Record expense";
+    }
+    cancel.addEventListener("click", reset);
+    async function load(before = null) {
+      next.disabled = true;
+      try {
+        const rows = await api.expenses(before);
+        if (!panel.isConnected) return;
+        if (before === null) list.replaceChildren();
+        feedback.textContent = list.children.length || rows.length ? "" : "No operating expenses recorded.";
+        for (const entry of rows) {
+          const row = element("div", null, "slgrowth-control");
+          const copy = element("div");
+          copy.append(element("strong", entry.category + " · " + money(entry.amount_minor)),
+            element("p", entry.incurred_on + (entry.corrected ? " · Superseded" : "") +
+              (entry.supersedes ? " · Corrects entry " + entry.supersedes : "")),
+            element("small", entry.note));
+          row.append(copy);
+          if (!readOnly && !entry.corrected) {
+            const edit = element("button", "Correct");
+            edit.type = "button";
+            edit.addEventListener("click", () => {
+              correcting = entry.id;
+              category.value = entry.category;
+              amount.value = money(entry.amount_minor).slice(4).replace(/,/g, "");
+              date.value = entry.incurred_on;
+              note.value = "";
+              note.required = true;
+              cancel.hidden = false;
+              save.textContent = "Save correction";
+              amount.focus();
+            });
+            row.append(edit);
+          }
+          list.append(row);
+        }
+        cursor = rows.at(-1)?.id || null;
+        next.hidden = rows.length < 25;
+      } catch (error) {
+        feedback.textContent = error.message || "Expense ledger unavailable.";
+      } finally {
+        next.disabled = false;
+      }
+    }
+    next.addEventListener("click", () => { void load(cursor); });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const match = /^(\d{1,15})(?:\.(\d{1,2}))?$/.exec(amount.value.trim());
+      const minor = match && BigInt(match[1]) * 100n + BigInt((match[2] || "").padEnd(2, "0"));
+      if (!minor) {
+        feedback.textContent = "Enter a positive LKR amount with up to two decimal places.";
+        return;
+      }
+      save.disabled = true;
+      try {
+        await api.recordExpense({
+          p_category: category.value, p_amount_minor: String(minor), p_incurred_on: date.value,
+          p_note: note.value, p_supersedes: correcting,
+        });
+        reset();
+        await load();
+      } catch (error) {
+        feedback.textContent = error.message;
+      } finally {
+        save.disabled = false;
+      }
+    });
+    await load();
+  }
+
   async function revenue(host, api) {
     const panel = element("article", null, "sladmin-card slgrowth");
     const state = element("p", "Loading verified live payment records…");
     panel.append(element("h3", "Revenue overview"), state);
     host.append(panel);
+    void expenses(host, api);
     try {
       const summary = await api.revenuePeriods();
       if (!panel.isConnected) return;
@@ -194,13 +315,17 @@
       const periods = [["Today", "today"], ["This week", "week"], ["This month", "month"],
         ["This year", "year"], ["Lifetime", "lifetime"]];
       for (const [label, key] of periods) {
-        const total = BigInt(summary[key]);
-        const amount = number.format(total / 100n) + "." + String(total % 100n).padStart(2, "0");
+        const amount = money(summary[key]);
         const card = element("div");
-        card.append(element("span", label), element("strong", "Rs. " + amount, "slgrowth-total"));
+        card.append(element("span", label), element("strong", amount, "slgrowth-total"));
         stats.append(card);
       }
-      panel.append(stats, element("p", "Processing fee, expense and profit totals are unavailable.", "sladmin-empty"));
+      panel.append(stats);
+      if (summary.confirmed_count && summary.monthly.some((period) => BigInt(period.total) > 0n)) {
+        panel.append(element("h4", "Monthly confirmed revenue"));
+        chart(panel, summary.monthly, true);
+      }
+      panel.append(element("p", "Processing fee and profit totals are unavailable.", "sladmin-empty"));
 
     } catch (_) {
       if (panel.isConnected) state.textContent = "Live payment ledger unavailable.";

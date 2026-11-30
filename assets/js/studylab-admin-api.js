@@ -637,6 +637,15 @@
     return rpc("studylab_guardian_settings", { p_settings: settings ?? null });
   }
   window.StudyLabAdminAPI = Object.freeze({
+    expenses: async (before) => {
+      requireAccess();
+      return rpc("studylab_admin_expenses", {p_before: before});
+    },
+    recordExpense: async (expense) => {
+      requireAccess();
+      if (preview || connectedPreview) throw Error("Expenses require the live dashboard.");
+      return rpc("studylab_admin_record_expense", expense);
+    },
     revenuePeriods: async () => {
       requireAccess();
       return rpc("studylab_admin_revenue_periods");

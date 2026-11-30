@@ -35,7 +35,7 @@ async function main() {
     INSERT INTO public.studylab_social_posts VALUES ('2024-01-01 18:30Z',
       '00000000-0000-0000-0000-000000000002', 'approved');
   `);
-  for (const file of ["20261130100000_admin_registration_growth.sql", "20261130100100_admin_platform_controls.sql", "20261130100200_admin_revenue_periods.sql"]) {
+  for (const file of ["20261130100000_admin_registration_growth.sql", "20261130100100_admin_platform_controls.sql", "20261130100200_admin_revenue_periods.sql", "20261130100300_admin_operating_expenses.sql"]) {
     await db.exec(fs.readFileSync("supabase/migrations/" + file, "utf8"));
   }
   await db.exec("SET ROLE authenticated; SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002'");
@@ -43,6 +43,23 @@ async function main() {
   await assert.rejects(db.query("SELECT public.studylab_admin_set_feature('chat',false,'')"), /Admin access required/);
   await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001'");
   assert.equal((await db.query("SELECT public.studylab_admin_revenue_periods() AS data")).rows[0].data, null);
+  await db.exec(`RESET ROLE;
+    CREATE TABLE public.studylab_plus_billing_payments
+      (environment text, currency text, state text, amount_minor integer, recorded_at timestamptz);
+    INSERT INTO public.studylab_plus_billing_payments VALUES
+      ('live','LKR','confirmed',49900,now()),
+      ('sandbox','LKR','confirmed',99900,now()),
+      ('live','LKR','refunded',149900,now());
+    SET ROLE authenticated;`);
+  const revenue = (await db.query("SELECT public.studylab_admin_revenue_periods() AS data")).rows[0].data;
+  assert.equal(revenue.today, "49900");
+  assert.equal(revenue.lifetime, "49900");
+  await db.query("SELECT public.studylab_admin_record_expense('Netlify',500,'2024-01-02','Invoice')");
+  await db.query("SELECT public.studylab_admin_record_expense('Netlify',600,'2024-01-02','Corrected invoice',1)");
+  await assert.rejects(db.query("SELECT public.studylab_admin_record_expense('Netlify',700,'2024-01-02','Already corrected',1)"), /duplicate key/);
+  const expenses = (await db.query("SELECT public.studylab_admin_expenses() AS data")).rows[0].data;
+  assert.deepEqual(expenses.map(({amount_minor, corrected}) => [amount_minor, corrected]),
+    [["600", false], ["500", true]]);
   const result = await db.query("SELECT public.studylab_admin_registration_growth('custom','2024-01-02','2024-01-02') AS data");
   const data = result.rows[0].data;
   assert.equal(data.total, 2);
@@ -56,7 +73,7 @@ async function main() {
   await db.query("SELECT public.studylab_admin_set_feature('chat',true,'')");
   assert.deepEqual((await db.query("SELECT * FROM public.studylab_chat_messages")).rows, [{id: 1}]);
   await db.exec("RESET ROLE");
-  assert.equal((await db.query("SELECT * FROM studylab_private.activity")).rows.length, 2);
+  assert.equal((await db.query("SELECT * FROM studylab_private.activity")).rows.length, 4);
   await db.close();
   console.log("PASS: Phase 1 analytics timezone, authorization, heatmap, table restrictions, data restoration and audit.");
 }

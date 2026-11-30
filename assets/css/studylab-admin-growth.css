@@ -90,3 +90,7 @@
   margin-block: 1.5rem;
 }
 .slgrowth-revenue-grid .slgrowth-total { margin-top: .3rem; }
+.slgrowth-toolbar[hidden] { display: none; }
+.slgrowth-chart-revenue polygon { fill: rgba(59, 130, 246, .17); }
+.slgrowth-chart-revenue polyline { stroke: #3b82f6; }
+.slgrowth-chart-revenue .slgrowth-point:is(:hover, :focus-visible) { outline-color: #3b82f6; }
