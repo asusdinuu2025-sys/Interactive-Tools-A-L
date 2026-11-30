@@ -27,7 +27,12 @@ const profile=fs.readFileSync(path.join(__dirname,"../assets/js/studylab-profile
 assert.match(profile,/view\.hidden=false;\s*if\(own&&plusEntry\)void window\.StudyLabPlus\?\.sync/);
 console.log("PASS: preset validation, sponsor filtering, SQL guards and profile opening sequence.");
 
-assert.equal(covers.length,12);assert.equal(frames.length,8);
+const wallpaperFiles = fs.readdirSync(path.join(__dirname, "../assets/img/profile-wallpapers"));
+assert.equal(wallpaperFiles.length, 26);
+assert.equal(covers[0], "default");
+assert.deepEqual(covers.slice(1).map(cover => cover + ".jpg").sort(), wallpaperFiles.sort());
+assert.equal(appearance({active:true,cover:"mountains"}).cover,"moonbase");
+assert.equal(frames.length,8);
 assert.equal(validFrame("#00aAFF"),true);assert.equal(validFrame("url(javascript:bad)"),false);
 assert.equal(appearance({active:true,cover:"galaxy",frame:"#00AAFF"}).frame,"#00AAFF");
 assert.equal(appearance({active:false,cover:"galaxy",frame:"#00AAFF"}).cover,"default");
@@ -36,6 +41,9 @@ assert.match(sql,/studylab_plus_public_styles\(p_users uuid\[\]\)/);
 assert.match(sql,/cardinality\(p_users\),0\)>100/);
 const plusCode=fs.readFileSync(path.join(__dirname,"../assets/js/studylab-plus.js"),"utf8");
 const plusCss=fs.readFileSync(path.join(__dirname,"../assets/css/studylab-plus.css"),"utf8");
+for (const cover of covers.slice(1)) {
+  assert.ok(plusCss.includes(`[data-plus-cover="${cover}"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/${cover}.jpg")}`));
+}
 assert.match(plusCode,/sl-plus-plans/);
 assert.match(plusCode,/picker.type="color"/);
 assert.match(plusCss,/prefers-reduced-motion:reduce/);
