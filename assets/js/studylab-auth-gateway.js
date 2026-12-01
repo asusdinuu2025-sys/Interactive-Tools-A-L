@@ -14,6 +14,13 @@ root.innerHTML=`
 <div class="auth-features"><span>Live Study Room</span><span>Social Community</span><span>Interactive Learning</span></div><i class="auth-ring auth-ring-a"></i><i class="auth-ring auth-ring-b"></i></section>
 <section class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="auth-heading">
 <div class="auth-panel-shine"></div><div class="auth-panel-brand"><img class="sl-brand-icon" src="/assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="31" height="31" alt=""><span>STUDYLAB ACCOUNT</span><button type="button" class="auth-upgrade-dismiss" data-action="dismiss" aria-label="Return to StudyLab" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<div class="auth-pet" aria-hidden="true">
+  <svg viewBox="0 0 48 38" width="48" height="38" focusable="false">
+    <rect class="auth-pet-shell" x="1" y="1" width="46" height="36" rx="11"/>
+    <path class="auth-pet-eyes" d="M15 14v6m18-6v6m-12 6q3 3 6 0"/>
+  </svg>
+  <span class="auth-pet-bubble">Ready to study?</span>
+</div>
 <div class="auth-screen" data-screen="welcome"><p class="auth-step">WELCOME</p><h2 id="auth-heading">Welcome to StudyLab</h2><p class="auth-desc">Choose how you would like to continue.</p><p class="auth-sinhala" lang="si">උසස් පෙළ සිසුන්ට අවශ්‍ය ඉගෙනුම් සම්පත්, පාඩම්, ප්‍රශ්න පත්‍ර සහ අධ්‍යයන මෙවලම් එකම තැනකින් පහසුවෙන් ලබාගන්න.</p>
 <div class="auth-options">
 <button class="auth-option" data-action="signup"><span class="auth-option-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="3.5"/><path d="M2.5 20v-1.5a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4V20M19 6v6m-3-3h6"/></svg></span><span><b>New User</b><small>Create your StudyLab account</small></span><i class="auth-arrow">›</i></button>
@@ -25,6 +32,14 @@ root.innerHTML=`
 </section></main>`;
 document.body.appendChild(root);
 const status=root.querySelector(".auth-status"),screens=[...root.querySelectorAll("[data-screen]")],buttons=[...root.querySelectorAll("[data-action]")],panel=root.querySelector(".auth-panel");
+const pet=root.querySelector(".auth-pet"),petBubble=pet.querySelector(".auth-pet-bubble");
+function syncPetPreferences(){
+  try {
+    pet.hidden=localStorage.getItem("studylab-pet-enabled")==="false";
+    petBubble.hidden=localStorage.getItem("studylab-pet-bubble")==="false";
+    pet.dataset.eye=localStorage.getItem("studylab-pet-eye")==="pink"?"pink":"cyan";
+  }catch(_){}
+}
 const finePointer=window.matchMedia&&window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 if(finePointer){
   root.addEventListener("pointermove",e=>{
@@ -97,7 +112,7 @@ async function guest(){if(account.getUser?.()?.is_anonymous){close();return;}bus
 root.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b||b.disabled)return;switch(b.dataset.action){case"signup":view("signup");break;case"login":view("login");break;case"back":view("welcome");break;case"dismiss":if(account.getUser?.()?.id)close();break;case"guest":guest();break;case"google-signup":google("signup");break;case"google-login":google("login");break;}});
 let countersAnimated=false;
 function animateCounters(){if(countersAnimated)return;countersAnimated=true;const nodes=[...root.querySelectorAll("[data-count-to]")];const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;const duration=850;const start=performance.now();function frame(now){const progress=reduced?1:Math.min(1,(now-start)/duration);const eased=1-Math.pow(1-progress,3);nodes.forEach(node=>{const target=Number(node.dataset.countTo)||0;node.textContent=new Intl.NumberFormat().format(Math.round(target*eased))+(node.dataset.countSuffix||"");});if(progress<1)requestAnimationFrame(frame);}requestAnimationFrame(frame);}
-function show(){root.hidden=false;root.classList.remove("auth-leaving");animateCounters();requestAnimationFrame(()=>root.classList.add("auth-visible"));if(account.getStartupError?.()==="no-profile"){view("login");message("This Google account does not have a StudyLab profile yet. Choose New User to create one.","info");}else if(account.getStartupError?.()){message("StudyLab could not restore your saved session. Check your connection and choose an option to continue.");}if(new URLSearchParams(location.search).has("error_description"))message("Google sign-in was cancelled or could not be completed. Please try again.");}
+function show(){syncPetPreferences();root.hidden=false;root.classList.remove("auth-leaving");animateCounters();requestAnimationFrame(()=>root.classList.add("auth-visible"));if(account.getStartupError?.()==="no-profile"){view("login");message("This Google account does not have a StudyLab profile yet. Choose New User to create one.","info");}else if(account.getStartupError?.()){message("StudyLab could not restore your saved session. Check your connection and choose an option to continue.");}if(new URLSearchParams(location.search).has("error_description"))message("Google sign-in was cancelled or could not be completed. Please try again.");}
 function open(intent){
   const guest=Boolean(account.getUser?.()?.is_anonymous);
   root.querySelector(".auth-upgrade-dismiss").hidden=!account.getUser?.()?.id;

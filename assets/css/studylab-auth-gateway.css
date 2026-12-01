@@ -729,3 +729,32 @@ body:has(#studylab-auth-gateway:not([hidden])) {
 #studylab-auth-gateway .auth-upgrade-dismiss svg{display:block;width:18px;height:18px;pointer-events:none}
 #studylab-auth-gateway .auth-upgrade-dismiss:focus-visible{outline:2px solid #8bc4fa;outline-offset:3px}
 #studylab-auth-gateway .auth-upgrade-dismiss[hidden]{display:none!important}
+
+/* Keep the roaming pet and its overlays out of the account dialog. */
+body:has(> #studylab-auth-gateway:not([hidden])) > :is(#studylabPetStage,#studylabPetLauncher,#studylabPetPanel){
+  display:none!important;
+}
+#studylab-auth-gateway .auth-panel-brand:has(+ .auth-pet:not([hidden])){margin-bottom:12px}
+#studylab-auth-gateway .auth-pet{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:0 0 16px;
+  --auth-pet-eye:#75e8ff;
+}
+#studylab-auth-gateway .auth-pet[hidden],
+#studylab-auth-gateway .auth-pet-bubble[hidden]{display:none!important}
+#studylab-auth-gateway .auth-pet[data-eye="pink"]{--auth-pet-eye:#ff9ddd}
+#studylab-auth-gateway .auth-pet svg{display:block;flex:0 0 auto}
+#studylab-auth-gateway .auth-pet-shell{fill:#101d30;stroke:#769cbe}
+#studylab-auth-gateway .auth-pet-eyes{fill:none;stroke:var(--auth-pet-eye);stroke-width:2.5;stroke-linecap:round}
+#studylab-auth-gateway .auth-pet-bubble{
+  padding:6px 10px;
+  border:1px solid #719cc959;
+  border-radius:10px;
+  background:#172b42;
+  color:#dbedff;
+  font-size:11px;
+  line-height:1.4;
+}
+#studylab-auth-gateway[data-auth-theme="light"] .auth-pet-bubble{background:#e6f2ff;color:#244867}
