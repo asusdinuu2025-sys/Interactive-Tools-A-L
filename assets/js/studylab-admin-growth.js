@@ -421,18 +421,22 @@
       const started = performance.now();
       const [database, billing] = await Promise.allSettled([
         api.platformStatus().then(() => Math.round(performance.now() - started)),
-        api.plusBillingSummary("live"),
+        fetch("/.netlify/functions/payhere",{cache:"no-store"}).then(async response => {
+          if (!response.ok) throw Error("Checkout endpoint unavailable");
+          return response.json();
+        }),
       ]);
       if (!panel.isConnected) return;
       results.replaceChildren();
       const checks = [
         ["Supabase admin API", database.status === "fulfilled"
           ? "Responded in " + database.value + " ms" : "Unavailable"],
-        ["PayHere", billing.status === "fulfilled" && billing.value.billing_ready
-          ? "Provider connected" : "Provider status unavailable"],
-        ["Netlify credits and bandwidth", "Provider readings unavailable"],
-        ["Supabase usage and limits", "Provider readings unavailable"],
-        ["AI provider usage and limits", "Provider readings unavailable"],
+        ["PayHere checkout", billing.status === "fulfilled"
+          ? billing.value.enabled ? (billing.value.environment === "sandbox" ? "Sandbox configured" : "Live checkout configured") : "Checkout disabled or missing configuration"
+          : "Checkout endpoint unavailable"],
+        ["Netlify credits and bandwidth", "Usage data integration not configured"],
+        ["Supabase usage and limits", "Usage data integration not configured"],
+        ["AI provider usage and limits", "Usage data integration not configured"],
       ];
       for (const [label, value] of checks) {
         const row = element("div", null, "slgrowth-control");
@@ -485,25 +489,9 @@
     const readOnly = api.preview || api.connectedPreview;
     form.hidden = true;
     form.append(placement, ...fields, publish);
-    const allow = element("button", "Approve verified adult advertiser");
-    allow.type = "button";
-    allow.hidden = true;
-    allow.addEventListener("click", async () => {
-      const id = window.prompt("Enter the StudyLab account ID after verifying the advertiser is an eligible adult.");
-      if (!id) return;
-      try {
-        allow.disabled = true;
-        await api.campaignAction("allow", { p_user: id.trim() });
-        state.textContent = "Advertiser access approved.";
-      } catch (error) {
-        state.textContent = error.message;
-      } finally {
-        allow.disabled = false;
-      }
-    });
     panel.append(element("h3", "Sponsored campaigns"),
       element("p", "Announcement banners reach all Home audiences. Sponsored pop-ups reach eligible free accounts."),
-      allow, form, state, rows, more);
+      form, state, rows, more);
     host.append(panel);
     let cursor = null;
     async function load(before = null) {
@@ -511,7 +499,7 @@
       try {
         const entries = await api.campaigns(before);
         if (!panel.isConnected) return;
-        form.hidden = allow.hidden = readOnly;
+        form.hidden = readOnly;
         if (before === null) rows.replaceChildren();
         state.textContent = entries.length || rows.children.length ? "" : "No sponsored campaigns.";
         for (const item of entries) {

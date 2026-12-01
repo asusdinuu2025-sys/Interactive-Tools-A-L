@@ -4,12 +4,18 @@
   let pending = false;
   let current;
 
+  function adImage(client, path) {
+    if (typeof path !== "string" || !/^[a-f0-9-]+\/[a-z0-9-]+[.](png|jpg|webp)$/.test(path)) return "";
+    return client.storage.from("studylab-ad-images").getPublicUrl(path).data.publicUrl;
+  }
+
   async function banners(client) {
     try {
       const { data } = await client.rpc("studylab_sponsored_campaigns", { p_popup: false });
       return (Array.isArray(data) ? data : []).map((item) => ({
         id: "sponsored-" + item.id, kind: "paid-sponsor", title: item.title, body: item.body,
-        target_path: item.link, cta_label: item.label, art_key: "none", ends_at: item.expires_at,
+        target_path: item.link, cta_label: item.label, art_key: "none", ends_at: item.expires_at, sponsored_image: adImage(client, item.image_path),
+        design: {color:item.accent === "violet" ? "purple" : item.accent},
       }));
     } catch (_) {
       return [];
@@ -53,6 +59,7 @@
       box.className = "slpopup-toast slpopup-sponsored";
       box.dataset.sponsored = "true";
       box.dataset.sponsoredPlacement = item.placement;
+      box.dataset.adAccent = item.accent;
       box.setAttribute("aria-label", "Sponsored");
       const dismiss = document.createElement("button");
       dismiss.type = "button";
@@ -77,7 +84,15 @@
         Date.parse(item.expires_at) - Date.now());
       localStorage.setItem(seenKey, day);
       box.style.setProperty("--slpopup-seconds", duration / 1000 + "s");
-      box.append(dismiss, badge, title, description, link);
+      box.append(dismiss, badge);
+      const imageUrl = adImage(account.client, item.image_path);
+      if (imageUrl) {
+        const image = document.createElement("img");
+        image.alt = "";
+        image.src = imageUrl;
+        box.append(image);
+      }
+      box.append(title, description, link);
       document.body.append(box);
       current = { box, timer: setTimeout(close, duration) };
     } catch (_) {

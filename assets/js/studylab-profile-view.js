@@ -143,6 +143,7 @@
   function closeConfirm() {
     if (!confirmView || confirmView.hidden || deleting) return;
     confirmView.hidden = true;
+    dialog.inert=false;
     confirmed = false;
     confirmInput.value = "";
     confirmSubmit.disabled = true;
@@ -716,6 +717,7 @@
     });
     deleteStart.addEventListener("click",()=>{
       if(!accountUser || accountUser.is_anonymous) return;
+      dialog.inert=true;
       confirmView.hidden=false;
       confirmed=false;
       confirmInput.value="";
@@ -785,11 +787,13 @@
     listBackdrop.hidden=true;
     listPanel.hidden=true;
     listPanel.replaceChildren();
+    dialog.inert=false;
     countButtons.find(b=>b.dataset.listType===listBackdrop.dataset.type)?.focus();
   }
   async function openList(type){
     const follow=window.StudyLabFollow;
     if(!viewedUserId||!follow||!listPanel)return;
+    dialog.inert=true;
     listBackdrop.dataset.type=type;
     listBackdrop.hidden=false;
     listPanel.hidden=false;
@@ -890,6 +894,7 @@
     listPanel.hidden=true;
     listBackdrop.hidden=true;
     countButtons.forEach(node=>{node.querySelector(".sl-pv-count-number").textContent="—";});
+    dialog.inert=false;
     dialog.dataset.own=String(own);
     dialog.querySelector(".sl-pv-eyebrow").textContent=own?"STUDYLAB · MY PROFILE":"STUDYLAB · STUDENT PROFILE";
     bioNode.hidden=false;

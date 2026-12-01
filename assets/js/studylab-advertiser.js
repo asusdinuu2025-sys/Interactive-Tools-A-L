@@ -10,6 +10,7 @@
   launcher.setAttribute("aria-haspopup", "dialog");
   let dialog;
 
+
   function node(tag, text) {
     const item = document.createElement(tag);
     if (text) item.textContent = text;
@@ -61,6 +62,26 @@
     seconds.min = 5;
     seconds.max = 30;
     seconds.defaultValue = 15;
+    const image = node("input");
+    image.type = "file";
+    image.accept = "image/png,image/jpeg,image/webp";
+    image.setAttribute("aria-label", "Campaign image (optional)");
+    const imageField = node("label", "Optional image · up to 2 MB");
+    imageField.append(image);
+    const accent = node("select");
+    accent.setAttribute("aria-label", "Campaign colour");
+    for (const value of ["blue", "violet", "green", "orange"]) {
+      const option = node("option", value[0].toUpperCase() + value.slice(1));
+      option.value = value;
+      accent.append(option);
+    }
+    let uploaded = null;
+    let previewUrl = "";
+    function clearPreviewUrl() {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = "";
+    }
+    panel.addEventListener("close", clearPreviewUrl, {once:true});
     const submit = node("button", "Purchase 7 days");
     submit.disabled = true;
     const status = node("p");
@@ -72,23 +93,37 @@
     const previewTitle = node("strong");
     const previewText = node("p");
     const previewLabel = node("span");
-    preview.append(node("small", "Sponsored · Preview"), previewTitle, previewText, previewLabel);
+    const previewImage = node("img");
+    previewImage.alt = "";
+    previewImage.hidden = true;
+    preview.append(node("small", "Sponsored · Preview"), previewImage, previewTitle, previewText, previewLabel);
     const placementLabel = node("p");
     function previewCreative() {
       const placement = options.selectedOptions[0];
       placementLabel.textContent = placement.textContent + " · " + seconds.value + " seconds";
       preview.dataset.placement = placement.value;
+      preview.dataset.adAccent = accent.value;
       previewTitle.textContent = headline.value.trim() || "Campaign title";
       previewText.textContent = description.value.trim() || "Your campaign description";
       previewLabel.textContent = label.value.trim() || "Call to action";
     }
+    image.addEventListener("change", () => {
+      clearPreviewUrl();
+      uploaded = null;
+      const file = image.files[0];
+      previewImage.hidden = !file;
+      if (file) {
+        previewUrl = URL.createObjectURL(file);
+        previewImage.src = previewUrl;
+      } else previewImage.removeAttribute("src");
+    });
     form.addEventListener("input", previewCreative);
     form.addEventListener("change", previewCreative);
     previewCreative();
     const list = node("ul");
     let checkout;
     let paymentsAvailable = false;
-    form.append(options, ...fields, submit);
+    form.append(options, ...fields, accent, imageField, submit);
     panel.append(title, node("h3", "Create a campaign"), paymentStatus, form, placementLabel, preview, status,
       node("h3", "Your campaigns"), list, close);
     document.body.append(panel);
@@ -125,18 +160,31 @@
       event.preventDefault();
       if (account.getUser()?.id !== userId || !paymentsAvailable) return;
       submit.disabled = true;
+      image.disabled = true;
       try {
         const destination = new URL(link.value);
         if (destination.protocol !== "https:" || destination.username || destination.password) {
           throw Error("Use an HTTPS destination without credentials.");
         }
         if (!await checkout.available()) throw Error("Payments are currently unavailable.");
+        const file = image.files[0];
+        if (file && !uploaded) {
+          const extensions = {"image/png":"png", "image/jpeg":"jpg", "image/webp":"webp"};
+          const extension = extensions[file.type];
+          if (!extension || file.size > 2097152) throw Error("Choose a PNG, JPEG or WebP under 2 MB.");
+          const path = userId + "/" + crypto.randomUUID() + "." + extension;
+          const {error} = await client.storage.from("studylab-ad-images").upload(path, file);
+          if (error) throw Error("Image upload failed. Try again.");
+          uploaded = path;
+        }
+        if (!panel.open || account.getUser()?.id !== userId) return;
         await checkout.openCheckout("ad", {placement:options.value, title:headline.value, body:description.value,
-          link:destination.href, label:label.value, seconds:Number(seconds.value)});
+          link:destination.href, label:label.value, seconds:Number(seconds.value), image_path:uploaded, accent:accent.value});
       } catch (error) {
         status.textContent = error.message;
       } finally {
         submit.disabled = false;
+        image.disabled = false;
       }
     });
     async function loadWorkspace() {
@@ -164,13 +212,13 @@
       const user = account.getUser?.();
       checkedUserId = user?.id || null;
       if (!user || user.is_anonymous) {
-        open(null, [], "Sign in with your approved advertiser account to manage campaigns.");
+        open(null, [], "Sign in to create and manage campaigns.");
         return;
       }
       const { data, error } = await client.rpc("studylab_advertiser_campaigns");
       if (version !== generation || account.getUser()?.id !== user.id) return;
       let message = "";
-      if (error?.code === "42501") message = "An administrator must approve your advertiser account before you can create a campaign.";
+      if (error?.code === "42501") message = "Sign in with a registered account to create campaigns.";
       else if (error?.code === "PGRST202" || error?.code === "42883") message = "Campaign publishing is awaiting database setup on this deployment.";
       else if (error || !Array.isArray(data)) message = "The advertiser workspace is unavailable right now.";
       open(user.id, data || [], message);

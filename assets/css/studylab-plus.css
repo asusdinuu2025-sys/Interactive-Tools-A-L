@@ -131,14 +131,14 @@ html[data-sl-lite=on] .sl-plus-floats span{animation:none}
 .room-person-card[data-plus-effect="ocean"]{--sl-card-accent:#5cc9ff!important}
 .room-person-card[data-plus-effect]:not([data-plus-effect="default"])::after{content:"";pointer-events:none;position:absolute;inset:0;z-index:-1;border-radius:inherit;background:radial-gradient(circle at 15% 25%,var(--sl-card-accent) 0 1px,transparent 2px),radial-gradient(circle at 83% 15%,var(--sl-card-accent) 0 2px,transparent 3px),radial-gradient(circle at 70% 70%,var(--sl-card-accent) 0 1px,transparent 2px);opacity:.42;animation:sl-plus-card-glow 5s ease-in-out infinite alternate}
 @keyframes sl-plus-card-glow{from{opacity:.22;transform:translateY(0)}to{opacity:.72;transform:translateY(-5px)}}
-.study-chat-message[data-plus-bubble]:not([data-plus-bubble="default"]){--sl-plus-chat:#a78bfa;background:color-mix(in srgb,var(--sl-plus-chat) 22%,#17243c)!important;border-color:color-mix(in srgb,var(--sl-plus-chat) 60%,transparent)!important;color:#f2f5ff!important}
-.study-chat-message[data-plus-bubble]:not([data-plus-bubble="default"])::after{background:color-mix(in srgb,var(--sl-plus-chat) 22%,#17243c)!important}
+.study-chat-message[data-plus-bubble]:not([data-plus-bubble="default"]){--sl-plus-chat:#a78bfa;background:color-mix(in srgb,var(--sl-plus-chat) 39%,#111116)!important;border-color:color-mix(in srgb,var(--sl-plus-chat) 60%,transparent)!important;color:#f2f5ff!important}
+.study-chat-message[data-plus-bubble]:not([data-plus-bubble="default"])::after{background:color-mix(in srgb,var(--sl-plus-chat) 39%,#111116)!important}
 .study-chat-message[data-plus-bubble="cyan"]{--sl-plus-chat:#3fc6e9!important}
 .study-chat-message[data-plus-bubble="rose"]{--sl-plus-chat:#ec82ad!important}
 .study-chat-message[data-plus-bubble="mint"]{--sl-plus-chat:#52d6a1!important}
 .study-chat-message[data-plus-bubble="gold"]{--sl-plus-chat:#e9b95c!important}
-html[data-theme="light"] .study-chat-message[data-plus-bubble]:not([data-plus-bubble="default"]),body[data-room-mode="light"] .study-chat-message[data-plus-bubble]:not([data-plus-bubble="default"]){background:color-mix(in srgb,var(--sl-plus-chat) 25%,#fff)!important;color:#24334b!important}
-html[data-theme="light"] .study-chat-message[data-plus-bubble]:not([data-plus-bubble="default"])::after,body[data-room-mode="light"] .study-chat-message[data-plus-bubble]:not([data-plus-bubble="default"])::after{background:color-mix(in srgb,var(--sl-plus-chat) 25%,#fff)!important}
+html[data-theme="light"] body:not([data-room-mode]) .study-chat-message[data-plus-bubble]:not([data-plus-bubble="default"]),body[data-room-mode="light"] .study-chat-message[data-plus-bubble]:not([data-plus-bubble="default"]){background:color-mix(in srgb,var(--sl-plus-chat) 25%,#fff)!important;color:#24334b!important}
+html[data-theme="light"] body:not([data-room-mode]) .study-chat-message[data-plus-bubble]:not([data-plus-bubble="default"])::after,body[data-room-mode="light"] .study-chat-message[data-plus-bubble]:not([data-plus-bubble="default"])::after{background:color-mix(in srgb,var(--sl-plus-chat) 25%,#fff)!important}
 .sl-plus-options select,.sl-plus-pet-select,.sl-plus-timer-select{font:inherit;color:inherit;background:var(--panel-bg,#26364d);border:1px solid #8996b64d;border-radius:8px;padding:6px;max-width:100%}
 @media(prefers-reduced-motion:reduce){.room-person-card[data-plus-effect]::after{animation:none!important}}
 html[data-lite-mode="true"] .room-person-card[data-plus-effect]::after{animation:none!important}
@@ -561,8 +561,32 @@ html[data-sl-lite=on] body[data-plus-workspace],html[data-sl-focus=on] body[data
 [data-plus-frame="gold-rose"]{--sl-profile-ring:#f1c370;--sl-ring-second:#f390bc}
 [data-plus-frame="mint-silver"]{--sl-profile-ring:#73e6ad;--sl-ring-second:#c8d9f0}
 [data-plus-frame="cyan-rose"]{--sl-profile-ring:#58e4e9;--sl-ring-second:#f390bc}
-:is([data-plus-frame="violet-cyan"],[data-plus-frame="gold-rose"],[data-plus-frame="mint-silver"],[data-plus-frame="cyan-rose"]) {outline:2px solid transparent!important;outline-offset:0;border-image:none;box-shadow:-2px 0 0 0 var(--sl-profile-ring),2px 0 0 0 var(--sl-ring-second)!important}
+
 .sl-plus-ring-center{color:var(--sl-avatar-ring)}
 .sl-plus-ring-center svg{width:18px;height:18px}
 .sl-pet-character[data-plus-model=orbit]{border-radius:50% 50% 45% 45% / 65% 65% 35% 35%!important}
 .sl-pet-character[data-plus-model=orbit]:not([data-state=sleeping]) .sl-pet-eye i{width:14px!important;height:14px!important;border-radius:50%!important;clip-path:none}
+
+
+[data-plus-frame="blue-gold"]{--sl-profile-ring:#57a7fd;--sl-ring-second:#f1c370}
+:is(.room-avatar,.study-chat-message-avatar,.sl-pv-avatar,.sl-plus-sample-avatar,.sl-plus-ring-swatch,.sl-feed-avatar,.sl-feed-member-avatar)[data-plus-frame]{
+  outline:2px solid var(--sl-avatar-ring)!important;
+  outline-offset:2px!important;
+  box-shadow:none!important;
+}
+:is([data-plus-frame="violet-cyan"],[data-plus-frame="gold-rose"],[data-plus-frame="mint-silver"],[data-plus-frame="cyan-rose"],[data-plus-frame="blue-gold"])[data-plus-frame]{
+  position:relative;
+  outline:0!important;
+}
+:is([data-plus-frame="violet-cyan"],[data-plus-frame="gold-rose"],[data-plus-frame="mint-silver"],[data-plus-frame="cyan-rose"],[data-plus-frame="blue-gold"])::before{
+  content:"";position:absolute;inset:-4px;pointer-events:none;border-radius:50%;padding:2px;
+  background:conic-gradient(var(--sl-profile-ring) 0deg 180deg,var(--sl-ring-second) 180deg);
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  mask-composite:exclude;
+}
+body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-card[data-plus-cover]:not([data-plus-cover="default"]){
+  --sl-card-scrim:rgb(8 13 24 / .65);
+  background:linear-gradient(var(--sl-card-scrim),var(--sl-card-scrim)),var(--sl-plus-wallpaper) center/cover!important;
+}
+body.study-room-page[data-room-mode="light"][data-room-theme] .room-page .room-people-grid .room-person-card[data-plus-cover]:not([data-plus-cover="default"]){--sl-card-scrim:rgb(255 255 255 / .66)}
+body.study-room-page[data-room-theme] .room-page .room-person-card[data-plus-cover]:not([data-plus-cover="default"]) :is(.room-person-card-name,.room-person-card-subject,.room-person-card-time,.room-person-card-time-label){color:var(--room-text)!important}

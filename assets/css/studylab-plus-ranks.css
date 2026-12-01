@@ -15,3 +15,13 @@
 .sl-pet-character[data-plus-shape=teardrop]{border-radius:54% 54% 56% 17%/56% 56% 48% 42%!important}
 
 #leaderboardList .room-rank{flex-shrink:0;min-block-size:3.75rem;box-sizing:border-box}
+
+
+.room-rank>.sl-plus-floats{position:absolute;display:block;inset:0;color:var(--room-text,currentColor)}
+.room-rank>.sl-plus-floats span{opacity:.30}
+.room-rank>.sl-plus-floats [data-particle="0"]{left:33%;top:8%}
+.room-rank>.sl-plus-floats [data-particle="1"]{right:32%;top:22%}
+.room-rank>.sl-plus-floats [data-particle="2"]{left:45%;top:57%}
+.room-rank>.sl-plus-floats [data-particle="3"]{right:14%;top:5%;font-size:24px}
+.room-rank>.sl-plus-floats [data-particle="4"]{left:27%;top:55%}
+.room-rank>.sl-plus-floats [data-particle="5"]{right:23%;top:55%;font-size:20px}

@@ -32,7 +32,7 @@ assert.equal(wallpaperFiles.length, 47);
 assert.equal(covers[0], "default");
 assert.deepEqual(covers.slice(1).filter(cover => !["peach-sorbet","sky-lagoon","lilac-light"].includes(cover)).sort(), wallpaperFiles.map(file=>path.parse(file).name).sort());
 assert.equal(appearance({active:true,cover:"mountains"}).cover,"moonbase");
-assert.equal(frames.length,11);
+assert.equal(frames.length,12);
 assert.equal(validFrame("#00aAFF"),false);assert.equal(validFrame("url(javascript:bad)"),false);
 assert.equal(appearance({active:true,cover:"galaxy",frame:"#00AAFF"}).frame,"violet");
 assert.equal(appearance({active:false,cover:"galaxy",frame:"#00AAFF"}).cover,"default");

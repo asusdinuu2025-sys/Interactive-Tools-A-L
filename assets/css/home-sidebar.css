@@ -1456,3 +1456,9 @@ html[data-theme="light"] body header.site-header {
 @media(min-width:1180px){
  #studyLabHomeLayout .sl-home-sidebar{left:0!important;border-radius:0 24px 24px 0!important}
 }
+
+
+@media(min-width:1180px){
+ #studyLabHomeLayout .sl-home-sidebar:not(.is-collapsed){width:240px!important}
+ body:has(#studyLabHomeLayout .sl-home-sidebar:not(.is-collapsed)) .sl-pet-panel{left:254px!important}
+}
