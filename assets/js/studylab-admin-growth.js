@@ -370,14 +370,25 @@
         const amount = money(summary[key]);
         const card = element("div",null,"slgrowth-kpi");
         card.append(element("span", label), element("strong", amount, "slgrowth-total"));
+        const prior=key==="week"?summary.prior_week:key==="month"?summary.prior_month:null;
+        if(prior!=null&&Number(prior)>0){const delta=(Number(summary[key])-Number(prior))*100/Number(prior);card.append(element("small",(delta>=0?"+":"")+delta.toFixed(1)+"% vs previous complete "+(key==="week"?"week":"month")+" (current period to date)"));}
         stats.append(card);
       }
       panel.append(stats);
       if(summary.plus_minor!=null&&summary.ads_minor!=null){
-        const split=element("section",null,"slgrowth-breakdown");split.append(element("h4","Revenue breakdown · lifetime"));
-        const total=Number(summary.plus_minor)+Number(summary.ads_minor);split.append(element("strong",money(BigInt(summary.plus_minor)+BigInt(summary.ads_minor)),"slgrowth-total"),element("p","Confirmed gross receipts"));
-        const track=element("div",null,"slgrowth-split-track");for(const [key,value] of [["plus",summary.plus_minor],["ads",summary.ads_minor]]){const part=element("span",null,"slgrowth-split-"+key);part.style.width=(total>0?100*Number(value)/total:0)+"%";track.append(part);}split.append(track);
-        for(const [name,value] of [["StudyLab Plus",summary.plus_minor],["StudyLab Ads",summary.ads_minor]]){const row=element("div",null,"slgrowth-control");row.append(element("span",name),element("strong",money(value)));split.append(row);}panel.append(split);
+        const split=element("section",null,"slgrowth-breakdown");const title=element("h4","Revenue breakdown");
+        const filters=element("div",null,"slgrowth-presets");const body=element("div");
+        function renderSplit(monthly){
+          const plus=monthly?summary.month_plus_minor:summary.plus_minor,ads=monthly?summary.month_ads_minor:summary.ads_minor;
+          body.replaceChildren();
+          for(const b of filters.children)b.setAttribute("aria-pressed",String((b.dataset.period==="month")===monthly));
+          if(plus==null||ads==null){body.append(element("p","Revenue split unavailable for this period."));return;}
+          const total=Number(plus)+Number(ads);body.append(element("strong",money(BigInt(plus)+BigInt(ads)),"slgrowth-total"),element("p","Confirmed gross receipts"));
+          const track=element("div",null,"slgrowth-split-track");for(const [key,value] of [["plus",plus],["ads",ads]]){const part=element("span",null,"slgrowth-split-"+key);part.style.width=(total>0?100*Number(value)/total:0)+"%";track.append(part);}body.append(track);
+          for(const [name,value] of [["StudyLab Plus",plus],["StudyLab Ads",ads]]){const row=element("div",null,"slgrowth-control");row.append(element("span",name),element("strong",money(value)));body.append(row);}
+        }
+        for(const [period,label] of [["month","This month"],["lifetime","Lifetime"]]){const b=element("button",label);b.type="button";b.dataset.period=period;b.onclick=()=>renderSplit(period==="month");filters.append(b);}
+        split.append(title,filters,body);renderSplit(summary.month_plus_minor!=null&&summary.month_ads_minor!=null);panel.append(split);
       }
       if (summary.confirmed_count && summary.monthly.some((period) => BigInt(period.total) > 0n)) {
         panel.append(element("h4", "Monthly confirmed revenue"));
