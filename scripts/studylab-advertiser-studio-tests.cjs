@@ -13,10 +13,11 @@ const { JSDOM } = require("jsdom");
       this.open = false;
       this.dispatchEvent(new w.Event("close"));
     };
+    const slots={left:{state:"available"},center:{state:"available"},right:{state:"available"}};
     w.StudyLabAccount = {
       ready:Promise.resolve(),
       getUser:()=>({id:"test-advertiser",is_anonymous:false}),
-      client:{rpc:async()=>({data:[],error:null}),auth:{onAuthStateChange(){}}}
+      client:{rpc:async name=>({data:name==="studylab_popup_availability"?slots:name==="studylab_advertiser_eligible"?true:name==="studylab_ad_settings"?{banner_enabled:true,popup_enabled:true,banner_minor:49900,corner_minor:99900,center_minor:149900}:[],error:null}),auth:{onAuthStateChange(){}}}
     };
     w.eval(fs.readFileSync("assets/js/studylab-advertiser.js","utf8"));
     const d = w.document;
@@ -37,6 +38,13 @@ const { JSDOM } = require("jsdom");
     dialog.querySelector("button[data-mode=popup]").click();
     assert.equal(placements.hidden,false);
     assert.match(price.textContent,/1,499/);
+    slots.center={state:"booked",available_at:new Date(Date.now()+3.5*86400000).toISOString()};
+    Array.from(dialog.querySelectorAll("button")).find(b=>b.textContent==="Refresh availability").click();
+    await new Promise(resolve=>setTimeout(resolve,20));
+    const booked=dialog.querySelector("button[data-position=center]");
+    assert.equal(booked.disabled,true);
+    assert.match(booked.textContent,/Currently in use.*4 days left/);
+    assert.equal(dialog.querySelector("button[data-position=left]").disabled,false);
     dialog.querySelector("button[data-position=left]").click();
     assert.match(price.textContent,/999/);
     assert.equal(frame.dataset.placement,"left");
