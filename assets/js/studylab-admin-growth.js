@@ -3,7 +3,7 @@
 
   const ranges = [
     ["today", "Today"], ["yesterday", "Yesterday"], ["7", "Last 7 days"],
-    ["30", "Last 30 days"], ["90", "Last 90 days"], ["week", "This week"],
+    ["30", "Last 30 days"], ["90", "Last 90 days"], ["365","Last 365 days"], ["week", "This week"],
     ["month", "This month"], ["year", "This year"], ["lifetime", "Lifetime"],
     ["custom", "Custom range"],
   ];
@@ -93,7 +93,7 @@
     const apply = element("button", "Apply");
     apply.type = "submit";
     const presets=element("div",null,"slgrowth-presets");
-    for(const [key,label] of [["7","7D"],["30","30D"],["90","90D"],["year","This year"]]){const button=element("button",label);button.type="button";button.dataset.range=key;button.onclick=()=>{range.value=key;range.dispatchEvent(new Event("change"));};presets.append(button);}
+    for(const [key,label] of [["7","7D"],["30","30D"],["90","90D"],["365","1Y"]]){const button=element("button",label);button.type="button";button.dataset.range=key;button.onclick=()=>{range.value=key;range.dispatchEvent(new Event("change"));};presets.append(button);}
     toolbar.append(range, dates, apply);
     const results = element("div");
     panel.append(element("h3", "Platform growth"), element("p", "Registered accounts · Sri Lanka time"), presets, toolbar, results);
@@ -127,12 +127,16 @@
           try {
             const stats = await api.studyMetrics();
             if (current !== revision || !panel.isConnected) return;
-            results.insertBefore(metricGrid([
-              ["Studied today",number.format(stats.today_students),"Confirmed study sessions"],
-              ["Online now",stats.online_now==null?null:number.format(stats.online_now)],
-              ["New registrations today",stats.new_today==null?null:number.format(stats.new_today)],
+            const cards=metricGrid([
+              ["Studied today",stats.today_students==null?null:number.format(stats.today_students),"Confirmed study sessions"],
+              ["Online now",null,"Live presence snapshot"],
+              ["New registrations today",null],
               ["Active Plus members",stats.active_plus==null?null:number.format(stats.active_plus)]
-            ]),metrics);
+            ]);
+            results.insertBefore(cards,metrics);
+            const setKpi=(i,value)=>{if(current===revision&&panel.isConnected&&value!=null)cards.children[i].querySelector("strong").textContent=number.format(value);};
+            void Promise.resolve(api.registrationGrowth("today",null,null)).then(today=>setKpi(2,today.added)).catch(()=>{});
+            if(api.deviceOverview)void Promise.resolve(api.deviceOverview()).then(presence=>{const counts=["desktop","mobile","tablet","unknown"].map(key=>Number(presence[key]));if(counts.every(Number.isFinite))setKpi(1,counts.reduce((a,b)=>a+b,0));}).catch(()=>{});
             const change = stats.month_students - stats.prior_students;
             const growth = stats.prior_students ? " (" + (100 * change / stats.prior_students).toFixed(1) + "%)" : "";
             const money = value => "Rs. " + number.format(value / 100);
