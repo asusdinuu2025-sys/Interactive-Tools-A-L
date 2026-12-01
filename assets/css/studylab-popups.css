@@ -436,3 +436,45 @@ html[data-theme=light] .sl-advertiser-dialog.sl-plus-dialog{
   .sl-ad-workspace{grid-template-rows:minmax(80px,35%) minmax(0,1fr)}
   .sl-ad-studio-header .sl-plus-eyebrow,.sl-ad-editor-payment{display:none}
 }
+
+/* Campaign analytics and review panels use the inherited Plus Studio theme. */
+.sl-ad-publication-disabled{border:1px solid var(--ad-ui-line);background:var(--ad-ui-panel);border-radius:16px;padding:18px;margin-bottom:12px}
+.sl-ad-campaign-head{display:flex;align-items:center;gap:14px;min-width:0}
+.sl-ad-campaign-head>div:last-child{min-width:0;overflow-wrap:anywhere}
+.sl-ad-campaign-thumb{width:70px;height:70px;flex:0 0 70px;display:grid;place-items:center;background:#688be633;border-radius:12px;overflow:hidden;color:inherit;font-weight:700}
+.sl-ad-campaign-thumb img{width:100%;height:100%;object-fit:cover}
+.sl-ad-campaign-state{display:inline-block;border-radius:99px;background:#8596ba2b;padding:4px 9px;font-size:.75rem}
+.sl-ad-campaign-state[data-state=active]{color:#43d98b;background:#16844e25}
+.sl-ad-campaign-state[data-state=pending],.sl-ad-campaign-state[data-state=slot_conflict]{color:#e5a45b;background:#f59e0b22}
+.sl-ad-metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:14px 0;margin:12px 0;border-top:1px solid var(--ad-ui-line);border-bottom:1px solid var(--ad-ui-line)}
+.sl-ad-metric-grid small{display:block;color:var(--ad-ui-muted);margin-bottom:5px}
+.sl-ad-metric-grid strong{font-size:clamp(1.05rem,3vw,1.75rem);overflow-wrap:anywhere}
+.sl-ad-daily-chart{height:130px;display:flex;align-items:stretch;gap:4px;margin:12px 0}
+.sl-ad-daily-chart>div{display:flex;align-items:flex-end;flex:1;min-width:0}
+.sl-ad-daily-chart span{width:100%;background:#4382d7;border-radius:5px 5px 0 0}
+.sl-ad-duration-marks{display:flex;justify-content:space-between}
+.sl-ad-checkout-review{width:min(690px,calc(100vw - 24px));max-height:90dvh;box-sizing:border-box;overflow:auto;padding:20px}
+.sl-ad-checkout-review[open]{display:flex;flex-direction:column;gap:14px}
+.sl-ad-checkout-review [hidden]{display:none!important}
+.sl-ad-checkout-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:10px 0;border-bottom:1px solid var(--ad-ui-line)}
+.sl-ad-checkout-steps>div{display:grid;justify-items:center;gap:6px;text-align:center}
+.sl-ad-checkout-steps span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--ad-ui-panel);border:1px solid var(--ad-ui-line)}
+.sl-ad-checkout-steps [data-current=true] span,.sl-ad-checkout-steps [data-complete=true] span{background:#2563eb;color:white;border-color:#2563eb}
+.sl-ad-checkout-body{display:grid;gap:12px}
+.sl-ad-review-preview{display:grid;gap:10px;background:var(--ad-ui-panel);border:1px solid var(--ad-ui-line);border-radius:14px;padding:14px}
+.sl-ad-review-preview .sl-advertiser-preview{width:100%;max-width:400px;margin:auto;position:relative;box-sizing:border-box}
+.sl-ad-review-preview .sl-advertiser-preview[data-placement=banner]{max-width:none}
+.sl-ad-checkout-details{display:grid;gap:9px;margin:0}
+.sl-ad-checkout-details>div{display:flex;justify-content:space-between;gap:12px}
+.sl-ad-checkout-details dt{color:var(--ad-ui-muted)}
+.sl-ad-checkout-details dd{margin:0;text-align:right;font-weight:650}
+.sl-ad-checkout-total{border-top:1px solid var(--ad-ui-line);padding-top:15px;display:grid;gap:6px}
+.sl-ad-checkout-total strong{font-size:1.8rem}
+.sl-ad-checkout-consent{display:flex!important;align-items:flex-start;gap:10px;font-size:.85rem;line-height:1.5}
+.sl-ad-checkout-consent input{flex:none;width:18px!important;height:18px;accent-color:#2563eb}
+.sl-ad-checkout-next,.sl-ad-billing-form button[type=submit]{background:#2563eb;color:white;border:0;border-radius:10px;padding:13px;font-weight:700}
+.sl-ad-checkout-next:disabled{opacity:.45}
+.sl-ad-billing-form{display:grid;gap:10px}
+.sl-ad-billing-form label{display:grid;gap:5px}
+.sl-ad-billing-form input{background:var(--ad-ui-input);color:inherit;border:1px solid var(--ad-ui-line);border-radius:9px;padding:10px}
+@media(max-width:520px){.sl-ad-checkout-review{padding:13px}.sl-ad-checkout-details{font-size:.83rem}.sl-ad-metric-grid{gap:8px}}
