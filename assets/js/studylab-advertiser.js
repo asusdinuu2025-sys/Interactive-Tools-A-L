@@ -20,7 +20,7 @@
   function open(userId, campaigns, accessMessage = "") {
     if (dialog) return;
     dialog = node("dialog");
-    dialog.className = "sl-advertiser-dialog";
+    dialog.className = "sl-advertiser-dialog sl-advertiser-studio";
     dialog.setAttribute("aria-labelledby", "sl-advertiser-title");
     const title = node("h2", "My StudyLab ads");
     title.id = "sl-advertiser-title";
@@ -40,6 +40,22 @@
       return;
     }
     const form = node("form");
+    form.className = "sl-advertiser-form";
+    const modeChooser = node("div");
+    modeChooser.className = "sl-advertiser-mode-grid";
+    modeChooser.setAttribute("aria-label", "Choose advertisement type");
+    const editor = node("section");
+    editor.className = "sl-advertiser-editor";
+    editor.hidden = true;
+    const modeButtons = [];
+    const prices = Object.freeze({banner:499,left:999,right:999,center:1499});
+    const formatPrice = value => "Rs. " + value.toLocaleString("en-LK");
+    const placementButtons = [];
+    const placementGroup = node("div");
+    placementGroup.className = "sl-advertiser-placements";
+    placementGroup.setAttribute("role","group");
+    placementGroup.setAttribute("aria-label","Pop-up position");
+    let selectedMode = null;
     const options = node("select");
     for (const [key, text] of [["banner", "Announcement banner"], ["left", "Left pop-up"], ["right", "Right pop-up"], ["center", "Centre pop-up"]]) {
       const option = node("option", text);
@@ -47,6 +63,43 @@
       options.append(option);
     }
     options.setAttribute("aria-label", "Placement");
+    options.hidden = true;
+    function selectMode(mode) {
+      selectedMode = mode;
+      options.value = mode === "banner" ? "banner" : "center";
+      editor.hidden = false;
+      for (const button of modeButtons) button.setAttribute("aria-pressed",String(button.dataset.mode === mode));
+      previewCreative();
+    }
+    for (const [mode,name,price,detail] of [
+      ["banner","Announcement ads","Rs. 499","Appear in the existing announcement carousel."],
+      ["popup","Pop-up ads","From Rs. 999","Choose a left, right or centre panel. Plus members skip paid pop-ups."]
+    ]) {
+      const button = node("button");
+      button.type = "button";
+      button.className = "sl-advertiser-mode-card";
+      button.dataset.mode = mode;
+      button.setAttribute("aria-pressed","false");
+      const visual = node("span");
+      visual.className = "sl-advertiser-mode-illustration";
+      visual.dataset.mode = mode;
+      visual.setAttribute("aria-hidden","true");
+      visual.append(node("i"),node("i"),node("i"),node("b"));
+      button.append(visual,node("strong",name),node("b",price),node("small","7 days"),node("span",detail));
+      button.addEventListener("click",()=>selectMode(mode));
+      modeButtons.push(button);
+      modeChooser.append(button);
+    }
+    for (const [value,name] of [["left","Left"],["center","Centre"],["right","Right"]]) {
+      const button = node("button");
+      button.type = "button";
+      button.dataset.position = value;
+      button.setAttribute("aria-pressed","false");
+      button.append(node("strong",name),node("small",formatPrice(prices[value])));
+      button.onclick = () => { options.value = value; previewCreative(); };
+      placementButtons.push(button);
+      placementGroup.append(button);
+    }
     const fields = [["Title", "text", 100], ["Description", "text", 250],
       ["HTTPS destination", "url", 1500], ["Button text", "text", 24],
       ["Display seconds", "number", 0]].map(([label, type, limit]) => {
@@ -62,12 +115,16 @@
     seconds.min = 5;
     seconds.max = 30;
     seconds.defaultValue = 15;
+    seconds.step = 5;
     const image = node("input");
     image.type = "file";
     image.accept = "image/png,image/jpeg,image/webp";
     image.setAttribute("aria-label", "Campaign image (optional)");
-    const imageField = node("label", "Optional image · up to 2 MB");
-    imageField.append(image);
+    const imageField = node("label", "Optional campaign image");
+    const imageHint = node("small");
+    const imageInfo = node("small");
+    imageInfo.setAttribute("role","status");
+    imageField.append(imageHint,image,imageInfo);
     const accent = node("select");
     accent.setAttribute("aria-label", "Campaign colour");
     for (const value of ["blue", "violet", "green", "orange"]) {
@@ -82,7 +139,8 @@
       previewUrl = "";
     }
     panel.addEventListener("close", clearPreviewUrl, {once:true});
-    const submit = node("button", "Purchase 7 days");
+    const submit = node("button", "Pay & Publish");
+    submit.type = "submit";
     submit.disabled = true;
     const status = node("p");
     status.setAttribute("role", "status");
@@ -98,9 +156,47 @@
     previewImage.hidden = true;
     preview.append(node("small", "Sponsored · Preview"), previewImage, previewTitle, previewText, previewLabel);
     const placementLabel = node("p");
+    const priceLabel = node("strong");
+    priceLabel.className = "sl-advertiser-price";
+    const summary = node("div");
+    summary.className = "sl-advertiser-summary";
+    summary.append(node("span","Total · 7-day campaign"),priceLabel,submit);
+    const previewFrame = node("div");
+    previewFrame.className = "sl-advertiser-preview-frame";
+    const previewTools = node("div");
+    previewTools.className = "sl-advertiser-preview-tools";
+    const previewDevices = [];
+    for (const device of ["desktop","mobile"]) {
+      const button = node("button",device === "desktop" ? "Desktop" : "Mobile");
+      button.type = "button";
+      button.setAttribute("aria-pressed",String(device === "desktop"));
+      button.dataset.device = device;
+      button.onclick = () => {
+        previewFrame.dataset.device = device;
+        for (const item of previewDevices) item.setAttribute("aria-pressed",String(item === button));
+      };
+      previewDevices.push(button);
+      previewTools.append(button);
+    }
+    previewFrame.dataset.device = "desktop";
+    previewFrame.append(preview);
+    const fieldLabel = (text, control) => {
+      const wrapper = node("label",text);
+      wrapper.append(control);
+      return wrapper;
+    };
+    const secondsField = fieldLabel("Automatic close (5–30 seconds)",seconds);
     function previewCreative() {
       const placement = options.selectedOptions[0];
-      placementLabel.textContent = placement.textContent + " · " + seconds.value + " seconds";
+      const isBanner = placement.value === "banner";
+      placementLabel.textContent = placement.textContent + (isBanner ? " · 7 days" : " · " + seconds.value + " seconds · 7 days");
+      placementGroup.hidden = isBanner;
+      secondsField.hidden = isBanner;
+      previewFrame.dataset.placement = placement.value;
+      priceLabel.textContent = formatPrice(prices[placement.value]) + ".00";
+      submit.textContent = "Pay & Publish · " + formatPrice(prices[placement.value]);
+      imageHint.textContent = isBanner ? "Suggested square artwork: 600 × 600 px · PNG, JPEG or WebP · up to 2 MB" : "Suggested portrait artwork: 900 × 1200 px, or square: 1080 × 1080 px · PNG, JPEG or WebP · up to 2 MB";
+      for (const button of placementButtons) button.setAttribute("aria-pressed",String(button.dataset.position === placement.value));
       preview.dataset.placement = placement.value;
       preview.dataset.adAccent = accent.value;
       previewTitle.textContent = headline.value.trim() || "Campaign title";
@@ -112,9 +208,26 @@
       uploaded = null;
       const file = image.files[0];
       previewImage.hidden = !file;
+      imageInfo.textContent = "";
+      if (file && (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 2097152)) {
+        image.value = "";
+        previewImage.hidden = true;
+        previewImage.removeAttribute("src");
+        imageInfo.textContent = "Choose a PNG, JPEG or WebP under 2 MB.";
+        return;
+      }
       if (file) {
         previewUrl = URL.createObjectURL(file);
         previewImage.src = previewUrl;
+        previewImage.onload = () => {
+          if (previewImage.src === previewUrl) imageInfo.textContent = previewImage.naturalWidth + " × " + previewImage.naturalHeight + " px";
+        };
+        previewImage.onerror = () => {
+          imageInfo.textContent = "Unable to read this image.";
+          image.value = "";
+          previewImage.hidden = true;
+          clearPreviewUrl();
+        };
       } else previewImage.removeAttribute("src");
     });
     form.addEventListener("input", previewCreative);
@@ -123,8 +236,18 @@
     const list = node("ul");
     let checkout;
     let paymentsAvailable = false;
-    form.append(options, ...fields, accent, imageField, submit);
-    panel.append(title, node("h3", "Create a campaign"), paymentStatus, form, placementLabel, preview, status,
+    const controls = node("div");
+    controls.className = "sl-advertiser-fields";
+    controls.append(node("h3","Customize your advertisement"), options, placementGroup,
+      fieldLabel("Title",headline),fieldLabel("Description",description),fieldLabel("Destination URL (HTTPS)",link),
+      fieldLabel("Button text",label),secondsField,fieldLabel("Accent colour",accent),imageField);
+    const previewColumn = node("div");
+    previewColumn.className = "sl-advertiser-preview-column";
+    previewColumn.append(node("h3","Live preview"),previewTools,placementLabel,previewFrame,
+      node("small","Preview is illustrative; the published ad uses StudyLab’s existing announcement or pop-up layout."));
+    form.append(controls,previewColumn,summary);
+    editor.append(form,status);
+    panel.append(title, node("h3", "Choose your advertisement type"), modeChooser,paymentStatus,editor,
       node("h3", "Your campaigns"), list, close);
     document.body.append(panel);
     panel.showModal();
@@ -158,7 +281,7 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (account.getUser()?.id !== userId || !paymentsAvailable) return;
+      if (!selectedMode || account.getUser()?.id !== userId || !paymentsAvailable) return;
       submit.disabled = true;
       image.disabled = true;
       try {
@@ -179,11 +302,11 @@
         }
         if (!panel.open || account.getUser()?.id !== userId) return;
         await checkout.openCheckout("ad", {placement:options.value, title:headline.value, body:description.value,
-          link:destination.href, label:label.value, seconds:Number(seconds.value), image_path:uploaded, accent:accent.value});
+          link:destination.href, label:label.value, seconds:options.value === "banner" ? 15 : Number(seconds.value), image_path:uploaded, accent:accent.value});
       } catch (error) {
         status.textContent = error.message;
       } finally {
-        submit.disabled = false;
+        submit.disabled = !paymentsAvailable;
         image.disabled = false;
       }
     });
