@@ -20,21 +20,28 @@
   function open(userId, campaigns, accessMessage = "", eligible = false, settings = null, initialSlots = null) {
     if (dialog) return;
     dialog = node("dialog");
-    dialog.className = "sl-advertiser-dialog sl-advertiser-studio";
+    dialog.className = "sl-advertiser-dialog sl-plus-dialog sl-advertiser-studio";
     dialog.setAttribute("aria-labelledby", "sl-advertiser-title");
-    const title = node("h2", "My StudyLab ads");
+    const title = node("h2", "StudyLab Ads");
     title.id = "sl-advertiser-title";
-    const close = node("button", "Close");
-    close.type = "button";
+    const close = node("button", "×");
+    close.type = "button";close.className="sl-plus-close";close.setAttribute("aria-label","Close StudyLab Ads");
     close.addEventListener("click", () => dialog?.close());
     const panel = dialog;
+    const header=node("header");header.className="sl-plus-head sl-ad-studio-header";
+    const heading=node("div");const eyebrow=node("span","STUDYLAB · ADVERTISER STUDIO");eyebrow.className="sl-plus-eyebrow";
+    const subtitle=node("p","Create and manage your seven-day campaigns.");subtitle.className="sl-ad-studio-subtitle";
+    heading.append(eyebrow,title,subtitle);header.append(heading,close);
+    const help=node("footer");help.className="sl-ad-studio-help";
+    const support=node("a","0741799958");support.href="tel:+94741799958";
+    help.append(node("span","Contact us if you have trouble"),support);
     panel.addEventListener("close", () => {
       panel.remove();
       if (dialog === panel) dialog = null;
       launcher.focus({preventScroll:true});
     });
     if (accessMessage) {
-      panel.append(title, node("p", accessMessage), close);
+      panel.append(header, node("p", accessMessage), help);
       document.body.append(panel);
       panel.showModal();
       return;
@@ -96,6 +103,9 @@
       uploaded=null;bgUploaded=null;
       options.value = mode === "banner" ? "banner" : (["center","left","right"].find(slotAvailable)||"center");
       editor.hidden = false;
+      landing.hidden=true;panel.dataset.view="editor";
+      changeTab("content");
+      controls.scrollTop=0;
       for (const button of modeButtons) button.setAttribute("aria-pressed",String(button.dataset.mode === mode));
       previewCreative();
     }
@@ -145,7 +155,8 @@
       if (limit) field.maxLength = limit;
       return field;
     });
-    const [headline, description, link, label, seconds] = fields;
+    const [headline, originalDescription, link, label, seconds] = fields;
+    const description=node("textarea");description.rows=3;description.maxLength=250;description.placeholder="Describe your advertisement";description.setAttribute("aria-label","Description");
     seconds.min = 5;
     seconds.max = 30;
     seconds.defaultValue = 15;
@@ -355,7 +366,7 @@
       image.value="";background.value="";previewImage.removeAttribute("src");previewBackground.removeAttribute("src");
       headline.value="";description.value="";link.value="";label.value="";
       bgColor.value="#172c4e";textColor.value="#ffffff";buttonColor.value="#2563eb";darkness.value=65;blur.value=0;
-      editor.hidden=true;selectedMode=null;
+      editor.hidden=true;landing.hidden=false;delete panel.dataset.view;selectedMode=null;
       for(const b of modeButtons)b.setAttribute("aria-pressed","false");
       previewCreative();submit.disabled=!paymentsAvailable||!eligible;
     }
@@ -378,27 +389,59 @@
     form.addEventListener("input",()=>{uploaded=null;bgUploaded=null;});
     form.addEventListener("input", previewCreative);
     form.addEventListener("change", previewCreative);
-    previewCreative();
     const list = node("ul");
     let checkout;
     const controls = node("div");
     controls.className = "sl-advertiser-fields";
-    controls.append(node("h3","Customize your advertisement"), options, slotsSection,
-      fieldLabel("Title",headline),fieldLabel("Description",description),fieldLabel("Destination URL (HTTPS)",link),
-      fieldLabel("Button text (optional)",label),secondsField,fieldLabel("Accent colour",accent),
-      bgField,fieldLabel("Background colour",bgColor),darkField,blurField,
-      fieldLabel("Background crop horizontal",bgX),fieldLabel("Background crop vertical",bgY),
-      imageField,ratioField,positionField,fieldLabel("Image corners",shape),
-      fieldLabel("Image crop horizontal",cropX),fieldLabel("Image crop vertical",cropY),
-      fieldLabel("Text colour",textColor),fieldLabel("Button colour",buttonColor));
+    const tabs=node("nav");tabs.className="sl-ad-studio-tabs";tabs.setAttribute("aria-label","Advertisement customization categories");
+    const categories=[];
+    function section(key,title,caption,children){
+      const tab=node("button",title);tab.type="button";tab.dataset.category=key;tab.setAttribute("aria-pressed","false");
+      const section=node("section");section.className="sl-ad-studio-section";section.hidden=true;
+      const heading=node("h3",title);section.append(heading,node("p",caption),...children);
+      tab.onclick=()=>changeTab(key);tabs.append(tab);categories.push({key,tab,section});controls.append(section);
+    }
+    function changeTab(key){
+      for(const c of categories){const active=c.key===key;c.tab.setAttribute("aria-pressed",String(active));c.section.hidden=!active;}
+      controls.scrollTop=0;
+    }
+    function pair(...items){const grid=node("div");grid.className="sl-ad-field-pair";grid.append(...items);return grid;}
+    function advanced(title,...items){const details=node("details");details.className="sl-ad-advanced";details.append(node("summary",title),...items);return details;}
+    const editorTop=node("div");editorTop.className="sl-ad-editor-top";
+    const back=node("button","‹  Choose ad type");back.type="button";back.onclick=()=>{if(!busy){if(editing)stopEdit();else{editor.hidden=true;landing.hidden=false;delete panel.dataset.view;selectedMode=null;for(const b of modeButtons)b.setAttribute("aria-pressed","false");}}};
+    const editorTitle=node("strong","Customize your advertisement");
+    const editorPaymentNotice=node("small");editorPaymentNotice.className="sl-ad-editor-payment";
+    editorTop.append(back,editorTitle,editorPaymentNotice);
+    controls.append(options,slotsSection);
+    section("content","Content","Set the message and destination for your campaign.",[
+      fieldLabel("Title",headline),fieldLabel("Description",description),fieldLabel("Destination URL (optional, HTTPS)",link),fieldLabel("Button text",label),secondsField]);
+    section("images","Images","Upload artwork and a background. Images are automatically cropped and compressed.",[
+      bgField,advanced("Adjust background crop",fieldLabel("Horizontal position",bgX),fieldLabel("Vertical position",bgY)),
+      imageField,pair(ratioField,positionField),fieldLabel("Image corners",shape),
+      advanced("Adjust artwork crop",fieldLabel("Horizontal position",cropX),fieldLabel("Vertical position",cropY))]);
+    section("style","Appearance","Choose colours and make your advertisement easy to read.",[
+      pair(fieldLabel("Background colour",bgColor),fieldLabel("Text colour",textColor)),
+      pair(fieldLabel("Button colour",buttonColor),fieldLabel("Accent colour",accent)),darkField,blurField]);
     const previewColumn = node("div");
     previewColumn.className = "sl-advertiser-preview-column";
-    previewColumn.append(node("h3","Live preview"),previewTools,placementLabel,previewFrame,
-      node("small","Preview is illustrative; the published ad uses StudyLab’s existing announcement or pop-up layout."));
-    form.append(controls,previewColumn,summary);
-    editor.append(form,status);
-    panel.append(title, node("h3", "Choose your advertisement type"), modeChooser,paymentStatus,editor,
-      node("h3", "Your campaigns"), list, close);
+    const previewHead=node("div");previewHead.className="sl-ad-preview-head";previewHead.append(node("h3","Live preview"),previewTools);
+    placementLabel.className="sl-ad-preview-caption";
+    const previewHint=node("small","Preview uses StudyLab’s existing announcement and pop-up styles.");previewHint.className="sl-ad-preview-hint";
+    previewColumn.append(previewHead,placementLabel,previewFrame,previewHint);
+    const controlColumn=node("div");controlColumn.className="sl-ad-control-column";controlColumn.append(tabs,controls);
+    const workspace=node("div");workspace.className="sl-ad-workspace";workspace.append(controlColumn,previewColumn);
+    status.className="sl-ad-editor-status";
+    form.append(workspace,status,summary);
+    editor.append(editorTop,form);
+    const landing=node("div");landing.className="sl-ad-studio-landing";
+    const modeHeading=node("h3","Choose your advertisement type");
+    const campaignsHeading=node("h3","Your campaigns");
+    const campaignPanel=node("section");campaignPanel.className="sl-ad-campaign-panel";campaignPanel.append(campaignsHeading,list);
+    paymentStatus.className="sl-ad-payment-notice";
+    landing.append(modeHeading,modeChooser,paymentStatus,campaignPanel);
+    panel.append(header,landing,editor,help);
+    changeTab("content");
+    previewCreative();
     document.body.append(panel);
     panel.showModal();
 
@@ -548,6 +591,7 @@
       if (!panel.isConnected || account.getUser()?.id !== userId) return;
       paymentStatus.textContent = !eligible ? "Purchasing is available to verified adult advertisers. Contact StudyLab administration to verify eligibility." : paymentsAvailable ? "Campaigns start after verified payment and content review."
         : "Checkout is unavailable. You can preview a campaign and view existing ads.";
+      editorPaymentNotice.textContent=paymentStatus.textContent;
       previewCreative();
     }
     renderCampaigns();
