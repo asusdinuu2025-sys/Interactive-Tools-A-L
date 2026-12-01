@@ -556,6 +556,7 @@
     const config={};
     for(const [key,caption,type] of [
       ["publication_enabled","Allow new advertiser publications and renewals","checkbox"],
+      ["terms_url","Advertising and refund terms (published relative HTML path)","text"],
       ["banner_enabled","Enable paid announcement banners","checkbox"],
       ["popup_enabled","Enable paid pop-ups","checkbox"],
       ["banner_minor","Banner price (LKR)","number"],
@@ -565,6 +566,7 @@
       ["daily_limit","Maximum paid pop-ups per day","number"]
     ]){
       const field=element("input");field.type=type;
+      if(key==="terms_url"){field.placeholder="/advertising-terms.html";field.maxLength=200;}
       if(type==="number"){field.required=true;field.min=key.endsWith("_minor")?"1":key==="min_interval"?"15":"1";field.max=key.endsWith("_minor")?"1000000":key==="min_interval"?"1440":"5";field.step=key.endsWith("_minor")?"0.01":"1";}
       const wrapper=element("label",caption);wrapper.append(field);config[key]=field;settingsForm.append(wrapper);
     }
@@ -573,13 +575,13 @@
     async function loadSettings(){
       if(readOnly)return;
       try{const values=await api.adSettings();if(!values||typeof values.banner_enabled!=="boolean"||typeof values.publication_enabled!=="boolean")throw Error("Advertising settings unavailable.");
-        for(const [key,field] of Object.entries(config)){if(field.type==="checkbox")field.checked=values[key];else field.value=key.endsWith("_minor")?values[key]/100:values[key];}
+        for(const [key,field] of Object.entries(config)){if(field.type==="checkbox")field.checked=values[key];else field.value=key.endsWith("_minor")?values[key]/100:values[key]??"";}
         settingsForm.hidden=false;
       }catch(_){settingsForm.hidden=true;}
     }
     settingsForm.onsubmit=async event=>{
       event.preventDefault();const values={};
-      for(const [key,field] of Object.entries(config))values[key]=field.type==="checkbox"?field.checked:key.endsWith("_minor")?Math.round(Number(field.value)*100):Number(field.value);
+      for(const [key,field] of Object.entries(config))values[key]=field.type==="checkbox"?field.checked:field.type==="text"?field.value.trim():key.endsWith("_minor")?Math.round(Number(field.value)*100):Number(field.value);
       if(!(values.banner_minor<values.corner_minor&&values.corner_minor<values.center_minor)){state.textContent="Prices must increase from banner to corner to centre.";return;}
       saveSettings.disabled=true;
       try{await api.adSettings(values);await loadSettings();state.textContent="Advertising controls saved.";}catch(e){state.textContent=e.message;}finally{saveSettings.disabled=false;}
