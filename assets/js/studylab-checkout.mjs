@@ -6,7 +6,7 @@ export async function available() {
   } catch { return false; }
 }
 
-export async function openCheckout(product,details,creativePreview=null) {
+export async function openCheckout(product,details,creativePreview=null,reviewOnlyReason="") {
   if (["ad","renew"].includes(product) && (!Number.isSafeInteger(details.expected_amount_minor) || details.expected_amount_minor <= 0)) throw Error("Refresh your advertising quote before checkout.");
   const old = document.querySelector("#sl-payment-checkout");
   if (old) return;
@@ -71,10 +71,10 @@ export async function openCheckout(product,details,creativePreview=null) {
     review.append(el("h3","Campaign details"),rows);
     const amount=el("div",null,"sl-ad-checkout-total");amount.append(el("small","Total · LKR"),el("strong","Rs. "+Number(price).toLocaleString("en-LK",{minimumFractionDigits:2,maximumFractionDigits:2})));review.append(amount);
     const consent=el("label",null,"sl-ad-checkout-consent"),checkbox=el("input");checkbox.type="checkbox";consent.append(checkbox,el("span","I understand that ads must be age-appropriate, new creatives require review, and payment does not guarantee immediate publication. Contact StudyLab for refund requests."));review.append(consent);
-    const next=el("button","Continue to billing","sl-ad-checkout-next");next.type="button";next.disabled=true;checkbox.onchange=()=>{next.disabled=!checkbox.checked;};review.append(next,el("small","Payment is completed securely through PayHere."));
+    const next=el("button","Continue to billing","sl-ad-checkout-next");next.type="button";next.disabled=true;checkbox.onchange=()=>{next.disabled=!!reviewOnlyReason||!checkbox.checked;};review.append(next,el("small",reviewOnlyReason||"Payment is completed securely through PayHere."));
     form.hidden=true;form.className="sl-ad-billing-form";
     const back=el("button","Back to campaign details");back.type="button";back.onclick=()=>{review.hidden=false;form.hidden=true;steps.children[1].dataset.current="true";delete steps.children[2].dataset.current;};form.prepend(back);
-    next.onclick=()=>{if(!checkbox.checked)return;review.hidden=true;form.hidden=false;delete steps.children[1].dataset.current;steps.children[2].dataset.current="true";form.querySelector("input")?.focus();};
+    next.onclick=()=>{if(reviewOnlyReason||!checkbox.checked)return;review.hidden=true;form.hidden=false;delete steps.children[1].dataset.current;steps.children[2].dataset.current="true";form.querySelector("input")?.focus();};
     dialog.append(header,steps,review,form,help);
   }else dialog.append(header,form);
   document.body.append(dialog);
@@ -82,6 +82,7 @@ export async function openCheckout(product,details,creativePreview=null) {
   dialog.showModal();
   form.onsubmit=async event=>{
     event.preventDefault();
+    if(reviewOnlyReason)return;
     pay.disabled=true;
     try {
       const token=(await window.StudyLabAccount.client.auth.getSession()).data?.session?.access_token;
