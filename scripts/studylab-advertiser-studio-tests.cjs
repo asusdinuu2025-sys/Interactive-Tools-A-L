@@ -16,10 +16,14 @@ const { JSDOM } = require("jsdom");
     const slots={left:{state:"available"},center:{state:"available"},right:{state:"available"}};
     let publicationEnabled=true;
     let settingsMissing=false, slotsMissing=false;
+    let user={id:"test-advertiser",is_anonymous:false};
     w.StudyLabAccount = {
       ready:Promise.resolve(),
-      getUser:()=>({id:"test-advertiser",is_anonymous:false}),
-      client:{rpc:async name=>({data:name==="studylab_popup_availability"?(slotsMissing?null:slots):name==="studylab_advertiser_eligible"?true:name==="studylab_ad_settings"?(settingsMissing?null:{publication_enabled:publicationEnabled,banner_enabled:true,popup_enabled:true,banner_minor:49900,corner_minor:99900,center_minor:149900}):[],error:null}),auth:{onAuthStateChange(){}}}
+      getUser:()=>user,
+      client:{rpc:async name=>{
+        if(name==="studylab_ad_settings"&&settingsMissing)throw new Error("Settings request failed");
+        return {data:name==="studylab_popup_availability"?(slotsMissing?null:slots):name==="studylab_advertiser_eligible"?true:name==="studylab_ad_settings"?{publication_enabled:publicationEnabled,banner_enabled:true,popup_enabled:true,banner_minor:49900,corner_minor:99900,center_minor:149900}:[],error:null};
+      },auth:{onAuthStateChange(){}}}
     };
     w.eval(fs.readFileSync("assets/js/studylab-advertiser.js","utf8"));
     const d = w.document;
@@ -90,7 +94,17 @@ const { JSDOM } = require("jsdom");
     fallback.querySelector('input[aria-label="Title"]').value="Preview only";
     fallback.querySelector("button[type=submit]").click();
     const offlineReview=d.querySelector(".sl-ad-review");assert.ok(offlineReview);assert.equal(offlineReview.querySelector(".sl-ad-review-pay").disabled,true);
-    assert.match(offlineReview.textContent,/not a live quote/);offlineReview.close();fallback.close();
-    console.log("PASS: ad type selection, booking, preview-only fallback, explicit publication disable, and checkout guard.");
+    assert.match(offlineReview.textContent,/not a live quote/);
+    fallback.close();assert.equal(d.querySelector(".sl-ad-review"),null);
+    for(const guest of [null,{id:"guest",is_anonymous:true}]){
+      user=guest;
+      d.querySelector("[data-advertiser-launch]").click();
+      await new Promise(resolve=>setTimeout(resolve,20));
+      const prompt=d.querySelector(".sl-advertiser-studio");
+      assert.match(prompt.textContent,/Sign in to create and manage campaigns/);
+      assert.equal(prompt.querySelector(".sl-advertiser-editor"),null);
+      prompt.close();
+    }
+    console.log("PASS: guest access, ad type selection, booking, preview-only fallback, explicit publication disable, and checkout guard.");
   } finally { dom.window.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});

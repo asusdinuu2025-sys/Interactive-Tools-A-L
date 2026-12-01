@@ -8,10 +8,14 @@ let cached;
 async function json(url,options) {
   const response = await fetch(url,{...options,signal:AbortSignal.timeout(8000)});
   if (!response.ok) {
-    // Return only the explicitly recognized inventory error, never raw provider/database errors.
+    // Return only recognized checkout errors, without forwarding provider or database details.
     let data;try{data=await response.json();}catch(_){}
     const failure=Error("Service unavailable");
     if(data?.message==="This pop-up placement is currently in use")failure.code="AD_SLOT_BOOKED";
+    if(data?.message==="Ad publication temporarily disabled")failure.code="AD_PUBLICATION_DISABLED";
+    if(data?.message==="Current advertising terms must be accepted" ||
+       data?.message==="Advertising price changed; refresh your quote" ||
+       data?.message==="Advertising format unavailable")failure.code="AD_QUOTE_CHANGED";
     throw failure;
   }
   return response.status === 204 ? null : JSON.parse(await response.text() || "null");
@@ -20,7 +24,7 @@ async function json(url,options) {
 exports.handler = async event => {
   const env = process.env;
   const mode = env.PAYHERE_ENVIRONMENT;
-  const enabled = ["live","sandbox"].includes(mode) && (mode !== "live" || env.CONTEXT === "production") &&
+  const enabled = (mode === "sandbox" || (mode === "live" && env.CONTEXT === "production" && env.PAYHERE_LIVE_ENABLED === "true")) &&
     ["PAYHERE_MERCHANT_ID","PAYHERE_MERCHANT_SECRET","PAYHERE_APP_ID","PAYHERE_APP_SECRET","SUPABASE_URL",
      "SUPABASE_SERVICE_ROLE_KEY","URL"].every(key => Boolean(env[key]));
   if (event.httpMethod === "GET") return reply(200,{enabled,environment:enabled ? mode : null});
@@ -85,6 +89,11 @@ exports.handler = async event => {
       items:product==="plus"?"StudyLab Plus":"StudyLab Ads · 7 days",
       return_url:origin+"/",cancel_url:origin+"/",notify_url:origin+"/.netlify/functions/payhere?notify=1",
       hash:md5(merchant+order.id+amount+"LKR"+secretHash)}});
-  } catch(error) { if(error?.code==="AD_SLOT_BOOKED")return reply(409,{error:"This pop-up placement is currently in use. Close checkout and choose another placement or try again after it becomes available."});return reply(400,{error:"Unable to start this checkout. Check account eligibility and billing details."}); }
+  } catch(error) {
+    if(error?.code==="AD_SLOT_BOOKED")return reply(409,{error:"This pop-up placement is currently in use. Close checkout and choose another placement or try again after it becomes available."});
+    if(error?.code==="AD_PUBLICATION_DISABLED")return reply(409,{error:"Sorry, ad publication is temporarily disabled. Try again later or contact admins at 0741799958."});
+    if(error?.code==="AD_QUOTE_CHANGED")return reply(409,{error:"Advertising settings changed. Reopen StudyLab Ads to review the current prices and terms."});
+    return reply(400,{error:"Unable to start this checkout. Check account eligibility and billing details."});
+  }
 };
 

@@ -10,6 +10,13 @@
   launcher.setAttribute("aria-haspopup", "dialog");
   let dialog;
 
+  async function readWorkspaceRPC(name) {
+    try {
+      return await client.rpc(name);
+    } catch (error) {
+      return { data: null, error };
+    }
+  }
 
   function node(tag, text) {
     const item = document.createElement(tag);
@@ -541,8 +548,11 @@
 
     let reviewed=false;
     let acceptedTerms=null;
+    let reviewDialog;
+    panel.addEventListener("close",()=>reviewDialog?.close(),{once:true});
     function reviewCampaign(){
-      const review=node("dialog");review.className="sl-advertiser-dialog sl-plus-dialog sl-ad-review";review.setAttribute("aria-label","Review campaign");
+      if(reviewDialog)return;
+      const review=node("dialog");reviewDialog=review;review.className="sl-advertiser-dialog sl-plus-dialog sl-ad-review";review.setAttribute("aria-label","Review campaign");
       const header=node("header");header.className="sl-plus-head";const close=node("button","×");close.type="button";close.className="sl-plus-close";close.setAttribute("aria-label","Close review");close.onclick=()=>review.close();header.append(node("h2","StudyLab Ads"),close);
       const steps=node("div");steps.className="sl-ad-checkout-steps";for(const [i,label] of ["Design","Checkout","Payment","Review"].entries()){const step=node("div");step.dataset.active=String(i===1);step.append(node("b",i===0?"✓":String(i+1)),node("small",label));steps.append(step);}
       const copy=preview.cloneNode(true);copy.removeAttribute("id");copy.classList.add("sl-ad-review-creative");
@@ -564,7 +574,9 @@
       accepted.onchange=()=>{pay.disabled=!accepted.checked||!enabled;};
       pay.onclick=()=>{if(pay.disabled)return;reviewed=true;acceptedTerms=termsUrl;review.close();form.requestSubmit();};
       review.append(header,steps,node("h3","Review your campaign"),previewBox,details,total,notice,terms,pay,node("small","Secure checkout powered by PayHere · No payment is taken on this screen."));
-      document.body.append(review);review.addEventListener("close",()=>review.remove(),{once:true});review.showModal();
+      document.body.append(review);
+      review.addEventListener("close",()=>{reviewDialog=null;review.remove();},{once:true});
+      review.showModal();
     }
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -675,19 +687,22 @@
       const user = account.getUser?.();
       checkedUserId = user?.id || null;
       if (!user || user.is_anonymous) {
-        const {data:settings}=await client.rpc("studylab_ad_settings");
+        const {data:settings}=await readWorkspaceRPC("studylab_ad_settings");
         if(version!==generation)return;
         open(null, [], settings?.publication_enabled===false?"Sorry, ad publication is temporarily disabled. Try again later or contact admins.":"Sign in to create and manage campaigns.");
         return;
       }
-      const { data, error } = await client.rpc("studylab_advertiser_campaigns");
+      const [{data,error},{data:eligible,error:eligibilityError},{data:settings,error:settingsError},{data:slots,error:slotError}]=await Promise.all([
+        readWorkspaceRPC("studylab_advertiser_campaigns"),
+        readWorkspaceRPC("studylab_advertiser_eligible"),
+        readWorkspaceRPC("studylab_ad_settings"),
+        readWorkspaceRPC("studylab_popup_availability")
+      ]);
       if (version !== generation || account.getUser()?.id !== user.id) return;
       let message = "";
       if (error?.code === "42501") message = "Sign in with a registered account to create campaigns.";
       else if (error?.code === "PGRST202" || error?.code === "42883") message = "Campaign publishing is awaiting database setup on this deployment.";
       else if (error || !Array.isArray(data)) message = "The advertiser workspace is unavailable right now.";
-      const [{data:eligible,error:eligibilityError},{data:settings,error:settingsError},{data:slots,error:slotError}]=await Promise.all([client.rpc("studylab_advertiser_eligible"),client.rpc("studylab_ad_settings"),client.rpc("studylab_popup_availability")]);
-      if(version!==generation||account.getUser()?.id!==user.id)return;
       open(user.id, Array.isArray(data)?data:[], error?.code==="42501"?message:"", !eligibilityError&&eligible===true,settingsError?null:settings,slotError?null:slots,message);
     } catch (_) {
       if (version === generation) open(null, [], "The advertiser workspace is unavailable right now.");
