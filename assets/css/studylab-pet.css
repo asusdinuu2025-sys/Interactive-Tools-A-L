@@ -695,6 +695,11 @@
 .sl-pet-character[data-eye="pink"] .sl-pet-zzz {
   color: #ff84c8;
 }
+.sl-pet-character .sl-pet-zzz,
+.sl-pet-character .sl-pet-zzz span {
+  color: #111!important;
+  text-shadow: 0 0 3px rgba(255,255,255,.85);
+}
 
 .sl-pet-character[data-state="sleeping"] .sl-pet-zzz {
   animation: slPetZzz 2.4s ease-in-out infinite;
