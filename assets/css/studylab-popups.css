@@ -567,3 +567,6 @@ html[data-theme=light] .sl-advertiser-dialog.sl-plus-dialog{
   .sl-advertiser-preview-frame[data-device=mobile]{min-height:260px}
   .sl-advertiser-price{font-size:1.12rem}
 }
+
+.sl-advertiser-placements button:disabled[data-slot-state]:not([data-slot-state=available]){opacity:.58;filter:saturate(.2);cursor:not-allowed}
+.sl-advertiser-mode-card:disabled{filter:saturate(.25)}

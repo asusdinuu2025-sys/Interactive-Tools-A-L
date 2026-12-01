@@ -114,3 +114,18 @@
 .slgrowth .slgrowth-bar-fill:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .slgrowth-chart-revenue polygon{fill:transparent}.slgrowth-chart-revenue polyline{stroke:#3b82f6;stroke-width:3}
 @media(max-width:500px){.slgrowth-kpi-grid{gap:.5rem}.slgrowth-kpi{padding:.65rem}.slgrowth-kpi>strong{font-size:1.2rem}.slgrowth-bar-col{grid-template-rows:auto 120px auto}}
+
+/* Full-height transparent hit strips and one vertical crosshair, not circles. */
+.sl-admin-page .slgrowth-chart .slgrowth-point,
+.sl-admin-page .slgrowth-chart .slgrowth-point:is(:hover,:focus,:focus-visible,:active){
+  top:0;height:100%;transform:translateX(-50%);min-height:0;max-width:none;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;outline:none!important;opacity:1;
+}
+.slgrowth-chart-marker{position:absolute;top:0;bottom:0;width:2px;transform:translateX(-50%);background:#16a34a;pointer-events:none;z-index:2;border-radius:2px}
+.slgrowth-chart-revenue .slgrowth-chart-marker{background:#3b82f6}
+.slgrowth-chart-marker[hidden]{display:none}
+.slgrowth-ad-controls{margin-top:1.25rem;border-top:1px solid var(--ad-line);padding-top:1.25rem}
+.slgrowth-ad-controls .slgrowth-ad-child{margin-inline-start:clamp(.65rem,3vw,2rem);padding-inline-start:.75rem;border-inline-start:2px solid var(--ad-line)}
+.sl-admin-page .slgrowth-ad-toggle{flex:none;min-width:72px;border-radius:999px;padding:.65rem 1rem}
+.sl-admin-page .slgrowth-ad-toggle[aria-checked=true]{background:#16a34a25;color:inherit;border:1px solid #16a34a}
+.sl-admin-page .slgrowth-ad-toggle[aria-checked=false]{background:var(--ad-field);color:inherit;border:1px solid var(--ad-line)}

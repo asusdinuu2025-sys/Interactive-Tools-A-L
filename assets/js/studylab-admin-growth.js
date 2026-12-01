@@ -49,6 +49,7 @@
     line.setAttribute("points", points);
     svg.append(area, line);
     chart.append(svg);
+    const marker=element("div",null,"slgrowth-chart-marker");marker.hidden=true;marker.setAttribute("aria-hidden","true");chart.append(marker);
     for (const [index, period] of periods.entries()) {
       const label = period.start + " to " + period.end + " · " + (financial
         ? money(period.total) + " confirmed"
@@ -59,12 +60,14 @@
       point.title = label;
       point.setAttribute("aria-label", label);
       point.style.left = coordinates[index][0] / 10 + "%";
-      point.style.top = coordinates[index][1] / 1.9 + "%";
+      point.style.width = (periods.length===1?100:Math.min(100,964/(periods.length-1)/10))+"%";
       for (const action of ["focus", "mouseenter", "click"]) {
-        point.addEventListener(action, () => { detail.textContent = label; });
+        point.addEventListener(action, () => { detail.textContent = label; marker.style.left=point.style.left;marker.hidden=false; });
       }
       chart.append(point);
     }
+    chart.addEventListener("pointerleave",()=>{if(!chart.contains(document.activeElement))marker.hidden=true;});
+    chart.addEventListener("focusout",event=>{if(!chart.contains(event.relatedTarget))marker.hidden=true;});
     const axis = element("div", null, "slgrowth-axis");
     axis.append(element("span", periods[0].start), element("span", periods[periods.length - 1].end));
     host.append(chart, axis, detail);
@@ -426,8 +429,42 @@
     const retry = element("button", "Refresh settings");
     retry.type = "button";
     retry.addEventListener("click", load);
-    panel.append(title, feedback, rows, retry);
+    const adRows=element("section",null,"slgrowth-ad-controls");
+    panel.append(title, feedback, rows, adRows, retry);
     host.append(panel);
+    async function refreshAdvertising(){
+      adRows.replaceChildren(element("h3","Advertising publication"),element("p","Control new purchases and renewals. Existing paid campaigns and official admin messages are not cancelled."));
+      if(!api.adSettings||api.preview){adRows.append(element("p","Advertising settings unavailable in this preview."));return;}
+      try{
+        const settings=await api.adSettings();
+        const controls=[
+          ["publication_enabled","All paid advertising","Master sales switch"],
+          ["popup_publication_enabled","Publish pop-up ads","Master switch for all three placements"],
+          ["left_publication_enabled","Left pop-up ads","Left placement"],
+          ["center_publication_enabled","Centre pop-up ads","Centre placement"],
+          ["right_publication_enabled","Right pop-up ads","Right placement"],
+          ["banner_publication_enabled","Publish announcement ads","Announcement carousel"]
+        ];
+        if(!settings||controls.some(([key])=>typeof settings[key]!=="boolean"))throw Error("Advertising publication controls need the latest database migration.");
+        for(const [key,name,description] of controls){
+          const child=["left_publication_enabled","center_publication_enabled","right_publication_enabled"].includes(key);
+          const parentOff=key!=="publication_enabled"&&(!settings.publication_enabled||(child&&!settings.popup_publication_enabled));
+          const deliveryOff=key==="banner_publication_enabled"?settings.banner_enabled===false:(child||key==="popup_publication_enabled")&&settings.popup_enabled===false;
+          const row=element("section",null,"slgrowth-control"+(child?" slgrowth-ad-child":""));
+          const label=element("div");
+          label.append(element("h4",name),element("p",description),element("strong",!settings[key]?"Disabled":parentOff?"Paused by master switch":deliveryOff?"Delivery disabled in campaign settings":"Enabled",settings[key]&&!parentOff&&!deliveryOff?"slgrowth-enabled":""));
+          const toggle=element("button",settings[key]?"On":"Off","slgrowth-ad-toggle");
+          toggle.type="button";toggle.setAttribute("role","switch");toggle.setAttribute("aria-checked",String(settings[key]));toggle.setAttribute("aria-label",name);
+          toggle.disabled=!!api.connectedPreview;
+          toggle.onclick=async()=>{
+            for(const b of adRows.querySelectorAll("button"))b.disabled=true;
+            try{await api.adSettings({[key]:!settings[key]});await refreshAdvertising();feedback.textContent=name+" updated.";}
+            catch(error){feedback.textContent=error.message||"Could not update advertising settings.";await refreshAdvertising();}
+          };
+          row.append(label,toggle);adRows.append(row);
+        }
+      }catch(error){adRows.append(element("p",error.message||"Advertising settings unavailable."));}
+    }
     async function refresh() {
       const settings = await api.platformStatus();
       if (!panel.isConnected) return;
@@ -480,7 +517,7 @@
     async function load() {
       retry.disabled = true;
       try {
-        await refresh();
+        await Promise.all([refresh(),refreshAdvertising()]);
       } catch (error) {
         rows.replaceChildren();
         if (panel.isConnected) feedback.textContent = error.message || "Platform settings unavailable.";

@@ -14,7 +14,7 @@ const { JSDOM } = require("jsdom");
       this.dispatchEvent(new w.Event("close"));
     };
     const slots={left:{state:"available"},center:{state:"available"},right:{state:"available"}};
-    let publicationEnabled=true;
+    let publicationEnabled=true;let leftEnabled=true;let popupEnabled=true;let bannerEnabled=true;
     let settingsMissing=false, slotsMissing=false;
     let user={id:"test-advertiser",is_anonymous:false};
     w.StudyLabAccount = {
@@ -22,7 +22,7 @@ const { JSDOM } = require("jsdom");
       getUser:()=>user,
       client:{rpc:async name=>{
         if(name==="studylab_ad_settings"&&settingsMissing)throw new Error("Settings request failed");
-        return {data:name==="studylab_popup_availability"?(slotsMissing?null:slots):name==="studylab_advertiser_eligible"?true:name==="studylab_ad_settings"?{publication_enabled:publicationEnabled,banner_enabled:true,popup_enabled:true,banner_minor:49900,corner_minor:99900,center_minor:149900}:[],error:null};
+        return {data:name==="studylab_popup_availability"?(slotsMissing?null:slots):name==="studylab_advertiser_eligible"?true:name==="studylab_ad_settings"?{publication_enabled:publicationEnabled,banner_enabled:true,popup_enabled:true,banner_publication_enabled:bannerEnabled,popup_publication_enabled:popupEnabled,left_publication_enabled:leftEnabled,center_publication_enabled:true,right_publication_enabled:true,banner_minor:49900,corner_minor:99900,center_minor:149900}:[],error:null};
       },auth:{onAuthStateChange(){}}}
     };
     w.eval(fs.readFileSync("assets/js/studylab-advertiser.js","utf8"));
@@ -86,6 +86,15 @@ const { JSDOM } = require("jsdom");
     const review=d.querySelector(".sl-ad-review");assert.ok(review);assert.match(review.textContent,/Review your campaign/);assert.equal(review.querySelector(".sl-ad-review-pay").disabled,true);review.close();
     dialog.close();
     assert.equal(d.querySelector(".sl-advertiser-studio"),null);
+    leftEnabled=false;bannerEnabled=false;
+    d.querySelector("[data-advertiser-launch]").click();await new Promise(resolve=>setTimeout(resolve,30));
+    const restricted=d.querySelector(".sl-advertiser-studio");
+    assert.equal(restricted.querySelector("[data-mode=banner]").disabled,true);
+    restricted.querySelector("[data-mode=popup]").click();
+    assert.equal(restricted.querySelector("[data-position=left]").disabled,true);
+    assert.match(restricted.querySelector("[data-position=left]").textContent,/Publication disabled by admin/);
+    assert.equal(restricted.querySelector("[data-position=right]").disabled,false);
+    restricted.close();leftEnabled=true;bannerEnabled=true;
     publicationEnabled=false;
     d.querySelector("[data-advertiser-launch]").click();await new Promise(resolve=>setTimeout(resolve,30));
     const disabled=d.querySelector(".sl-advertiser-studio");assert.ok(disabled);assert.equal(disabled.querySelector(".sl-advertiser-mode-grid").hidden,true);assert.match(disabled.textContent,/ad publication is temporarily disabled/);disabled.close();

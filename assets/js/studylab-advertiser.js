@@ -79,12 +79,18 @@
     const publicationEnabled=settings?.publication_enabled===true;
     const publicationDisabled=settings?.publication_enabled===false;
     const pricingVerified=publicationEnabled&&["banner_minor","corner_minor","center_minor"].every(k=>Number.isSafeInteger(settings[k])&&settings[k]>0);
-    const formatEnabled = placement => pricingVerified && (placement==="banner"?settings.banner_enabled===true:settings.popup_enabled===true);
+    const explicitlyDisabled=placement=>publicationDisabled||(placement==="banner"
+      ? settings?.banner_enabled===false||settings?.banner_publication_enabled===false
+      : settings?.popup_enabled===false||settings?.popup_publication_enabled===false||settings?.[placement+"_publication_enabled"]===false);
+    const formatEnabled=placement=>pricingVerified&&!explicitlyDisabled(placement)&&(placement==="banner"
+      ?settings.banner_enabled===true&&settings.banner_publication_enabled===true
+      :settings.popup_enabled===true&&settings.popup_publication_enabled===true&&settings[placement+"_publication_enabled"]===true);
     let slots=initialSlots;
     const popupPositions=["left","center","right"];
     const slotAvailable=placement=>placement==="banner"||(slots?.[placement]?.state==="available");
-    const slotPreviewable=placement=>placement==="banner"||slotAvailable(placement)||!slots?.[placement]||slots[placement].state==="unknown";
+    const slotPreviewable=placement=>!explicitlyDisabled(placement)&&(placement==="banner"||slotAvailable(placement)||!slots?.[placement]||slots[placement].state==="unknown");
     const previewAllowed=placement=>!publicationDisabled&&slotPreviewable(placement);
+    const modeDisabled=mode=>mode==="banner"?explicitlyDisabled("banner"):popupPositions.every(explicitlyDisabled);
     const renewalAvailable=ad=>ad.placement==="banner"||slotAvailable(ad.placement)||
       (slots?.[ad.placement]?.state==="booked"&&String(slots[ad.placement].own_campaign_id)===String(ad.id)&&!slots[ad.placement].checkout_hold);
     function remainingTime(value) {
@@ -96,6 +102,7 @@
     }
     function slotMessage(placement){
       const slot=slots?.[placement];
+      if(slot?.state==="disabled"||explicitlyDisabled(placement))return "Publication disabled by admin. Try again later.";
       if(!slot||slot.state==="unknown")return "Availability not verified · Preview only";
       if(slot.state==="available")return "Available";
       if(slot.state==="review")return "Currently in use · awaiting content review. Try another option.";
@@ -126,10 +133,10 @@
     options.setAttribute("aria-label", "Placement");
     options.hidden = true;
     function selectMode(mode) {
-      if(busy||editing||publicationDisabled)return;
+      if(busy||editing||publicationDisabled||modeDisabled(mode))return;
       selectedMode = mode;
       uploaded=null;bgUploaded=null;
-      options.value = mode === "banner" ? "banner" : (["center","left","right"].find(slotAvailable)||["center","left","right"].find(slotPreviewable)||"center");
+      options.value = mode === "banner" ? "banner" : (["center","left","right"].find(p=>slotAvailable(p)&&previewAllowed(p))||["center","left","right"].find(slotPreviewable)||"center");
       editor.hidden = false;
       landing.hidden=true;panel.dataset.view="editor";
       changeTab("content");
@@ -151,7 +158,7 @@
       visual.dataset.mode = mode;
       visual.setAttribute("aria-hidden","true");
       visual.append(node("i"),node("i"),node("i"),node("b"));
-      button.append(visual,node("strong",name),node("b",price),node("small","7 days"+(!pricingVerified?" · Example price · Preview only":formatEnabled(mode==="banner"?"banner":"center")?"":" · Preview only")),node("span",detail));
+      button.append(visual,node("strong",name),node("b",price),node("small","7 days"+(!pricingVerified?" · Example price · Preview only":(mode==="banner"?formatEnabled("banner"):popupPositions.some(formatEnabled))?"":" · Preview only")),node("span",detail));
       button.addEventListener("click",()=>selectMode(mode));
       modeButtons.push(button);
       modeChooser.append(button);
@@ -326,12 +333,12 @@
       priceLabel.textContent = editing?"No additional charge":formatPrice(prices[placement.value])+(!pricingVerified?" (example)":"");
       submit.textContent = editing?"Save changes for review":"Review campaign · " + formatPrice(prices[placement.value]);
       cancelEdit.hidden=!editing;
-      for(const button of modeButtons)button.disabled=!!editing||busy;
+      for(const button of modeButtons){button.disabled=!!editing||busy||modeDisabled(button.dataset.mode);button.title=modeDisabled(button.dataset.mode)?"Publication disabled by admin":"";}
       for(const button of placementButtons){
         const position=button.dataset.position;
         const available=slotAvailable(position);
         button.disabled=!!editing||busy||!previewAllowed(position);
-        button.dataset.slotState=slots?.[position]?.state||"unknown";
+        button.dataset.slotState=explicitlyDisabled(position)?"disabled":slots?.[position]?.state||"unknown";
         button.querySelector(".sl-ad-slot-status").textContent=slotMessage(position);
       }
       slotNotice.textContent=popupPositions.every(p=>!slotPreviewable(p))?"All pop-up placements are currently unavailable. Choose an announcement ad or check again later.":!isBanner&&!slotAvailable(placement.value)?slotMessage(placement.value):"One advertiser per pop-up placement. Availability is confirmed again at checkout.";
@@ -416,7 +423,10 @@
     function editCampaign(ad){
       if(busy||!eligible)return;
       if(editing)stopEdit();
-      selectMode(ad.placement==="banner"?"banner":"popup");editing=ad.id;
+      // Previously purchased campaigns remain editable even when new sales are disabled.
+      selectedMode=ad.placement==="banner"?"banner":"popup";
+      editor.hidden=false;landing.hidden=true;panel.dataset.view="editor";changeTab("content");
+      editing=ad.id;
       options.value=ad.placement;
       headline.value=ad.title||"";description.value=ad.body||"";link.value=ad.link||"";label.value=ad.label||"";
       layoutMode=(ad.image_path||ad.design?.background_path)?(!ad.title&&!ad.body&&!ad.link?"image-only":ad.link?"image-text-button":"image-text"):"text-only";
