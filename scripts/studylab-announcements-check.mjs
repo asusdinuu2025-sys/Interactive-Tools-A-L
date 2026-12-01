@@ -15,15 +15,15 @@ for(const required of [
   'id="slDiscoveryCarousel"','data-discovery-main','data-discovery-prev',
   'data-discovery-next','data-discovery-dots','sl-home-intro-row',
   'homepage-utility-row',
-  'assets/css/studylab-announcements.css?v=20261116-custom-banners-v4',
-  'assets/js/studylab-announcements.js?v=20261116-custom-banners-v4'
+  'assets/css/studylab-announcements.css?v=studio-phase2-v2',
+  'assets/js/studylab-announcements.js?v=studio-phase2-v2'
 ])assert.ok(html.includes(required),"Missing Home integration: "+required);
 assert.match(profile,/updates\.dataset\.accountAction="announcements"/);
 assert.match(profile,/manage\.dataset\.accountAction="manage-announcements"/);
 assert.match(profile,/nameText\.className="sl-greeting-name-text"/);
 assert.match(profile,/profileNameText\.className="sl-header-profile-name-text"/);
 assert.match(profile,/label\.replaceChildren\(profileNameText\)/);
-assert.match(html,/assets\/js\/profile\.js\?v=20261116-header-name-v3/);
+assert.match(html,/assets\/js\/profile\.js\?v=guest-plus-v1-dec1/);
 assert.match(profile,/window\.StudyLabNameMark\?\.decorate/);
 assert.match(ui,/items=historyItems\.filter\(x=>!x\.ends_at/);
 assert.match(ui,/\.order\("sort_order",\{ascending:true\}\)/);
