@@ -65,7 +65,7 @@ function trackExpiry(expectedUser,expiresAt){
   if(root.StudyLabAccount?.getUser?.()?.id!==expectedUser)return;
   const membership=await status();
   if(membership.active)trackExpiry(expectedUser,membership.expires_at);
-  else {badgeCache.delete(expectedUser);changed();}
+  else {invalidatePublicStyle(expectedUser);changed();}
  },Math.min(delay+100,2147483647));
 }
 function changed(){d.dispatchEvent(new Event("studylab:plus-changed"));}
@@ -74,7 +74,7 @@ async function adFree(){return false;}
 async function profileState(id){
  const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!u?.id||!id)return appearance(null);
  if(preview&&id===u.id)return currentDemo()?{...demoAppearance,active:true,demo:true}:appearance(null);
- try{const r=await a.client.rpc("studylab_plus_profile_state",{p_user:id});return r.error||a.getUser()?.id!==u.id?appearance(null):appearance(r.data);}catch(_){return appearance(null);}
+ try{const r=await withDeadline(a.client.rpc("studylab_plus_profile_state",{p_user:id}));return r.error||a.getUser()?.id!==u.id?appearance(null):appearance(r.data);}catch(_){return appearance(null);}
 }
 async function saveAppearance(cover,frame,extras={}){
  if(!covers.includes(cover)||!validFrame(frame))throw Error("Choose a valid appearance.");
@@ -82,7 +82,7 @@ async function saveAppearance(cover,frame,extras={}){
  const prior=await profileState(u.id);if(a.getUser()?.id!==u.id)throw Error("Session changed.");const next=appearance({...prior,...extras,active:true,cover,frame});if(currentDemo()){demoAppearance=next;persistDemo();changed();return;}
  const state=await status();if(!state.active||a.getUser()?.id!==u.id)throw Error("Active Plus required.");
  if(preview)throw Error("Preview is read-only for real membership. Switch to demo mode.");
- const r=await a.client.rpc("studylab_plus_save_appearance",{p_cover:next.cover,p_frame:next.frame,p_effect:next.effect,p_bubble:next.bubble,p_pet:next.pet,p_timer:next.timer,p_details:next.details,p_pattern:next.pattern,p_card_pattern:next.cardPattern,p_card_glow:next.cardGlow,p_chat_font:next.chatFont});if(r.error||a.getUser()?.id!==u.id)throw Error(r.error?.message||"Session changed.");badgeCache.delete(u.id);changed();
+ const r=await a.client.rpc("studylab_plus_save_appearance",{p_cover:next.cover,p_frame:next.frame,p_effect:next.effect,p_bubble:next.bubble,p_pet:next.pet,p_timer:next.timer,p_details:next.details,p_pattern:next.pattern,p_card_pattern:next.cardPattern,p_card_glow:next.cardGlow,p_chat_font:next.chatFont});if(r.error||a.getUser()?.id!==u.id)throw Error(r.error?.message||"Session changed.");invalidatePublicStyle(u.id);changed();
 }
 async function ownAppearance(){const a=root.StudyLabAccount;await a?.ready;const state=await profileState(a?.getUser?.()?.id);if(state.active&&!preview)void status();return state;}
 async function savePreference(key,value){const s=await ownAppearance();if(!s.active){await open("Premium customization");return false;}const allowed={pet:pets,timer:timerModes,effect:effects,bubble:bubbles};if(!allowed[key]?.includes(value))return false;await saveAppearance(s.cover,s.frame,{[key]:value});return true;}
@@ -115,7 +115,32 @@ function paintMotifs(panel,pack){
  const layer=E("div",null,"sl-plus-floats");layer.setAttribute("aria-hidden","true");
  for(let i=0;i<6;i++){const n=E("span");n.dataset.particle=String(i);n.append(motif(pack,i));layer.append(n);}panel.prepend(layer);
 }
-function paintCard(card,state){card.dataset.plusEffect="default";card.dataset.plusCover=cardBackgrounds.includes(state.effect)?state.effect:({aurora:"sky-lagoon",galaxy:"space-blue",pulse:"peach-sorbet",sakura:"lilac-light",ocean:"space-mint"}[state.effect]||"default");card.dataset.plusCardGlow="none";paintMotifs(card,"none");}
+const legacyCardCovers={aurora:"sky-lagoon",galaxy:"space-blue",pulse:"peach-sorbet",sakura:"lilac-light",ocean:"space-mint"};
+function cardCover(effect){return cardBackgrounds.includes(effect)?effect:legacyCardCovers[effect]||"default";}
+function paintCard(card,state){
+ card.dataset.plusEffect="default";
+ card.dataset.plusCover=cardCover(state.effect);
+ card.dataset.plusCardGlow="none";
+ paintMotifs(card,"none");
+}
+const wallpaperLoads=new Map();
+function loadWallpaper(key){
+ if(key==="default"||["peach-sorbet","sky-lagoon","lilac-light"].includes(key)||!root.Image?.prototype.decode)return Promise.resolve();
+ if(!wallpaperLoads.has(key)){
+  const image=new root.Image();
+  const extension=["space-blue","space-lime"].includes(key)?"webp":"jpg";
+  image.src="/assets/img/profile-wallpapers/"+key+"."+extension;
+  const ready=withDeadline(image.decode()).catch(()=>{wallpaperLoads.delete(key);});
+  wallpaperLoads.set(key,ready);
+ }
+ return wallpaperLoads.get(key);
+}
+async function withDeadline(promise){
+ let timer;
+ try{
+  return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("Appearance temporarily unavailable")),2500);})]);
+ }finally{clearTimeout(timer);}
+}
 function paintRank(row,state){
  paintMotifs(row,state.active&&state.rankPattern!=="default"?state.rankPattern:"none");
 }
@@ -321,10 +346,14 @@ async function refreshProfile(panel,avatar,name,id,own,valid){
  const generation=(refreshGeneration.get(panel)||0)+1;refreshGeneration.set(panel,generation);
  const stillValid=()=>valid()&&refreshGeneration.get(panel)===generation;
  if(own&&preview&&stillValid())profileEditor(panel,id);
- const state=await profileState(id);if(!stillValid())return;paintProfile(panel,avatar,name,state);
+ const state=await profileState(id);
+ await loadWallpaper(state.cover);
+ if(!stillValid())return;
+ paintProfile(panel,avatar,name,state);
+ panel.querySelector(".sl-pv-cover")?.removeAttribute("data-plus-appearance-pending");
  if(own&&!preview&&(await status()).enabled&&stillValid())profileEditor(panel,id);
 }
-function clearProfile(panel,avatar){refreshGeneration.set(panel,(refreshGeneration.get(panel)||0)+1);panel.querySelector(".sl-plus-member-badge")?.remove();panel.querySelector(".sl-plus-customize")?.remove();delete panel.dataset.plusCover;delete panel.dataset.plusMotifs;delete avatar.dataset.plusFrame;delete avatar.dataset.plusActive;const cover=panel.querySelector(".sl-pv-cover");if(cover){delete cover.dataset.plusCover;paintMotifs(cover,"none");}}
+function clearProfile(panel,avatar){const cover=panel.querySelector(".sl-pv-cover");if(cover)cover.dataset.plusAppearancePending="true";refreshGeneration.set(panel,(refreshGeneration.get(panel)||0)+1);panel.querySelector(".sl-plus-member-badge")?.remove();panel.querySelector(".sl-plus-customize")?.remove();delete panel.dataset.plusCover;delete panel.dataset.plusMotifs;delete avatar.dataset.plusFrame;delete avatar.dataset.plusActive;if(cover){delete cover.dataset.plusCover;paintMotifs(cover,"none");}}
 async function sync(button){if(!button)return;button.hidden=true;const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!eligible(u))return;const uid=u.id;if(preview){if(button.isConnected&&!button.parentElement?.closest("[hidden]")){button.hidden=false;button.textContent=currentDemo()?"Manage Plus demo":"Get StudyLab Plus";}return;}const state=await status();if(a.getUser()?.id!==uid||!eligible(a.getUser())||!button.isConnected||button.parentElement?.closest("[hidden]"))return;button.hidden=!state.enabled||(state.active&&Boolean(button.closest(".sl-pv-dialog")));button.textContent=state.active?"Manage Plus":"Get StudyLab Plus";}
 async function open(feature){
  if(dialog?.open)return;
@@ -392,42 +421,90 @@ async function open(feature){
  pending.remove();node.removeAttribute("aria-busy");
 }
 
-const badgeQueue=new Set(),badgeCache=new Map();let badgeTimer=null,badgeBlockedUntil=0,badgeViewer=null;
+const badgeQueue=new Set(),badgeCache=new Map(),styleRevisions=new Map();
+let badgeTimer=null,loadingBadges=false,badgeBlockedUntil=0,badgeViewer=null,authGeneration=0;
 const validId=id=>typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-function renderNameBadge(node,id){
- const own=root.StudyLabAccount?.getUser?.()?.id===id,demo=own&&currentDemo(),cached=badgeCache.get(id);
- const show=demo||Boolean(cached?.active&&cached.until>Date.now());
- const state=demo?appearance({...demoAppearance,active:true}):show?cached:appearance(null);
- const surface=node.closest(".room-person-card,.room-rank,.study-chat-message,.sl-feed-post-identity,.sl-feed-comment-identity,.sl-feed-member,.sl-social-own-profile");
- if(surface){
-  if(surface.classList.contains("room-person-card"))paintCard(surface,state);
-  else if(surface.classList.contains("room-rank"))paintRank(surface,state);
-  else if(surface.classList.contains("study-chat-message"))paintChat(surface,state);
-  const avatar=surface.querySelector(".room-avatar,.study-chat-message-avatar,.sl-feed-avatar,.sl-feed-member-avatar,.sl-social-own-avatar");
-  if(avatar)paintFrame(avatar,state);
+const publicSurface=".room-person-card,.room-rank,.study-chat-message,.sl-feed-post-identity,.sl-feed-comment-identity,.sl-feed-member,.sl-social-own-profile";
+function invalidatePublicStyle(id){
+ styleRevisions.set(id,(styleRevisions.get(id)||0)+1);
+ const entry=badgeCache.get(id);
+ if(entry)entry.until=0;
+}
+function renderNameBadge(node,id,waitForAppearance=false){
+ const own=root.StudyLabAccount?.getUser?.()?.id===id;
+ const demo=own&&currentDemo(),cached=badgeCache.get(id);
+ const surface=node.closest(publicSurface)||node;
+ if(waitForAppearance&&!cached&&surface.dataset.plusPaintedUser!==id){
+  surface.dataset.plusAppearancePending="true";
+  return;
  }
+ const state=demo?appearance({...demoAppearance,active:true}):cached||appearance(null);
+ if(surface.matches(".room-person-card"))paintCard(surface,state);
+ else if(surface.matches(".room-rank"))paintRank(surface,state);
+ else if(surface.matches(".study-chat-message"))paintChat(surface,state);
+ const avatar=surface.querySelector(".room-avatar,.study-chat-message-avatar,.sl-feed-avatar,.sl-feed-member-avatar,.sl-social-own-avatar");
+ if(avatar)paintFrame(avatar,state);
  let mark=node.querySelector(":scope > .sl-plus-inline-badge");
- if(!show){mark?.remove();return;}
- if(!mark){mark=E("small",null,"sl-plus-inline-badge");node.append(mark);}
- if(mark.textContent!=="✦ Plus")mark.textContent="✦ Plus";mark.title=demo?"Plus demo · Preview only":"StudyLab Plus";if(demo)mark.setAttribute("aria-label","StudyLab Plus demo");else mark.removeAttribute("aria-label");
+ if(state.active){
+  if(!mark){mark=E("small","✦ Plus","sl-plus-inline-badge");node.append(mark);}
+  mark.title=demo?"Plus demo · Preview only":"StudyLab Plus";
+  if(demo)mark.setAttribute("aria-label","StudyLab Plus demo");else mark.removeAttribute("aria-label");
+ }else mark?.remove();
+ surface.dataset.plusPaintedUser=id;
+ delete surface.dataset.plusAppearancePending;
 }
 function decorateName(node,id){
- if(!node)return;
- if(node.closest(".sl-pv-dialog,.sl-plus-studio"))return; // Profile view has a dedicated badge and appearance.
- node.dataset.slPlusUser=validId(id)?id:"";
- renderNameBadge(node,id);
- if((preview&&id===root.StudyLabAccount?.getUser?.()?.id)||!validId(id)||badgeBlockedUntil>Date.now()||badgeCache.get(id)?.until>Date.now())return;
+ if(!node||node.closest(".sl-pv-dialog,.sl-plus-studio"))return;
+ id=validId(id)?id:"";
+ node.dataset.slPlusUser=id;
+ const local=preview&&id===root.StudyLabAccount?.getUser?.()?.id;
+ const lookup=id&&!local&&badgeBlockedUntil<=Date.now()&&Boolean(root.StudyLabAccount?.client);
+ renderNameBadge(node,id,lookup);
+ if(!lookup||badgeCache.get(id)?.until>Date.now())return;
  badgeQueue.add(id);
- if(!badgeTimer)badgeTimer=setTimeout(flushBadges,100);
+ if(!loadingBadges&&!badgeTimer)badgeTimer=setTimeout(flushBadges,100);
 }
 async function flushBadges(){
- badgeTimer=null;const a=root.StudyLabAccount;await a?.ready;const viewer=a?.getUser?.();const ids=[...badgeQueue].slice(0,100);ids.forEach(id=>badgeQueue.delete(id));if(!viewer?.id||!ids.length)return;
- if(badgeViewer!==viewer.id){badgeCache.clear();badgeViewer=viewer.id;}
- try{const result=await a.client.rpc("studylab_plus_public_styles",{p_users:ids});if(a.getUser()?.id!==viewer.id)return;if(result.error)throw result.error;
- const members=result.data&&typeof result.data==="object"?result.data:{};for(const id of ids)badgeCache.set(id,{...appearance(members[id]),until:Date.now()+60000});
- }catch(_){badgeBlockedUntil=Date.now()+60000;badgeCache.clear();badgeQueue.clear();}
- d.querySelectorAll("[data-sl-plus-user]").forEach(node=>renderNameBadge(node,node.dataset.slPlusUser));
- if(badgeQueue.size&&!badgeTimer)badgeTimer=setTimeout(flushBadges,100);
+ badgeTimer=null;loadingBadges=true;
+ const generation=authGeneration;
+ const a=root.StudyLabAccount;
+ const ids=[...badgeQueue].slice(0,100);
+ ids.forEach(id=>badgeQueue.delete(id));
+ const requested=new Set(ids);
+ const revisions=new Map(ids.map(id=>[id,styleRevisions.get(id)]));
+ try{
+  await withDeadline(Promise.resolve(a?.ready));
+  const viewer=a?.getUser?.();
+  if(viewer?.id&&ids.length){
+   badgeViewer=viewer.id;
+   const result=await withDeadline(a.client.rpc("studylab_plus_public_styles",{p_users:ids}));
+   if(result.error)throw result.error;
+   const members=ids.map(id=>[id,appearance(result.data?.[id])]);
+   await Promise.all(members.map(([,state])=>loadWallpaper(cardCover(state.effect))));
+   if(generation!==authGeneration||a.getUser()?.id!==viewer.id)return;
+   for(const [id,state] of members){
+    if(revisions.get(id)!==styleRevisions.get(id)){
+     badgeQueue.add(id);
+     requested.delete(id);
+     continue;
+    }
+    badgeCache.set(id,{...state,until:Date.now()+60000});
+    badgeQueue.delete(id);
+   }
+  }
+ }catch(_){
+  if(generation===authGeneration){
+   badgeBlockedUntil=Date.now()+60000;
+   badgeQueue.forEach(id=>requested.add(id));
+   badgeQueue.clear();
+  }
+ }finally{
+  loadingBadges=false;
+  if(generation===authGeneration)d.querySelectorAll("[data-sl-plus-user]").forEach(node=>{
+   if(requested.has(node.dataset.slPlusUser))renderNameBadge(node,node.dataset.slPlusUser);
+  });
+  if(badgeQueue.size&&!badgeTimer)badgeTimer=setTimeout(flushBadges,100);
+ }
 }
 function refreshNames(){d.querySelectorAll("[data-sl-plus-user]").forEach(node=>decorateName(node,node.dataset.slPlusUser));}
 d.addEventListener("studylab:plus-changed",refreshNames);
@@ -435,7 +512,8 @@ d.addEventListener("visibilitychange",()=>{if(!d.hidden)refreshNames();});
 setInterval(()=>{if(!d.hidden&&d.querySelector("[data-sl-plus-user]"))refreshNames();},60000);
 const account=root.StudyLabAccount;
 account?.client?.auth?.onAuthStateChange?.((event,session)=>{
- const uid=session?.user?.id||null;if(event==="SIGNED_OUT"||(badgeViewer&&badgeViewer!==uid)){badgeCache.clear();badgeQueue.clear();badgeViewer=uid;demoUser=null;demoAppearance=appearance(null);persistDemo();setTimeout(()=>{close();studio?.close();changed();},0);}
+ const uid=session?.user?.id||null;if(event==="SIGNED_OUT"||(badgeViewer&&badgeViewer!==uid)){authGeneration++;badgeCache.clear();badgeQueue.clear();styleRevisions.clear();badgeBlockedUntil=0;badgeViewer=uid;
+ d.querySelectorAll("[data-sl-plus-user]").forEach(node=>renderNameBadge(node,node.dataset.slPlusUser));demoUser=null;demoAppearance=appearance(null);persistDemo();setTimeout(()=>{close();studio?.close();changed();},0);}
 });
 
 async function attachMenu(menu,closeMenu,reposition){const anchor=menu.querySelector('[data-account-action="profile"]');const account=root.StudyLabAccount;const user=account?.getUser?.();if(!anchor||!eligible(user))return;const state=preview?await ownAppearance():await status();if(!anchor.isConnected||account.getUser()?.id!==user.id||(!preview&&!state.enabled))return;const b=E("button");b.type="button";b.setAttribute("role","menuitem");b.className="sl-plus-menu-entry";const icon=E("span","✦","account-menu-icon");icon.setAttribute("aria-hidden","true");const copy=E("span",null,"account-menu-copy");copy.append(E("strong",state.active?"Plus Studio Customizations":"Try StudyLab Plus"),E("small",state.active?"Personalize your study workspace":"Explore membership plans"));b.append(icon,copy);b.onclick=()=>{closeMenu();if(state.active)void openStudio("cover");else void open();};anchor.after(b);reposition?.();}

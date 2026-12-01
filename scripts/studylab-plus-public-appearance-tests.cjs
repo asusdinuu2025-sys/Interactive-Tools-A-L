@@ -33,7 +33,9 @@ async function check(viewer,anonymous){
   const card=d.createElement("article");card.className="room-person-card";
   card.innerHTML='<div class="room-avatar"></div><div class="room-person-card-name">Student</div>';
   d.body.append(card);api.decorateName(card.querySelector(".room-person-card-name"),plusId);
+  assert.equal(card.dataset.plusAppearancePending,"true");
   await wait(()=>card.dataset.plusCover==="sky-lagoon"&&card.querySelector(".room-avatar").dataset.plusFrame==="violet");
+  assert.equal(card.dataset.plusAppearancePending,undefined);
   assert.equal(card.querySelector(".room-avatar").dataset.plusActive,"true");
   assert.equal(card.querySelector(".room-avatar").style.getPropertyValue("--sl-plus-ring"),"");
   assert.equal(card.dataset.plusCardGlow,"none");assert.equal(card.dataset.plusMotifs,"none");
@@ -57,6 +59,12 @@ async function check(viewer,anonymous){
   freeRank.innerHTML='<div class="room-avatar"></div><div class="room-rank-info"><strong>Free</strong></div>';
   d.body.append(freeRank);api.decorateName(freeRank.querySelector("strong"),freeId);
   await wait(()=>reads>=2);
+  const now=w.Date.now.bind(w.Date);
+  w.Date.now=()=>now()+61000;
+  api.decorateName(card.querySelector(".room-person-card-name"),plusId);
+  assert.equal(card.dataset.plusCover,"sky-lagoon");
+  assert.equal(card.dataset.plusAppearancePending,undefined);
+  await wait(()=>reads>=3);
   assert.equal(freeRank.dataset.plusRankColor,undefined);
   assert.equal(freeRank.querySelector(".room-avatar").dataset.plusActive,"false");
   assert.equal(freeRank.querySelector(".sl-plus-inline-badge"),null);

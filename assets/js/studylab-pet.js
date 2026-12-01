@@ -321,8 +321,9 @@
     const button=document.createElement("button");button.type="button";button.className="sl-plus-profile-entry";button.textContent="Customize ✦";
     button.addEventListener("click",()=>void plus.openStudio("pet"));
     row.append(label,button);panel.append(row);
+    character.dataset.plusAppearancePending="true";
     let generation=0;
-    async function refreshPlusPet(){const g=++generation;const state=await plus.ownAppearance();if(g!==generation)return;plus.paintPet(character,state);row.hidden=!state.active&&!/^(?:deploy-preview-[0-9]+--studylablk\.netlify\.app|localhost|127\.0\.0\.1)$/.test(location.hostname)&&!(await plus.status()).enabled;}
+    async function refreshPlusPet(){const g=++generation;const state=await plus.ownAppearance();if(g!==generation)return;plus.paintPet(character,state);delete character.dataset.plusAppearancePending;row.hidden=!state.active&&!/^(?:deploy-preview-[0-9]+--studylablk\.netlify\.app|localhost|127\.0\.0\.1)$/.test(location.hostname)&&!(await plus.status()).enabled;}
     document.addEventListener("studylab:plus-changed",refreshPlusPet);void refreshPlusPet();
   }
 

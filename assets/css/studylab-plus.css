@@ -606,3 +606,10 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
 .sl-pet-character[data-plus-model=orbit] .sl-pet-eye{top:38%}
 .sl-pet-character[data-plus-model=orbit]:not([data-state=sleeping]) .sl-pet-eye i{width:11px!important;height:11px!important}
 .sl-plus-close{display:inline-grid;place-items:center;line-height:1;padding:0}
+
+/* Hold the first paint until the saved style and its wallpaper are ready. */
+[data-plus-appearance-pending="true"]{visibility:hidden!important}
+.sl-pv-cover[data-plus-appearance-pending="true"] .sl-pv-close{visibility:visible!important}
+body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-card{
+ transition-property:transform,border-color;
+}
