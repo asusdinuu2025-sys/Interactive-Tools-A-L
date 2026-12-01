@@ -1449,3 +1449,10 @@ html[data-theme="light"] body header.site-header {
  .sl-home-sidebar-nav{min-height:0;overflow-y:auto!important}
  .sl-home-quick-actions{flex-shrink:0}
 }
+
+.sl-home-sidebar .sl-home-plan-badge{font:inherit;font-size:.76rem;font-weight:800;padding:.26rem .55rem;margin-right:auto;color:inherit;border:1px solid rgb(138 164 201 / .42);border-radius:99px;background:rgb(133 165 207 / .14);cursor:pointer}
+.sl-home-sidebar .sl-home-plan-badge[data-plus=true]{border-color:#a38be2;background:rgb(163 139 226 / .26)}
+.sl-home-sidebar.is-collapsed .sl-home-plan-badge{display:none}
+@media(min-width:1180px){
+ #studyLabHomeLayout .sl-home-sidebar{left:0!important;border-radius:0 24px 24px 0!important}
+}

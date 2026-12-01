@@ -370,7 +370,7 @@ function make(html){
  // Sidebar must follow the DOM after that change; More must follow the last
  // built-in panel, never point into the middle of Other A/L Resources.
  const builtins=[
-   ["practical-simulations",10],["live-study-room",20],["social",30],
+   ["live-study-room",10],["practical-simulations",20],["social",30],
    ["past-papers",40],["telegram-links",50],["other-al-resources",60],
    ["free-lesson-packs",70]
  ];

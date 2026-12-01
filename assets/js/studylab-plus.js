@@ -12,7 +12,7 @@ const covers=[
  "nebula","sakura","midnight","deep-space","lavender","paris-gold","citrus","starlight",
  "celebration","moonbase","fairy-sunset","chalkboard","violet-fairy","paris-sky","arcade",
  "aurora","crystal","tropical",...cardBackgrounds
-],frames=["default","violet","cyan","gold","rose","mint","silver"];
+],frames=["default","violet","cyan","gold","rose","mint","silver","violet-cyan","gold-rose","mint-silver","cyan-rose"];
 function profileCover(value){
  if(value==="mountains")return "moonbase";
  return covers.includes(value)?value:"default";
@@ -35,20 +35,21 @@ const petModels={
 const workspaces=["default","aurora","ocean","galaxy","forest","sunset","prism"];
 const colorValue=(v)=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():"default";
 function details(v){
- const clean={shape:petShapes.includes(v?.shape)?v.shape:"default",eyes:petEyes.includes(v?.eyes)?v.eyes:"default",glow:petGlows.includes(v?.glow)?v.glow:"default",mouth:petMouths.includes(v?.mouth)?v.mouth:"default",eyeColor:colorValue(v?.eyeColor),timerAccent:"default",workspace:workspaces.includes(v?.workspace)?v.workspace:"default",rankDailyColor:colorValue(v?.rankDailyColor),rankWeeklyColor:colorValue(v?.rankWeeklyColor),rankPattern:patterns.includes(v?.rankPattern)?v.rankPattern:"default"};
+ const clean={shape:petShapes.includes(v?.shape)?v.shape:"default",eyes:petEyes.includes(v?.eyes)?v.eyes:"default",glow:petGlows.includes(v?.glow)?v.glow:"default",mouth:petMouths.includes(v?.mouth)?v.mouth:"default",eyeColor:colorValue(v?.eyeColor),timerAccent:"default",workspace:workspaces.includes(v?.workspace)?v.workspace:"default",rankDailyColor:colorValue(v?.rankDailyColor),rankWeeklyColor:colorValue(v?.rankWeeklyColor),rankPattern:[...patterns,...rankPatterns].includes(v?.rankPattern)?v.rankPattern:"default"};
  if(Object.hasOwn(petModels,v?.petModel))clean.petModel=v.petModel;
  for(const key of ["bodyColor","trimColor"]){if(v?.[key]!==undefined)clean[key]=colorValue(v[key]);}
  return clean;
 }
+const rankPatterns=["ocean","botanical","creative","messages","playful"];
 const patterns=["default","none","science","space","nature","music","books"],cardGlows=["default","none","soft","neon","halo"],chatFonts=["default","clean","classic","mono","italic","rog"];
-function appearance(s){const active=s?.active===true;return {active,cover:active?profileCover(s.cover):"default",frame:active?profileFrame(s.frame):"default",effect:active&&effects.includes(s.effect)?s.effect:"default",bubble:active&&bubbles.includes(s.bubble)?s.bubble:"default",pet:active&&pets.includes(s.pet)?s.pet:"default",timer:active&&timerModes.includes(s.timer)?s.timer:"standard",details:details(active?s.details:null),pattern:active&&patterns.includes(s.pattern)?s.pattern:"default",cardPattern:active&&patterns.includes(s.cardPattern)?s.cardPattern:"default",cardGlow:active&&cardGlows.includes(s.cardGlow)?s.cardGlow:"default",chatFont:active&&chatFonts.includes(s.chatFont)?s.chatFont:"default",rankDailyColor:active?colorValue(s.details?.rankDailyColor??s.rankDailyColor):"default",rankWeeklyColor:active?colorValue(s.details?.rankWeeklyColor??s.rankWeeklyColor):"default",rankPattern:active&&patterns.includes(s.details?.rankPattern??s.rankPattern)?(s.details?.rankPattern??s.rankPattern):"default"};}
+function appearance(s){const active=s?.active===true;return {active,cover:active?profileCover(s.cover):"default",frame:active?profileFrame(s.frame):"default",effect:active&&effects.includes(s.effect)?s.effect:"default",bubble:active&&bubbles.includes(s.bubble)?s.bubble:"default",pet:active&&pets.includes(s.pet)?s.pet:"default",timer:active&&timerModes.includes(s.timer)?s.timer:"standard",details:details(active?s.details:null),pattern:active&&patterns.includes(s.pattern)?s.pattern:"default",cardPattern:active&&patterns.includes(s.cardPattern)?s.cardPattern:"default",cardGlow:active&&cardGlows.includes(s.cardGlow)?s.cardGlow:"default",chatFont:active&&chatFonts.includes(s.chatFont)?s.chatFont:"default",rankDailyColor:active?colorValue(s.details?.rankDailyColor??s.rankDailyColor):"default",rankWeeklyColor:active?colorValue(s.details?.rankWeeklyColor??s.rankWeeklyColor):"default",rankPattern:active&&[...patterns,...rankPatterns].includes(s.details?.rankPattern??s.rankPattern)?(s.details?.rankPattern??s.rankPattern):"default"};}
 function hasPremiumDraft(s){const a=appearance({...s,active:true}),base=appearance({active:true});return JSON.stringify(a)!==JSON.stringify(base);}
 function sponsored(item){return item?.kind==="sponsored"||item?.design?.preset==="sponsored";}
 function filterSponsored(items){return items;}
 if(typeof module!=="undefined"&&module.exports){module.exports={normalize,core,planned,eligible,demoAllowed,appearance,sponsored,filterSponsored,validFrame,covers,frames,effects,bubbles,pets,timerModes,plans,details,petShapes,petEyes,petGlows,petMouths,hasPremiumDraft,patterns,cardGlows,chatFonts,workspaces};return;}
 const d=root.document;
 // Optional styling shared by profile, chat, live cards and both leaderboard views.
-if(d.head&&!d.querySelector('link[data-sl-plus-ranks]')){const css=d.createElement("link");css.rel="stylesheet";css.href="/assets/css/studylab-plus-ranks.css?v=plus-11";css.dataset.slPlusRanks="true";d.head.append(css);}
+if(d.head&&!d.querySelector('link[data-sl-plus-ranks]')){const css=d.createElement("link");css.rel="stylesheet";css.href="/assets/css/studylab-plus-ranks.css?v=plus-12";css.dataset.slPlusRanks="true";d.head.append(css);}
 const E=(tag,text,cls)=>{const n=d.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const preview=demoAllowed(root.location.hostname);
 let dialog=null,session=null,demoUser=null,demoAppearance=appearance(null);const refreshGeneration=new WeakMap();
@@ -84,6 +85,11 @@ function paintAppearance(panel,avatar,state){
  paintMotifs(panel,state.active&&state.pattern!=="default"?state.pattern:"none");
 }
 const motifPaths={
+ ocean:["M3 12q4-6 12-4l6-3-1 7 1 7-6-3q-8 2-12-4ZM7 12h.1","M8 14c0-5 2-8 4-8s4 3 4 8c0 4-8 4-8 0ZM12 6V3m-4 9-4-3m4 6-4 4m12-7 4-3m-4 6 4 4","M5 17c-6-4 1-11 5-11h4c4 0 11 7 5 11ZM8 17l-1-6m5 6V9m4 8 1-6"],
+ botanical:["M5 20C3 9 11 7 20 4c0 9-4 17-13 14M4 21l10-10","M12 22V3m0 16-7-5m7 1 7-5m-7 1-5-4m5 0 4-4","M12 19c-2-6-9-6-9-12 5 0 9 2 9 7 0-5 4-7 9-7 0 6-7 6-9 12Z"],
+ creative:["M8 15c0-2-3-3-3-7a7 7 0 1 1 14 0c0 4-3 5-3 7Zm1 3h6m-5 3h4","M4 16 16 4l4 4L8 20H4Zm10-10 4 4","M3 7h14v6a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5Zm14 0h3a2 2 0 0 1 0 4h-3M2 21h17"],
+ messages:["M3 4h18v13H9l-6 4Zm4 5h10m-10 4h6","M3 5h18v14H3Zm0 1 9 8 9-8","M3 10 21 3l-6 18-4-7Zm8 4L21 3"],
+ playful:["M12 3c1 5 3 7 8 9-5 2-7 4-8 9-2-5-4-7-9-9 5-2 7-4 9-9Z","M12 20 4 12c-5-5 3-11 8-5 5-6 13 0 8 5Z","M3 7l5 5 4-8 4 8 5-5-2 12H5Z"],
  science:["M9 3h6m-5 0v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3M7 16h10","M12 3c4 0 8 8 8 9s-4 9-8 9-8-8-8-9 4-9 8-9Zm-8 5c3-5 18 5 16 8S2 11 4 8Zm0 8c-2-3 13-13 16-8S7 21 4 16Z","M5 20V4m0 16h16M7 16l5-6 4 3 5-8"],
  space:["M12 3a8 8 0 1 0 8 8M3 17c-2-3 15-14 18-11s-14 14-18 11Z","M9 14c0-6 4-10 11-11 0 7-4 11-10 12l-1-1ZM9 14l-5 1 1-5 5-3m0 8-1 5 5-1 3-5M5 19l-2 2","M15 3a9 9 0 1 0 6 15A8 8 0 0 1 15 3Z"],
  nature:["M3 20C3 6 13 3 21 3c0 11-5 17-13 17M4 21 17 8","M12 21V9m0 4c-8 0-10-8-10-8 7 0 10 4 10 8Zm0 4c8 0 10-8 10-8-7 0-10 4-10 8Z","M4 18h16M5 18l5-10 4 6 3-5 4 9"],
@@ -100,12 +106,6 @@ function paintMotifs(panel,pack){
 }
 function paintCard(card,state){card.dataset.plusEffect="default";card.dataset.plusCover=cardBackgrounds.includes(state.effect)?state.effect:({aurora:"sky-lagoon",galaxy:"space-blue",pulse:"peach-sorbet",sakura:"lilac-light",ocean:"space-mint"}[state.effect]||"default");card.dataset.plusCardGlow="none";paintMotifs(card,"none");}
 function paintRank(row,state){
- const period=row.dataset.plusRankPeriod==="weekly"?"weekly":"daily";
- const value=state.active?(period==="weekly"?state.rankWeeklyColor:state.rankDailyColor):"default";
- const color=colorValue(value);
- row.dataset.plusRankColor=color==="default"?"default":"custom";
- row.style.removeProperty("--sl-plus-rank-color");
- if(color!=="default")row.style.setProperty("--sl-plus-rank-color",color);
  paintMotifs(row,state.active&&state.rankPattern!=="default"?state.rankPattern:"none");
 }
 function paintChat(card,state){card.dataset.plusBubble=state.bubble;card.dataset.plusChatFont=state.chatFont;}
@@ -194,7 +194,7 @@ async function openStudio(initial="cover"){
   if(category==="cover"||category==="frame")paintAppearance(sample,sampleAvatar,draft);
   if(category==="effect"){paintFrame(liveAvatar,draft);paintCard(live,draft);}
   if(category==="rank"){
-   const rankStyle={...draft,rankDailyColor:draft.details.rankDailyColor,rankWeeklyColor:draft.details.rankWeeklyColor,rankPattern:draft.details.rankPattern};
+   const rankStyle={...draft,rankPattern:draft.details.rankPattern};
    paintRank(dailyRank,rankStyle);paintRank(weeklyRank,rankStyle);
   }
   if(category==="bubble")paintChat(chat,draft);
@@ -221,7 +221,7 @@ async function openStudio(initial="cover"){
   options.append(E("h3",title));const group=E("div",null,"sl-plus-tile-grid");for(const v of values){
    const button=E("button",null,"sl-plus-studio-tile");button.type="button";button.dataset.optionKey=key;button.dataset.choice=v;
    const swatch=E("span",null,"sl-plus-tile-swatch");if(kind==="cover")swatch.dataset.plusCover=v;else if(kind==="workspace")swatch.dataset.plusWorkspace=v;
-   else if(kind==="frame"){const ring=E("span",null,"sl-plus-ring-swatch");const center=E("span",null,"sl-plus-ring-center");center.append(E("span","●"));ring.append(center);ring.dataset.plusFrame=v;swatch.append(ring);}
+   else if(kind==="frame"){const ring=E("span",null,"sl-plus-ring-swatch");const center=E("span",null,"sl-plus-ring-center");const icon=motif("messages",0);icon.querySelector("path").setAttribute("d","M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2Z");center.append(icon);ring.append(center);ring.dataset.plusFrame=v;swatch.append(ring);}
    else if(kind==="bubble"){swatch.dataset.plusBubble=v;swatch.classList.add("study-chat-message");swatch.textContent="Aa";}
    else if(kind==="effect"){swatch.dataset.plusEffect=v;swatch.classList.add("room-person-card");swatch.textContent="✧";}
    else if(kind==="pattern"){const icon=motif(v,0);if(icon)swatch.append(icon);else swatch.textContent=v==="none"?"×":"Auto";}
@@ -240,7 +240,7 @@ async function openStudio(initial="cover"){
   if(category==="cover"){tiles("Profile backgrounds","cover",covers,"cover");tiles("Profile icon packs","pattern",patterns,"pattern");}
   if(category==="frame")tiles("Avatar rings","frame",frames,"frame");
   if(category==="effect"){tiles("Study card backgrounds","effect",["default",...cardBackgrounds],"cover");}
-  if(category==="rank"){tiles("Daily ranking colour","details.rankDailyColor",["default","#a78bfa","#22d3ee","#34d399","#f472b6","#fbbf24"],"color");tiles("Weekly ranking colour","details.rankWeeklyColor",["default","#a78bfa","#22d3ee","#34d399","#f472b6","#fbbf24"],"color");tiles("Ranking bar doodles","details.rankPattern",patterns,"pattern");}
+  if(category==="rank")tiles("Ranking bar doodles","details.rankPattern",[...patterns,...rankPatterns],"pattern");
   if(category==="bubble"){tiles("Chat bubble colours","bubble",bubbles,"bubble");tiles("Message typeface","chatFont",chatFonts,"font");}
   if(category==="pet"){
    const colours=["default","#5de7ff","#bba0ff","#ffb6db","#8bffcb","#ffda7a"];

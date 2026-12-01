@@ -42,8 +42,8 @@ async function check(viewer,anonymous){
    const rank=d.createElement("article");rank.className="room-rank";rank.dataset.plusRankPeriod=period;
    rank.innerHTML='<div class="room-avatar"></div><div class="room-rank-info"><strong>Student</strong></div>';
    d.body.append(rank);api.decorateName(rank.querySelector("strong"),plusId);
-   assert.equal(rank.dataset.plusRankColor,"custom");
-   assert.equal(rank.style.getPropertyValue("--sl-plus-rank-color"),color);
+   assert.equal(rank.dataset.plusRankColor,undefined);
+   assert.equal(rank.style.getPropertyValue("--sl-plus-rank-color"),"");
    assert.equal(rank.dataset.plusMotifs,"science");
    assert.equal(rank.querySelectorAll(".sl-plus-floats svg").length,6);
    assert.equal(rank.querySelector(".room-avatar").dataset.plusActive,"true");
@@ -57,7 +57,7 @@ async function check(viewer,anonymous){
   freeRank.innerHTML='<div class="room-avatar"></div><div class="room-rank-info"><strong>Free</strong></div>';
   d.body.append(freeRank);api.decorateName(freeRank.querySelector("strong"),freeId);
   await wait(()=>reads>=2);
-  assert.equal(freeRank.dataset.plusRankColor,"default");
+  assert.equal(freeRank.dataset.plusRankColor,undefined);
   assert.equal(freeRank.querySelector(".room-avatar").dataset.plusActive,"false");
   assert.equal(freeRank.querySelector(".sl-plus-inline-badge"),null);
  }finally{w.close();}

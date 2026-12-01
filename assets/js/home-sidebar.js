@@ -16,6 +16,7 @@
   sidebar.innerHTML = `
     <div class="sl-home-sidebar-head">
       <span class="sl-home-sidebar-brand-mark" aria-label="StudyLab"><img class="sl-brand-icon" src="assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="30" height="30" alt=""></span>
+      <button class="sl-home-plan-badge" type="button" aria-label="Free plan. View plans">Free</button>
       <button class="sl-home-sidebar-collapse" type="button" aria-label="Collapse navigation" aria-expanded="true" title="Collapse navigation">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>
       </button>
@@ -25,11 +26,11 @@
       <a class="sl-home-nav-item is-active" href="#home-overview" data-nav-id="home" aria-current="location" title="Home">
         <span class="sl-home-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg></span><span class="sl-home-nav-label">Home</span>
       </a>
-      <a class="sl-home-nav-item" href="#practical-simulations" data-nav-id="practical-simulations" title="Practical Simulations">
-        <span class="sl-home-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M8 15h8M10 12h4"/></svg></span><span class="sl-home-nav-label">Practical Simulations</span>
-      </a>
       <a class="sl-home-nav-item" href="#live-study-room" data-nav-id="live-study-room" title="Live Study Room">
         <span class="sl-home-nav-icon" aria-hidden="true"><img class="sl-brand-icon" src="assets/icon/studylab-live-study-room.svg?v=sl-infinity-20261127" width="25" height="25" alt=""></span><span class="sl-home-nav-label">Live Study Room</span>
+      </a>
+      <a class="sl-home-nav-item" href="#practical-simulations" data-nav-id="practical-simulations" title="Practical Simulations">
+        <span class="sl-home-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M8 15h8M10 12h4"/></svg></span><span class="sl-home-nav-label">Practical Simulations</span>
       </a>
       <a class="sl-home-nav-item" href="#social" data-nav-id="social" title="Social">
         <span class="sl-home-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 9h8M8 13h5"/></svg></span><span class="sl-home-nav-label">Social</span>
@@ -71,6 +72,7 @@
   }
   const plusButton = document.querySelector("[data-sidebar-plus]");
   if (plusButton) {
+    const planBadge = sidebar.querySelector(".sl-home-plan-badge");
     let generation = 0;
     async function refreshPlusButton() {
       const current = ++generation;
@@ -79,16 +81,21 @@
       const label = state?.active ? "Plus Studio" : "Get Plus";
       plusButton.lastElementChild.textContent = label;
       plusButton.title = label;
+      planBadge.textContent = state?.active ? "Plus" : "Free";
+      planBadge.dataset.plus = String(Boolean(state?.active));
+      planBadge.setAttribute("aria-label", planBadge.textContent + " plan. View plans");
       plusButton.setAttribute("aria-label", label);
     }
-    plusButton.onclick = async () => {
+    async function openPlanOrStudio(openStudio) {
       const account = window.StudyLabAccount;
       await account?.ready;
       if (!account?.getUser()?.id || account.getUser().is_anonymous) return account?.signInWithGoogle();
       const plus = window.StudyLabPlus;
-      if ((await plus.ownAppearance()).active) await plus.openStudio();
+      if (openStudio && (await plus.ownAppearance()).active) await plus.openStudio();
       else await plus.open();
-    };
+    }
+    plusButton.onclick = () => void openPlanOrStudio(true);
+    planBadge.onclick = () => void openPlanOrStudio(false);
     document.addEventListener("studylab:plus-changed", refreshPlusButton);
     window.StudyLabAccount?.client?.auth?.onAuthStateChange(() => setTimeout(refreshPlusButton, 0));
     window.addEventListener("load", refreshPlusButton, {once:true});
@@ -170,7 +177,7 @@
   document.addEventListener("keydown",event=>{
     if(event.key==="Escape"&&(drawerOpen||compactExpanded)){event.preventDefault();closeResponsiveNavigation(true);return;}
     if(event.key==="Tab"&&drawerOpen){
-      const controls=[collapseButton,...navItems,...quickActions.querySelectorAll("button")].filter(n=>!n.hidden);
+      const controls=[sidebar.querySelector(".sl-home-plan-badge"),collapseButton,...navItems,...quickActions.querySelectorAll("button")].filter(n=>!n.hidden);
       const first=controls[0],last=controls[controls.length-1];
       if(!sidebar.contains(document.activeElement)||(event.shiftKey&&document.activeElement===first)){event.preventDefault();(event.shiftKey?last:first)?.focus();}
       else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}

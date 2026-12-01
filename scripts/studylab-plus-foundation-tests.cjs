@@ -32,7 +32,7 @@ assert.equal(wallpaperFiles.length, 47);
 assert.equal(covers[0], "default");
 assert.deepEqual(covers.slice(1).filter(cover => !["peach-sorbet","sky-lagoon","lilac-light"].includes(cover)).sort(), wallpaperFiles.map(file=>path.parse(file).name).sort());
 assert.equal(appearance({active:true,cover:"mountains"}).cover,"moonbase");
-assert.equal(frames.length,7);
+assert.equal(frames.length,11);
 assert.equal(validFrame("#00aAFF"),false);assert.equal(validFrame("url(javascript:bad)"),false);
 assert.equal(appearance({active:true,cover:"galaxy",frame:"#00AAFF"}).frame,"violet");
 assert.equal(appearance({active:false,cover:"galaxy",frame:"#00AAFF"}).cover,"default");
@@ -114,5 +114,5 @@ assert.equal(details({eyes:"star"}).eyes,"default");assert.equal(details({eyes:"
 assert.equal(details({rankDailyColor:"#123ABC"}).rankDailyColor,"#123abc");
 assert.equal(details({rankWeeklyColor:"url(bad)"}).rankWeeklyColor,"default");
 assert.equal(details({rankPattern:"books"}).rankPattern,"books");
-assert.match(rankCss,/data-plus-rank-color/);assert.match(room,/item.dataset.plusRankPeriod=selectedBoard/);
+assert.doesNotMatch(rankCss,/data-plus-rank-color/);assert.match(room,/item.dataset.plusRankPeriod=selectedBoard/);
 console.log("PASS: public ranking customization, allowed pet choices, and free appearance safety.");

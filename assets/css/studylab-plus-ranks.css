@@ -1,5 +1,4 @@
 /* Plus public avatar rings and daily/weekly ranking cosmetics. */
-body.study-room-page[data-room-theme] #leaderboardList .room-rank[data-plus-rank-color=custom]{background:radial-gradient(circle at 20% 20%,color-mix(in srgb,var(--sl-plus-rank-color) 24%,transparent),transparent 75%),color-mix(in srgb,var(--sl-plus-rank-color) 8%,var(--room-card))!important;border-color:var(--sl-plus-rank-color)!important}
 .room-rank[data-plus-motifs]:not([data-plus-motifs=none]){position:relative;isolation:isolate;overflow:hidden}
 .room-rank>.sl-plus-floats{z-index:0;pointer-events:none;overflow:hidden}
 .room-rank>.sl-plus-floats span{opacity:.17;animation:none}
@@ -7,7 +6,6 @@ body.study-room-page[data-room-theme] #leaderboardList .room-rank[data-plus-rank
 .sl-plus-ranking-preview{display:grid;gap:10px;min-width:0;width:100%}
 .sl-plus-ranking-preview[hidden]{display:none!important}
 .sl-plus-ranking-preview .room-rank{display:flex;align-items:center;gap:10px;padding:14px;border:1px solid #8094c055;border-radius:14px;background:#26375155;min-width:0;position:relative;isolation:isolate;overflow:hidden}
-.sl-plus-ranking-preview .room-rank[data-plus-rank-color=custom]{background:color-mix(in srgb,var(--sl-plus-rank-color) 20%,#263751);border-color:var(--sl-plus-rank-color)}
 .sl-plus-ranking-preview .room-rank-info{flex:1;min-width:0}
 .sl-plus-ranking-preview .room-rank-info strong{display:block;font-size:.84rem}
 .sl-plus-ranking-preview .room-rank-info span{display:block;font-size:.73rem;opacity:.8}
