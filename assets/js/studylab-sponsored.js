@@ -84,7 +84,7 @@
       const interval=Math.max(15,Number(settings.min_interval)||15)*60000;
       if(record.count>=Math.min(5,Math.max(1,Number(settings.daily_limit)||2))||Date.now()-record.last<interval)return;
       const { data, error } = await account.client.rpc("studylab_sponsored_campaigns", { p_popup: true });
-      const item = data?.find?.(ad=>(record.ads?.[ad.id]||0)<2);
+      const item = Array.isArray(data)?data.filter(ad=>(record.ads?.[ad.id]||0)<2).sort((a,b)=>(record.ads?.[a.id]||0)-(record.ads?.[b.id]||0))[0]:null;
       if (error || !item || !homeVisible() || hasOfficialMessage() || account.getUser()?.id !== user.id) return;
       const url=item.link?new URL(item.link):null;
       if ((url&&(url.protocol !== "https:" || url.username || url.password)) || Date.parse(item.expires_at) <= Date.now()) return;
@@ -149,7 +149,7 @@
   const schedule = () => setTimeout(openPopup, 1500);
   window.addEventListener("studylab-home-entered", schedule);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedule();else close();});
-  setInterval(openPopup,60000);
+  setInterval(openPopup,900000);
   document.addEventListener("studylab:plus-changed", close);
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
   new MutationObserver(() => {
