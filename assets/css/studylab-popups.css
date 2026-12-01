@@ -498,3 +498,9 @@ html[data-theme=light] .sl-advertiser-dialog.sl-plus-dialog{
 .sl-ad-layout-sample i{display:block;min-height:15px;flex:1;border-radius:4px;background:#7199e640}
 .sl-ad-layout-sample em{height:4px;background:#96a9c8;border-radius:4px;width:90%}.sl-ad-layout-sample em+em{width:62%}
 .sl-ad-layout-sample b{height:8px;background:#426bd3;border-radius:3px;width:100%}
+
+/* Missing inventory data is not a booked slot: allow visual preview but never checkout. */
+.sl-advertiser-placements button[data-slot-state=unknown]:not(:disabled){cursor:pointer;opacity:1;border-style:dashed}
+.sl-advertiser-placements button[data-slot-state=unknown]:not(:disabled)>strong{opacity:1}
+.sl-advertiser-placements button[data-slot-state=unknown]:not(:disabled)[aria-pressed=true]{border-color:var(--ad-ui-accent);background:var(--ad-ui-selected)}
+.sl-ad-preview-only-notice{border-style:dashed}
