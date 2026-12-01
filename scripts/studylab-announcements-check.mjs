@@ -3,6 +3,7 @@ import vm from "node:vm";
 import {readFileSync} from "node:fs";
 const read=p=>readFileSync(p,"utf8");
 const html=read("index.html"), profile=read("assets/js/profile.js");
+const admin=read("admin.html"), growth=read("assets/js/studylab-admin-growth.js");
 const ui=read("assets/js/studylab-announcements.js");
 const css=read("assets/css/studylab-announcements.css");
 const before=read("supabase/migrations/20261115230000_studylab_announcements.sql");
@@ -16,14 +17,17 @@ for(const required of [
   'data-discovery-next','data-discovery-dots','sl-home-intro-row',
   'homepage-utility-row',
   'assets/css/studylab-announcements.css?v=studio-phase2-v2',
-  'assets/js/studylab-announcements.js?v=studio-phase2-v2'
+  'assets/js/studylab-announcements.js?v=ads-workspace-v1'
 ])assert.ok(html.includes(required),"Missing Home integration: "+required);
 assert.match(profile,/updates\.dataset\.accountAction="announcements"/);
-assert.match(profile,/manage\.dataset\.accountAction="manage-announcements"/);
+assert.doesNotMatch(profile,/manage-announcements/);
+assert.match(admin,/assets\/js\/studylab-announcements\.js\?v=ads-workspace-v1/);
+assert.match(growth,/\["Manage Announcements"/);
+assert.match(growth,/StudyLabAnnouncements\.openManager\(\)/);
 assert.match(profile,/nameText\.className="sl-greeting-name-text"/);
 assert.match(profile,/profileNameText\.className="sl-header-profile-name-text"/);
 assert.match(profile,/label\.replaceChildren\(profileNameText\)/);
-assert.match(html,/assets\/js\/profile\.js\?v=guest-plus-v1-dec1/);
+assert.match(html,/assets\/js\/profile\.js\?v=ads-workspace-v1/);
 assert.match(profile,/window\.StudyLabNameMark\?\.decorate/);
 assert.match(ui,/items=historyItems\.filter\(x=>!x\.ends_at/);
 assert.match(ui,/\.order\("sort_order",\{ascending:true\}\)/);
