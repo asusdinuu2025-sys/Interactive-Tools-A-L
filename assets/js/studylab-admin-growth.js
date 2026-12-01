@@ -511,6 +511,10 @@
     more.type = "button";
     more.hidden = true;
     const state = element("p", "Loading sponsored campaigns…");
+    const stats=element("p","Loading advertising analytics…");
+    const allow=element("button","Verify adult advertiser");
+    allow.type="button";
+    allow.hidden=true;
     state.setAttribute("role", "status");
     const rows = element("div");
     const readOnly = api.preview || api.connectedPreview;
@@ -518,13 +522,22 @@
     form.append(placement, ...fields, publish);
     panel.append(element("h3", "Sponsored campaigns"),
       element("p", "Announcement banners reach all Home audiences. Sponsored pop-ups reach eligible free accounts."),
-      form, state, rows, more);
+      form, allow, stats, state, rows, more);
     host.append(panel);
+    allow.hidden=readOnly;
+    allow.onclick=async()=>{
+      const id=window.prompt("Registered advertiser account UUID");
+      if(!id||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return;
+      if(!window.confirm("Confirm you have independently verified this advertiser is an eligible adult and authorized to advertise."))return;
+      allow.disabled=true;
+      try{await api.campaignAction("allow",{p_user:id});state.textContent="Advertiser verified.";}catch(e){state.textContent=e.message;}finally{allow.disabled=false;}
+    };
     let cursor = null;
     async function load(before = null) {
       more.disabled = true;
       try {
         const entries = await api.campaigns(before);
+        try{const report=await api.adStats();stats.textContent="Active: "+report.active+" · Awaiting review: "+report.pending+" · Daily-unique impressions: "+report.impressions+" · Clicks: "+report.clicks+" · CTR: "+(Number(report.impressions)>0?(100*Number(report.clicks)/Number(report.impressions)).toFixed(2):"0")+"%";}catch(_){stats.textContent="Advertising engagement metrics unavailable on this deployment.";}
         if (!panel.isConnected) return;
         form.hidden = readOnly;
         if (before === null) rows.replaceChildren();
@@ -535,9 +548,16 @@
           const expiry = new Date(item.expires_at);
           const expired = expiry.getTime() <= Date.now();
           copy.append(element("strong", item.title), element("p", item.placement + " · " +
-            (item.review_state === "removed" ? "Removed" : expired ? "Expired" : item.paused ? "Paused" : "Active")),
+            (item.review_state === "removed" ? "Removed" : item.review_state==="pending"?"Awaiting review":expired ? "Expired" : item.paused ? "Paused" : "Active")),
             element("p", item.body),
             element("small", item.label + " · " + item.link));
+          for(const [name,path] of [["Artwork",item.image_path],["Background",item.design?.background_path]]){
+            if(typeof path!=="string"||!(/^[a-f0-9-]+\/[a-z0-9-]+[.](png|jpg|webp)$/).test(path))continue;
+            const image=element("img");image.alt=name;image.loading="lazy";
+            image.style.cssText="max-width:160px;max-height:120px;object-fit:contain;display:block";
+            image.src="https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-ad-images/"+path;
+            copy.append(element("small",name),image);
+          }
           if (item.review_state === "published") {
             copy.append(window.StudyLabCampaignTime.stamp(item.expires_at));
             if (item.renewal_requested_at) copy.append(element("p", "Renewal requested"));
@@ -562,6 +582,7 @@
               });
               actions.append(action);
             };
+            if(item.review_state==="pending")review("Approve & publish","approve",()=>window.confirm("Confirm that all images, text and linked content are age-appropriate and suitable for StudyLab. Approve this campaign?")?{}:null);
             review("Edit", "edit", () => {
               const edited = {};
               for (const [key, label] of [["title", "Title"], ["body", "Description"],
