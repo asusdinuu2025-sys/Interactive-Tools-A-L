@@ -4,8 +4,8 @@
 (function(){
   "use strict";
   const card=document.getElementById("slDiscoveryCarousel");
-  if(!card)return;
-  const account=window.StudyLabAccount;
+  const account=window.StudyLabAccount || window.StudyLabAdminAPI?.adsAccount?.();
+  if(!card&&!account)return;
   const client=account?.client;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   const BUCKET="studylab-announcements";
@@ -13,19 +13,19 @@
   const W=1200,H=480;
   const text=x=>String(x??"").trim();
   const els={
-    badge:card.querySelector("[data-discovery-badge]"),
-    title:card.querySelector("[data-discovery-title]"),
-    body:card.querySelector("[data-discovery-body]"),
-    action:card.querySelector("[data-discovery-action]"),
-    art:card.querySelector("[data-discovery-art]"),
-    main:card.querySelector("[data-discovery-main]"),
-    dots:card.querySelector("[data-discovery-dots]")
+    badge:card?.querySelector("[data-discovery-badge]"),
+    title:card?.querySelector("[data-discovery-title]"),
+    body:card?.querySelector("[data-discovery-body]"),
+    action:card?.querySelector("[data-discovery-action]"),
+    art:card?.querySelector("[data-discovery-art]"),
+    main:card?.querySelector("[data-discovery-main]"),
+    dots:card?.querySelector("[data-discovery-dots]")
   };
   const bannerImage=document.createElement("img");
   bannerImage.className="sl-discovery-custom-image";
   bannerImage.alt="";bannerImage.loading="lazy";bannerImage.decoding="async";
   bannerImage.hidden=true;
-  card.insertBefore(bannerImage,els.main);
+  card?.insertBefore(bannerImage,els.main);
   // Shared media always points at this project's public admin image bucket.
   const MEDIA_PREFIX="https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-admin-media/";
   function sharedImage(raw){
@@ -53,8 +53,8 @@
     chat:'<path d="M21 5H3v13h5l-3 4 9-4h7Z"/>',
     profile:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>'
   };
-  const cta=els.action.closest(".sl-discovery-cta"),originalIcon=cta?.querySelector("svg")?.innerHTML||"";
-  const dp=document.createElement("img");dp.className="sl-ann-channel-dp";dp.alt="";dp.hidden=true;dp.decoding="async";els.main.append(dp);
+  const cta=els.action?.closest(".sl-discovery-cta"),originalIcon=cta?.querySelector("svg")?.innerHTML||"";
+  const dp=document.createElement("img");dp.className="sl-ann-channel-dp";dp.alt="";dp.hidden=true;dp.decoding="async";els.main?.append(dp);
   function applyDesign(item){
     const d=normalizeDesign(item.design),url=bannerUrl(item);
     card.dataset.annLayout=d.layout;card.dataset.annColor=d.color;card.dataset.annShape=d.button_shape;card.dataset.annSize=d.button_size;
@@ -268,16 +268,18 @@
     interactionUntil=Date.now()+2000;
     changeSlide(current+delta);
   }
-  card.querySelector("[data-discovery-prev]").addEventListener("click",()=>step(-1));
-  card.querySelector("[data-discovery-next]").addEventListener("click",()=>step(1));
-  els.main.addEventListener("click",()=>explore(items[current]));
-  card.addEventListener("mouseenter",()=>{hovered=true;});
-  card.addEventListener("mouseleave",()=>{hovered=false;});
-  card.addEventListener("focusin",()=>{hovered=true;});
-  card.addEventListener("focusout",e=>{if(!card.contains(e.relatedTarget))hovered=false;});
-  card.addEventListener("touchstart",()=>{interactionUntil=Date.now()+2000;},{passive:true});
-  if("IntersectionObserver" in window){
-    new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;if(visible&&!document.hidden&&items[current]?.kind==="paid-sponsor")window.StudyLabSponsored?.track(items[current].id,"impression");},{threshold:.25}).observe(card);
+  if(card){
+    card.querySelector("[data-discovery-prev]").addEventListener("click",()=>step(-1));
+    card.querySelector("[data-discovery-next]").addEventListener("click",()=>step(1));
+    els.main.addEventListener("click",()=>explore(items[current]));
+    card.addEventListener("mouseenter",()=>{hovered=true;});
+    card.addEventListener("mouseleave",()=>{hovered=false;});
+    card.addEventListener("focusin",()=>{hovered=true;});
+    card.addEventListener("focusout",e=>{if(!card.contains(e.relatedTarget))hovered=false;});
+    card.addEventListener("touchstart",()=>{interactionUntil=Date.now()+2000;},{passive:true});
+    if("IntersectionObserver" in window){
+      new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;if(visible&&!document.hidden&&items[current]?.kind==="paid-sponsor")window.StudyLabSponsored?.track(items[current].id,"impression");},{threshold:.25}).observe(card);
+    }
   }
   let designAvailable=true;
   async function readBanners(){
@@ -289,7 +291,7 @@
     return result;
   }
   async function loadAnnouncements(){
-    if(!client)return;
+    if(!client||!card)return;
     const generation=++loadGeneration;
     const [{data,error}, sponsors] = await Promise.all([
       readBanners(), window.StudyLabSponsored?.banners(client) || [],
@@ -321,10 +323,12 @@
     }
     rotation=setTimeout(tick,durationOf(items[current]));
   }
-  reduced.addEventListener?.("change",()=>{interactionUntil=Date.now()+1200;scheduleRotation();});
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleRotation();});
-  document.addEventListener("studylab:plus-changed",()=>void loadAnnouncements());
-  render();loadAnnouncements();
+  if(card){
+    reduced.addEventListener?.("change",()=>{interactionUntil=Date.now()+1200;scheduleRotation();});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleRotation();});
+    document.addEventListener("studylab:plus-changed",()=>void loadAnnouncements());
+    render();loadAnnouncements();
+  }
 
   function emptyMessage(parent,message){
     const p=document.createElement("p");p.className="sl-ann-empty";p.textContent=message;
@@ -379,12 +383,6 @@
     tour.textContent="Explore StudyLab";
     tour.addEventListener("click",()=>{dlg.close();navigate("/#practical-simulations");});
     foot.append(tour);
-    if(await verifyAdmin()){
-      const manage=document.createElement("button");manage.type="button";
-      manage.textContent="Manage announcements";manage.className="sl-ann-primary";
-      manage.addEventListener("click",()=>{dlg.close();openManager();});
-      foot.append(manage);
-    }
     content.append(foot);
     if(!dlg.open)dlg.showModal();
   }
@@ -408,7 +406,8 @@
     throw new Error("Image could not be compressed below 2 MB.");
   }
   async function openManager(){
-    if(!await verifyAdmin())return;
+    if(!await verifyAdmin())throw Error("Admin access required.");
+    if(managerDialog?.dlg.open)return;
     if(!managerDialog)managerDialog=dialogShell("slAnnouncementManager","Manage Announcements");
     const {dlg,content}=managerDialog;
     content.replaceChildren();

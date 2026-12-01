@@ -664,6 +664,7 @@
     return rpc("studylab_guardian_settings", { p_settings: settings ?? null });
   }
   window.StudyLabAdminAPI = Object.freeze({
+    adsAccount: () => preview || connectedPreview ? null : { client, getUser: () => user },
     adSettings: async (settings) => {
       requireAccess();
       if(settings===undefined)return rpc("studylab_ad_settings",{});
@@ -678,11 +679,16 @@
       requireAccess();
       return rpc("studylab_admin_sponsored_campaigns", {p_before: before});
     },
+    adPublicationStats: async () => {
+      requireAccess();
+      return rpc("studylab_admin_ad_publication_stats", {});
+    },
     campaignAction: async (operation, data) => {
       requireAccess();
       if (preview || connectedPreview) throw Error("Campaign changes require the live dashboard.");
       const method = {
-        publish: "studylab_admin_publish_campaign", pause: "studylab_admin_pause_campaign",
+        save: "studylab_admin_save_ad_creative", delete: "studylab_admin_delete_ad",
+        pause: "studylab_admin_pause_campaign",
         review: "studylab_admin_review_campaign", allow: "studylab_admin_allow_advertiser",
         renew: "studylab_admin_record_campaign_renewal",
       }[operation];

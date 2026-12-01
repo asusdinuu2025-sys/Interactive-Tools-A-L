@@ -182,12 +182,6 @@
         '<span class="account-menu-copy"><strong>Announcements</strong><small>Updates, new features and tips</small></span>';
       accountMenu.insertBefore(updates,status);
       if(window.StudyLabAnnouncements?.canManage?.()){
-        const manage=document.createElement("button");
-        manage.type="button";manage.setAttribute("role","menuitem");
-        manage.dataset.accountAction="manage-announcements";
-        manage.innerHTML='<span class="account-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 11h3l13-6v14l-13-6H3z"/><path d="m7 14 2 6h3l-2-6"/></svg></span>'+
-          '<span class="account-menu-copy"><strong>Manage announcements</strong><small>Admin publishing and scheduling</small></span>';
-        accountMenu.insertBefore(manage,status);
         const dashboard=document.createElement("button");
         dashboard.type="button";dashboard.setAttribute("role","menuitem");
         dashboard.dataset.accountAction="admin-dashboard";
@@ -211,11 +205,6 @@
     if (action === "announcements") {
       closeAccountMenu();
       window.StudyLabAnnouncements?.openHistory?.();
-      return;
-    }
-    if (action === "manage-announcements") {
-      closeAccountMenu();
-      window.StudyLabAnnouncements?.openManager?.();
       return;
     }
     if (action === "view") {
