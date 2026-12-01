@@ -17,6 +17,13 @@ function sum(predicate){return safeState().days.filter(predicate).reduce((n,s)=>
 function totals(d=day(0)){return {daily:sum(s=>s.local_day===d),weekly:sum(s=>s.local_day>=monday(d)&&s.local_day<nextWeek(d))};}
 window.StudyRoomManual=Object.freeze({getDays:()=>safeState().days.slice(),getSessions:()=>safeState().sessions.slice(),totals,refresh});
 const open=E("button",null,"sl-manual-open");open.id="slManualOpen";open.type="button";open.append(E("span","＋ Add Missed Study Time"),E("small","✦ Plus"));anchor.after(open);
+const unavailable="This service is temporarily disabled.",unknown="Checking service availability. Please try again.";
+const note=E("div",null,"sl-manual-maintenance-note");note.id="slManualMaintenanceNote";note.setAttribute("role","status");note.setAttribute("aria-live","polite");note.hidden=true;open.after(note);open.setAttribute("aria-describedby",note.id);
+let availability=null,availabilityRequest=null,noticeTimer=null;
+function notifyMaintenance(message){clearTimeout(noticeTimer);note.textContent=message;note.hidden=false;noticeTimer=setTimeout(()=>{note.hidden=true;},3600);}
+function applyAvailability(enabled){availability=enabled;open.setAttribute("aria-disabled",String(enabled!==true));open.classList.toggle("is-unavailable",enabled!==true);if(enabled===true){note.hidden=true;if(dialog?.open&&dialog.querySelector("[data-manual-error]")?.textContent===unavailable)showError("");}else if(dialog?.open)showError(enabled===false?unavailable:unknown);}
+async function checkAvailability(){if(availabilityRequest)return availabilityRequest;availabilityRequest=Promise.resolve().then(async()=>{try{const a=account();if(!a?.client)throw Error("Account client unavailable");const result=await a.client.rpc("studylab_platform_status");const setting=Array.isArray(result.data)&&result.data.find(s=>s.feature==="manual_study");if(result.error||typeof setting?.enabled!=="boolean")throw Error("Service setting unavailable");applyAvailability(setting.enabled);return setting.enabled;}catch(_){applyAvailability(null);return null;}}).finally(()=>{availabilityRequest=null;});return availabilityRequest;}
+applyAvailability(null);
 function publish(){window.dispatchEvent(new Event("studylab:manual-study-updated"));if(dialog?.open){paintAllowance();paintHistory();}}
 async function refresh(){
  const a=account();await a?.ready;const id=current(),version=++request;
@@ -97,13 +104,14 @@ async function submit(event){
  // Check membership before any database write; the open form is kept below the plans dialog.
  writing=true;button.disabled=true;
  try{
+  const available=await checkAvailability();if(id!==current())return;if(available!==true){showError(available===false?unavailable:unknown);return;}
   const plus=window.StudyLabPlus;if(!plus?.status||!plus?.open)throw Error("Plus is temporarily unavailable.");
   const status=await plus.status();if(id!==current())return;
   if(!status.active){await plus.open("Missed Study Time Recovery");return;}
   if(!loaded||historyFailed){if(!(await refresh())){showError("Could not load your study history. Retry before saving.",true);return;}}
   if(!draft.task_name||!draft.start_time||!Number.isInteger(draft.minutes)||draft.minutes<5||draft.minutes>420||draft.minutes%5!==0)throw Error("Enter a task, start time and duration from 5 minutes to 7 hours.");
   const result=await account().client.rpc("studylab_manual_study_change",{p_action:editId?"update":"create",p_data:draft});if(id!==current())return;
-  if(result.error){if(/Active Plus required/i.test(result.error.message)){await plus.open("Missed Study Time Recovery");return;}throw Error(await explainConflict(result.error,draft,id));}
+  if(result.error){if(/This service is temporarily disabled/i.test(result.error.message)){applyAvailability(false);showError(unavailable);return;}if(/Active Plus required/i.test(result.error.message)){await plus.open("Missed Study Time Recovery");return;}throw Error(await explainConflict(result.error,draft,id));}
   if(result.data?.saved!==true)throw Error("The server did not confirm the save.");clearEdit();await refresh();showError("Manual study time saved to your private report.");
  }catch(e){showError(e.message||"Unable to save study time.");}finally{writing=false;button.disabled=false;}
 }
@@ -123,8 +131,12 @@ function editor(){
  const list=E("div",null,"sl-manual-history");list.dataset.manualHistory="";d.append(header,sub,warning,form,E("h3","Recent manual sessions"),list,E("p","Entries can be edited or deleted within the last seven calendar days. Split sessions at midnight.","sl-manual-muted"));document.body.append(d);
  d.addEventListener("close",()=>{if(dialog===d)dialog=null;d.remove();},{once:true});d.showModal();clearEdit();paintHistory();void refresh();
 }
-open.onclick=editor;
-window.addEventListener("online",()=>void refresh());window.addEventListener("focus",()=>{if(!document.hidden)void refresh();});
+open.onclick=async()=>{if(availability===false)notifyMaintenance(unavailable);const available=await checkAvailability();if(available===true){note.hidden=true;editor();}else notifyMaintenance(available===false?unavailable:unknown);};
+window.addEventListener("online",()=>{void checkAvailability();void refresh();});window.addEventListener("focus",()=>{if(!document.hidden){void checkAvailability();void refresh();}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)void checkAvailability();});
+// Low-frequency status check only while visible; save always rechecks and the database is authoritative.
+setInterval(()=>{if(!document.hidden)void checkAvailability();},60000);
+void checkAvailability();
 document.addEventListener("studylab:plus-changed",()=>{if(dialog?.open)void refresh();});
 void refresh();
 })();

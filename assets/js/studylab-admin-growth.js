@@ -474,12 +474,11 @@
       if (api.connectedPreview) feedback.textContent += " · Use the live dashboard to make changes";
       rows.replaceChildren();
       for (const setting of settings) {
-        const name = setting.feature === "chat" ? "Live Chat" : "StudyLab Social";
-        const description = setting.feature === "chat"
-          ? "Control platform messaging" : "Control community posts and interactions";
+        const labels={chat:["Live Chat","Control platform messaging"],social:["StudyLab Social","Control community posts and interactions"],manual_study:["Add Missed Study Time","Pause new manual study entries and edits for all users. Existing reports and the live timer are unaffected."]};
+        const [name,description]=labels[setting.feature]||[setting.feature,"Platform service"];
         const row = element("section", null, "slgrowth-control");
         const label = element("div");
-        const state = element("strong", setting.enabled ? "Enabled" : "Disabled",
+        const state = element("strong", setting.unavailable ? "Unavailable" : setting.enabled ? "Enabled" : "Disabled",
           setting.enabled ? "slgrowth-enabled" : "");
         label.append(element("h4", name), element("p", description), state);
         if (setting.message) label.append(element("p", setting.message));
@@ -490,11 +489,12 @@
         const action = element("button", setting.enabled ? "Disable" : "Enable",
           setting.enabled ? "sladmin-danger" : "");
         action.type = "button";
-        action.disabled = api.connectedPreview;
+        action.disabled = !!api.connectedPreview || !!setting.unavailable;
+        action.setAttribute("aria-label",(setting.enabled?"Disable ":"Enable ")+name);
         action.addEventListener("click", async () => {
           let message = "";
           if (setting.enabled) {
-            message = window.prompt("Disable " + name + "? Enter an optional maintenance message, then select OK.");
+            message = window.prompt("Disable " + name + "? Enter an optional maintenance message, then select OK.",setting.feature==="manual_study"?"This service is temporarily disabled.":"");
             if (message === null) return;
             if (message.length > 300) {
               feedback.textContent = "Use a maintenance message of 300 characters or fewer.";
@@ -573,239 +573,392 @@
   }
 
   async function campaigns(host, api) {
-    const panel = element("article", null, "sladmin-card slgrowth");
-    const form = element("form", null, "slgrowth-toolbar");
-    const placement = element("select");
-    for (const [key, label] of [["banner", "Announcement banner"], ["left", "Left pop-up"],
-      ["right", "Right pop-up"], ["center", "Centre pop-up"]]) {
-      const option = element("option", label);
-      option.value = key;
-      placement.append(option);
-    }
-    placement.setAttribute("aria-label", "Sponsored placement");
-    const fields = [
-      ["Title", "text", 100], ["Description", "text", 250],
-      ["HTTPS link", "url", 1500], ["Button label", "text", 24],
-      ["Popup duration (seconds)", "number", 0],
-    ].map(([label, type, limit]) => {
-      const field = element("input");
-      field.type = type;
-      field.placeholder = label;
-      field.setAttribute("aria-label", label);
-      field.required = true;
-      if (limit) field.maxLength = limit;
-      return field;
-    });
-    const [title, body, link, label, duration] = fields;
-    duration.min = 5;
-    duration.max = 30;
-    duration.value = 15;
-    const publish = element("button", "Publish for 7 days");
+    const readOnly = api.preview || api.connectedPreview;
+    const panel = element("article", null, "sladmin-card slgrowth slgrowth-ads");
+    const launchers = element("div", null, "slgrowth-ad-launchers");
+    const feedback = element("p", "", "slgrowth-ad-feedback");
+    feedback.setAttribute("role", "status");
+
+    const list = element("section", null, "slgrowth-ads-section");
+    const state = element("p", "Loading campaigns...");
+    state.setAttribute("role", "status");
+    const rows = element("div", null, "slgrowth-ad-list");
     const more = element("button", "Load older campaigns");
     more.type = "button";
     more.hidden = true;
-    const state = element("p", "Loading sponsored campaigns…");
-    const stats=element("section",null,"slgrowth-ad-report");stats.append(element("p","Loading advertising analytics…"));
-    const trends=element("details");
-    const allow=element("button","Verify adult advertiser");
-    allow.type="button";
-    allow.hidden=true;
-    state.setAttribute("role", "status");
-    const rows = element("div");
-    const readOnly = api.preview || api.connectedPreview;
-    form.hidden = true;
-    form.append(placement, ...fields, publish);
-    panel.append(element("h3", "Sponsored campaigns"),
-      element("p", "Announcement banners reach all Home audiences. Sponsored pop-ups reach eligible free accounts."),
-      form, allow, stats, trends, state, rows, more);
+    list.append(element("h3", "Manage Published Ads"), state, rows, more);
+
+    const analytics = element("section", null, "slgrowth-ads-section");
+    const volumes = element("div", null, "slgrowth-ad-volumes");
+    volumes.append(element("p", "Loading publication counts..."));
+    const stats = element("details", null, "slgrowth-ad-report");
+    analytics.append(element("h3", "Advertising analytics"), volumes, stats);
+
+    const settings = element("details", null, "slgrowth-ads-section slgrowth-ad-settings");
+    settings.append(element("summary", "Advertising settings"));
+    panel.append(launchers, feedback, list, analytics, settings);
     host.append(panel);
-    const settingsForm=element("form",null,"slgrowth-toolbar");
-    settingsForm.hidden=true;
-    const config={};
-    for(const [key,caption,type] of [
-      ["publication_enabled","Allow new advertiser publications and renewals","checkbox"],
-      ["terms_url","Advertising and refund terms (published relative HTML path)","text"],
-      ["banner_enabled","Enable paid announcement banners","checkbox"],
-      ["popup_enabled","Enable paid pop-ups","checkbox"],
-      ["banner_minor","Banner price (LKR)","number"],
-      ["corner_minor","Corner pop-up price (LKR)","number"],
-      ["center_minor","Centre pop-up price (LKR)","number"],
-      ["min_interval","Minimum minutes between pop-ups","number"],
-      ["daily_limit","Maximum paid pop-ups per day","number"]
-    ]){
-      const field=element("input");field.type=type;
-      if(key==="terms_url"){field.placeholder="/advertising-terms.html";field.maxLength=200;}
-      if(type==="number"){field.required=true;field.min=key.endsWith("_minor")?"1":key==="min_interval"?"15":"1";field.max=key.endsWith("_minor")?"1000000":key==="min_interval"?"1440":"5";field.step=key.endsWith("_minor")?"0.01":"1";}
-      const wrapper=element("label",caption);wrapper.append(field);config[key]=field;settingsForm.append(wrapper);
+
+    function action(label, target, callback, className) {
+      const button = element("button", label, className);
+      button.type = "button";
+      button.onclick = async () => {
+        button.disabled = true;
+        target.textContent = "";
+        try { await callback(button); }
+        catch (error) { target.textContent = error.message || "This action could not be completed."; }
+        finally { button.disabled = false; }
+      };
+      return button;
     }
-    const saveSettings=element("button","Save advertising controls");settingsForm.append(saveSettings);
-    panel.insertBefore(settingsForm,allow);
-    async function loadSettings(){
-      if(readOnly)return;
-      try{const values=await api.adSettings();if(!values||typeof values.banner_enabled!=="boolean"||typeof values.publication_enabled!=="boolean")throw Error("Advertising settings unavailable.");
-        for(const [key,field] of Object.entries(config)){if(field.type==="checkbox")field.checked=values[key];else field.value=key.endsWith("_minor")?values[key]/100:values[key]??"";}
-        settingsForm.hidden=false;
-      }catch(_){settingsForm.hidden=true;}
+    function showProfile(profile, trigger) {
+      const dialog = element("dialog", null, "sladmin-dialog slgrowth-ad-profile");
+      const title = element("h2", profile.display_name || "Advertiser profile");
+      title.id = "slgrowth-ad-profile-title";
+      dialog.setAttribute("aria-labelledby", title.id);
+      const header = element("header");
+      header.append(title, action("Close", feedback, () => dialog.close()));
+      dialog.append(header);
+      if (profile.username) dialog.append(element("p", "@" + profile.username));
+      if (profile.bio) dialog.append(element("p", profile.bio));
+      document.body.append(dialog);
+      dialog.addEventListener("close", () => {
+        dialog.remove();
+        trigger.focus({ preventScroll: true });
+      }, { once: true });
+      dialog.showModal();
     }
-    settingsForm.onsubmit=async event=>{
-      event.preventDefault();const values={};
-      for(const [key,field] of Object.entries(config))values[key]=field.type==="checkbox"?field.checked:field.type==="text"?field.value.trim():key.endsWith("_minor")?Math.round(Number(field.value)*100):Number(field.value);
-      if(!(values.banner_minor<values.corner_minor&&values.corner_minor<values.center_minor)){state.textContent="Prices must increase from banner to corner to centre.";return;}
-      saveSettings.disabled=true;
-      try{await api.adSettings(values);await loadSettings();state.textContent="Advertising controls saved.";}catch(e){state.textContent=e.message;}finally{saveSettings.disabled=false;}
+    function openStudio(trigger, options) {
+      if (!window.StudyLabAdminAdStudio) throw Error("The ad editor is unavailable. Reload the dashboard.");
+      return window.StudyLabAdminAdStudio.open({
+        ...options, trigger,
+        onSaved: () => {
+          feedback.textContent = options.ad ? "Advertisement updated." : "Advertisement published.";
+          void reload();
+          list.querySelector("h3").focus({ preventScroll: true });
+        },
+      });
+    }
+    list.querySelector("h3").tabIndex = -1;
+    const launches = [
+      ["Manage Announcements", "Create and schedule official StudyLab updates.", async () => {
+        if (!window.StudyLabAnnouncements) throw Error("The announcement manager is unavailable. Reload the dashboard.");
+        await window.StudyLabAnnouncements.openManager();
+      }],
+      ["Manage Pop-up Ads", "Design a left, centre or right pop-up and publish free as an admin.", trigger => openStudio(trigger, { mode: "popup" })],
+      ["Manage Announcement Ads", "Design a Home carousel ad and publish free as an admin.", trigger => openStudio(trigger, { mode: "banner" })],
+    ];
+    for (const [label, description, run] of launches) {
+      const button = action(label, feedback, run, "slgrowth-ad-launch");
+      const title = element("strong", label);
+      button.replaceChildren(title, element("span", description));
+      button.setAttribute("aria-haspopup", "dialog");
+      button.disabled = readOnly;
+      launchers.append(button);
+    }
+    if (readOnly) feedback.textContent = "Preview is read-only. Open the live dashboard to publish or manage ads.";
+
+    const settingsForm = element("form", null, "slgrowth-ad-setting-grid");
+    settingsForm.hidden = true;
+    const settingsStatus = element("p");
+    settingsStatus.setAttribute("role", "status");
+    const config = {};
+    for (const [key, caption, type] of [
+      ["publication_enabled", "Allow new advertiser purchases and renewals", "checkbox"],
+      ["review_required", "Require admin approval for paid ads", "checkbox"],
+      ["terms_url", "Advertising and refund terms path", "text"],
+      ["banner_enabled", "Show announcement ads", "checkbox"],
+      ["popup_enabled", "Show pop-up ads", "checkbox"],
+      ["banner_minor", "Banner price (LKR)", "number"],
+      ["corner_minor", "Corner pop-up price (LKR)", "number"],
+      ["center_minor", "Centre pop-up price (LKR)", "number"],
+      ["min_interval", "Minimum minutes between pop-ups", "number"],
+      ["daily_limit", "Maximum sponsored pop-ups per day", "number"],
+    ]) {
+      const field = element("input");
+      field.type = type;
+      if (type === "text") { field.placeholder = "/advertising-terms.html"; field.maxLength = 200; }
+      if (type === "number") {
+        field.required = true;
+        field.min = key === "min_interval" ? "15" : "1";
+        field.max = key.endsWith("_minor") ? "1000000" : key === "min_interval" ? "1440" : "5";
+        field.step = key.endsWith("_minor") ? "0.01" : "1";
+      }
+      const wrapper = element("label", caption);
+      wrapper.append(field);
+      config[key] = field;
+      settingsForm.append(wrapper);
+    }
+    const saveSettings = element("button", "Save advertising settings");
+    settingsForm.append(saveSettings);
+    function openAdvertiserSearch(trigger) {
+      const dialog = element("dialog", null, "sladmin-dialog slgrowth-advertiser-search");
+      dialog.setAttribute("aria-labelledby", "sl-advertiser-search-title");
+      const header = element("header");
+      const title = element("h2", "Verify adult advertiser");
+      title.id = "sl-advertiser-search-title";
+      const close = element("button", "Close");
+      close.type = "button";
+      close.onclick = () => dialog.close();
+      header.append(title, close);
+      const form = element("form", null, "slgrowth-toolbar");
+      const label = element("label", "Name, username, or registered email");
+      const input = element("input");
+      input.type = "search";
+      input.required = true;
+      input.minLength = 2;
+      input.maxLength = 254;
+      input.autocomplete = "off";
+      label.append(input);
+      const search = element("button", "Search");
+      form.append(label, search);
+      const result = element("div", null, "slgrowth-ad-list");
+      const message = element("p");
+      message.setAttribute("role", "status");
+      dialog.append(header, form, message, result);
+      form.onsubmit = async event => {
+        event.preventDefault();
+        const value = input.value.trim();
+        if (value.length < 2) { message.textContent = "Enter at least two characters."; return; }
+        search.disabled = true;
+        result.replaceChildren();
+        message.textContent = "Searching registered accounts...";
+        try {
+          const matches = await api.advertiserLookup(value);
+          if (!dialog.open) return;
+          message.textContent = matches.length ? "" : "No accounts matched. Try the exact username or email.";
+          for (const match of matches) {
+            const row = element("div", null, "slgrowth-ad-row");
+            row.append(element("strong", match.display_name || "Registered account"));
+            if (match.username) row.append(element("small", "@" + match.username));
+            if (match.matched_email) row.append(element("small", match.matched_email));
+            if (match.verified) row.append(element("span", "Verified advertiser"));
+            else row.append(action("Verify this advertiser", message, async button => {
+              if (!window.confirm("Confirm that you have independently checked this advertiser is an adult and authorized to advertise.")) return;
+              await api.campaignAction("allow", { p_user: match.id });
+              button.replaceWith(element("span", "Verified advertiser"));
+              message.textContent = "Advertiser verified.";
+            }));
+            result.append(row);
+          }
+        } catch (error) { message.textContent = error.message; }
+        finally { search.disabled = false; }
+      };
+      dialog.addEventListener("close", () => { dialog.remove(); trigger.focus({ preventScroll: true }); }, { once: true });
+      document.body.append(dialog);
+      dialog.showModal();
+      input.focus();
+    }
+    const allow = action("Verify adult advertiser", settingsStatus, openAdvertiserSearch);
+    allow.hidden = readOnly;
+    settings.append(element("p", "With approval off, new ads go live after payment confirmation and placement checks. Existing pending ads stay in the review queue."), settingsForm, allow, settingsStatus);
+    async function loadSettings() {
+      if (readOnly) { settingsStatus.textContent = "Settings are available in the live dashboard."; return; }
+      const values = await api.adSettings();
+      if (typeof values?.banner_enabled !== "boolean" || typeof values?.publication_enabled !== "boolean") {
+        throw Error("Advertising settings are unavailable.");
+      }
+      for (const [key, field] of Object.entries(config)) {
+        if (field.type === "checkbox") {
+          field.checked = values[key] ?? true;
+          field.disabled = key === "review_required" && typeof values[key] !== "boolean";
+        }
+        else field.value = key.endsWith("_minor") ? values[key] / 100 : values[key] ?? "";
+      }
+      settingsForm.hidden = false;
+    }
+    settingsForm.onsubmit = async event => {
+      event.preventDefault();
+      const values = {};
+      for (const [key, field] of Object.entries(config)) {
+        if (field.disabled) continue;
+        if (field.type === "checkbox") values[key] = field.checked;
+        else if (field.type === "text") values[key] = field.value.trim();
+        else values[key] = Number(field.value) * (key.endsWith("_minor") ? 100 : 1);
+        if (key.endsWith("_minor")) values[key] = Math.round(values[key]);
+      }
+      if (!(values.banner_minor < values.corner_minor && values.corner_minor < values.center_minor)) {
+        settingsStatus.textContent = "Prices must increase from banner to corner to centre.";
+        return;
+      }
+      saveSettings.disabled = true;
+      try {
+        await api.adSettings(values);
+        await loadSettings();
+        settingsStatus.textContent = "Advertising settings saved.";
+      } catch (error) { settingsStatus.textContent = error.message; }
+      finally { saveSettings.disabled = false; }
     };
-    void loadSettings();
-    allow.hidden=readOnly;
-    allow.onclick=async()=>{
-      const id=window.prompt("Registered advertiser account UUID");
-      if(!id||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return;
-      if(!window.confirm("Confirm you have independently verified this advertiser is an eligible adult and authorized to advertise."))return;
-      allow.disabled=true;
-      try{await api.campaignAction("allow",{p_user:id});state.textContent="Advertiser verified.";}catch(e){state.textContent=e.message;}finally{allow.disabled=false;}
-    };
+    void loadSettings().catch(error => { settingsStatus.textContent = error.message; });
+
+    const placementNames = { banner: "Announcement ad", left: "Left pop-up", right: "Right pop-up", center: "Centre pop-up" };
+    const timestamp = new Intl.DateTimeFormat("en-LK", {
+      timeZone: "Asia/Colombo", dateStyle: "medium", timeStyle: "short",
+    });
+    function campaignRow(item) {
+      const row = element("article", null, "slgrowth-ad-row");
+      const heading = element("div", null, "slgrowth-ad-row-head");
+      const expired = Date.parse(item.expires_at) <= Date.now();
+      const status = item.review_state === "removed" ? "Removed" :
+        item.review_state === "slot_conflict" ? "Awaiting placement resolution" :
+        item.review_state === "pending" ? "Awaiting review" :
+        expired ? "Expired" : item.paused ? "Paused" : "Active";
+      const badge = element("span", status, "slgrowth-ad-status");
+      badge.dataset.active = String(status === "Active");
+      heading.append(element("h4", item.title || (item.image_path || item.design?.background_path ? "Image advertisement" : "Untitled advertisement")), badge);
+      row.append(heading);
+
+      const meta = element("dl", null, "slgrowth-ad-meta");
+      const publisher = item.publisher?.display_name || (item.publisher_known ? "Profile unavailable" : "Unknown publisher");
+      const published = item.first_published_at || (item.review_state === "published" ? item.published_at : null);
+      const details = [
+        ["Publisher", publisher],
+        ["Ad type", placementNames[item.placement] || item.placement],
+        ["First published (Sri Lanka)", published ? timestamp.format(new Date(published)) : "Not yet published"],
+        ["Time remaining", item.review_state === "published" && item.expires_at ? window.StudyLabCampaignTime.stamp(item.expires_at) : "—"],
+      ];
+      for (const [label, value] of details) {
+        const entry = element("div");
+        const description = element("dd");
+        description.append(value);
+        entry.append(element("dt", label), description);
+        meta.append(entry);
+      }
+      row.append(meta);
+      const artwork = element("div", null, "slgrowth-ad-art");
+      for (const [name, path] of [["Artwork", item.image_path], ["Background", item.design?.background_path]]) {
+        const url = window.StudyLabAdMedia?.url(path);
+        if (!url) continue;
+        const image = element("img");
+        image.alt = name;
+        image.loading = "lazy";
+        image.src = url;
+        artwork.append(image);
+      }
+      if (item.body) row.append(element("p", item.body));
+      if (item.link) row.append(element("small", item.link));
+      if (artwork.children.length) row.append(artwork);
+      if (item.renewal_requested_at) row.append(element("p", "Renewal requested"));
+
+      const actions = element("div", null, "slgrowth-toolbar slgrowth-ad-row-actions");
+      const rowStatus = element("p", "", "slgrowth-ad-feedback");
+      rowStatus.setAttribute("role", "status");
+      const update = async (operation, data, message) => {
+        await api.campaignAction(operation, { p_id: item.id, ...data });
+        feedback.textContent = message;
+        await reload();
+        list.querySelector("h3").focus({ preventScroll: true });
+      };
+      if (item.publisher) actions.append(action("View publisher", rowStatus, trigger => showProfile(item.publisher, trigger)));
+      if (!readOnly) {
+        if (item.review_state !== "removed") actions.append(action("Edit", rowStatus, trigger => openStudio(trigger, { ad: item })));
+        if (item.review_state === "pending" || item.review_state === "slot_conflict") {
+          actions.append(action("Approve & publish", rowStatus, async () => {
+            if (window.confirm("Confirm that the creative and linked content are age-appropriate and suitable for StudyLab.")) {
+              await update("review", { p_action: "approve" }, "Advertisement approved.");
+            }
+          }));
+        }
+        if (item.review_state === "published" && !expired) {
+          actions.append(action(item.paused ? "Resume" : "Pause", rowStatus, () =>
+            update("pause", { p_paused: !item.paused }, item.paused ? "Advertisement resumed." : "Advertisement paused.")));
+        }
+        if (item.renewal_requested_at) {
+          actions.append(action("Record confirmed renewal", rowStatus, async () => {
+            const receipt = window.prompt("After verifying the payment externally, enter its transaction reference.");
+            if (receipt?.trim()) await update("renew", { p_payment_reference: receipt.trim() }, "Renewal recorded.");
+          }));
+        }
+        if (item.review_state !== "removed") {
+          actions.append(action("Remove from delivery", rowStatus, async () => {
+            if (window.confirm("Remove this ad from delivery and retain its campaign record?")) {
+              await update("review", { p_action: "remove" }, "Advertisement removed from delivery.");
+            }
+          }));
+        }
+        actions.append(action("Delete permanently", rowStatus, async () => {
+          if (window.confirm("Permanently delete this advertisement? Its creative cannot be restored. Payment and aggregate reporting records will be retained.")) {
+            await update("delete", {}, "Advertisement permanently deleted.");
+          }
+        }, "sladmin-danger"));
+      }
+      if (actions.children.length) row.append(actions, rowStatus);
+      return row;
+    }
     let cursor = null;
+    let listVersion = 0;
     async function load(before = null) {
+      const version = ++listVersion;
       more.disabled = true;
+      state.textContent = "Loading campaigns...";
       try {
         const entries = await api.campaigns(before);
-        try{
-          const report=await api.adStats();
-          const f=v=>v==null?null:number.format(v);
-          stats.replaceChildren(element("h4","Advertising performance"),metricGrid([
-            ["Active advertisements",f(report.active)],["Pending approval",f(report.pending)],["Daily-unique impressions",f(report.impressions),"Sum of daily unique counts"],["Daily-unique link clicks",f(report.clicks)],["Active advertisers",f(report.active_advertisers)],["Click rate",Number(report.impressions)>0?(100*Number(report.clicks)/Number(report.impressions)).toFixed(2)+"%":"—"]
-          ]));
-          if(report.revenue_by_package){stats.append(element("h4","Advertising revenue by package · lifetime"));barReport(stats,[["Banner",report.revenue_by_package.banner||0],["Corner",report.revenue_by_package.corner||0],["Centre",report.revenue_by_package.center||0]],money);}
-          trends.replaceChildren(element("summary","Last 30 days of advertising engagement"));
-          for(const day of report.daily_stats||[])trends.append(element("p",day.day+" · "+day.impressions+" daily-unique impressions · "+day.clicks+" clicks"));
-        }catch(_){stats.replaceChildren(element("p","Advertising engagement metrics unavailable on this deployment."));trends.replaceChildren();}
-        if (!panel.isConnected) return;
-        form.hidden = readOnly;
+        if (version !== listVersion || !panel.isConnected) return;
         if (before === null) rows.replaceChildren();
-        state.textContent = entries.length || rows.children.length ? "" : "No sponsored campaigns.";
-        for (const item of entries) {
-          const row = element("div", null, "slgrowth-control");
-          const copy = element("div");
-          const expiry = new Date(item.expires_at);
-          const expired = expiry.getTime() <= Date.now();
-          copy.append(element("strong", item.title), element("p", item.placement + " · " +
-            (item.review_state === "removed" ? "Removed" : item.review_state==="slot_conflict"?"Paid · placement unavailable — resolve or refund":item.review_state==="pending"?"Awaiting review":expired ? "Expired" : item.paused ? "Paused" : "Active")),
-            element("p", item.body),
-            element("small", item.label + " · " + item.link));
-          for(const [name,path] of [["Artwork",item.image_path],["Background",item.design?.background_path]]){
-            if(typeof path!=="string"||!(/^[a-f0-9-]+\/[a-z0-9-]+[.](png|jpg|webp)$/).test(path))continue;
-            const image=element("img");image.alt=name;image.loading="lazy";
-            image.style.cssText="max-width:160px;max-height:120px;object-fit:contain;display:block";
-            image.src="https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-ad-images/"+path;
-            copy.append(element("small",name),image);
-          }
-          if (item.review_state === "published") {
-            copy.append(window.StudyLabCampaignTime.stamp(item.expires_at));
-            if (item.renewal_requested_at) copy.append(element("p", "Renewal requested"));
-          }
-          row.append(copy);
-          if (!readOnly && item.review_state !== "removed") {
-            const actions = element("div", null, "slgrowth-toolbar");
-            const review = (label, operation, payload) => {
-              const action = element("button", label);
-              action.type = "button";
-              action.addEventListener("click", async () => {
-                const extras = payload();
-                if (!extras) return;
-                action.disabled = true;
-                try {
-                  await api.campaignAction("review", { p_id: item.id, p_action: operation, ...extras });
-                  await load();
-                } catch (error) {
-                  state.textContent = error.message;
-                  action.disabled = false;
-                }
-              });
-              actions.append(action);
-            };
-            if(item.review_state==="pending"||item.review_state==="slot_conflict")review("Approve & publish","approve",()=>window.confirm("Confirm that all images, text and linked content are age-appropriate and suitable for StudyLab. Approve this campaign?")?{}:null);
-            review("Edit", "edit", () => {
-              const edited = {};
-              for (const [key, label] of [["title", "Title"], ["body", "Description"],
-                ["link", "HTTPS destination"], ["label", "Button label"]]) {
-                const value = window.prompt(label, item[key]);
-                if (value === null) return null;
-                edited["p_" + key] = value;
-              }
-              let link; try { link = new URL(edited.p_link); } catch (_) {}
-              if (!link || link.protocol !== "https:" || link.username || link.password) {
-                state.textContent = "Use an HTTPS destination without credentials.";
-                return null;
-              }
-              return edited;
-            });
-            review("Remove", "remove", () => window.confirm("Remove this ad from delivery?") ? {} : null);
-            if (item.renewal_requested_at) {
-              const renew = element("button", "Record confirmed renewal");
-              renew.type = "button";
-              renew.addEventListener("click", async () => {
-                const receipt = window.prompt("After verifying the one-week payment externally, enter its unique transaction reference.");
-                if (!receipt?.trim()) return;
-                renew.disabled = true;
-                try {
-                  await api.campaignAction("renew", {p_id: item.id, p_payment_reference: receipt.trim()});
-                  await load();
-                } catch (error) {
-                  state.textContent = error.message;
-                  renew.disabled = false;
-                }
-              });
-              actions.append(renew);
-            }
-            row.append(actions);
-          }
-          if (!readOnly && !expired && item.review_state === "published") {
-            const action = element("button", item.paused ? "Resume" : "Pause");
-            action.type = "button";
-            action.addEventListener("click", async () => {
-              action.disabled = true;
-              try {
-                await api.campaignAction("pause", { p_id: item.id, p_paused: !item.paused });
-                await load();
-              } catch (error) {
-                state.textContent = error.message;
-                action.disabled = false;
-              }
-            });
-            row.append(action);
-          }
-          rows.append(row);
-        }
-        cursor = entries.at(-1)?.id || null;
+        for (const item of entries) rows.append(campaignRow(item));
+        state.textContent = rows.children.length ? "" : "No campaigns yet.";
+        cursor = entries.at(-1)?.id ?? null;
         more.hidden = entries.length < 25;
       } catch (error) {
-        state.textContent = error.message || "Campaign service unavailable.";
+        if (version === listVersion) state.textContent = error.message || "Campaigns are unavailable.";
       } finally {
-        more.disabled = false;
+        if (version === listVersion) more.disabled = false;
       }
     }
-    more.addEventListener("click", () => { void load(cursor); });
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      try {
-        const destination = new URL(link.value);
-        if (destination.protocol !== "https:" || destination.username || destination.password) {
-          throw Error("Use an HTTPS destination without credentials.");
+    async function loadAnalytics(version) {
+      const [publication, engagement] = await Promise.allSettled([api.adPublicationStats(), api.adStats()]);
+      if (version !== analyticsVersion || !panel.isConnected) return;
+      if (publication.status === "fulfilled") {
+        const { periods, top_advertisers: leaders } = publication.value;
+        volumes.replaceChildren(metricGrid(periods.map(period => [
+          { 7: "Last 7 days", 30: "Last 30 days", 365: "Last 365 days" }[period.days],
+          number.format(period.total),
+          number.format(period.banners) + " announcement ads / " + number.format(period.popups) + " pop-ups",
+        ])));
+        volumes.append(element("h4", "Top advertisers"), element("p", "Ranked by ads first published in the last 365 days."));
+        const leaderList = element("ol", null, "slgrowth-ad-leaders");
+        for (const { profile, total } of leaders) {
+          const leader = element("li");
+          leader.append(element("strong", profile.display_name || "Advertiser"),
+            element("span", number.format(total) + (Number(total) === 1 ? " ad" : " ads")),
+            action("View profile", feedback, trigger => showProfile(profile, trigger)));
+          leaderList.append(leader);
         }
-        if (!window.confirm("Publish this age-appropriate, contextual sponsored campaign on StudyLab?")) return;
-        publish.disabled = true;
-        await api.campaignAction("publish", {
-          p_placement: placement.value, p_title: title.value, p_body: body.value,
-          p_link: destination.href, p_label: label.value, p_seconds: Number(duration.value),
-        });
-        form.reset();
-        await load();
-      } catch (error) {
-        state.textContent = error.message;
-      } finally {
-        publish.disabled = false;
+        volumes.append(leaders.length ? leaderList : element("p", "No advertiser activity in this period."));
+      } else volumes.replaceChildren(element("p", "Publication counts are unavailable on this deployment."));
+      stats.replaceChildren(element("summary", "Engagement and revenue"));
+      if (engagement.status === "rejected") {
+        stats.append(element("p", "Engagement metrics are unavailable on this deployment."));
+        return;
       }
-    });
-    await load();
+      const report = engagement.value;
+      const f = v => v == null ? null : number.format(v);
+      stats.append(metricGrid([
+        ["Active ads", f(report.active)], ["Pending approval", f(report.pending)],
+        ["Daily-unique impressions", f(report.impressions)], ["Daily-unique clicks", f(report.clicks)],
+        ["Active advertisers", f(report.active_advertisers)],
+        ["Click rate", Number(report.impressions) > 0 ? (100 * Number(report.clicks) / Number(report.impressions)).toFixed(2) + "%" : "—"],
+      ]));
+      if (report.revenue_by_package) {
+        stats.append(element("h4", "Lifetime ad revenue by package"));
+        barReport(stats, [["Banner", report.revenue_by_package.banner || 0], ["Corner", report.revenue_by_package.corner || 0], ["Centre", report.revenue_by_package.center || 0]], money);
+      }
+      const daily = element("details");
+      daily.append(element("summary", "Last 30 days of engagement"));
+      for (const day of report.daily_stats || []) daily.append(element("p", day.day + " · " + day.impressions + " impressions · " + day.clicks + " clicks"));
+      stats.append(daily);
+    }
+    let analyticsVersion = 0;
+    async function refreshAnalytics() {
+      const version = ++analyticsVersion;
+      try { await loadAnalytics(version); }
+      catch (_) {
+        if (version === analyticsVersion) volumes.replaceChildren(element("p", "Analytics are unavailable."));
+      }
+    }
+    function reload() { return Promise.all([load(), refreshAnalytics()]); }
+    more.onclick = () => { if (cursor !== null) void load(cursor); };
+    await reload();
   }
 
   window.StudyLabAdminGrowth = Object.freeze({ render, revenue, controls, health, campaigns });

@@ -243,7 +243,17 @@ function make(html){
    // Preview disables admin writes, but must NOT hide already published cards.
    w.StudyLabAdminConfig={mode:"preview"};
    w.eval(read("assets/js/studylab-special-resources.js"));
-   if(withSidebar)w.eval(read("assets/js/home-sidebar.js"));
+   if(withSidebar){
+     const d=w.document;
+     const template=new JSDOM(read("index.html"));
+     d.body.prepend(d.importNode(template.window.document.getElementById("home-top"),true));
+     const homeLayout=d.getElementById("studyLabHomeLayout");
+     for(const selector of ["#studyLabHomeNavigation",".sl-home-nav-shade"]){
+       homeLayout.prepend(d.importNode(template.window.document.querySelector(selector),true));
+     }
+     template.window.close();
+     w.eval(read("assets/js/home-sidebar.js"));
+   }
    w.eval(read("assets/js/studylab-content.js"));
    await new Promise(resolve=>w.setTimeout(resolve,45));
    return dom;

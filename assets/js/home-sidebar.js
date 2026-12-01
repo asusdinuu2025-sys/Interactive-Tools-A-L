@@ -9,52 +9,11 @@
   const main = content?.querySelector("main.container");
   if (!layout || !content || !main) return;
 
-  const sidebar = document.createElement("aside");
-  sidebar.className = "sl-home-sidebar";
-  sidebar.setAttribute("aria-label", "StudyLab home navigation");
-  sidebar.id="studyLabHomeNavigation";
-  sidebar.innerHTML = `
-    <div class="sl-home-sidebar-head">
-      <span class="sl-home-sidebar-brand-mark" aria-label="StudyLab"><img class="sl-brand-icon" src="assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="30" height="30" alt=""></span>
-      <button class="sl-home-plan-badge" type="button" aria-label="Free plan. View plans">Free</button>
-      <button class="sl-home-sidebar-collapse" type="button" aria-label="Collapse navigation" aria-expanded="true" title="Collapse navigation">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>
-      </button>
-    </div>
-    <nav class="sl-home-sidebar-nav" aria-label="Home sections">
-      <span class="sl-home-nav-indicator" aria-hidden="true"></span>
-      <a class="sl-home-nav-item is-active" href="#home-overview" data-nav-id="home" aria-current="location" title="Home">
-        <span class="sl-home-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg></span><span class="sl-home-nav-label">Home</span>
-      </a>
-      <a class="sl-home-nav-item" href="#live-study-room" data-nav-id="live-study-room" title="Live Study Room">
-        <span class="sl-home-nav-icon" aria-hidden="true"><img class="sl-brand-icon" src="assets/icon/studylab-live-study-room.svg?v=sl-infinity-20261127" width="25" height="25" alt=""></span><span class="sl-home-nav-label">Live Study Room</span>
-      </a>
-      <a class="sl-home-nav-item" href="#practical-simulations" data-nav-id="practical-simulations" title="Practical Simulations">
-        <span class="sl-home-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M8 15h8M10 12h4"/></svg></span><span class="sl-home-nav-label">Practical Simulations</span>
-      </a>
-      <a class="sl-home-nav-item" href="#social" data-nav-id="social" title="Social">
-        <span class="sl-home-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 9h8M8 13h5"/></svg></span><span class="sl-home-nav-label">Social</span>
-      </a>
-      <a class="sl-home-nav-item" href="#past-papers" data-nav-id="past-papers" title="Past Papers">
-        <span class="sl-home-nav-icon" aria-hidden="true"><img class="sl-brand-icon" src="assets/icon/studylab-papers-lessons.svg?v=sl-infinity-20261127" width="25" height="25" alt=""></span><span class="sl-home-nav-label">Past Papers</span>
-      </a>
-      <a class="sl-home-nav-item" href="#telegram-links" data-nav-id="telegram-links" title="A/L Telegram Channel Links">
-        <span class="sl-home-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Z"/><path d="m10.1 13.9 4.6-4.6"/></svg></span><span class="sl-home-nav-label">A/L Telegram Channel Links</span>
-      </a>
-      <a class="sl-home-nav-item" href="#other-al-resources" data-nav-id="other-al-resources" title="Other A/L Resources">
-        <span class="sl-home-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h6l2 2h8v12H4z"/><path d="M4 9h16"/></svg></span><span class="sl-home-nav-label">Other A/L Resources</span>
-      </a>
-      <a class="sl-home-nav-item" href="#free-lesson-packs" data-nav-id="free-lesson-packs" title="Free Lesson Packs">
-        <span class="sl-home-nav-icon" aria-hidden="true"><img class="sl-brand-icon" src="assets/icon/studylab-papers-lessons.svg?v=sl-infinity-20261127" width="25" height="25" alt=""></span><span class="sl-home-nav-label">Free Lesson Packs</span>
-      </a>
-      <a class="sl-home-nav-item" href="#more-learning-resources" data-nav-id="more" title="More sections">
-        <span class="sl-home-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h9"/><path d="m15 17 4 4 4-4"/></svg></span><span class="sl-home-nav-label">More</span>
-      </a>
-    </nav>
-    <div class="sl-home-sidebar-hint">Navigate your A/L workspace</div>
-    <div class="sl-home-quick-actions" aria-label="StudyLab quick tools"></div>`;
-
-  layout.insertBefore(sidebar, content);
+  const sidebar = document.getElementById("studyLabHomeNavigation");
+  const header = document.getElementById("home-top");
+  const menuButton = header?.querySelector(".sl-home-mobile-nav-toggle");
+  const shade = layout.querySelector(".sl-home-nav-shade");
+  if (!sidebar || !menuButton || !shade) return;
   const quickActions = sidebar.querySelector(".sl-home-quick-actions");
   const dockItems = [document.getElementById("studylabPetLauncher"), document.querySelector(".studylab-ai-tools-row [data-ai-launcher]"), document.querySelector("[data-study-chat] [data-chat-button]"), document.querySelector("[data-sidebar-plus]"), document.querySelector("[data-advertiser-launch]")].filter(Boolean);
   const dockPlaceholders = dockItems.map(element => {
@@ -106,17 +65,6 @@
   // Keep the same navigation DOM and existing quick-action dock. Only presentation changes.
   const compactRail = window.matchMedia("(min-width: 800px) and (max-width: 1179.98px) and (min-height: 421px)");
   const shortTouch = window.matchMedia("(pointer: coarse) and (max-height: 520px)");
-  const header=document.getElementById("home-top");
-  const brand=header?.querySelector(".brand");
-  const menuButton=document.createElement("button");
-  menuButton.type="button";menuButton.className="sl-home-mobile-nav-toggle";
-  menuButton.setAttribute("aria-label","Open navigation");menuButton.title="Open navigation";
-  menuButton.setAttribute("aria-controls",sidebar.id);menuButton.setAttribute("aria-expanded","false");
-  menuButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
-  if(brand)brand.append(menuButton);else if(header)header.append(menuButton);
-  const shade=document.createElement("button");
-  shade.type="button";shade.className="sl-home-nav-shade";shade.tabIndex=-1;
-  shade.setAttribute("aria-label","Close navigation");shade.hidden=true;layout.insertBefore(shade,sidebar);
   let presentation="",desktopCollapsed=false,compactExpanded=false,drawerOpen=false;
   function refreshIndicator(){
     const active=navItems.find(x=>x.classList.contains("is-active"));
@@ -133,7 +81,6 @@
   }
   function applyNavigation(){
     layout.dataset.navPresentation=presentation;
-    document.documentElement.dataset.slHomeNav=presentation;
     const open=presentation==="drawer"&&drawerOpen;
     syncQuickActionDock(open || compactExpanded);
     sidebar.classList.toggle("is-mobile-open",open);

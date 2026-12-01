@@ -1,7 +1,8 @@
 /* Scoped Social upgrade. No changes to Study Room or dashboard palettes. */
 .sl-feed-panel[data-size=full] .sl-feed-compose:not(.is-expanded){box-sizing:border-box;min-width:0}
 @media(min-width:1181px){
- .sl-feed-panel[data-size=full]>.sl-feed-stage{grid-template-columns:minmax(290px,345px) minmax(390px,820px) minmax(210px,255px)!important;gap:clamp(12px,1.6vw,25px)!important}
+ .sl-feed-panel[data-size=full]{box-sizing:border-box;padding-inline:8px!important}
+ .sl-feed-panel[data-size=full]>.sl-feed-stage{grid-template-columns:minmax(290px,1fr) minmax(390px,2.05fr) minmax(260px,.82fr)!important;gap:clamp(12px,1.35vw,22px)!important;max-width:1720px;padding-inline:clamp(12px,1.25vw,24px)!important}
 }
 @media(min-width:851px) and (max-width:1180px){
  .sl-feed-panel[data-size=full]>.sl-feed-stage{grid-template-columns:minmax(275px,32%) minmax(0,1fr)!important;gap:16px!important}
@@ -93,3 +94,103 @@ html[data-sl-lite=on] :is(.sl-social-modal,.sl-social-like-pop,.sl-social-commen
 .sl-feed-panel .sl-feed-right-rail{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}.sl-social-post-count{grid-column:1/-1;font-size:.75rem;opacity:.85}.sl-social-mobile-profile{max-width:420px}.sl-social-own-name{max-width:100%;overflow-wrap:anywhere}
 
 .sl-feed-member-list button.sl-feed-member{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;border:0;background:transparent;border-radius:10px;padding:6px}.sl-feed-member-list button.sl-feed-member:hover{background:rgba(128,166,211,.12)}.sl-social-community-dialog .sl-feed-member-list{margin:12px 0}.sl-social-community-dialog{max-width:420px}
+
+/* Verification and the profile rail share the Social panel's scroll space. */
+.sl-feed-panel[data-size="full"] .sl-feed-left-rail > .sl-feed-verification {
+  display: grid !important;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(119, 174, 235, .36);
+  border-radius: 14px;
+  background: rgba(45, 104, 172, .16);
+}
+.sl-feed-verification p {
+  margin: 0;
+  color: var(--sl-muted, #b5c8dd);
+  font-size: .76rem;
+  line-height: 1.45;
+}
+.sl-feed-panel .sl-feed-verification-button {
+  justify-self: start;
+  min-height: 42px;
+  padding: 8px 12px;
+  color: #f5faff;
+  background: #245fa8;
+  border-color: #6aa6e5;
+}
+.sl-feed-verification-button:focus-visible { outline-offset: 3px; }
+.sl-feed-verification-button[data-state="verified"] {
+  color: #dbfaff;
+  border-color: #56a9d9;
+  background: #17466a;
+}
+.sl-feed-verification-status[hidden] { display: none; }
+html[data-theme="light"] .sl-feed-verification p { color: #253f5d; }
+@media (max-width: 600px) {
+  .sl-feed-panel[data-size="full"] .sl-feed-left-rail > .sl-feed-verification {
+    gap: 5px;
+    padding: 7px 10px;
+  }
+}
+@media (min-width: 1181px) {
+  .sl-feed-panel[data-size="full"] .sl-feed-right-rail {
+    align-self: stretch;
+    max-height: 100%;
+    overflow: auto !important;
+    padding: 0 4px 8px 0;
+    gap: 12px;
+  }
+  .sl-feed-panel[data-size="full"] .sl-feed-right-rail > .sl-feed-members-card {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+}
+.sl-feed-panel .sl-social-identity,
+.sl-feed-panel[data-size="full"] .sl-feed-member-copy > .sl-social-identity,
+.sl-social-mobile-profile .sl-social-identity,
+.sl-social-community-dialog .sl-social-identity {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  white-space: normal;
+}
+.sl-social-own-name { justify-content: center; }
+.sl-social-identity-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sl-social-identity > :is(.sl-name-mark, .sl-plus-inline-badge) {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.sl-feed-panel[data-size="full"] .sl-feed-member-list { gap: 4px; }
+.sl-feed-member-copy small { overflow-wrap: anywhere; }
+
+/* Keep each desktop rail independently scrollable with a subtle theme-matched thumb. */
+.sl-feed-panel[data-size="full"] {
+  --sl-rail-thumb: #537b9b;
+}
+html[data-theme="light"] .sl-feed-panel[data-size="full"] {
+  --sl-rail-thumb: #6382a3;
+}
+.sl-feed-panel[data-size="full"] :is(.sl-feed-left-rail, .sl-feed-right-rail) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sl-rail-thumb) transparent;
+}
+.sl-feed-panel[data-size="full"] :is(.sl-feed-left-rail, .sl-feed-right-rail)::-webkit-scrollbar {
+  width: 5px;
+}
+.sl-feed-panel[data-size="full"] :is(.sl-feed-left-rail, .sl-feed-right-rail)::-webkit-scrollbar-thumb {
+  border-radius: 1rem;
+  background-color: var(--sl-rail-thumb);
+}
+.sl-feed-panel[data-size="full"] :is(.sl-feed-left-rail, .sl-feed-right-rail)::-webkit-scrollbar-track,
+.sl-feed-panel[data-size="full"] :is(.sl-feed-left-rail, .sl-feed-right-rail)::-webkit-scrollbar-button {
+  background: transparent;
+}
+.sl-feed-panel[data-size="full"] :is(.sl-feed-left-rail, .sl-feed-right-rail)::-webkit-scrollbar-button {
+  display: none;
+}

@@ -22,3 +22,9 @@ html[data-theme="light"] .sl-manual-dialog,body[data-room-theme="light"] .sl-man
 body[data-room-theme="dark"] .sl-manual-dialog,body[data-room-theme="midnight-blue"] .sl-manual-dialog,body[data-room-theme="lavender"] .sl-manual-dialog{--manual-warning-text:#ffbec1;--manual-warning-bg:#3d202d;--manual-warning-border:#ae626e}
 .sl-manual-start-time{grid-column:1/-1;min-width:0;margin:0;padding:9px 10px 10px;border:1px solid var(--manual-border);border-radius:11px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.sl-manual-start-time legend{padding:0 5px;font-size:.8rem;color:var(--manual-muted)}.sl-manual-start-time label{min-width:0}.sl-manual-start-time select{padding-inline:7px}
 .sl-manual-report-summary{margin:10px 0 14px}.sl-manual-task-list{margin-top:15px}.sl-manual-task-list h4{margin:0 0 5px;font-size:.85rem}.sl-manual-task-list .sl-manual-history-row{margin-top:7px}.sl-manual-task-list .sl-manual-history-row>span{flex:none;font-size:.75rem}
+
+/* Unavailable service remains focusable/clickable for the explanatory notice. */
+.sl-manual-open.is-unavailable{filter:grayscale(1);opacity:.56;cursor:not-allowed!important;box-shadow:none!important;transform:none!important}
+.sl-manual-open.is-unavailable>small{color:var(--manual-muted)}
+.sl-manual-maintenance-note{position:fixed;z-index:21001;bottom:max(22px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;padding:11px 16px;border:1px solid var(--manual-border);border-radius:13px;background:var(--manual-bg);color:var(--manual-text);font-size:.82rem;font-weight:650;box-shadow:0 8px 28px #0004;text-align:center;pointer-events:none}
+.sl-manual-maintenance-note[hidden]{display:none!important}

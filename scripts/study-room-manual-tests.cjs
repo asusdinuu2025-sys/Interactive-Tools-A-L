@@ -1,8 +1,11 @@
 const assert=require("node:assert/strict");const fs=require("node:fs");const {PGlite}=require("@electric-sql/pglite");
 (async()=>{const db=new PGlite();try{
- await db.exec(`create role anon;create role authenticated;create schema auth;create schema studylab_private;
+ await db.exec(`create role anon;create role authenticated;create schema auth;create schema studylab_private;create schema storage;
+ create table studylab_private.activity(actor uuid,action text,target text);
+ create table storage.objects(bucket_id text);
  create table auth.users(id uuid primary key,is_anonymous boolean default false);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create function public.studylab_social_is_admin() returns boolean language sql stable as $$select auth.uid()='22222222-2222-4222-8222-222222222222'::uuid$$;
  create table public.study_room_members(user_id uuid primary key,session_active boolean,session_started_at timestamptz);
  create table public.study_room_credit_segments(user_id uuid,credited_from timestamptz,credited_until timestamptz);
  create table studylab_private.test_plus(user_id uuid primary key,active boolean);
@@ -11,7 +14,10 @@ const assert=require("node:assert/strict");const fs=require("node:fs");const {PG
  insert into public.study_room_members values('11111111-1111-4111-8111-111111111111',false,null);
  insert into studylab_private.test_plus values('11111111-1111-4111-8111-111111111111',true);
  `);
+ for(const table of ["studylab_chat_messages","studylab_chat_reactions","studylab_social_posts","studylab_social_post_images","studylab_social_comments","studylab_social_likes","studylab_social_post_reactions","studylab_social_reports","studylab_social_notifications"])await db.exec("create table public."+table+"(id integer)");
+ await db.exec(fs.readFileSync("supabase/migrations/20261130100100_admin_platform_controls.sql","utf8"));
  await db.exec(fs.readFileSync("supabase/migrations/20261201210000_manual_study_time.sql","utf8"));
+ await db.exec(fs.readFileSync("supabase/migrations/20261201220000_manual_study_platform_control.sql","utf8"));
  const paid="11111111-1111-4111-8111-111111111111",free="22222222-2222-4222-8222-222222222222",guest="33333333-3333-4333-8333-333333333333";
  const as=async uid=>{await db.exec("reset role");await db.query("select set_config('request.jwt.claim.sub',$1,false)",[uid]);await db.exec("set role authenticated");};
  const yesterday=(await db.query("select ((now() at time zone 'Asia/Colombo')::date-1)::text as d")).rows[0].d;
@@ -19,7 +25,13 @@ const assert=require("node:assert/strict");const fs=require("node:fs");const {PG
  const change=async(a,d)=>(await db.query("select public.studylab_manual_study_change($1,$2) as data",[a,JSON.stringify(d)])).rows[0].data;
  const history=async()=>(await db.query("select public.studylab_manual_study_history() as data")).rows[0].data;
  await as(free);await assert.rejects(change("create",draft),/Active Plus required/);await as(guest);await assert.rejects(change("create",draft),/Registered account required/);
- await as(paid);const entry=await change("create",draft);assert.equal(entry.saved,true);await assert.rejects(change("create",{...draft,start_time:"02:00",minutes:5}),/Overlaps/);await assert.rejects(change("create",{...draft,start_time:"10:00",minutes:125}),/Daily manual allowance/);
+ await as(paid);const entry=await change("create",draft);assert.equal(entry.saved,true);
+ await assert.rejects(db.query("select public.studylab_admin_set_feature('manual_study',false,'')"),/Admin access required/);
+ await as(free);await db.query("select public.studylab_admin_set_feature('manual_study',false,'Maintenance')");
+ await as(paid);await assert.rejects(change("create",{...draft,start_time:"10:00",minutes:5}),/temporarily disabled/);await assert.rejects(change("update",{...draft,id:entry.id,minutes:295}),/temporarily disabled/);assert.equal((await history()).days[0].seconds,18000);
+ assert.equal((await db.query("select public.studylab_feature_enabled('chat') as enabled")).rows[0].enabled,true);
+ assert.equal((await db.query("select public.studylab_feature_enabled('social') as enabled")).rows[0].enabled,true);
+ await as(free);await db.query("select public.studylab_admin_set_feature('manual_study',true,'')");await as(paid);await assert.rejects(change("create",{...draft,start_time:"02:00",minutes:5}),/Overlaps/);await assert.rejects(change("create",{...draft,start_time:"10:00",minutes:125}),/Daily manual allowance/);
  await assert.rejects(change("create",{...draft,start_time:"10:00",minutes:6}),/five-minute/);
  await assert.rejects(change("create",{...draft,local_day:"2099-01-01"}),/seven calendar days/);
  const second=await change("create",{...draft,start_time:"10:00",minutes:120});assert.equal((await history()).days[0].seconds,25200);await assert.rejects(db.query("select * from studylab_private.manual_study_sessions"),/permission denied/);

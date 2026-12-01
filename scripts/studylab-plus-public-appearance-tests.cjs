@@ -7,7 +7,8 @@ const freeId="10000000-0000-4000-8000-000000000003";
 const guestId="10000000-0000-4000-8000-000000000004";
 const cosmetics={active:true,cover:"galaxy",frame:"#abcdef",effect:"aurora",bubble:"mint",pattern:"science",cardPattern:"books",cardGlow:"halo",chatFont:"italic",rankDailyColor:"#a78bfa",rankWeeklyColor:"#22d3ee",rankPattern:"science"};
 async function check(viewer,anonymous){
- const dom=new JSDOM("<!doctype html><html><head></head><body></body></html>",{url:"https://studylablk.netlify.app/study-room.html",runScripts:"outside-only"});
+ const roomHead=fs.readFileSync("study-room.html","utf8").match(/<head>[\s\S]*?<\/head>/i)[0];
+ const dom=new JSDOM("<!doctype html><html>"+roomHead+"<body></body></html>",{url:"https://studylablk.netlify.app/study-room.html",runScripts:"outside-only"});
  const w=dom.window,d=w.document;let reads=0;
  const wait=async fn=>{for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,10));}throw Error("Shared cosmetic state was never rendered");};
  try{
@@ -17,7 +18,8 @@ async function check(viewer,anonymous){
   }};
   w.eval(fs.readFileSync("assets/js/studylab-plus.js","utf8"));
   const api=w.StudyLabPlus;
-  assert.ok(d.querySelector('link[data-sl-plus-ranks]'));
+  assert.ok(d.head.querySelector('link[href*=studylab-plus-ranks]'),
+   "The Study Room declares the rank styles in its first render");
   const panel=d.createElement("section");
   panel.className="sl-pv-dialog";
   panel.innerHTML='<div class="sl-pv-cover"><div class="sl-pv-avatar"></div><h2>Student</h2></div><div class="sl-pv-actions"></div>';

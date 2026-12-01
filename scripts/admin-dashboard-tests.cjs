@@ -147,6 +147,7 @@ async function setup(admin = true, options = {}) {
   click("Enable");
   await wait();
   assert.ok((await w.StudyLabAdminAPI.platformStatus()).every(setting => setting.enabled));
+  const manualAction=()=>w.document.querySelector('[aria-label$="Add Missed Study Time"]');assert.ok(manualAction());manualAction().click();await wait();assert.equal((await w.StudyLabAdminAPI.platformStatus()).find(s=>s.feature==="manual_study").enabled,false);assert.equal((await w.StudyLabAdminAPI.platformStatus()).find(s=>s.feature==="chat").enabled,true);manualAction().click();await wait();assert.equal((await w.StudyLabAdminAPI.platformStatus()).find(s=>s.feature==="manual_study").enabled,true);assert.ok(!calls.includes("studylab_admin_set_feature"));
   click("Content");
   await wait();
   assert.ok(w.document.querySelectorAll(".sladmin-row").length > 100);
@@ -523,8 +524,8 @@ async function setup(admin = true, options = {}) {
   assert.match(homeHtml,/id="more-learning-resources"/);
   assert.match(homeHtml,/home-sidebar[.]js[?]v=/);
   assert.match(homeHtml,/home-responsive-navigation[.]css[?]v=\d+"/);
-  assert.match(sidebarJs,/data-nav-id="more"/);
-  assert.match(sidebarJs,/href="#more-learning-resources"/);
+  assert.match(homeHtml,/data-nav-id="more"/);
+  assert.match(homeHtml,/href="#more-learning-resources"/);
   assert.match(sidebarJs,/\["more", "more-learning-resources"\]/);
   assert.match(cmsJs,/builtins\[builtins\.length - 1\]\.after\(more\)/);
   assert.match(read("assets/css/home-sidebar.css"),/\.sl-home-more-anchor/);

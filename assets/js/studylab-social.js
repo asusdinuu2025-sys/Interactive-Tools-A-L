@@ -679,7 +679,8 @@
         : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.1"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
     window.StudyLabAvatar?.decorate(avatar,post.author_id);
     const identityCopy = make("span","sl-feed-profile-copy");
-    const name = make("strong", "sl-feed-post-name", post.author_display_name || "Student");
+    const name = make("strong", "sl-feed-post-name sl-social-identity");
+    name.append(make("span", "sl-social-identity-text", post.author_display_name || "Student"));
     const username = make("span", "sl-feed-post-username", "@" + (post.author_username || "student"));
     identityCopy.append(name, username);
     identity.append(avatar,identityCopy);
@@ -1314,12 +1315,12 @@
   let lastFeedLoadedAt = 0;
   function renderCommunityProfiles(posts, list = panel.querySelector(".sl-feed-member-list")) {
     if (!list) return;
-     const unique = new Map();
+    const unique = new Map();
     for (const post of [...posts].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))) {
       if (post.status !== "approved" || !post.author_id || unique.has(post.author_id)) continue;
       unique.set(post.author_id, post);
     }
-    const members = [...unique.values()].slice(0, 6);
+    const members = [...unique.values()];
     list.replaceChildren();
     if (!members.length) {
       list.append(make("p", "sl-feed-members-empty", "Student profiles will appear here as they post."));
@@ -1335,7 +1336,8 @@
         : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M4.5 20v-2.5a7.5 7.5 0 0 1 15 0V20z"/></svg>';
       window.StudyLabAvatar?.decorate(avatar,member.author_id);
       const copy = make("span", "sl-feed-member-copy");
-      const memberName = make("strong", "", member.author_display_name || "Student");
+      const memberName = make("strong", "sl-social-identity");
+      memberName.append(make("span", "sl-social-identity-text", member.author_display_name || "Student"));
       copy.append(memberName);
       copy.append(make("small", "", "@" + (member.author_username || "student")));
       row.append(avatar, copy);

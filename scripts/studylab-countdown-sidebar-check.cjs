@@ -56,15 +56,14 @@ function dom(html){
   assert.equal(select.value,"2027","Unrecognized exam year falls back to 2027");
   scene.window.close();
 
-  const sidebarScene=dom(`<header class="site-header"></header>
-    <div id="studyLabHomeLayout" class="sl-home-layout">
-    <div class="sl-home-content"><main class="container">
-      <section id="home-overview"></section>
-      <section id="free-lesson-packs" data-cms-order="60"></section>
-      <section id="other-al-resources" data-cms-order="70"></section>
-      <div id="more-learning-resources" class="sl-home-more-anchor"></div>
-    </main></div></div>`);
+  const sidebarScene=dom(js("index.html").match(/<body>([\s\S]+)<\/body>/)[1]);
   const s=sidebarScene.window;
+  // Isolate the sections whose positions this test controls.
+  s.document.querySelector(".sl-home-content main.container").innerHTML=
+    `<section id="home-overview"></section>
+     <section id="free-lesson-packs" data-cms-order="60"></section>
+     <section id="other-al-resources" data-cms-order="70"></section>
+     <div id="more-learning-resources" class="sl-home-more-anchor"></div>`;
   s.document.querySelector("header").getBoundingClientRect=()=>({bottom:90,top:0});
   s.document.getElementById("home-overview").getBoundingClientRect=()=>
     ({top:-1000,bottom:-700});

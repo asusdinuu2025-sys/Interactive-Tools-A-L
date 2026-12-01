@@ -4,8 +4,8 @@
 (function(){
   "use strict";
   const card=document.getElementById("slDiscoveryCarousel");
-  if(!card)return;
-  const account=window.StudyLabAccount;
+  const account=window.StudyLabAccount || window.StudyLabAdminAPI?.adsAccount?.();
+  if(!card&&!account)return;
   const client=account?.client;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   const BUCKET="studylab-announcements";
@@ -13,19 +13,19 @@
   const W=1200,H=480;
   const text=x=>String(x??"").trim();
   const els={
-    badge:card.querySelector("[data-discovery-badge]"),
-    title:card.querySelector("[data-discovery-title]"),
-    body:card.querySelector("[data-discovery-body]"),
-    action:card.querySelector("[data-discovery-action]"),
-    art:card.querySelector("[data-discovery-art]"),
-    main:card.querySelector("[data-discovery-main]"),
-    dots:card.querySelector("[data-discovery-dots]")
+    badge:card?.querySelector("[data-discovery-badge]"),
+    title:card?.querySelector("[data-discovery-title]"),
+    body:card?.querySelector("[data-discovery-body]"),
+    action:card?.querySelector("[data-discovery-action]"),
+    art:card?.querySelector("[data-discovery-art]"),
+    main:card?.querySelector("[data-discovery-main]"),
+    dots:card?.querySelector("[data-discovery-dots]")
   };
   const bannerImage=document.createElement("img");
   bannerImage.className="sl-discovery-custom-image";
   bannerImage.alt="";bannerImage.loading="lazy";bannerImage.decoding="async";
   bannerImage.hidden=true;
-  card.insertBefore(bannerImage,els.main);
+  card?.insertBefore(bannerImage,els.main);
   // Shared media always points at this project's public admin image bucket.
   const MEDIA_PREFIX="https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-admin-media/";
   function sharedImage(raw){
@@ -43,7 +43,10 @@
     return d;
   }
   function compactDesign(raw){const d=normalizeDesign(raw);return Object.fromEntries(Object.entries(d).filter(([k,v])=>v!==designDefaults[k]));}
-  function bannerUrl(item){if(item?.kind==="paid-sponsor"&&item.sponsored_image?.startsWith("https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-ad-images/"))return item.sponsored_image;return sharedImage(item?.design?.media_url)||imageUrl(item?.image_path)||(item?.design?.layout==="profile"?sharedImage(item.design.dp_url):"");}
+  function bannerUrl(item){
+    if(item?.kind==="paid-sponsor" && window.StudyLabAdMedia?.reference(item.sponsored_image)) return item.sponsored_image;
+    return sharedImage(item?.design?.media_url)||imageUrl(item?.image_path)||(item?.design?.layout==="profile"?sharedImage(item.design.dp_url):"");
+  }
   const buttonIcons={
     telegram:'<path d="m21 3-18 7 7 3 3 8 8-18ZM21 3 10 13"/>',
     download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
@@ -53,8 +56,8 @@
     chat:'<path d="M21 5H3v13h5l-3 4 9-4h7Z"/>',
     profile:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>'
   };
-  const cta=els.action.closest(".sl-discovery-cta"),originalIcon=cta?.querySelector("svg")?.innerHTML||"";
-  const dp=document.createElement("img");dp.className="sl-ann-channel-dp";dp.alt="";dp.hidden=true;dp.decoding="async";els.main.append(dp);
+  const cta=els.action?.closest(".sl-discovery-cta"),originalIcon=cta?.querySelector("svg")?.innerHTML||"";
+  const dp=document.createElement("img");dp.className="sl-ann-channel-dp";dp.alt="";dp.hidden=true;dp.decoding="async";els.main?.append(dp);
   function applyDesign(item){
     const d=normalizeDesign(item.design),url=bannerUrl(item);
     card.dataset.annLayout=d.layout;card.dataset.annColor=d.color;card.dataset.annShape=d.button_shape;card.dataset.annSize=d.button_size;
@@ -65,7 +68,7 @@
     card.style.setProperty("--ann-dp-factor",String(d.dp_size/100));
     dp.style.objectFit=d.dp_fit;
     const paid=item.kind==="paid-sponsor";
-    const paidCorner=paid&&typeof item.sponsored_corner==="string"&&item.sponsored_corner.startsWith("https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-ad-images/")?item.sponsored_corner:"";
+    const paidCorner=paid && window.StudyLabAdMedia?.reference(item.sponsored_corner) ? item.sponsored_corner : "";
     const portrait=paid?paidCorner:d.layout==="profile"?(d.dp_url||url):"";
     if(paid&&item.sponsored_style&&Object.keys(item.sponsored_style).length){
       card.dataset.adCreative="true";
@@ -268,31 +271,38 @@
     interactionUntil=Date.now()+2000;
     changeSlide(current+delta);
   }
-  card.querySelector("[data-discovery-prev]").addEventListener("click",()=>step(-1));
-  card.querySelector("[data-discovery-next]").addEventListener("click",()=>step(1));
-  els.main.addEventListener("click",()=>explore(items[current]));
-  card.addEventListener("mouseenter",()=>{hovered=true;});
-  card.addEventListener("mouseleave",()=>{hovered=false;});
-  card.addEventListener("focusin",()=>{hovered=true;});
-  card.addEventListener("focusout",e=>{if(!card.contains(e.relatedTarget))hovered=false;});
-  card.addEventListener("touchstart",()=>{interactionUntil=Date.now()+2000;},{passive:true});
-  if("IntersectionObserver" in window){
-    new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;if(visible&&!document.hidden&&items[current]?.kind==="paid-sponsor")window.StudyLabSponsored?.track(items[current].id,"impression");},{threshold:.25}).observe(card);
+  if(card){
+    card.querySelector("[data-discovery-prev]").addEventListener("click",()=>step(-1));
+    card.querySelector("[data-discovery-next]").addEventListener("click",()=>step(1));
+    els.main.addEventListener("click",()=>explore(items[current]));
+    card.addEventListener("mouseenter",()=>{hovered=true;});
+    card.addEventListener("mouseleave",()=>{hovered=false;});
+    card.addEventListener("focusin",()=>{hovered=true;});
+    card.addEventListener("focusout",e=>{if(!card.contains(e.relatedTarget))hovered=false;});
+    card.addEventListener("touchstart",()=>{interactionUntil=Date.now()+2000;},{passive:true});
+    if("IntersectionObserver" in window){
+      new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;if(visible&&!document.hidden&&items[current]?.kind==="paid-sponsor")window.StudyLabSponsored?.track(items[current].id,"impression");},{threshold:.25}).observe(card);
+    }
   }
   let designAvailable=true;
-  async function readBanners(){
+  async function readBanners(newestFirst = false){
     const fields="id,kind,title,body,cta_label,target_path,art_key,image_path,sort_order,display_seconds,transition_style,display_mode,published,starts_at,ends_at,created_at";
-    const read=columns=>client.from("studylab_announcements").select(columns).order("sort_order",{ascending:true}).order("created_at",{ascending:true}).limit(150);
+    const read=columns=>{
+      const query=client.from("studylab_announcements").select(columns);
+      return (newestFirst
+        ? query.eq("published",true).lte("starts_at",new Date().toISOString()).order("starts_at",{ascending:false}).order("created_at",{ascending:false}).order("sort_order",{ascending:true})
+        : query.order("sort_order",{ascending:true}).order("created_at",{ascending:true})).limit(150);
+    };
     let result=await read(fields+",design");
     if(result.error&&/design|42703|PGRST204/i.test(result.error.message+" "+result.error.code)){designAvailable=false;result=await read(fields);}
     else if(!result.error)designAvailable=true;
     return result;
   }
   async function loadAnnouncements(){
-    if(!client)return;
+    if(!client||!card)return;
     const generation=++loadGeneration;
     const [{data,error}, sponsors] = await Promise.all([
-      readBanners(), window.StudyLabSponsored?.banners(client) || [],
+      readBanners(true), window.StudyLabSponsored?.banners(client) || [],
     ]);
     if(generation!==loadGeneration)return;
     if(error){
@@ -302,10 +312,13 @@
     const now=Date.now();
     historyItems=(data||[]).filter(x=>x.published&&new Date(x.starts_at).getTime()<=now
       &&safeDestination(x.target_path));
+    const previousHead = items[0]?.id;
     items=historyItems.filter(x=>!x.ends_at||new Date(x.ends_at).getTime()>now);
-    items.unshift(...sponsors.filter(x=>Date.parse(x.ends_at)>now&&safeDestination(x.target_path)));
+    items.push(...sponsors.filter(x=>Date.parse(x.ends_at)>now&&safeDestination(x.target_path)));
+    items.sort((a,b)=>(Date.parse(b.starts_at)||0)-(Date.parse(a.starts_at)||0) ||
+      (Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
     stopTransition();
-    current=Math.min(current,Math.max(0,items.length-1));
+    current = previousHead === items[0]?.id ? Math.min(current, Math.max(0,items.length-1)) : 0;
     render();scheduleRotation();
     document.dispatchEvent(new Event("studylab:announcements-ready"));
   }
@@ -321,10 +334,12 @@
     }
     rotation=setTimeout(tick,durationOf(items[current]));
   }
-  reduced.addEventListener?.("change",()=>{interactionUntil=Date.now()+1200;scheduleRotation();});
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleRotation();});
-  document.addEventListener("studylab:plus-changed",()=>void loadAnnouncements());
-  render();loadAnnouncements();
+  if(card){
+    reduced.addEventListener?.("change",()=>{interactionUntil=Date.now()+1200;scheduleRotation();});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleRotation();});
+    document.addEventListener("studylab:plus-changed",()=>void loadAnnouncements());
+    render();loadAnnouncements();
+  }
 
   function emptyMessage(parent,message){
     const p=document.createElement("p");p.className="sl-ann-empty";p.textContent=message;
@@ -379,12 +394,6 @@
     tour.textContent="Explore StudyLab";
     tour.addEventListener("click",()=>{dlg.close();navigate("/#practical-simulations");});
     foot.append(tour);
-    if(await verifyAdmin()){
-      const manage=document.createElement("button");manage.type="button";
-      manage.textContent="Manage announcements";manage.className="sl-ann-primary";
-      manage.addEventListener("click",()=>{dlg.close();openManager();});
-      foot.append(manage);
-    }
     content.append(foot);
     if(!dlg.open)dlg.showModal();
   }
@@ -408,7 +417,8 @@
     throw new Error("Image could not be compressed below 2 MB.");
   }
   async function openManager(){
-    if(!await verifyAdmin())return;
+    if(!await verifyAdmin())throw Error("Admin access required.");
+    if(managerDialog?.dlg.open)return;
     if(!managerDialog)managerDialog=dialogShell("slAnnouncementManager","Manage Announcements");
     const {dlg,content}=managerDialog;
     content.replaceChildren();

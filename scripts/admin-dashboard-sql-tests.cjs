@@ -554,6 +554,39 @@ as $admin_gate$ select auth.uid() in (
   await db.exec("reset role");
   await db.query("update public.studylab_popups set starts_at=now()-interval '9 days' where id=$1",[targeted.selected.id]);
   await as(grantId);assert.equal(await visible(targeted.selected.id),false);assert.equal(await claim(targeted.selected.id),false);
+  // The verification flow can be deployed over the existing staged tables.
+  await db.exec("reset role");
+  await db.exec("alter table public.studylab_profiles add column if not exists deleted_at timestamptz, add column if not exists profile_completed_at timestamptz, add column if not exists phone text, add column if not exists exam_year text, add column if not exists study_stream text, add column if not exists gender text");
+  await db.exec(fs.readFileSync("supabase/guardian-preview/verification_requests.sql","utf8"));
+  await db.exec(fs.readFileSync("supabase/migrations/20261202003000_social_verification_requests.sql","utf8"));
+  const requestBadge=async()=>(await db.query("select public.studylab_request_verification() as result")).rows[0].result;
+  const queue=async()=>(await db.query("select * from public.studylab_verification_queue()")).rows;
+  await as(guestId);
+  await assert.rejects(requestBadge(),/registered StudyLab account/);
+  await as(grantId);
+  assert.equal(await requestBadge(),"profile_incomplete");
+  await assert.rejects(queue(),/Admin access required/);
+  await db.exec("reset role");
+  await db.query("update public.studylab_profiles set school='Fixture School', exam_year='2027', study_stream='Physical Science', gender='male', profile_completed_at=now() where id=$1",[grantId]);
+  await as(grantId);
+  assert.equal(await requestBadge(),"profile_incomplete","a completion timestamp alone is insufficient");
+  await db.exec("reset role");
+  await db.query("update public.studylab_profiles set phone='0000000000' where id=$1",[grantId]);
+  await as(grantId);
+  assert.equal(await requestBadge(),"pending");
+  assert.equal(await requestBadge(),"pending");
+  await as(paidId);
+  assert.deepEqual((await db.query("select * from public.studylab_verification_requests")).rows,[]);
+  await assert.rejects(db.query("select public.studylab_review_verification($1,true)",[grantId]),/Admin access required/);
+  await as(admin);
+  const applications=await queue();
+  assert.deepEqual(applications.map(row=>row.user_id),[grantId]);
+  assert.equal(applications[0].phone,undefined);
+  assert.equal(applications[0].school,undefined);
+  await db.query("select public.studylab_review_verification($1,true)",[grantId]);
+  assert.deepEqual(await queue(),[]);
+  await as(grantId);
+  assert.equal(await requestBadge(),"verified");
   await db.close();
   console.log(
     "PASS: SQL authorization, grants, private drafts, publication, guarded deletion, selectable popup expiry, 60s/persistent displays, receipt-cascading weekly purge, ban ledger, verified undo snapshots, soft history clearing, editable labels, stale writes, grant/revoke and verification.",

@@ -1379,6 +1379,33 @@
       );
       grid.append(c);
     }
+    if (!api.preview && api.adMedia) {
+      const sponsored = el("section", undefined, "sladmin-ad-media");
+      sponsored.append(el("h3", "Advertising artwork"),
+        el("p", "The 100 most recent uploads for pop-up and announcement ads."));
+      host.append(sponsored);
+      try {
+        const images = await api.adMedia();
+        if (version !== request) return;
+        const imageGrid = el("div", undefined, "sladmin-media-grid");
+        sponsored.append(imageGrid);
+        if (!images.length) empty(imageGrid, "Ad artwork will appear here after upload.");
+        for (const item of images) {
+          const card = el("article", undefined, "sladmin-card");
+          const img = el("img");
+          img.src = item.url;
+          img.loading = "lazy";
+          img.alt = "";
+          card.append(img, el("strong", item.name), button("Copy URL", async () => {
+            await navigator.clipboard.writeText(item.url);
+            status("Advertising image URL copied.");
+          }));
+          imageGrid.append(card);
+        }
+      } catch (_) {
+        if (version === request) sponsored.append(el("p", "Advertising artwork is currently unavailable."));
+      }
+    }
   }
   const sectionToggle = $("#sladmin-section-toggle");
   sectionToggle?.addEventListener("click", () => {

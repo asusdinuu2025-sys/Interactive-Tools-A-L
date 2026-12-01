@@ -11,7 +11,7 @@ w.HTMLElement.prototype.scrollIntoView=function(){};
 const old={id:"old",kind:"feature",title:"Existing feature",body:"Existing body",cta_label:"Explore",target_path:"/#profile",art_key:"none",image_path:null,sort_order:1,display_seconds:4,transition_style:"none",display_mode:"standard",published:true,starts_at:"2025-01-01T00:00:00Z",created_at:"2025-01-01T00:00:00Z"};
 const profile={...old,id:"profile",kind:"announcement",title:"Channel profile",target_path:"https://t.me/example",design:{layout:"profile",preset:"telegram",media_url:shared,icon:"telegram",badge:"TELEGRAM CHANNEL",dp_size:80,bg_zoom:130},sort_order:2};
 const rows=[old,profile],writes=[],uploads=[];
-const query={select(){return this;},order(){return this;},limit:async()=>({data:rows,error:null}),insert(payload){writes.push(payload);return {select:async()=>({data:[{id:"new"}],error:null})};}};
+const query={select(){return this;},eq(){return this;},lte(){return this;},order(){return this;},limit:async()=>({data:rows,error:null}),insert(payload){writes.push(payload);return {select:async()=>({data:[{id:"new"}],error:null})};}};
 w.StudyLabAccount={ready:Promise.resolve(),getUser:()=>({id:"admin"}),client:{rpc:async()=>({data:true,error:null}),from:()=>query,storage:{from:()=>({getPublicUrl:()=>({data:{publicUrl:"https://example.invalid/legacy.webp"}}),upload:async(...args)=>{uploads.push(args);return {error:null};}})}}};
 (async()=>{
 w.eval(readFileSync("assets/js/studylab-announcements.js","utf8"));await wait();
@@ -32,5 +32,11 @@ f("title").value="Legacy test";f("body").value="Legacy announcement";f("cta_labe
 form.dispatchEvent(new w.Event("submit",{bubbles:true,cancelable:true}));await wait();
 assert.equal(writes.length,2);assert.deepEqual(JSON.parse(JSON.stringify(writes[1].design)),{});assert.equal(writes[1].kind,"feature");
 f("title").value="Bad link test";f("body").value="Invalid media address";f("media_url").value="https://example.invalid/test.png";form.dispatchEvent(new w.Event("submit",{bubbles:true,cancelable:true}));await wait();assert.equal(writes.length,2);assert.match(form.querySelector(".sl-ann-form-status").textContent,/valid public JPG/);
+rows.push({...old,id:"newest",title:"Newest Home announcement",starts_at:"2025-03-01T00:00:00Z"});
+w.StudyLabSponsored={track(){},banners:async()=>[{...old,id:"sponsored-new",kind:"paid-sponsor",title:"Newest sponsored ad",starts_at:"2025-04-01T00:00:00Z",ends_at:"2090-01-01T00:00:00Z"}]};
+d.dispatchEvent(new w.Event("studylab:plus-changed"));await wait();
+assert.equal(card.querySelector("[data-discovery-title]").textContent,"Newest sponsored ad");
+card.querySelector("[data-discovery-next]").click();
+assert.equal(card.querySelector("[data-discovery-title]").textContent,"Newest Home announcement");
 dom.window.close();console.log("PASS: legacy announcements, reusable banner and DP, preset controls, zero duplicate uploads and media URL rejection.");
 })().catch(e=>{console.error(e);dom.window.close();process.exitCode=1;});

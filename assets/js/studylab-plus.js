@@ -54,7 +54,6 @@ function filterSponsored(items){return items;}
 if(typeof module!=="undefined"&&module.exports){module.exports={normalize,core,planned,eligible,demoAllowed,appearance,sponsored,filterSponsored,validFrame,covers,frames,effects,bubbles,pets,timerModes,plans,details,petShapes,petEyes,petGlows,petMouths,hasPremiumDraft,patterns,cardGlows,chatFonts};return;}
 const d=root.document;
 // Optional styling shared by profile, chat, live cards and both leaderboard views.
-if(d.head&&!d.querySelector('link[data-sl-plus-ranks]')){const css=d.createElement("link");css.rel="stylesheet";css.href="/assets/css/studylab-plus-ranks.css?v=plus-13";css.dataset.slPlusRanks="true";d.head.append(css);}
 const E=(tag,text,cls)=>{const n=d.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const preview=demoAllowed(root.location.hostname);
 let dialog=null,session=null,demoUser=null,demoAppearance=appearance(null);const refreshGeneration=new WeakMap();

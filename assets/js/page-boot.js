@@ -4,8 +4,12 @@
   const root = document.documentElement;
   const read = key => { try { return localStorage.getItem(key); } catch (_) { return null; } };
   const valid = value => ['dark', 'light', 'system'].includes(value);
-  const mode = read('studylab-room-mode-v1') || read('etools-theme');
-  const choice = valid(mode) ? mode : 'dark';
+  const isRoom = root.hasAttribute('data-studylab-room');
+  const sharedMode = read('studylab-room-mode-v1');
+  const mode = isRoom
+    ? read('studylab-study-room-mode-choice-v2') || (read('studylab-room-appearance-v1') ? sharedMode : null)
+    : sharedMode || read('etools-theme');
+  const choice = valid(mode) ? mode : (isRoom ? 'system' : 'dark');
   root.dataset.theme = choice === 'system'
     ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : choice;
   root.dataset.themeMode = choice;
@@ -31,7 +35,6 @@
   root.classList.add(showFlask ? 'sl-first-intro' : 'sl-booting');
   let ready = false;
   let failsafe;
-  let restoreTimer;
 
   function reveal() {
     if (ready) return;
@@ -57,24 +60,12 @@
     }, 0);
   }, { once: true });
 
-  // On BFCache restores no new document is loaded and the boot script isn't run
-  // again. Briefly replay the same four arcs and then release them safely.
+  // The browser restores the existing document from BFCache. Clear a loader
+  // that was still active at departure so it cannot cover the restored page.
   window.addEventListener('pagehide', function () {
-    clearTimeout(restoreTimer);
-    root.classList.remove('sl-booting', 'sl-first-intro');
+    reveal();
+    root.classList.remove('sl-first-intro');
     const flask = document.getElementById('studylabLoader');
     if (flask) flask.remove();
-  });
-  window.addEventListener('pageshow', function (event) {
-    if (!event.persisted) return;
-    clearTimeout(restoreTimer);
-    root.classList.remove('sl-first-intro');
-    root.classList.add('sl-booting');
-    // A restored history page is already ready: a short arc reveal, not a
-    // fabricated three-second load or another chemistry introduction.
-    restoreTimer = setTimeout(function () {
-      root.classList.remove('sl-booting');
-      root.classList.add('sl-page-ready');
-    }, 300);
   });
 })();

@@ -4,10 +4,7 @@
   let pending = false;
   let current;
 
-  function adImage(client, path) {
-    if (typeof path !== "string" || !/^[a-f0-9-]+\/[a-z0-9-]+[.](png|jpg|webp)$/.test(path)) return "";
-    return client.storage.from("studylab-ad-images").getPublicUrl(path).data.publicUrl;
-  }
+  const adImage = path => window.StudyLabAdMedia?.url(path) || "";
 
   function styleCreative(box,design={}) {
     const color=(v,fallback)=>/^#[0-9a-f]{6}$/i.test(v||"")?v:fallback;
@@ -37,9 +34,9 @@
       const { data } = await client.rpc("studylab_sponsored_campaigns", { p_popup: false });
       return (Array.isArray(data) ? data : []).map((item) => ({
         id: "sponsored-" + item.id, kind: "paid-sponsor", title: item.title, body: item.body,
-        target_path: item.link, cta_label: item.label, art_key: "none", ends_at: item.expires_at,
-        sponsored_image: adImage(client, item.design?.background_path || (!item.design || !Object.keys(item.design).length ? item.image_path : "")),
-        sponsored_corner: item.design && Object.keys(item.design).length ? adImage(client,item.image_path) : "",
+        target_path: item.link, cta_label: item.label, art_key: "none", starts_at: item.published_at, ends_at: item.expires_at,
+        sponsored_image: adImage(item.design?.background_path || (!item.design || !Object.keys(item.design).length ? item.image_path : "")),
+        sponsored_corner: item.design && Object.keys(item.design).length ? adImage(item.image_path) : "",
         sponsored_style:item.design||{},
         design: {color:item.accent === "violet" ? "purple" : item.accent,layout:item.design&&Object.keys(item.design).length&&item.image_path?"profile":"classic"},
       }));
@@ -121,10 +118,10 @@
       record.last=Date.now();record.count++;record.ads[item.id]=(record.ads[item.id]||0)+1;
       localStorage.setItem(key,JSON.stringify(record));
       box.style.setProperty("--slpopup-seconds", duration / 1000 + "s");
-      const bg=adImage(account.client,item.design?.background_path);
+      const bg=adImage(item.design?.background_path);
       if(bg){const image=document.createElement("img");image.className="sl-ad-creative-background";image.alt="";image.src=bg;box.append(image);}
       box.append(dismiss, badge);
-      const imageUrl = adImage(account.client, item.image_path);
+      const imageUrl = adImage(item.image_path);
       if (imageUrl) {
         const image = document.createElement("img");
         image.alt = "";

@@ -129,3 +129,124 @@
 .sl-admin-page .slgrowth-ad-toggle{flex:none;min-width:72px;border-radius:999px;padding:.65rem 1rem}
 .sl-admin-page .slgrowth-ad-toggle[aria-checked=true]{background:#16a34a25;color:inherit;border:1px solid #16a34a}
 .sl-admin-page .slgrowth-ad-toggle[aria-checked=false]{background:var(--ad-field);color:inherit;border:1px solid var(--ad-line)}
+
+/* StudyLab Ads dashboard */
+.slgrowth-ads { display: grid; gap: 1rem; }
+.slgrowth-ad-launchers,
+.slgrowth-ad-meta,
+.slgrowth-ad-setting-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .8rem;
+}
+.slgrowth-ads button.slgrowth-ad-launch {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: .5rem;
+  padding: 1.1rem;
+  min-height: 7rem;
+  text-align: left;
+  background: linear-gradient(155deg, color-mix(in srgb, #668df6 16%, var(--ad-field)), var(--ad-field));
+  border-radius: .9rem;
+  border: 1px solid var(--ad-line);
+}
+.slgrowth-ads button.slgrowth-ad-launch:hover:not(:disabled) {
+  border-color: #7c99f0;
+}
+.slgrowth-ad-launch strong { font-size: 1.04rem; }
+.slgrowth-ad-launch span, .slgrowth-ad-meta dt, .slgrowth-ad-row small {
+  color: var(--ad-muted);
+  font-size: .875rem;
+}
+.slgrowth-ad-feedback:empty { display: none; }
+.slgrowth-ads-section {
+  min-width: 0;
+  border: 1px solid var(--ad-line);
+  border-radius: .9rem;
+  padding: clamp(.85rem, 2vw, 1.3rem);
+}
+.slgrowth-ad-list { display: grid; gap: .75rem; }
+.slgrowth-ad-row {
+  display: grid;
+  gap: .65rem;
+  padding: clamp(.75rem, 2vw, 1rem);
+  border: 1px solid var(--ad-line);
+  border-radius: .75rem;
+  background: var(--ad-field);
+  overflow-wrap: anywhere;
+}
+.slgrowth-ad-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .55rem;
+}
+.slgrowth-ad-row :is(h4, p), .slgrowth-ad-meta { margin: 0; }
+.slgrowth-ad-meta dd { margin: .22rem 0 0; font-weight: 600; }
+.slgrowth-ad-status {
+  padding: .25rem .65rem;
+  border: 1px solid var(--ad-line);
+  border-radius: 2rem;
+  font-size: .8rem;
+}
+.slgrowth-ad-status[data-active="true"] {
+  border-color: #39ad8c;
+  background: color-mix(in srgb, #39ad8c 18%, transparent);
+}
+.slgrowth-ad-art { display: flex; flex-wrap: wrap; gap: .5rem; }
+.slgrowth-ad-art img {
+  width: min(100%, 10rem);
+  height: 6rem;
+  object-fit: contain;
+  border-radius: .45rem;
+  border: 1px solid var(--ad-line);
+}
+.slgrowth-ad-row-actions button, .slgrowth-ad-leaders button { min-height: 2.75rem; }
+.slgrowth-ad-list + button { margin-top: .85rem; }
+.slgrowth-ad-leaders {
+  display: grid;
+  gap: .55rem;
+  list-style-position: inside;
+  padding: 0;
+}
+.slgrowth-ad-leaders li {
+  border-bottom: 1px solid var(--ad-line);
+  padding: .25rem 0 .6rem;
+  overflow-wrap: anywhere;
+}
+.slgrowth-ad-leaders :is(strong, span, button) { margin-inline-end: .7rem; }
+.slgrowth-ads :is(summary, button):focus-visible, .slgrowth-ad-profile button:focus-visible {
+  outline: 2px solid #7c99f0;
+  outline-offset: 3px;
+}
+.slgrowth-ads summary { cursor: pointer; padding-block: .4rem; }
+.slgrowth-ad-setting-grid { margin: .75rem 0; }
+.slgrowth-ad-setting-grid[hidden] { display: none; }
+.slgrowth-ad-setting-grid label { min-width: 0; }
+.slgrowth-ad-setting-grid label:has(input:not([type="checkbox"])) {
+  display: grid;
+  gap: .35rem;
+}
+.slgrowth-ad-setting-grid input:not([type="checkbox"]) {
+  min-width: 0;
+  padding: .55rem;
+  color: inherit;
+  background: var(--ad-field);
+  border: 1px solid var(--ad-line);
+  border-radius: .5rem;
+}
+.slgrowth-ad-setting-grid input[type="checkbox"] { margin-left: .45rem; }
+.slgrowth-ad-setting-grid button { justify-self: start; align-self: end; }
+.slgrowth-ad-profile { overflow-wrap: anywhere; }
+
+.slgrowth-ad-meta { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
+@media (min-width: 680px) {
+  .slgrowth-ad-volumes .slgrowth-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.slgrowth-advertiser-search label { display: grid; gap: .4rem; flex: 1 1 14rem; }
+.slgrowth-advertiser-search input { width: 100%; min-width: 0; }
+.slgrowth-advertiser-search .slgrowth-toolbar { align-items: end; }
+.sladmin-ad-media { margin-top: 1.25rem; }
