@@ -3,9 +3,9 @@ const assert=require("node:assert/strict");const fs=require("node:fs");const {PG
  await db.exec(`create role anon;create role authenticated;create schema auth;create schema studylab_private;create schema storage;
  create table studylab_private.activity(actor uuid,action text,target text);
  create table storage.objects(bucket_id text);
- create function public.studylab_social_is_admin() returns boolean language sql stable as $select auth.uid()='22222222-2222-4222-8222-222222222222'::uuid$;
  create table auth.users(id uuid primary key,is_anonymous boolean default false);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create function public.studylab_social_is_admin() returns boolean language sql stable as $$select auth.uid()='22222222-2222-4222-8222-222222222222'::uuid$$;
  create table public.study_room_members(user_id uuid primary key,session_active boolean,session_started_at timestamptz);
  create table public.study_room_credit_segments(user_id uuid,credited_from timestamptz,credited_until timestamptz);
  create table studylab_private.test_plus(user_id uuid primary key,active boolean);
