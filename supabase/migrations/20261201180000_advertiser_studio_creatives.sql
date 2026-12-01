@@ -26,6 +26,37 @@ create table studylab_private.ad_daily_seen (
 alter table studylab_private.ad_daily_seen enable row level security;
 revoke all on studylab_private.ad_daily_seen from public,anon,authenticated;
 create index ad_daily_seen_day_idx on studylab_private.ad_daily_seen(day);
+create table studylab_private.ad_settings(
+ singleton boolean primary key default true check(singleton),
+ banner_enabled boolean not null default true, popup_enabled boolean not null default true,
+ banner_minor integer not null default 49900 check(banner_minor between 100 and 100000000),
+ corner_minor integer not null default 99900 check(corner_minor between 100 and 100000000),
+ center_minor integer not null default 149900 check(center_minor between 100 and 100000000),
+ min_interval integer not null default 15 check(min_interval between 15 and 1440),
+ daily_limit integer not null default 2 check(daily_limit between 1 and 5),
+ check(banner_minor<corner_minor and corner_minor<center_minor)
+);
+alter table studylab_private.ad_settings enable row level security;
+revoke all on studylab_private.ad_settings from public,anon,authenticated;
+insert into studylab_private.ad_settings(singleton) values(true);
+create function public.studylab_ad_settings() returns jsonb
+language sql stable security definer set search_path='' as $
+ select to_jsonb(s)-'singleton' from studylab_private.ad_settings s where singleton;
+$;
+create function public.studylab_admin_ad_settings(p_settings jsonb) returns void
+language plpgsql security definer set search_path='' as $
+begin
+ if auth.uid() is null or not coalesce(public.studylab_social_is_admin(),false) then raise exception 'Admin access required'; end if;
+ update studylab_private.ad_settings set
+ banner_enabled=(p_settings->>'banner_enabled')::boolean,popup_enabled=(p_settings->>'popup_enabled')::boolean,
+ banner_minor=(p_settings->>'banner_minor')::int,corner_minor=(p_settings->>'corner_minor')::int,center_minor=(p_settings->>'center_minor')::int,
+ min_interval=(p_settings->>'min_interval')::int,daily_limit=(p_settings->>'daily_limit')::int where singleton;
+ insert into studylab_private.activity(actor,action,target) values(auth.uid(),'Update advertising settings','advertising');
+end; $;
+revoke all on function public.studylab_ad_settings(),public.studylab_admin_ad_settings(jsonb) from public,anon,authenticated;
+grant execute on function public.studylab_ad_settings() to anon,authenticated;
+grant execute on function public.studylab_admin_ad_settings(jsonb) to authenticated;
+
 create function studylab_private.validate_ad_design(buyer uuid,d jsonb)
 returns void language plpgsql set search_path='' as $$
 begin
@@ -90,7 +121,11 @@ begin
          (coalesce(p_details->>'link','')='' or (char_length(p_details->>'link') <= 1500 and p_details->>'link' ~ '^https://[A-Za-z0-9]' and coalesce(p_details->>'label','')<>'')) and (coalesce(p_details->>'title','')<>'' or coalesce(p_details->>'body','')<>'' or coalesce(p_details->>'image_path','')<>'' or coalesce(p_details->>'background_path','')<>'') and
          (p_details->>'seconds')::int between 5 and 30,false) then raise exception 'Invalid campaign'; end if;
     end if;
-    item.amount_minor:=case placement when 'banner' then 49900 when 'left' then 99900 when 'right' then 99900 when 'center' then 149900 end;
+    select case placement when 'banner' then s.banner_minor when 'left' then s.corner_minor when 'right' then s.corner_minor when 'center' then s.center_minor end
+    into item.amount_minor from studylab_private.ad_settings s where s.singleton and
+      ((placement='banner' and s.banner_enabled) or (placement in ('left','right','center') and s.popup_enabled));
+    if item.amount_minor is null then raise exception 'Advertising format unavailable'; end if;
+    if p_details->>'expected_amount_minor' is null or (p_details->>'expected_amount_minor')::int is distinct from item.amount_minor then raise exception 'Advertising price changed; refresh your quote'; end if;
   end if;
   insert into studylab_private.checkout_orders(buyer,environment,product,amount_minor,months,creative,campaign_id)
   values(item.buyer,item.environment,item.product,item.amount_minor,item.months,item.creative,item.campaign_id)
@@ -156,7 +191,7 @@ declare
   membership jsonb;
   paid_entitlement boolean;
 begin
-  if p_popup is null then return '[]'::jsonb; end if;
+  if p_popup is null or not exists(select 1 from studylab_private.ad_settings where singleton and case when p_popup then popup_enabled else banner_enabled end) then return '[]'::jsonb; end if;
   if p_popup then
     if auth.uid() is null or to_regprocedure('public.studylab_plus_status()') is null then
       return '[]'::jsonb;
@@ -245,7 +280,7 @@ create function public.studylab_record_ad_event(p_id bigint,p_event text) return
 language plpgsql security definer set search_path='' as $$
 declare d date:=(now() at time zone 'Asia/Colombo')::date;
 begin
- if auth.uid() is null or p_event not in ('impression','click') then return; end if;
+ if auth.uid() is null or p_event not in ('impression','click') or not exists(select 1 from auth.users where id=auth.uid() and not coalesce(is_anonymous,false)) then return; end if;
  if not exists(select 1 from studylab_private.sponsored_campaigns where id=p_id and review_state='published' and not paused and expires_at>now()) then return; end if;
  insert into studylab_private.ad_daily_seen(campaign_id,day,viewer,event) values(p_id,d,auth.uid(),p_event) on conflict do nothing;
  if not found then return; end if;
