@@ -82,5 +82,159 @@ begin
  'revenue_by_package',(select coalesce(jsonb_object_agg(t.package,t.amount),'{}'::jsonb) from (select case when c.placement in ('left','right') then 'corner' else c.placement end package,sum(o.amount_minor) amount from studylab_private.checkout_orders o join studylab_private.sponsored_campaigns c on c.id=o.campaign_id where o.environment='live' and o.paid_at is not null and o.product in ('ad','renew') group by 1)t),
  'daily_stats',(select coalesce(jsonb_agg(to_jsonb(t) order by t.day),'[]'::jsonb) from (select day,sum(impressions) impressions,sum(clicks) clicks from studylab_private.ad_daily_stats where day>=((now() at time zone 'Asia/Colombo')::date-29) group by day)t));
 end; $$;
+create or replace function public.studylab_admin_registration_growth(
+  p_range text, p_start date default null, p_end date default null
+) returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  today date := (now() at time zone 'Asia/Colombo')::date;
+  first_day date;
+  last_day date := today;
+  coverage date;
+  width_days integer;
+  cutoff timestamptz;
+  activity jsonb;
+  result jsonb;
+begin
+  if auth.uid() is null or not coalesce(public.studylab_social_is_admin(), false) then
+    raise exception 'Admin access required' using errcode = '42501';
+  end if;
+
+  select (min(created_at) at time zone 'Asia/Colombo')::date into coverage
+  from auth.users where not coalesce(is_anonymous, false);
+
+  case p_range
+    when 'today' then first_day := today;
+    when 'yesterday' then first_day := today - 1; last_day := first_day;
+    when '7' then first_day := today - 6;
+    when '30' then first_day := today - 29;
+    when '90' then first_day := today - 89;
+    when '365' then first_day := today - 364;
+    when 'week' then first_day := today - (extract(isodow from today)::integer - 1);
+    when 'month' then first_day := date_trunc('month', today::timestamp)::date;
+    when 'year' then first_day := date_trunc('year', today::timestamp)::date;
+    when 'lifetime' then first_day := coalesce(coverage, today);
+    when 'custom' then first_day := p_start; last_day := p_end;
+    else raise exception 'Unknown reporting period' using errcode = '22023';
+  end case;
+
+  if first_day is null or last_day is null or last_day < first_day
+     or last_day > today or first_day < date '1900-01-01' then
+    raise exception 'Choose valid historical dates' using errcode = '22023';
+  end if;
+
+  width_days := greatest(1, ((last_day - first_day + 1) + 29) / 30);
+  cutoff := (last_day + 1)::timestamp at time zone 'Asia/Colombo';
+
+  with registrations as (
+    select (created_at at time zone 'Asia/Colombo')::date as day
+    from auth.users
+    where not coalesce(is_anonymous, false) and created_at < cutoff
+  ), totals as (
+    select count(*) as total, count(*) filter (where day < first_day) as opening,
+           count(*) filter (where day >= first_day) as added,
+           count(*) filter (where day < first_day and day >= first_day - (last_day - first_day + 1)) as previous
+    from registrations
+  ), counts as (
+    select (day - first_day) / width_days as bucket, count(*) as added
+    from registrations where day >= first_day group by 1
+  ), points as (
+    select first_day + bucket * width_days as start,
+           least(last_day, first_day + (bucket + 1) * width_days - 1) as end,
+           coalesce(counts.added, 0) as added,
+           totals.opening + sum(coalesce(counts.added, 0)) over (order by bucket) as total
+    from generate_series(0, (last_day - first_day) / width_days) as bins(bucket)
+    left join counts using (bucket) cross join totals
+  )
+  select jsonb_build_object('total', totals.total, 'added', totals.added,
+      'previous', case when p_range <> 'lifetime' then totals.previous end,
+      'coverage_start', coverage,
+      'periods', (select jsonb_agg(to_jsonb(points) order by points.start) from points))
+  into result from totals;
+
+  with retained_events as (
+    select created_at, author_id as actor, 'posts' as metric
+    from public.studylab_social_posts where status = 'approved'
+    union all
+    select created_at, author_id, 'comments'
+    from public.studylab_social_comments where status = 'approved'
+    union all
+    select created_at, user_id, 'likes' from public.studylab_social_likes
+    union all
+    select created_at, user_id, 'reactions' from public.studylab_social_post_reactions
+  ), local_events as (
+    select created_at at time zone 'Asia/Colombo' as happened, actor, metric
+    from retained_events
+    where created_at >= first_day::timestamp at time zone 'Asia/Colombo'
+      and created_at < cutoff
+  ), heatmap as (
+    select extract(isodow from happened)::integer as day,
+           extract(hour from happened)::integer as hour, count(*) as count
+    from local_events group by 1, 2
+  )
+  select jsonb_build_object(
+    'posts', count(*) filter (where metric = 'posts'),
+    'comments', count(*) filter (where metric = 'comments'),
+    'likes', count(*) filter (where metric = 'likes'),
+    'reactions', count(*) filter (where metric = 'reactions'),
+    'contributors', count(distinct actor),
+    'heatmap', coalesce((select jsonb_agg(to_jsonb(heatmap)) from heatmap), '[]'::jsonb)
+  ) into activity from local_events;
+
+  return result || jsonb_build_object('social', activity);
+end;
+$$;
+create or replace function public.studylab_admin_revenue_periods()
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  result jsonb;
+  local_now timestamp := now() at time zone 'Asia/Colombo';
+begin
+  if auth.uid() is null or not coalesce(public.studylab_social_is_admin(), false) then
+    raise exception 'Admin access required' using errcode = '42501';
+  end if;
+  if to_regclass('public.studylab_plus_billing_payments') is null then
+    return null;
+  end if;
+
+  with payments as (
+    select 'plus' as source, amount_minor, (recorded_at at time zone 'Asia/Colombo')::date as day
+    from public.studylab_plus_billing_payments
+    where environment = 'live' and currency = 'LKR' and state = 'confirmed' and recorded_at <= now()
+    union all
+    select 'ads',amount_minor,(paid_at at time zone 'Asia/Colombo')::date
+    from studylab_private.checkout_orders
+    where environment='live' and product in ('ad','renew') and paid_at is not null
+  ), monthly as (
+    select date_trunc('month', day::timestamp)::date as month, sum(amount_minor) as total
+    from payments where day >= (date_trunc('month', local_now) - interval '11 months')::date
+    group by 1
+  )
+  select jsonb_build_object(
+    'today', coalesce(sum(amount_minor) filter (where day = local_now::date), 0)::text,
+    'week', coalesce(sum(amount_minor) filter (where day >= date_trunc('week', local_now)::date), 0)::text,
+    'month', coalesce(sum(amount_minor) filter (where day >= date_trunc('month', local_now)::date), 0)::text,
+    'year', coalesce(sum(amount_minor) filter (where day >= date_trunc('year', local_now)::date), 0)::text,
+    'lifetime', coalesce(sum(amount_minor), 0)::text,
+    'plus_minor',coalesce(sum(amount_minor) filter(where source='plus'),0)::text,
+    'ads_minor',coalesce(sum(amount_minor) filter(where source='ads'),0)::text,
+    'month_plus_minor',coalesce(sum(amount_minor) filter(where source='plus' and day>=date_trunc('month',local_now)::date),0)::text,
+    'month_ads_minor',coalesce(sum(amount_minor) filter(where source='ads' and day>=date_trunc('month',local_now)::date),0)::text,
+    'prior_week',coalesce(sum(amount_minor) filter(where day>= (date_trunc('week',local_now)-interval '7 days')::date and day<date_trunc('week',local_now)::date),0)::text,
+    'prior_month',coalesce(sum(amount_minor) filter(where day>= (date_trunc('month',local_now)-interval '1 month')::date and day<date_trunc('month',local_now)::date),0)::text,
+    'confirmed_count', count(*),
+    'monthly', (select coalesce(jsonb_agg(jsonb_build_object('start', starts.month::date,
+      'end', least(local_now::date, (starts.month + interval '1 month - 1 day')::date),
+      'total', coalesce(monthly.total,0)::text) order by starts.month), '[]'::jsonb)
+      from generate_series(date_trunc('month', local_now) - interval '11 months',
+                           date_trunc('month', local_now), interval '1 month') starts(month)
+      left join monthly on monthly.month = starts.month::date)
+  ) into result from payments;
+
+  return result;
+end;
+$$;
 notify pgrst,'reload schema';
 commit;
