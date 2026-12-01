@@ -18,6 +18,7 @@ async function sqlTest(){
  await db.exec(fs.readFileSync("supabase/migrations/20261201090000_studio_backgrounds.sql","utf8"));
  await db.exec(fs.readFileSync("supabase/migrations/20261201101000_plus_rings_rank_doodles.sql","utf8"));
  await db.exec(fs.readFileSync("supabase/migrations/20261201152000_plus_pet_shells.sql","utf8"));
+ await db.exec(fs.readFileSync("supabase/migrations/20261201160000_plus_pet_character_models.sql","utf8"));
  async function as(id,role="authenticated"){await db.exec("reset role");await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec("set role "+role);}
  const data=async(q,args=[]) => (await db.query(q,args)).rows[0].data;
  const save=(d=details)=>data("select studylab_plus_save_appearance('galaxy','#abcdef','aurora','mint','nebula','micro',$1::jsonb,'science','books','halo','mono') as data",[JSON.stringify(d)]);
@@ -53,6 +54,14 @@ async function sqlTest(){
  assert.equal((await save(legacy)).details.petModel,"codex");
  await assert.rejects(save({...codex,petModel:"unavailable"}),/check constraint/);
  await assert.rejects(save({...codex,bodyColor:"url(unsafe)"}),/check constraint/);
+ const ghost={...details,petModel:"ghost",cap:"on",eyeColor:"#fffaf4",mouth:"dot",bodyColor:"default",trimColor:"default"};
+ assert.deepEqual((await save(ghost)).details,ghost);
+ assert.equal((await save(legacy)).details.cap,"on");
+ await assert.rejects(save({...ghost,cap:"invalid"}),/check constraint/);
+ for(const petModel of ["hood","tempo"]){
+  const settings={...details,petModel,cap:"default",bodyColor:"default",trimColor:"default"};
+  assert.deepEqual((await save(settings)).details,settings);
+ }
  await as(free);
  const publicStyle=await data("select studylab_plus_profile_state($1) as data",[member]);
  assert.deepEqual(publicStyle,{active:true,cover:"galaxy",frame:"#abcdef",effect:"aurora",bubble:"mint",pattern:"science",cardPattern:"books",cardGlow:"halo",chatFont:"mono",rankDailyColor:"#a78bfa",rankWeeklyColor:"#22d3ee",rankPattern:"books"});
@@ -126,11 +135,11 @@ async function domTest(){
  const models=d.querySelector(".sl-plus-studio");
  const choice=model=>models.querySelector('[data-option-key="details.petModel"][data-choice="'+model+'"]');
  assert.equal(choice("default").getAttribute("aria-pressed"),"true");
- assert.equal(models.querySelectorAll('[data-option-key="details.petModel"]').length,6);
+ assert.equal(models.querySelectorAll('[data-option-key="details.petModel"]').length,9);
  const sample=models.querySelector(".sl-plus-pet-sample");
  for(const [model,available,unavailable] of [
   ["desk","mouth","bodyColor"],["orbit","glow","trimColor"],["rover","bodyColor","glow"],
-  ["cloud","eyeColor","glow"],["codex","trimColor","shape"]
+  ["cloud","eyeColor","glow"],["hood","eyeColor","cap"],["tempo","mouth","cap"],["codex","trimColor","shape"]
  ]){
   choice(model).click();
   assert.equal(sample.dataset.plusModel,model);
@@ -148,6 +157,31 @@ async function domTest(){
  await wait(()=>!d.querySelector(".sl-plus-studio"));
  assert.equal((await api.ownAppearance()).details.petModel,"codex");
  assert.equal((await api.ownAppearance()).details.bodyColor,"#bba0ff");
+ await api.openStudio("pet");
+ const ghostStudio=d.querySelector(".sl-plus-studio");
+ ghostStudio.querySelector('[data-option-key="details.petModel"][data-choice="ghost"]').click();
+ const ghostSample=ghostStudio.querySelector(".sl-plus-pet-sample");
+ assert.equal(ghostSample.dataset.plusCap,"default");
+ assert.equal(ghostSample.style.getPropertyValue("--sl-plus-eye-color"),"#fffaf4");
+ ghostStudio.querySelector('[data-option-key="details.cap"][data-choice="on"]').click();
+ ghostStudio.querySelector('[data-option-key="details.mouth"][data-choice="dot"]').click();
+ ghostStudio.querySelector('[data-option-key="details.eyeColor"][data-choice="#ffb6db"]').click();
+ assert.equal(ghostSample.dataset.plusCap,"on");
+ ghostStudio.querySelector(".sl-plus-apply").click();
+ await wait(()=>ghostStudio.querySelector(".sl-plus-apply").textContent==="Applied");
+ assert.equal((await api.ownAppearance()).details.cap,"on");
+ ghostStudio.querySelector(".sl-plus-close").click();
+ await wait(()=>!d.querySelector(".sl-plus-studio"));
+ await api.openStudio("pet");
+ const savedGhost=d.querySelector(".sl-plus-studio");
+ assert.equal(savedGhost.querySelector(".sl-plus-pet-sample").dataset.plusMouth,"dot");
+ assert.equal(savedGhost.querySelector(".sl-plus-pet-sample").style.getPropertyValue("--sl-plus-eye-color"),"#ffb6db");
+ savedGhost.querySelector('[data-option-key="details.cap"][data-choice="default"]').click();
+ savedGhost.querySelector(".sl-plus-apply").click();
+ await wait(()=>savedGhost.querySelector(".sl-plus-apply").textContent==="Applied");
+ assert.equal((await api.ownAppearance()).details.cap,"default");
+ savedGhost.querySelector(".sl-plus-close").click();
+ await wait(()=>!d.querySelector(".sl-plus-studio"));
  await api.open();d.querySelector(".is-plus .sl-plus-action").click();assert.equal((await api.ownAppearance()).active,false);
  await api.openStudio("cover");d.querySelector(".sl-plus-apply").click();await wait(()=>d.querySelector(".sl-plus-plans")?.open);assert.ok(d.querySelector(".sl-plus-studio")?.open);d.querySelector(".sl-plus-plans .sl-plus-close").click();d.querySelector(".sl-plus-studio .sl-plus-close").click();const menu=d.createElement("div");menu.innerHTML='<button data-account-action="profile">Edit</button>';d.body.append(menu);await api.attachMenu(menu,()=>{},()=>{});assert.match(menu.querySelector(".sl-plus-menu-entry").textContent,/Try StudyLab Plus/);
  console.log("PASS: Free draft preview, gated Apply, demo activation, retained draft, pet preview/save, reset and zero database writes.");

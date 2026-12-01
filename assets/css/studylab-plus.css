@@ -634,3 +634,54 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
   background:radial-gradient(ellipse at 25% 12%,color-mix(in srgb,var(--sl-plus-pet-body) 43%,#101724),#101724 58%)!important;
 }
 .sl-pet-character[data-plus-shell^="#"]::before{opacity:.45}
+
+.sl-pet-character:is([data-plus-model="ghost"],[data-plus-model="hood"],[data-plus-model="tempo"])[data-plus-model] {
+  width:92px;
+  height:92px;
+  border:0!important;
+  background:none!important;
+  box-shadow:none!important;
+}
+.sl-pet-character:is([data-plus-model="ghost"],[data-plus-model="hood"],[data-plus-model="tempo"])::before {
+  content:none;
+}
+.sl-pet-character:is([data-plus-model="ghost"],[data-plus-model="hood"],[data-plus-model="tempo"]) .sl-pet-visual {
+  background:var(--pet-art) center/100% 100% no-repeat;
+}
+.sl-pet-character[data-plus-model="ghost"]{--pet-art:url("../icon/pet-ghost.svg")}
+.sl-pet-character[data-plus-model="hood"]{--pet-art:url("../icon/pet-hood.svg")}
+.sl-pet-character[data-plus-model="tempo"]{--pet-art:url("../icon/pet-tempo.svg")}
+.sl-pet-character[data-plus-model="ghost"][data-plus-cap="on"] .sl-pet-visual {
+  background-image:url("../icon/pet-ghost-cap.svg"),var(--pet-art);
+}
+.sl-pet-character[data-plus-model="ghost"] .sl-pet-eye{top:31%;width:14px;height:24px}
+.sl-pet-character[data-plus-model="ghost"] .sl-pet-eye.left{left:33%}
+.sl-pet-character[data-plus-model="ghost"] .sl-pet-eye.right{right:28%}
+.sl-pet-character[data-plus-model="ghost"]:not([data-state="sleeping"]):not([data-blink="true"]) .sl-pet-eye>i {
+  width:10px!important;
+  height:19px!important;
+  border-radius:50%!important;
+  clip-path:none!important;
+  box-shadow:0 0 5px color-mix(in srgb,var(--sl-plus-eye-color) 50%,transparent)!important;
+}
+.sl-pet-character[data-plus-model="ghost"] .sl-pet-mouth{left:52%;bottom:35%;width:10px;height:4px;color:var(--sl-plus-eye-color)}
+.sl-pet-character[data-plus-model="ghost"][data-plus-mouth="default"] .sl-pet-mouth{visibility:hidden}
+.sl-pet-character[data-plus-model="hood"] .sl-pet-eye{top:44%;width:15px;height:17px}
+.sl-pet-character[data-plus-model="hood"] .sl-pet-eye.left{left:34%}
+.sl-pet-character[data-plus-model="hood"] .sl-pet-eye.right{right:27%}
+.sl-pet-character[data-plus-model="hood"]:not([data-state="sleeping"]):not([data-blink="true"]) .sl-pet-eye>i {
+  width:11px!important;
+  height:15px!important;
+  border-radius:50% 50% 45% 45%!important;
+  clip-path:none;
+}
+.sl-pet-character[data-plus-model="hood"] .sl-pet-mouth{left:53%;bottom:33%;width:9px;height:4px}
+.sl-pet-character[data-plus-model="tempo"] .sl-pet-eye{top:42%;width:14px;height:16px}
+.sl-pet-character[data-plus-model="tempo"] .sl-pet-eye.left{left:33%}
+.sl-pet-character[data-plus-model="tempo"] .sl-pet-eye.right{right:33%}
+.sl-pet-character[data-plus-model="tempo"]:not([data-state="sleeping"]):not([data-blink="true"]) .sl-pet-eye>i {
+  width:11px!important;
+  height:11px!important;
+  border-radius:4px!important;
+}
+.sl-pet-character[data-plus-model="tempo"] .sl-pet-mouth{bottom:36%;width:10px;height:4px;color:var(--sl-plus-eye-color)}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="hood" x2="1" y2="1">
+      <stop stop-color="#faf8ee"/>
+      <stop offset=".48" stop-color="#ded9d0"/>
+      <stop offset="1" stop-color="#9296ac"/>
+    </linearGradient>
+    <radialGradient id="face">
+      <stop stop-color="#303245"/>
+      <stop offset="1" stop-color="#171924"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#hood)" stroke="#4a4c61" stroke-width="1.6" stroke-linejoin="round"
+    d="M57 8c-23-4-41 13-47 39-2 12 1 24 7 32l4-12c4 14 14 23 29 24 13 1 28-8 32-21l9 5c4-7 3-18 0-29C84 22 76 14 67 10l2-7Z"/>
+  <path fill="url(#face)" stroke="#77798a" stroke-width="1.5"
+    d="M49 24c17-2 31 13 32 29 1 13-10 22-28 23-19 1-30-7-30-20s11-30 26-32Z"/>
+  <path fill="none" stroke="#fff" stroke-opacity=".62" stroke-width="2" stroke-linecap="round"
+    d="M17 50c3-15 13-29 23-33"/>
+  <path fill="#e8aec5" stroke="#8e5770" stroke-width="1.1"
+    d="M51 80c-3-3-7-1-7 2 0 4 7 7 7 7s7-4 7-7c0-3-4-5-7-2Z"/>
+</svg>
