@@ -490,3 +490,11 @@ html[data-theme=light] .sl-advertiser-dialog.sl-plus-dialog{
 .sl-ad-review-pay{padding:11px;border-radius:11px;background:#426bd3;color:white;border:0;cursor:pointer;font-weight:700}
 .sl-ad-review-pay:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:680px){.sl-advertiser-preview-frame{padding-top:30px}.sl-ad-preview-site-header{height:25px;font-size:.65rem}.sl-ad-preview-site-content{inset:30px 5px 5px}.sl-ad-review-preview .sl-ad-review-creative{max-height:260px}.sl-ad-review-details>div{font-size:.78rem}}
+
+.sl-ad-layout-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sl-ad-layout-grid button{display:grid;gap:6px;min-width:0;padding:8px;border-radius:10px;text-align:center}
+.sl-ad-layout-grid strong{font-size:.75rem;overflow-wrap:anywhere}
+.sl-ad-layout-sample{height:66px;border-radius:7px;background:var(--ad-ui-input);padding:7px;display:flex;flex-direction:column;gap:4px;justify-content:center}
+.sl-ad-layout-sample i{display:block;min-height:15px;flex:1;border-radius:4px;background:#7199e640}
+.sl-ad-layout-sample em{height:4px;background:#96a9c8;border-radius:4px;width:90%}.sl-ad-layout-sample em+em{width:62%}
+.sl-ad-layout-sample b{height:8px;background:#426bd3;border-radius:3px;width:100%}
