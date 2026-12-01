@@ -1,0 +1,265 @@
+begin;
+alter table studylab_private.sponsored_campaigns
+  add column design jsonb not null default '{}'::jsonb,
+  drop constraint sponsored_campaigns_review_state_check,
+  add constraint sponsored_campaigns_review_state_check check (review_state in ('published','pending','removed')),
+  drop constraint sponsored_campaigns_title_check,
+  add constraint sponsored_campaigns_title_check check (char_length(btrim(title)) <= 100),
+  drop constraint sponsored_campaigns_body_check,
+  add constraint sponsored_campaigns_body_check check (char_length(btrim(body)) <= 250),
+  drop constraint sponsored_campaigns_label_check,
+  add constraint sponsored_campaigns_label_check check (char_length(btrim(label)) <= 24),
+  drop constraint sponsored_campaigns_link_check,
+  add constraint sponsored_campaigns_link_check check (link='' or (char_length(link)<=1500 and link ~ '^https://[A-Za-z0-9]'));
+create table studylab_private.ad_daily_stats (
+  campaign_id bigint not null references studylab_private.sponsored_campaigns(id),
+  day date not null, impressions bigint not null default 0, clicks bigint not null default 0,
+  primary key(campaign_id,day)
+);
+alter table studylab_private.ad_daily_stats enable row level security;
+revoke all on studylab_private.ad_daily_stats from public,anon,authenticated;
+-- Short-lived, private deduplication keys; never returned to advertisers.
+create table studylab_private.ad_daily_seen (
+  campaign_id bigint not null, day date not null, viewer uuid not null, event text not null check(event in ('impression','click')),
+  primary key(campaign_id,day,viewer,event)
+);
+alter table studylab_private.ad_daily_seen enable row level security;
+revoke all on studylab_private.ad_daily_seen from public,anon,authenticated;
+create index ad_daily_seen_day_idx on studylab_private.ad_daily_seen(day);
+create function studylab_private.validate_ad_design(buyer uuid,d jsonb)
+returns void language plpgsql set search_path='' as $$
+begin
+  if coalesce(d->>'background_path','')<>'' and (
+    d->>'background_path' !~ ('^'||buyer::text||'/[a-z0-9-]+[.](png|jpg|webp)$')
+    or not exists(select 1 from storage.objects where bucket_id='studylab-ad-images' and name=d->>'background_path')
+  ) then raise exception 'Invalid background image'; end if;
+  if coalesce(d->>'bg_color','#172c4e') !~ '^#[0-9a-fA-F]{6}$'
+    or coalesce(d->>'text_color','#ffffff') !~ '^#[0-9a-fA-F]{6}$'
+    or coalesce(d->>'button_color','#2563eb') !~ '^#[0-9a-fA-F]{6}$'
+    or coalesce((d->>'darkness')::int,65) not between 0 and 100
+    or coalesce((d->>'blur')::int,0) not between 0 and 12
+    or coalesce(d->>'image_position','right') not in ('left','right')
+    or coalesce(d->>'image_ratio','square') not in ('square','portrait')
+    or coalesce(d->>'corner_shape','rounded') not in ('square','rounded','round')
+    then raise exception 'Invalid creative style'; end if;
+end; $$;
+create function studylab_private.ad_design(d jsonb) returns jsonb
+language sql immutable set search_path='' as $$
+select jsonb_strip_nulls(jsonb_build_object(
+ 'background_path',nullif(d->>'background_path',''),'bg_color',d->>'bg_color','text_color',d->>'text_color',
+ 'button_color',d->>'button_color','darkness',d->>'darkness','blur',d->>'blur',
+ 'image_position',d->>'image_position','image_ratio',d->>'image_ratio','corner_shape',d->>'corner_shape'));
+$$;
+create or replace function public.studylab_create_checkout(p_buyer uuid,p_environment text,p_product text,p_details jsonb)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  item studylab_private.checkout_orders%rowtype;
+  placement text;
+begin
+  if not exists(select 1 from auth.users where id=p_buyer and not coalesce(is_anonymous,false)) then
+    raise exception 'Registered account required';
+  end if;
+  item.environment:=p_environment;
+  item.product:=p_product;
+  item.buyer:=p_buyer;
+  if p_product='plus' then
+    if not exists(select 1 from public.studylab_plus_settings where enabled) then raise exception 'Plus unavailable'; end if;
+    item.months:=(p_details->>'months')::int;
+    item.amount_minor:=case item.months when 1 then 19900 when 3 then 49900 when 12 then 179900 end;
+  else
+    if p_product not in ('ad','renew') or not exists(select 1 from studylab_private.approved_advertisers where user_id=p_buyer) then
+      raise exception 'Verified adult advertiser required';
+    end if;
+    if p_product='renew' then
+      select id,c.placement into strict item.campaign_id,placement from studylab_private.sponsored_campaigns c
+      where id=(p_details->>'campaign')::bigint and advertiser_id=p_buyer and review_state='published';
+    elsif p_product='ad' then
+      if coalesce(p_details->>'image_path','') <> '' and (
+        p_details->>'image_path' !~ ('^' || p_buyer::text || '/[a-z0-9-]+[.](png|jpg|webp)$')
+        or not exists (select 1 from storage.objects where bucket_id='studylab-ad-images' and name=p_details->>'image_path')
+      ) then raise exception 'Invalid campaign image'; end if;
+      if coalesce(p_details->>'accent','blue') not in ('blue','violet','green','orange') then
+        raise exception 'Invalid campaign accent';
+      end if;
+      perform studylab_private.validate_ad_design(p_buyer,p_details);
+      item.creative:=p_details;
+      placement:=p_details->>'placement';
+      if not coalesce(char_length(btrim(coalesce(p_details->>'title',''))) between 0 and 100 and
+         char_length(btrim(coalesce(p_details->>'body',''))) between 0 and 250 and
+         char_length(btrim(coalesce(p_details->>'label',''))) between 0 and 24 and
+         (coalesce(p_details->>'link','')='' or (char_length(p_details->>'link') <= 1500 and p_details->>'link' ~ '^https://[A-Za-z0-9]' and coalesce(p_details->>'label','')<>'')) and (coalesce(p_details->>'title','')<>'' or coalesce(p_details->>'body','')<>'' or coalesce(p_details->>'image_path','')<>'' or coalesce(p_details->>'background_path','')<>'') and
+         (p_details->>'seconds')::int between 5 and 30,false) then raise exception 'Invalid campaign'; end if;
+    end if;
+    item.amount_minor:=case placement when 'banner' then 49900 when 'left' then 99900 when 'right' then 99900 when 'center' then 149900 end;
+  end if;
+  insert into studylab_private.checkout_orders(buyer,environment,product,amount_minor,months,creative,campaign_id)
+  values(item.buyer,item.environment,item.product,item.amount_minor,item.months,item.creative,item.campaign_id)
+  returning * into item;
+  return jsonb_build_object('id',item.id,'amount_minor',item.amount_minor,'product',item.product);
+end; $$;
+create or replace function public.studylab_capture_checkout(p_order uuid,p_environment text,p_payment text,p_amount integer)
+returns void language plpgsql security definer set search_path='' as $$
+declare
+  o studylab_private.checkout_orders%rowtype;
+  ends timestamptz;
+begin
+  select * into strict o from studylab_private.checkout_orders where id=p_order and environment=p_environment for update;
+  if p_amount is distinct from o.amount_minor or coalesce(length(p_payment),0) not between 1 and 128 then
+    raise exception 'Payment mismatch';
+  end if;
+  if o.payment_id=p_payment then return; end if;
+  if o.paid_at is not null then raise exception 'Order already paid'; end if;
+  update studylab_private.checkout_orders set payment_id=p_payment,paid_at=now() where id=o.id;
+  if o.environment='sandbox' then return; end if;
+  perform 1 from auth.users where id=o.buyer for update;
+  if o.product='plus' then
+    select greatest(now(),max(s.paid_until)) + make_interval(months=>o.months) into ends
+    from public.studylab_plus_billing_subscriptions s join public.studylab_plus_billing_orders b
+    on b.id=s.order_id and b.environment=s.environment
+    where b.user_id=o.buyer and b.environment='live' and s.state in ('active','cancelled');
+    insert into public.studylab_plus_billing_orders(id,user_id,environment,plan_months,amount_minor)
+    values(o.id,o.buyer,'live',o.months,o.amount_minor);
+    insert into public.studylab_plus_billing_payments(environment,provider_payment_id,order_id,amount_minor,currency,state)
+    values('live',p_payment,o.id,o.amount_minor,'LKR','confirmed');
+    insert into public.studylab_plus_billing_subscriptions(order_id,environment,provider_subscription_id,state,paid_until)
+    values(o.id,'live','one-time-'||o.id,'active',ends);
+  elsif o.product='ad' then
+    insert into studylab_private.sponsored_campaigns(placement,title,body,link,label,seconds,advertiser_id,image_path,accent,design,review_state,paused)
+    values(o.creative->>'placement',coalesce(o.creative->>'title',''),coalesce(o.creative->>'body',''),coalesce(o.creative->>'link',''),
+      coalesce(o.creative->>'label',''),(o.creative->>'seconds')::int,o.buyer,nullif(o.creative->>'image_path',''),coalesce(o.creative->>'accent','blue'),studylab_private.ad_design(o.creative),'pending',true) returning id into o.campaign_id;
+    update studylab_private.checkout_orders set campaign_id=o.campaign_id where id=o.id;
+  else
+    update studylab_private.sponsored_campaigns set expires_at=greatest(now(),expires_at)+interval '168 hours',
+      renewal_requested_at=null where id=o.campaign_id and advertiser_id=o.buyer and review_state='published';
+    if not found then raise exception 'Campaign removed during checkout'; end if;
+  end if;
+end; $$;
+create or replace function public.studylab_advertiser_campaigns()
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not exists (select 1 from auth.users where id=auth.uid() and not coalesce(is_anonymous,false)) then
+    raise exception 'Registered account required' using errcode = '42501';
+  end if;
+  return coalesce((select jsonb_agg(to_jsonb(c) order by c.id desc)
+    from (select id, title, placement, review_state, paused, expires_at, renewal_requested_at, image_path, accent, design, body, link, label, seconds,
+          (select coalesce(sum(impressions),0) from studylab_private.ad_daily_stats s where s.campaign_id=sponsored_campaigns.id) impressions,
+          (select coalesce(sum(clicks),0) from studylab_private.ad_daily_stats s where s.campaign_id=sponsored_campaigns.id) clicks
+          from studylab_private.sponsored_campaigns
+          where advertiser_id = auth.uid() order by id desc limit 25) c), '[]'::jsonb);
+end;
+$$;
+create or replace function public.studylab_sponsored_campaigns(p_popup boolean)
+returns jsonb language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  membership jsonb;
+  paid_entitlement boolean;
+begin
+  if p_popup is null then return '[]'::jsonb; end if;
+  if p_popup then
+    if auth.uid() is null or to_regprocedure('public.studylab_plus_status()') is null then
+      return '[]'::jsonb;
+    end if;
+    begin
+      execute 'select public.studylab_plus_status()' into membership;
+      if membership->'active' is distinct from 'false'::jsonb then return '[]'::jsonb; end if;
+      if to_regclass('public.studylab_plus_billing_subscriptions') is not null then
+        execute $paid$
+          select exists (
+            select 1 from public.studylab_plus_billing_subscriptions s
+            join public.studylab_plus_billing_orders o on o.id = s.order_id and o.environment = s.environment
+            where o.user_id = auth.uid() and s.environment = 'live'
+              and s.state in ('active', 'cancelled') and s.paid_until > now()
+          )
+        $paid$ into paid_entitlement;
+        if paid_entitlement then return '[]'::jsonb; end if;
+      end if;
+    exception when insufficient_privilege then
+      return '[]'::jsonb;
+    end;
+  end if;
+  return coalesce((select jsonb_agg(to_jsonb(c) order by c.published_at desc, c.id desc)
+    from (select id, placement, title, body, link, label, seconds, published_at, expires_at, image_path, accent, design
+      from studylab_private.sponsored_campaigns
+      where review_state = 'published' and not paused and expires_at > now() and (placement <> 'banner') = p_popup
+      order by case when p_popup then md5(id::text || (current_date::text) || coalesce(auth.uid()::text,'')) else '' end, published_at desc, id desc limit case when p_popup then 1 else 20 end) c), '[]'::jsonb);
+end;
+$$;
+create or replace function public.studylab_admin_review_campaign(
+  p_id bigint, p_action text, p_title text default null, p_body text default null,
+  p_link text default null, p_label text default null
+) returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is null or not coalesce(public.studylab_social_is_admin(), false) then
+    raise exception 'Admin access required' using errcode = '42501';
+  end if;
+  if p_action = 'edit' then
+    update studylab_private.sponsored_campaigns
+    set title = btrim(p_title), body = btrim(p_body), link = btrim(p_link), label = btrim(p_label)
+    where id = p_id and review_state <> 'removed';
+  elsif p_action = 'approve' then
+    update studylab_private.sponsored_campaigns set review_state='published',paused=false,
+      published_at=now(),expires_at=case when design->>'previous_expiry' is not null then (design->>'previous_expiry')::timestamptz else now()+interval '168 hours' end,
+      design=design-'previous_expiry'
+    where id=p_id and review_state='pending' and exists(select 1 from studylab_private.approved_advertisers where user_id=advertiser_id);
+  elsif p_action = 'remove' then
+    update studylab_private.sponsored_campaigns
+    set review_state = 'removed', paused = true, renewal_requested_at = null where id = p_id and review_state <> 'removed';
+  else
+    raise exception 'Unknown review action' using errcode = '22023';
+  end if;
+  if not found then
+    raise exception 'Campaign is unavailable for this action' using errcode = '22023';
+  end if;
+  insert into studylab_private.activity(actor, action, target)
+  values (auth.uid(), initcap(p_action) || ' sponsored campaign', p_id::text);
+end;
+$$;
+grant execute on function public.studylab_admin_allow_advertiser(uuid) to authenticated;
+
+create function public.studylab_advertiser_eligible() returns boolean
+language sql stable security definer set search_path='' as $$
+select exists(select 1 from studylab_private.approved_advertisers where user_id=auth.uid());
+$$;
+create function public.studylab_advertiser_manage(p_id bigint,p_action text,p_title text default null,p_body text default null,p_link text default null,p_label text default null)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null then raise exception 'Sign in required'; end if;
+  if p_action='remove' then
+    update studylab_private.sponsored_campaigns set paused=true,review_state='removed' where id=p_id and advertiser_id=auth.uid() and review_state='published';
+  elsif p_action in ('pause','resume') then
+    update studylab_private.sponsored_campaigns set paused=(p_action='pause') where id=p_id and advertiser_id=auth.uid() and review_state='published' and expires_at>now();
+  elsif p_action='edit' then
+    if coalesce(p_title,'')='' and coalesce(p_body,'')='' then raise exception 'Enter title or description'; end if;
+    if coalesce(p_link,'')<>'' and (p_link !~ '^https://[A-Za-z0-9]' or coalesce(p_label,'')='') then raise exception 'Invalid destination'; end if;
+    update studylab_private.sponsored_campaigns set title=coalesce(p_title,''),body=coalesce(p_body,''),link=coalesce(p_link,''),label=coalesce(p_label,''),
+      paused=true, review_state='pending', design=design||jsonb_build_object('previous_expiry',expires_at)
+      where id=p_id and advertiser_id=auth.uid() and review_state='published' and expires_at>now();
+  else raise exception 'Unknown action'; end if;
+  if not found then raise exception 'Campaign unavailable'; end if;
+end; $$;
+
+create function public.studylab_record_ad_event(p_id bigint,p_event text) returns void
+language plpgsql security definer set search_path='' as $$
+declare d date:=(now() at time zone 'Asia/Colombo')::date;
+begin
+ if auth.uid() is null or p_event not in ('impression','click') then return; end if;
+ if not exists(select 1 from studylab_private.sponsored_campaigns where id=p_id and review_state='published' and not paused and expires_at>now()) then return; end if;
+ insert into studylab_private.ad_daily_seen(campaign_id,day,viewer,event) values(p_id,d,auth.uid(),p_event) on conflict do nothing;
+ if not found then return; end if;
+ insert into studylab_private.ad_daily_stats(campaign_id,day,impressions,clicks) values(p_id,d,(p_event='impression')::int,(p_event='click')::int)
+ on conflict(campaign_id,day) do update set impressions=studylab_private.ad_daily_stats.impressions+excluded.impressions, clicks=studylab_private.ad_daily_stats.clicks+excluded.clicks;
+ delete from studylab_private.ad_daily_seen where day<d-1;
+end; $$;
+create function public.studylab_admin_ad_stats() returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+begin
+ if not coalesce(public.studylab_social_is_admin(),false) then raise exception 'Admin access required'; end if;
+ return jsonb_build_object('impressions',(select coalesce(sum(impressions),0) from studylab_private.ad_daily_stats),'clicks',(select coalesce(sum(clicks),0) from studylab_private.ad_daily_stats),'active',(select count(*) from studylab_private.sponsored_campaigns where review_state='published' and not paused and expires_at>now()),'pending',(select count(*) from studylab_private.sponsored_campaigns where review_state='pending'));
+end; $$;
+revoke all on function public.studylab_advertiser_eligible(),public.studylab_advertiser_manage(bigint,text,text,text,text,text),public.studylab_record_ad_event(bigint,text),public.studylab_admin_ad_stats() from public,anon,authenticated;
+grant execute on function public.studylab_advertiser_eligible(),public.studylab_advertiser_manage(bigint,text,text,text,text,text),public.studylab_record_ad_event(bigint,text),public.studylab_admin_ad_stats() to authenticated;
+notify pgrst,'reload schema';
+commit;
