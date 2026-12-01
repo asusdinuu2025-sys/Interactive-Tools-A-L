@@ -107,6 +107,7 @@ async function domTest(){
  const api=w.StudyLabPlus;
  await api.openStudio("cover");
  const studio=d.querySelector(".sl-plus-studio");
+ await wait(()=>studio.querySelector(".sl-plus-appearance-sample strong").textContent.includes("Test student"));
  assert.ok(studio?.open);assert.equal(studio.querySelector(".sl-plus-appearance-sample strong").textContent.includes("Test student"),true);assert.equal(studio.querySelector("[data-category=timer]"),null);assert.equal(studio.querySelector(".sl-plus-studio-layout").firstElementChild.className,"sl-plus-studio-controls");assert.equal((await api.ownAppearance()).active,false);
  studio.querySelector('[data-option-key="cover"][data-choice="galaxy"]').click();assert.equal(studio.querySelector('[data-option-key="pattern"]'),null);assert.equal(studio.querySelector(".sl-plus-appearance-sample").dataset.plusMotifs,"none");studio.querySelector("[data-category=frame]").click();assert.equal(studio.querySelector('[data-option-key="frame"][data-choice="custom"]'),null);assert.equal(studio.querySelector('[data-option-key="frame"][data-choice="rainbow"]'),null);studio.querySelector('[data-option-key="frame"][data-choice="cyan"]').click();assert.equal(studio.querySelector(".sl-plus-sample-avatar").dataset.plusFrame,"cyan");
  studio.querySelector("[data-category=effect]").click();studio.querySelector('[data-option-key="effect"][data-choice="space-blue"]').click();assert.equal(studio.querySelector(".sl-plus-live-sample").dataset.plusCover,"space-blue");assert.equal(studio.querySelector("[data-option-key=cardGlow]"),null);studio.querySelector("[data-category=rank]").click();assert.equal(studio.querySelector("[data-option-key=\"details.rankDailyColor\"]"),null);studio.querySelector('[data-option-key="details.rankPattern"][data-choice="science"]').click();assert.equal(studio.querySelectorAll('.sl-plus-ranking-preview > .room-rank .sl-plus-floats svg').length,12);studio.querySelector("[data-category=bubble]").click();studio.querySelector('[data-option-key="chatFont"][data-choice="italic"]').click();assert.equal(studio.querySelector(".sl-plus-chat-sample").dataset.plusChatFont,"italic");assert.equal(studio.querySelector("[data-category=workspace]"),null);assert.equal(studio.querySelectorAll(".sl-plus-ranking-preview .room-avatar svg").length,2);assert.equal(studio.querySelector(".sl-plus-appearance-sample").dataset.plusCover,"galaxy");
@@ -177,6 +178,9 @@ async function domTest(){
  assert.equal(ghostSample.dataset.plusCap,"on");
  ghostChoice(ghostStudio,"cap","witch").click();
  ghostChoice(ghostStudio,"bodyColor","#ffffff").click();
+ const whiteGhost=ghostChoice(ghostStudio,"bodyColor","#ffffff").querySelector(".sl-plus-pet-thumbnail-robot");
+ assert.equal(whiteGhost.querySelectorAll(".sl-pet-eye").length,2);
+ assert.equal(whiteGhost.style.getPropertyValue("--sl-plus-eye-color"),"#111111");
  ghostChoice(ghostStudio,"eyeColor","#111111").click();
  ghostChoice(ghostStudio,"sunglasses","on").click();
  assert.equal(ghostSample.dataset.plusCap,"witch");
@@ -209,4 +213,33 @@ async function domTest(){
  console.log("PASS: Free draft preview, gated Apply, demo activation, retained draft, pet preview/save, reset and zero database writes.");
  }finally{w.close();}
 }
-(async()=>{await sqlTest();await domTest();})().catch(e=>{console.error(e);process.exitCode=1;});
+async function slowStudioTest(){
+ const dom=new JSDOM("<!doctype html><html><body></body></html>",{url:"https://studylablk.netlify.app/",runScripts:"outside-only"});
+ const w=dom.window,d=w.document;
+ try{
+  w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute("open","");};
+  let resolveSaved,writes=0,statusCalls=0;
+  w.StudyLabAccount={ready:Promise.resolve(),getUser:()=>({id:free}),getProfile:()=>new Promise(()=>{}),client:{rpc(name){
+   if(name==="studylab_plus_profile_state"&&!resolveSaved)return new Promise(resolve=>{resolveSaved=resolve;});
+   if(name==="studylab_plus_status"){statusCalls++;return Promise.resolve({data:{enabled:true,active:false}});}
+   if(name==="studylab_plus_save_appearance")writes++;
+   return Promise.resolve({data:{active:false}});
+  }}};
+  w.eval(fs.readFileSync("assets/js/studylab-plus.js","utf8"));
+  const opened=w.StudyLabPlus.openStudio("pet");
+  const studio=d.querySelector(".sl-plus-studio");
+  assert.equal(studio.open,true);
+  assert.equal(statusCalls,0);
+  assert.equal(studio.querySelector(".sl-plus-apply").disabled,true);
+  studio.querySelector('[data-option-key="details.petModel"][data-choice="ghost"]').click();
+  resolveSaved({data:{active:false}});
+  await opened;
+  assert.equal(studio.querySelector(".sl-plus-pet-sample").dataset.plusModel,"ghost");
+  assert.equal(statusCalls,0);
+  await studio.querySelector(".sl-plus-apply").onclick();
+  assert.equal(d.querySelector(".sl-plus-plans").open,true);
+  assert.equal(writes,0);
+  console.log("PASS: Studio opens with pending account requests and Free Apply opens plans without saving.");
+ }finally{w.close();}
+}
+(async()=>{await sqlTest();await domTest();await slowStudioTest();})().catch(e=>{console.error(e);process.exitCode=1;});

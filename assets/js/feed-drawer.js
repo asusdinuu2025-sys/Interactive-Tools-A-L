@@ -8,12 +8,13 @@
   const main = document.querySelector("main.container");
   if (!header || !main) return;
 
-  const layout = document.createElement("div");
-  layout.className = "sl-home-layout";
+  const existingLayout = main.closest("#studyLabHomeLayout");
+  const layout = existingLayout || document.createElement("div");
+  layout.classList.add("sl-home-layout");
   layout.id = "studyLabHomeLayout";
 
-  const content = document.createElement("div");
-  content.className = "sl-home-content";
+  const content = existingLayout ? main.closest(".sl-home-content") : document.createElement("div");
+  content.classList.add("sl-home-content");
 
   const panel = document.createElement("aside");
   panel.className = "sl-feed-panel";
@@ -115,9 +116,14 @@
   floatingShortcut.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 9h8M8 13h5"/></svg><span>Social</span>';
   floatingShortcut.addEventListener("click", () => toggle.click());
   document.body.append(floatingShortcut);
-  header.parentNode.insertBefore(layout, header);
-  content.append(header, main);
-  layout.append(content, panel);
+  if (existingLayout) {
+    if (!content.contains(header)) content.prepend(header);
+  } else {
+    header.before(layout);
+    content.append(header, main);
+    layout.append(content);
+  }
+  layout.append(panel);
   const backdrop = document.createElement("button");
   backdrop.className = "sl-feed-backdrop";
   backdrop.type = "button";

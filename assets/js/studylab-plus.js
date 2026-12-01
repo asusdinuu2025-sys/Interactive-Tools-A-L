@@ -77,14 +77,14 @@ function changed(){d.dispatchEvent(new Event("studylab:plus-changed"));}
 function setDemo(on){const u=root.StudyLabAccount?.getUser?.();if(!preview||!eligible(u))return;if(on&&demoUser!==u.id)demoAppearance=appearance(null);demoUser=on?u.id:null;persistDemo();changed();}
 async function adFree(){return false;}
 async function profileState(id){
- const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!u?.id||!id)return appearance(null);
+ const a=root.StudyLabAccount;if(!a?.getUser?.()?.id)await a?.ready;const u=a?.getUser?.();if(!u?.id||!id)return appearance(null);
  if(preview&&id===u.id)return currentDemo()?{...demoAppearance,active:true,demo:true}:appearance(null);
  try{const r=await withDeadline(a.client.rpc("studylab_plus_profile_state",{p_user:id}));return r.error||a.getUser()?.id!==u.id?appearance(null):appearance(r.data);}catch(_){return appearance(null);}
 }
-async function saveAppearance(cover,frame,extras={}){
+async function saveAppearance(cover,frame,extras={},prior){
  if(!covers.includes(cover)||!validFrame(frame))throw Error("Choose a valid appearance.");
- const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!eligible(u))throw Error("Sign in first.");
- const prior=await profileState(u.id);if(a.getUser()?.id!==u.id)throw Error("Session changed.");const next=appearance({...prior,...extras,active:true,cover,frame});if(currentDemo()){demoAppearance=next;persistDemo();changed();return;}
+ const a=root.StudyLabAccount;if(!a?.getUser?.()?.id)await a?.ready;const u=a?.getUser?.();if(!eligible(u))throw Error("Sign in first.");
+ prior??=await profileState(u.id);if(a.getUser()?.id!==u.id)throw Error("Session changed.");const next=appearance({...prior,...extras,active:true,cover,frame});if(currentDemo()){demoAppearance=next;persistDemo();changed();return;}
  const state=await status();if(!state.active||a.getUser()?.id!==u.id)throw Error("Active Plus required.");
  if(preview)throw Error("Preview is read-only for real membership. Switch to demo mode.");
  const r=await a.client.rpc("studylab_plus_save_appearance",{p_cover:next.cover,p_frame:next.frame,p_effect:next.effect,p_bubble:next.bubble,p_pet:next.pet,p_timer:next.timer,p_details:next.details,p_pattern:next.pattern,p_card_pattern:next.cardPattern,p_card_glow:next.cardGlow,p_chat_font:next.chatFont});if(r.error||a.getUser()?.id!==u.id)throw Error(r.error?.message||"Session changed.");invalidatePublicStyle(u.id);changed();
@@ -201,7 +201,7 @@ function showPlusDialog(node,header,loading,dispose){
 }
 async function openStudio(initial="cover"){
  if(studio){if(studio.open)studio.focus();return;}
- const account=root.StudyLabAccount;await account?.ready;const user=account?.getUser?.();if(!eligible(user))return;
+ const account=root.StudyLabAccount;if(!account?.getUser?.()?.id)await account?.ready;const user=account?.getUser?.();if(!eligible(user))return;
  if(studio)return;
  const editor=E("dialog",null,"sl-plus-dialog sl-plus-studio");studio=editor;editor.setAttribute("aria-label","StudyLab Plus Studio");
  const header=E("header",null,"sl-plus-head"),heading=E("div"),closeButton=E("button","×","sl-plus-close");
@@ -212,19 +212,17 @@ async function openStudio(initial="cover"){
   if(studio===editor)studio=null;
  });
  if(!pending)return;
- const [membership,saved,profile]=await Promise.all([
-  preview?{enabled:true}:status(),profileState(user.id),
-  Promise.resolve().then(()=>account.getProfile?.()).catch(()=>null)
- ]);
- if(studio!==editor||!editor.open)return;
- if(account.getUser()?.id!==user.id||!membership.enabled){editor.close();return;}
+ const savedRequest=profileState(user.id);
+ const profileRequest=Promise.resolve().then(()=>account.getProfile?.()).catch(()=>null);
+ let saved=appearance(null);
  let draft=appearance({...saved,active:true}),category=["cover","frame","effect","rank","bubble","pet"].includes(initial)?initial:"cover";
- const note=E("p",saved.demo?"Demo mode · Changes apply only to this tab.":saved.active?"Preview your design, then apply it to your account.":"Explore every design for free. Plus is required only when applying premium changes.","sl-plus-notice");
+ const note=E("p","Preview your design. Plus is required to apply it.","sl-plus-notice");
  const layout=E("div",null,"sl-plus-studio-layout"),previewPane=E("section",null,"sl-plus-studio-preview"),controls=E("section",null,"sl-plus-studio-controls"),tabs=E("nav",null,"sl-plus-studio-tabs"),options=E("div",null,"sl-plus-studio-options");
  const sample=E("div",null,"sl-plus-appearance-sample"),sampleAvatar=E("div","✦","sl-plus-sample-avatar"),sampleName=E("strong","Your profile"),sampleBadge=E("small","✦ Plus","sl-plus-inline-badge");
- sampleName.textContent=profile?.display_name||"Your profile";editor.append(sampleName);root.StudyLabNameMark?.decorate(sampleName,user.id);sampleName.querySelector(".sl-plus-inline-badge")?.remove();delete sampleName.dataset.slPlusUser;sampleAvatar.textContent=(profile?.display_name||"S").trim().slice(0,1).toUpperCase();sampleAvatar.dataset.gender=profile?.gender==="female"?"female":"male";root.StudyLabAvatar?.decorate(sampleAvatar,user.id);sampleName.append(sampleBadge);sample.append(sampleAvatar,sampleName,E("small",profile?.username?"@"+profile.username:"Your profile appearance"));
- const live=E("article",null,"room-person-card sl-plus-live-sample");const liveAvatar=E("div",sampleAvatar.textContent,"sl-plus-sample-avatar sl-plus-live-avatar");liveAvatar.dataset.gender=sampleAvatar.dataset.gender;root.StudyLabAvatar?.decorate(liveAvatar,user.id);const liveName=E("strong",profile?.display_name||"Student");live.append(liveAvatar,E("small","● Studying now"),liveName,E("small","Combined Mathematics"),E("strong","00:42:18"));
- const chat=E("article",null,"study-chat-message sl-plus-chat-sample");chat.append(E("strong",profile?.display_name||"You"),E("p","Ready for another study session.","study-chat-message-text"));
+ const sampleSubtitle=E("small","Your profile appearance");
+ sampleName.append(sampleBadge);sample.append(sampleAvatar,sampleName,sampleSubtitle);
+ const live=E("article",null,"room-person-card sl-plus-live-sample");const liveAvatar=E("div","S","sl-plus-sample-avatar sl-plus-live-avatar");const liveName=E("strong","Student");live.append(liveAvatar,E("small","● Studying now"),liveName,E("small","Combined Mathematics"),E("strong","00:42:18"));
+ const chat=E("article",null,"study-chat-message sl-plus-chat-sample"),chatName=E("strong","You");chat.append(chatName,E("p","Ready for another study session.","study-chat-message-text"));
  function petPreview(className){
   const character=E("span",null,"sl-pet-character "+className);
   const face=E("span",null,"sl-pet-visual");
@@ -252,7 +250,7 @@ async function openStudio(initial="cover"){
   const icon=studioAvatarIcon();
   avatar.append(icon);
   item.append(E("span",period==="daily"?"1":"2","room-rank-number"),avatar);
-  const info=E("div",null,"room-rank-info");info.append(E("strong",profile?.display_name||"Student"),E("span",period==="daily"?"Daily leaderboard":"Weekly leaderboard"));
+  const info=E("div",null,"room-rank-info");info.append(E("strong","Student"),E("span",period==="daily"?"Daily leaderboard":"Weekly leaderboard"));
   item.append(info,E("span",period==="daily"?"04:35":"28:15","room-time"));rankBox.append(item);
  }
  previewPane.append(E("small","LIVE PREVIEW · NOT SAVED","sl-plus-eyebrow"),sample,live,rankBox,chat,petBox);
@@ -260,7 +258,8 @@ async function openStudio(initial="cover"){
  const label=v=>v==="default"?"Original":(v==="orb"?"Egg":v.replaceAll("-"," ").replace(/^./,letter=>letter.toUpperCase()));
  const actionBar=E("footer",null,"sl-plus-studio-actions"),reset=E("button","Reset design","sl-plus-profile-entry"),apply=E("button","Apply style","sl-plus-profile-entry sl-plus-apply"),message=E("p",null,"sl-plus-studio-message");message.setAttribute("role","status");reset.type=apply.type="button";apply.dataset.locked=String(!saved.active);actionBar.append(reset,apply);
  const appliedTabs=new Set();
- let draftRevision=0;
+ let draftRevision=0,loaded=false,resetBeforeLoad=false;
+ const editedTabs=new Set();
  function updateApplyLabel(){
   apply.textContent=apply.dataset.locked!=="true"&&appliedTabs.has(category)?"Applied":"Apply style";
  }
@@ -288,6 +287,7 @@ async function openStudio(initial="cover"){
  function set(k,v){
   if(k==="details.petModel"&&(draft.details.petModel||"default")===v)return;
   draftRevision++;
+  editedTabs.add(category);
   appliedTabs.delete(category);
   message.textContent="";
   if(k.startsWith("details."))draft.details[k.slice(8)]=v;
@@ -314,6 +314,7 @@ async function openStudio(initial="cover"){
     const mini=E("span",null,"sl-plus-pet-model-thumbnail");
     const robot=petPreview("sl-plus-pet-thumbnail-robot");
     const modelDetails=kind==="pet"?{petModel:v}:{petModel:"ghost",[key.slice(8)]:v};
+    if(key==="details.bodyColor"&&v==="#ffffff")modelDetails.eyeColor="#111111";
     paintPet(robot,{active:true,pet:"default",details:modelDetails});
     mini.setAttribute("aria-hidden","true");
     mini.append(robot);swatch.append(mini);
@@ -358,9 +359,10 @@ async function openStudio(initial="cover"){
   }
   refresh();
  }
- for(const [key,title] of Object.entries(groupNames)){const button=E("button",title);button.type="button";button.dataset.category=key;button.onclick=()=>{category=key;renderOptions();layout.scrollTop=0;};tabs.append(button);}
+ for(const [key,title] of Object.entries(groupNames)){const button=E("button",title);button.type="button";button.dataset.category=key;button.onclick=()=>{category=key;renderOptions();layout.scrollTop=0;controls.scrollTop=0;};tabs.append(button);}
  reset.onclick=()=>{
   draftRevision++;
+  if(!loaded)resetBeforeLoad=true;
   appliedTabs.clear();
   draft=appearance({active:true,timer:saved.timer});
   for(const key of ["petModel","bodyColor","trimColor","cap","sunglasses"]){
@@ -381,16 +383,56 @@ async function openStudio(initial="cover"){
     bubble:{bubble:draft.bubble,chatFont:draft.chatFont},
     pet:{pet:draft.pet,details:{...draft.details,rankPattern:latest.details.rankPattern}}
   }[tab];
-  await saveAppearance(changes.cover ?? latest.cover,changes.frame ?? latest.frame,changes);
+  await saveAppearance(changes.cover ?? latest.cover,changes.frame ?? latest.frame,changes,latest);
   if(revision===draftRevision)appliedTabs.add(tab);
   updateApplyLabel();
   message.textContent=groupNames[tab]+" applied successfully.";
  }catch(e){message.textContent=e.message||"Could not save appearance.";}finally{apply.disabled=false;}};
  controls.append(options);layout.append(controls,previewPane);editor.append(note,tabs,layout,message,actionBar);
- updateApply=async()=>{const state=await profileState(user.id);if(studio!==editor||account.getUser()?.id!==user.id)return;apply.dataset.locked=String(!state.active);updateApplyLabel();};
- apply.dataset.locked=String(!saved.active);
+ const stillOpen=()=>studio===editor&&editor.open&&account.getUser()?.id===user.id;
+ updateApply=async()=>{if(!loaded)return;const state=await profileState(user.id);if(!stillOpen())return;apply.dataset.locked=String(!state.active);updateApplyLabel();};
+ apply.disabled=true;
  d.addEventListener("studylab:plus-changed",updateApply);
  renderOptions();pending.remove();editor.removeAttribute("aria-busy");
+ void profileRequest.then(profile=>{
+  if(!stillOpen())return;
+  const displayName=profile?.display_name;
+  sampleName.firstChild.textContent=displayName||"Your profile";
+  sampleSubtitle.textContent=profile?.username?"@"+profile.username:"Your profile appearance";
+  liveName.textContent=displayName||"Student";
+  chatName.textContent=displayName||"You";
+  for(const name of rankBox.querySelectorAll(".room-rank-info strong"))name.textContent=liveName.textContent;
+  for(const avatar of [sampleAvatar,liveAvatar]){
+   avatar.textContent=(displayName||"S").trim().slice(0,1).toUpperCase();
+   avatar.dataset.gender=profile?.gender==="female"?"female":"male";
+  }
+  root.StudyLabAvatar?.decorate(sampleAvatar,user.id);
+  root.StudyLabAvatar?.decorate(liveAvatar,user.id);
+  root.StudyLabNameMark?.decorate(sampleName,user.id);
+  for(const badge of sampleName.querySelectorAll(".sl-plus-inline-badge"))if(badge!==sampleBadge)badge.remove();
+  delete sampleName.dataset.slPlusUser;
+ }).catch(()=>{});
+ saved=await savedRequest;
+ if(!stillOpen())return;
+ const initialDraft=appearance({...saved,active:true});
+ if(resetBeforeLoad){
+  draft.timer=saved.timer;
+  for(const key of ["petModel","bodyColor","trimColor","cap","sunglasses"]){
+   if(saved.details[key]!==undefined)draft.details[key]??="default";
+  }
+ }else{
+  const draftRankPattern=draft.details.rankPattern;
+  for(const [tab,keys] of Object.entries({cover:["cover"],frame:["frame"],effect:["effect"],bubble:["bubble","chatFont"],pet:["pet","details"]})){
+   if(!editedTabs.has(tab))for(const key of keys)draft[key]=initialDraft[key];
+  }
+  draft.details.rankPattern=editedTabs.has("rank")?draftRankPattern:initialDraft.details.rankPattern;
+ }
+ loaded=true;
+ apply.disabled=false;
+ apply.dataset.locked=String(!saved.active);
+ note.textContent=saved.demo?"Demo mode · Changes apply only to this tab.":saved.active?"Preview your design, then apply it to your account.":"Preview every design for free. Plus is required to apply it.";
+ if(category==="pet"&&saved.active&&!resetBeforeLoad&&!editedTabs.has("pet"))renderOptions();
+ else refresh();
 }
 function profileEditor(panel,id){
  panel.querySelector(".sl-plus-customize")?.remove();
@@ -400,13 +442,12 @@ function profileEditor(panel,id){
 async function refreshProfile(panel,avatar,name,id,own,valid){
  const generation=(refreshGeneration.get(panel)||0)+1;refreshGeneration.set(panel,generation);
  const stillValid=()=>valid()&&refreshGeneration.get(panel)===generation;
- if(own&&preview&&stillValid())profileEditor(panel,id);
+ if(own&&stillValid())profileEditor(panel,id);
  const state=await profileState(id);
  await loadWallpaper(state.cover);
  if(!stillValid())return;
  paintProfile(panel,avatar,name,state);
  panel.querySelector(".sl-pv-cover")?.removeAttribute("data-plus-appearance-pending");
- if(own&&!preview&&(await status()).enabled&&stillValid())profileEditor(panel,id);
 }
 function clearProfile(panel,avatar){const cover=panel.querySelector(".sl-pv-cover");if(cover)cover.dataset.plusAppearancePending="true";refreshGeneration.set(panel,(refreshGeneration.get(panel)||0)+1);panel.querySelector(".sl-plus-member-badge")?.remove();panel.querySelector(".sl-plus-customize")?.remove();delete panel.dataset.plusCover;delete panel.dataset.plusMotifs;delete avatar.dataset.plusFrame;delete avatar.dataset.plusActive;if(cover){delete cover.dataset.plusCover;paintMotifs(cover,"none");}}
 async function sync(button){if(!button)return;button.hidden=true;const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!eligible(u))return;const uid=u.id;if(preview){if(button.isConnected&&!button.parentElement?.closest("[hidden]")){button.hidden=false;button.textContent=currentDemo()?"Manage Plus demo":"Get StudyLab Plus";}return;}const state=await status();if(a.getUser()?.id!==uid||!eligible(a.getUser())||!button.isConnected||button.parentElement?.closest("[hidden]"))return;button.hidden=!state.enabled||(state.active&&Boolean(button.closest(".sl-pv-dialog")));button.textContent=state.active?"Manage Plus":"Get StudyLab Plus";}
