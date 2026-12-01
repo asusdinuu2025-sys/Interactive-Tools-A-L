@@ -13,7 +13,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  w.eval(fs.readFileSync("assets/js/study-room-manual.js","utf8"));await wait(10);
  d.querySelector("#slManualOpen").click();await wait(10);
  const dialog=d.querySelector(".sl-manual-dialog"),form=dialog.querySelector("form");
- assert.equal(dialog.open,true);form.elements.subject.value="Physics";form.elements.task_name.value="My missed class";form.elements.start_time.value="01:00";form.elements.hours.value="2";form.elements.minutes.value="5";form.elements.hours.dispatchEvent(new w.Event("change"));
+ assert.equal(dialog.open,true);form.elements.subject.value="Physics";form.elements.task_name.value="My missed class";form.elements.start_time.value="01:00";form.elements.hours.value="2";form.elements.minutes.value="5";form.elements.hours.dispatchEvent(new w.Event("change",{bubbles:true}));
  assert.match(dialog.querySelector("[data-manual-limit=daily]").textContent,/2h 5m/);
  form.dispatchEvent(new w.Event("submit",{cancelable:true}));await wait(15);
  assert.equal(planCalls,1);assert.equal(writes.length,0);assert.equal(form.elements.task_name.value,"My missed class");assert.equal(form.elements.hours.value,"2");

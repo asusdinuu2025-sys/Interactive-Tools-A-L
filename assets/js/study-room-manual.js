@@ -96,7 +96,7 @@ async function submit(event){
 function editor(){
  if(dialog?.open)return;
  const d=E("dialog",null,"sl-manual-dialog");d.setAttribute("aria-label","Add Missed Study Time");dialog=d;editorOwner=current();editId=null;
- const header=E("header"),title=E("div");title.append(E("small","✦ STUDYLAB PLUS"),E("h2","Add Missed Study Time"));const close=E("button","×");close.type="button";close.setAttribute("aria-label","Close manual study editor");close.onclick=()=>d.close();header.append(title,close);
+ const header=E("header"),title=E("div");title.append(E("small","✦ STUDYLAB PLUS"),E("h2","Add Missed Study Time"));const close=E("button","×");close.type="button";close.setAttribute("aria-label","Close manual study editor");close.onclick=()=>{if(!writing)d.close();};d.addEventListener("cancel",e=>{if(writing)e.preventDefault();});header.append(title,close);
  const form=E("form");const sub=E("p","Record a completed class or study session you missed. Only personal progress is affected.","sl-manual-muted");
  const subjects=[["","Select subject"],...Array.from(subject.options).filter(o=>o.value).map(o=>[o.value,o.text])];
  field(form,"subject","Subject","",subjects);field(form,"activity","Activity type","",Object.entries(activity));const task=field(form,"task_name","Task / lesson name","text");task.maxLength=120;
