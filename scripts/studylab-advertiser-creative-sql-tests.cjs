@@ -246,6 +246,25 @@ const fs=require("node:fs");
   await assert.rejects(order("ad",creative),/permission denied/);
   await assert.rejects(rpc("studylab_advertiser_submit_popup","'left','test','test','https://example.edu/','View',15"),/permission denied/);
   await assert.rejects(capture(o,"ad-paid-1"),/permission denied/);
+  // Exercise the Plus dashboard's real SQL with a grant/paid overlap and an expired grant.
+  await db.exec("reset role");
+  await db.exec(`create table if not exists public.study_room_credit_segments(user_id uuid,local_day date,seconds integer,pending boolean);
+    create table if not exists studylab_private.admins(user_id uuid);
+    create table if not exists public.studylab_verifications(user_id uuid);
+    insert into public.studylab_plus_grants(user_id,expires_at) values
+      ('${buyer}',null),('${secondBuyer}',now()+interval '1 day'),('${admin}',now()-interval '1 day');`);
+  await apply("migrations/20261201190000_admin_plus_membership_breakdown.sql");
+  await db.exec("set role authenticated");
+  await setUser(buyer);
+  await assert.rejects(rpc("studylab_admin_study_metrics"),/Admin access required/);
+  await setUser(admin);
+  const metrics=await rpc("studylab_admin_study_metrics");
+  assert.equal(metrics.active_plus,2);assert.equal(metrics.active_plus_paid,1);assert.equal(metrics.active_plus_granted,1);
+  assert.equal(metrics.year_paid,19900);
+  await db.exec("reset role");
+  await db.exec("update public.studylab_plus_settings set enabled=false");
+  const disabledMetrics=await rpc("studylab_admin_study_metrics");
+  assert.equal(disabledMetrics.active_plus,0);assert.equal(disabledMetrics.active_plus_paid,0);assert.equal(disabledMetrics.active_plus_granted,0);
   await db.close();
   console.log("PASS: dependency replay and row preservation, role permissions, publication and terms, exclusive bookings, renewals, late receipts, revenue and registration growth.");
 })().catch(e=>{console.error(e);process.exitCode=1});
