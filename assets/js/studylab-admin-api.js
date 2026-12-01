@@ -702,6 +702,7 @@
       }
       return rpc("studylab_admin_set_feature", {p_feature: feature, p_enabled: enabled, p_message: maintenanceMessage});
     },
+    studyMetrics: async () => {requireAccess();return rpc("studylab_admin_study_metrics");},
     registrationGrowth: async (range, start, end) => {
       requireAccess();
       return rpc("studylab_admin_registration_growth", {p_range: range, p_start: start, p_end: end});

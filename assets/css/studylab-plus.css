@@ -559,7 +559,7 @@ html[data-sl-lite=on] body[data-plus-workspace],html[data-sl-focus=on] body[data
 
 .sl-plus-ring-center{color:var(--sl-avatar-ring)}
 .sl-plus-ring-center svg{width:18px;height:18px}
-.sl-pet-character[data-plus-model=orbit]{border-radius:50% 50% 45% 45% / 65% 65% 35% 35%!important}
+.sl-pet-character[data-plus-model=orbit]{border-radius:50% 50% 44% 44% / 67% 67% 33% 33%!important}
 .sl-pet-character[data-plus-model=orbit]:not([data-state=sleeping]) .sl-pet-eye i{width:14px!important;height:14px!important;border-radius:50%!important;clip-path:none}
 
 
@@ -603,3 +603,6 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
   background:var(--sl-card-ink)!important;
   box-shadow:none;
 }
+.sl-pet-character[data-plus-model=orbit] .sl-pet-eye{top:38%}
+.sl-pet-character[data-plus-model=orbit]:not([data-state=sleeping]) .sl-pet-eye i{width:11px!important;height:11px!important}
+.sl-plus-close{display:inline-grid;place-items:center;line-height:1;padding:0}

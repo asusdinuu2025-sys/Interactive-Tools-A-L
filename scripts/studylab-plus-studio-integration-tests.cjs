@@ -101,13 +101,20 @@ async function domTest(){
  plan.querySelector(".is-plus .sl-plus-action").click();
  await wait(()=>!d.querySelector(".sl-plus-plans"));
  assert.equal((await api.ownAppearance()).active,true);
- studio.querySelector(".sl-plus-apply").click();
+ for (const tab of ["cover","effect","rank","bubble","workspace"]) {
+  studio.querySelector('[data-category="'+tab+'"]').click();
+  studio.querySelector(".sl-plus-apply").click();
+  await wait(()=>!studio.querySelector(".sl-plus-apply").disabled);
+  assert.ok(studio.open);
+  assert.match(studio.querySelector(".sl-plus-studio-message").textContent,/applied successfully/);
+ }
+ studio.querySelector(".sl-plus-close").click();
  await wait(()=>!d.querySelector(".sl-plus-studio"));
  assert.equal((await api.ownAppearance()).cover,"galaxy");assert.equal((await api.ownAppearance()).pattern,"default");assert.equal((await api.ownAppearance()).effect,"space-blue");assert.equal((await api.ownAppearance()).chatFont,"italic");assert.equal((await api.ownAppearance()).details.workspace,"aurora");assert.equal((await api.ownAppearance()).details.rankPattern,"science");await wait(()=>d.body.dataset.plusWorkspace==="aurora");const card=d.createElement("article");card.className="room-person-card";card.innerHTML='<div class="room-person-card-name">Student</div>';d.body.append(card);api.decorateName(card.querySelector(".room-person-card-name"),member);assert.equal(card.dataset.plusCover,"space-blue");assert.equal(card.querySelector(".sl-plus-floats"),null);
  assert.equal(writes,0);
  await api.openStudio("pet");const pet=d.querySelector(".sl-plus-studio");pet.querySelector('[data-option-key="details.shape"][data-choice="orb"]').click();
  assert.equal(pet.querySelector(".sl-plus-pet-sample").dataset.plusShape,"orb");pet.querySelector('[data-option-key="details.eyes"][data-choice="focused"]').click();assert.equal(pet.querySelector(".sl-plus-pet-sample").dataset.plusEyes,"focused");
- pet.querySelector(".sl-plus-apply").click();await wait(()=>!d.querySelector(".sl-plus-studio"));
+ pet.querySelector(".sl-plus-apply").click();await wait(()=>!pet.querySelector(".sl-plus-apply").disabled);assert.ok(pet.open);pet.querySelector(".sl-plus-close").click();await wait(()=>!d.querySelector(".sl-plus-studio"));
  assert.equal((await api.ownAppearance()).details.shape,"orb");
  await api.openStudio("pet");
  const models=d.querySelector(".sl-plus-studio");
@@ -128,6 +135,8 @@ async function domTest(){
  models.querySelector('[data-option-key="details.bodyColor"][data-choice="#bba0ff"]').click();
  assert.equal(sample.style.getPropertyValue("--sl-plus-pet-body"),"#bba0ff");
  models.querySelector(".sl-plus-apply").click();
+ await wait(()=>!models.querySelector(".sl-plus-apply").disabled);
+ models.querySelector(".sl-plus-close").click();
  await wait(()=>!d.querySelector(".sl-plus-studio"));
  assert.equal((await api.ownAppearance()).details.petModel,"codex");
  assert.equal((await api.ownAppearance()).details.bodyColor,"#bba0ff");

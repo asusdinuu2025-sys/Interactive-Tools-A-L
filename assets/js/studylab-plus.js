@@ -2,7 +2,7 @@
 (function(root){
 "use strict";
 const core=["Live Study Room and standard timer","Social and Chat","Past papers and simulations","Existing profile pictures and themes","Tasks, notes and bookmarks","Guardian safety screening"];
-const planned=["Plus membership badge","Premium profile covers and avatar rings","Live study card wallpapers and gradients","Daily and weekly leaderboard colours and doodles","Custom studying cards and chat bubbles","Chat bubble colours and 5 extra message fonts","Pet body shapes, eye styles, colours and auras","Compact and micro floating timer","Premium Home and Study Room backgrounds","Advanced personal study reports"];const future=[];
+const planned=["Plus membership badge","Blue badge while Plus is active","No sponsored pop-up ads","Premium profile covers and avatar rings","Live study card wallpapers and gradients","Daily and weekly leaderboard doodles","Custom studying cards and chat bubbles","Chat bubble colours and 5 extra message fonts","Pet body shapes, eye styles, colours and auras","Compact and micro floating timer","Premium Home and Study Room backgrounds","Advanced personal study reports"];const future=[];
 function normalize(s){return {enabled:s?.enabled===true,active:s?.active===true&&s?.enabled===true,granted:s?.granted===true,expires_at:s?.expires_at||null,billing_ready:false};}
 function eligible(u){return Boolean(u?.id&&!u.is_anonymous);}
 function demoAllowed(host){return /^deploy-preview-[0-9]+--studylablk\.netlify\.app$/.test(host)||["localhost","127.0.0.1"].includes(host);}
@@ -53,10 +53,21 @@ if(d.head&&!d.querySelector('link[data-sl-plus-ranks]')){const css=d.createEleme
 const E=(tag,text,cls)=>{const n=d.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const preview=demoAllowed(root.location.hostname);
 let dialog=null,session=null,demoUser=null,demoAppearance=appearance(null);const refreshGeneration=new WeakMap();
-async function status(){try{const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!eligible(u))return normalize(null);const r=await a.client.rpc("studylab_plus_status");if(r.error||a.getUser()?.id!==u.id)return normalize(null);return normalize(r.data);}catch(_){return normalize(null);}}
+async function status(){try{const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!eligible(u))return normalize(null);const r=await a.client.rpc("studylab_plus_status");if(r.error||a.getUser()?.id!==u.id)return normalize(null);const state=normalize(r.data);if(state.active)trackExpiry(u.id,state.expires_at);return state;}catch(_){return normalize(null);}}
 function close(){dialog?.close();}
 function currentDemo(){const u=root.StudyLabAccount?.getUser?.();if(!preview||!eligible(u))return false;if(demoUser===u.id)return true;try{const saved=JSON.parse(root.sessionStorage.getItem("sl-plus-demo")||"null");if(saved?.user===u.id){demoUser=u.id;demoAppearance=appearance(saved.appearance);return true;}}catch(_){}return false;}
 function persistDemo(){try{if(demoUser)root.sessionStorage.setItem("sl-plus-demo",JSON.stringify({user:demoUser,appearance:demoAppearance}));else root.sessionStorage.removeItem("sl-plus-demo");}catch(_){}}
+let expiryTimer;
+function trackExpiry(expectedUser,expiresAt){
+ clearTimeout(expiryTimer);
+ const delay=Date.parse(expiresAt)-Date.now();
+ if(delay>0)expiryTimer=setTimeout(async()=>{
+  if(root.StudyLabAccount?.getUser?.()?.id!==expectedUser)return;
+  const membership=await status();
+  if(membership.active)trackExpiry(expectedUser,membership.expires_at);
+  else {badgeCache.delete(expectedUser);changed();}
+ },Math.min(delay+100,2147483647));
+}
 function changed(){d.dispatchEvent(new Event("studylab:plus-changed"));}
 function setDemo(on){const u=root.StudyLabAccount?.getUser?.();if(!preview||!eligible(u))return;if(on&&demoUser!==u.id)demoAppearance=appearance(null);demoUser=on?u.id:null;persistDemo();changed();}
 async function adFree(){return false;}
@@ -73,7 +84,7 @@ async function saveAppearance(cover,frame,extras={}){
  if(preview)throw Error("Preview is read-only for real membership. Switch to demo mode.");
  const r=await a.client.rpc("studylab_plus_save_appearance",{p_cover:next.cover,p_frame:next.frame,p_effect:next.effect,p_bubble:next.bubble,p_pet:next.pet,p_timer:next.timer,p_details:next.details,p_pattern:next.pattern,p_card_pattern:next.cardPattern,p_card_glow:next.cardGlow,p_chat_font:next.chatFont});if(r.error||a.getUser()?.id!==u.id)throw Error(r.error?.message||"Session changed.");badgeCache.delete(u.id);changed();
 }
-async function ownAppearance(){const a=root.StudyLabAccount;await a?.ready;return profileState(a?.getUser?.()?.id);}
+async function ownAppearance(){const a=root.StudyLabAccount;await a?.ready;const state=await profileState(a?.getUser?.()?.id);if(state.active&&!preview)void status();return state;}
 async function savePreference(key,value){const s=await ownAppearance();if(!s.active){await open("Premium customization");return false;}const allowed={pet:pets,timer:timerModes,effect:effects,bubble:bubbles};if(!allowed[key]?.includes(value))return false;await saveAppearance(s.cover,s.frame,{[key]:value});return true;}
 function paintFrame(avatar,state){
  avatar.dataset.plusActive=String(state.active);
@@ -122,6 +133,7 @@ function paintPet(node,state){
  const model=prefs.petModel||"default";
  const {controls}=petModels[model];
  const setting=key=>controls.includes(key)?prefs[key]||"default":"default";
+ node.dataset.plusPetCustom=String(state.active&&(state.pet!=="default"||model!=="default"||controls.some(key=>setting(key)!=="default")));
  node.dataset.plusModel=model;
  node.dataset.plusShape=setting("shape");
  node.dataset.plusEyes=setting("eyes");
@@ -156,7 +168,7 @@ async function openStudio(initial="cover"){
  if(studio)return;
  const editor=E("dialog",null,"sl-plus-dialog sl-plus-studio");studio=editor;editor.setAttribute("aria-label","StudyLab Plus Studio");
  const header=E("header",null,"sl-plus-head"),heading=E("div"),closeButton=E("button","×","sl-plus-close");
- heading.append(E("span","STUDYLAB · CUSTOMIZATION","sl-plus-eyebrow"),E("h2","Plus Studio"));closeButton.type="button";closeButton.setAttribute("aria-label","Close without applying");closeButton.onclick=()=>editor.close();header.append(heading,closeButton);
+ heading.append(E("span","STUDYLAB · CUSTOMIZATION","sl-plus-eyebrow"),E("h2","Plus Studio"));closeButton.type="button";closeButton.setAttribute("aria-label","Close Plus Studio");closeButton.onclick=()=>editor.close();header.append(heading,closeButton);
  let updateApply;
  const pending=showPlusDialog(editor,header,"Loading your designs…",()=>{
   if(updateApply)d.removeEventListener("studylab:plus-changed",updateApply);
@@ -269,7 +281,16 @@ async function openStudio(initial="cover"){
   const latest=await profileState(user.id);if(account.getUser()?.id!==user.id)throw Error("Session changed.");
   
   if(!latest.active){message.textContent="Your preview is unchanged. Choose Plus to apply.";await open("your selected designs");return;}
-  await saveAppearance(draft.cover,draft.frame,{effect:draft.effect,bubble:draft.bubble,pet:draft.pet,timer:draft.timer,details:draft.details,pattern:draft.pattern,cardPattern:draft.cardPattern,cardGlow:draft.cardGlow,chatFont:draft.chatFont});editor.close();
+  const tab = category;
+  const changes = {
+    cover: {cover:draft.cover}, frame:{frame:draft.frame}, effect:{effect:draft.effect},
+    rank:{details:{...latest.details,rankPattern:draft.details.rankPattern}},
+    bubble:{bubble:draft.bubble,chatFont:draft.chatFont},
+    pet:{pet:draft.pet,details:{...draft.details,workspace:latest.details.workspace,rankPattern:latest.details.rankPattern}},
+    workspace:{details:{...latest.details,workspace:draft.details.workspace}}
+  }[tab];
+  await saveAppearance(changes.cover ?? latest.cover,changes.frame ?? latest.frame,changes);
+  message.textContent=groupNames[tab]+" applied successfully.";
  }catch(e){message.textContent=e.message||"Could not save appearance.";}finally{apply.disabled=false;}};
  controls.append(options);layout.append(controls,previewPane);editor.append(note,tabs,layout,message,actionBar);
  updateApply=async()=>{const state=await profileState(user.id);if(studio!==editor||account.getUser()?.id!==user.id)return;apply.textContent="Apply style";apply.dataset.locked=String(!state.active);};
