@@ -15,10 +15,11 @@ const { JSDOM } = require("jsdom");
     };
     const slots={left:{state:"available"},center:{state:"available"},right:{state:"available"}};
     let publicationEnabled=true;
+    let settingsMissing=false, slotsMissing=false;
     w.StudyLabAccount = {
       ready:Promise.resolve(),
       getUser:()=>({id:"test-advertiser",is_anonymous:false}),
-      client:{rpc:async name=>({data:name==="studylab_popup_availability"?slots:name==="studylab_advertiser_eligible"?true:name==="studylab_ad_settings"?{publication_enabled:publicationEnabled,banner_enabled:true,popup_enabled:true,banner_minor:49900,corner_minor:99900,center_minor:149900}:[],error:null}),auth:{onAuthStateChange(){}}}
+      client:{rpc:async name=>({data:name==="studylab_popup_availability"?(slotsMissing?null:slots):name==="studylab_advertiser_eligible"?true:name==="studylab_ad_settings"?(settingsMissing?null:{publication_enabled:publicationEnabled,banner_enabled:true,popup_enabled:true,banner_minor:49900,corner_minor:99900,center_minor:149900}):[],error:null}),auth:{onAuthStateChange(){}}}
     };
     w.eval(fs.readFileSync("assets/js/studylab-advertiser.js","utf8"));
     const d = w.document;
@@ -77,6 +78,19 @@ const { JSDOM } = require("jsdom");
     publicationEnabled=false;
     d.querySelector("[data-advertiser-launch]").click();await new Promise(resolve=>setTimeout(resolve,30));
     const disabled=d.querySelector(".sl-advertiser-studio");assert.ok(disabled);assert.equal(disabled.querySelector(".sl-advertiser-mode-grid").hidden,true);assert.match(disabled.textContent,/ad publication is temporarily disabled/);disabled.close();
-    console.log("PASS: ad type selection, placement pricing, responsive preview, unavailable-payment guard.");
+    // Missing migrations must not hide design previews or imply that a slot is available for sale.
+    settingsMissing=true;slotsMissing=true;
+    d.querySelector("[data-advertiser-launch]").click();await new Promise(resolve=>setTimeout(resolve,30));
+    const fallback=d.querySelector(".sl-advertiser-studio");assert.ok(fallback);
+    assert.equal(fallback.querySelector(".sl-advertiser-mode-grid").hidden,false);
+    fallback.querySelector("[data-mode=popup]").click();
+    const unknown=fallback.querySelector("button[data-position=left]");assert.equal(unknown.disabled,false);assert.match(unknown.textContent,/Availability not verified/);
+    unknown.click();assert.equal(fallback.querySelector(".sl-advertiser-preview-frame").dataset.placement,"left");
+    assert.match(fallback.querySelector(".sl-advertiser-price").textContent,/example/);
+    fallback.querySelector('input[aria-label="Title"]').value="Preview only";
+    fallback.querySelector("button[type=submit]").click();
+    const offlineReview=d.querySelector(".sl-ad-review");assert.ok(offlineReview);assert.equal(offlineReview.querySelector(".sl-ad-review-pay").disabled,true);
+    assert.match(offlineReview.textContent,/not a live quote/);offlineReview.close();fallback.close();
+    console.log("PASS: ad type selection, booking, preview-only fallback, explicit publication disable, and checkout guard.");
   } finally { dom.window.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
