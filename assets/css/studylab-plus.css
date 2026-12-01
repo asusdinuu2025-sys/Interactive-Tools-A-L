@@ -440,7 +440,7 @@ html[data-sl-lite=on] body[data-plus-workspace],html[data-sl-focus=on] body[data
 [data-plus-frame=rose] { --sl-profile-ring: #f390bc; }
 [data-plus-frame=mint] { --sl-profile-ring: #73e6ad; }
 [data-plus-frame=silver] { --sl-profile-ring: #c8d9f0; }
-.room-avatar.slr-neon-avatar::after { content: none!important; }
+.room-avatar.slr-neon-avatar:not(.slr-crown-avatar)::after { content: none!important; }
 :is(.room-avatar,.study-chat-message-avatar,.sl-pv-avatar,.sl-plus-sample-avatar,.sl-feed-avatar,.sl-feed-member-avatar) > .sl-avatar-photo {
   inset: 0!important;
   width: 100%!important;

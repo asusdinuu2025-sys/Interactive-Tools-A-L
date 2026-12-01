@@ -27,7 +27,7 @@
 .sl-avatar-has-image.sl-feed-member-avatar {font-size:0!important}
 .sl-pv-avatar .sl-avatar-photo {top:4px;left:4px;width:calc(100% - 8px);height:calc(100% - 8px)}
 /* The crown stays above the image, and the colored circle outline never moves. */
-body.study-room-page .room-avatar.slr-crown-avatar::before {z-index:5}
+body.study-room-page .room-avatar.slr-crown-avatar::after {z-index:5}
 
 .sl-pv-avatar-editor {
   display:grid;

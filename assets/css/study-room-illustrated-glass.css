@@ -283,7 +283,7 @@ body.study-room-page .room-people-grid .room-avatar.slr-crown-avatar {
   position:relative;overflow:visible!important;outline:2px solid rgba(246,202,98,.55);
   outline-offset:2px;
 }
-body.study-room-page .room-people-grid .room-avatar.slr-crown-avatar::before {
+body.study-room-page .room-people-grid .room-avatar.slr-crown-avatar::after {
   content:attr(data-slr-crown);
   position:absolute;z-index:5;right:-9px;top:-12px;
   width:21px;height:21px;display:grid;place-items:center;
