@@ -7,6 +7,7 @@ export async function available() {
 }
 
 export async function openCheckout(product,details) {
+  if (["ad","renew"].includes(product) && (!Number.isSafeInteger(details.expected_amount_minor) || details.expected_amount_minor <= 0)) throw Error("Refresh your advertising quote before checkout.");
   const old = document.querySelector("#sl-payment-checkout");
   if (old) return;
   const dialog = document.createElement("dialog");
@@ -18,7 +19,7 @@ export async function openCheckout(product,details) {
   title.textContent = "Billing details";
   const summary = document.createElement("p");
   const price = product === "plus" ? ({1:199,3:499,12:1799})[details.months] :
-    ({banner:499,left:999,right:999,center:1499})[details.placement];
+    Number.isSafeInteger(details.expected_amount_minor) ? details.expected_amount_minor / 100 : undefined;
   summary.textContent = "One-time payment" + (price ? " · Rs. "+price.toLocaleString("en-LK") : "");
   const fields = [["first_name","First name","given-name"],["last_name","Last name","family-name"],
     ["phone","Phone number","tel"],["address","Street address","street-address"],["city","City","address-level2"]];
@@ -59,6 +60,7 @@ export async function openCheckout(product,details) {
       if (!response.ok) throw Error(result.error || "Checkout unavailable.");
       if (!["https://www.payhere.lk/pay/checkout","https://sandbox.payhere.lk/pay/checkout"].includes(result.endpoint))
         throw Error("Payment destination unavailable.");
+      if (["ad","renew"].includes(product) && (result.fields?.currency !== "LKR" || Math.round(Number(result.fields?.amount)*100) !== details.expected_amount_minor)) throw Error("The campaign price changed. Refresh the advertising quote.");
       if (!dialog.open) return;
       const redirect=document.createElement("form");
       redirect.method="post";
