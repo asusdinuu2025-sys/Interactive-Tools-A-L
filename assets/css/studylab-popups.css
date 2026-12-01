@@ -317,3 +317,13 @@ body[data-theme="light"] .slpopup-toast .slpopup-close {
 .sl-advertiser-fields input[type=range] { padding:0; }
 .sl-advertiser-studio ul { display:grid; gap:.65rem; padding-inline-start:1rem; }
 .sl-advertiser-studio li button { margin:.25rem .35rem .25rem 0; }
+
+/* Slot inventory remains legible even when a paid placement cannot be selected. */
+.sl-ad-slot-section { display:grid; gap:.55rem; }
+.sl-ad-slot-section[hidden] { display:none!important; }
+.sl-ad-slot-status { font-size:.73rem; line-height:1.4; overflow-wrap:anywhere; }
+.sl-advertiser-placements button[data-slot-state]:not([data-slot-state=available]) { opacity:1; color:var(--text,CanvasText); border-style:dashed; background:color-mix(in srgb,currentColor 8%,transparent); cursor:not-allowed; }
+.sl-advertiser-placements button[data-slot-state]:not([data-slot-state=available]) > strong { opacity:.65; }
+.sl-advertiser-placements button[data-slot-state]:not([data-slot-state=available]) .sl-ad-slot-status { opacity:.9; }
+.sl-advertiser-placements button[data-slot-state=available] .sl-ad-slot-status { color:#249b68; font-weight:600; }
+.sl-ad-slot-notice { font-size:.85rem; line-height:1.45; margin:.15rem 0; }
