@@ -50,7 +50,8 @@ export async function openCheckout(product,details) {
   const help=document.createElement("footer");help.className="sl-ad-studio-help";
   const support=document.createElement("a");support.href="tel:+94741799958";support.textContent="0741799958";
   help.append("Contact us if you have trouble ",support);
-  dialog.append(header,form,help);
+  dialog.append(header,form);
+  if(product!=="plus")dialog.append(help);
   document.body.append(dialog);
   dialog.addEventListener("close",()=>{dialog.remove();if(product!=="plus")window.dispatchEvent(new Event("studylab:ad-checkout-changed"));},{once:true});
   dialog.showModal();
