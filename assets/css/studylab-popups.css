@@ -225,7 +225,7 @@ body[data-theme="light"] .slpopup-toast .slpopup-close {
 .sl-advertiser-preview[data-placement="center"] { margin-inline: auto; }
 .sl-advertiser-preview[data-placement="banner"] { max-width: none; }
 .sl-advertiser-preview p { margin: 0; }
-.sl-advertiser-preview > span {
+.sl-advertiser-preview > span:not(.sl-ad-preview-dismiss) {
   justify-self: start;
   padding: .2rem .45rem;
   border: 1px solid #81a4dd;
@@ -239,7 +239,7 @@ body[data-theme="light"] .slpopup-toast .slpopup-close {
 [data-ad-accent=violet]{--ad-accent:#9166e8!important}
 [data-ad-accent=green]{--ad-accent:#26a579!important}
 [data-ad-accent=orange]{--ad-accent:#d48235!important}
-.sl-advertiser-preview span{color:var(--ad-accent)}
+.sl-advertiser-preview span:not(.sl-ad-preview-dismiss){color:var(--ad-accent)}
 .slpopup-sponsored .slpopup-link{border-color:var(--ad-accent)}
 
 /* Advertiser studio: scope all new rules to this dialog. */
@@ -504,3 +504,66 @@ html[data-theme=light] .sl-advertiser-dialog.sl-plus-dialog{
 .sl-advertiser-placements button[data-slot-state=unknown]:not(:disabled)>strong{opacity:1}
 .sl-advertiser-placements button[data-slot-state=unknown]:not(:disabled)[aria-pressed=true]{border-color:var(--ad-ui-accent);background:var(--ad-ui-selected)}
 .sl-ad-preview-only-notice{border-style:dashed}
+
+/* PR 130: viewport-aware studio sizing and independent close icon styles. */
+.sl-advertiser-studio[open]{width:min(1120px,calc(100vw - 32px));gap:14px;padding:clamp(16px,2vw,24px)}
+.sl-advertiser-studio[data-view=editor][open]{height:min(860px,calc(100dvh - 32px))}
+.sl-advertiser-studio .sl-ad-studio-header{align-items:flex-start}
+.sl-advertiser-studio .sl-plus-close svg,.sl-ad-preview-dismiss svg{display:block;pointer-events:none;flex:none}
+.sl-advertiser-preview.sl-ad-creative>.sl-ad-preview-dismiss{
+  box-sizing:border-box;position:absolute;inset:8px 8px auto auto;width:26px;height:26px;
+  display:grid;place-items:center;margin:0;padding:0;line-height:1;
+  border:1px solid #ffffff55;border-radius:8px;background:#172c4e;color:#fff;z-index:3;
+}
+.sl-ad-preview-dismiss svg{width:15px;height:15px}
+.sl-advertiser-preview:not([data-placement=banner])>.sl-ad-creative-badge{max-width:calc(100% - 32px);overflow-wrap:anywhere}
+.slpopup-toast .slpopup-close{box-sizing:border-box;display:grid;place-items:center;padding:0;margin:0;line-height:1}
+.sl-advertiser-studio .sl-ad-workspace{gap:clamp(12px,1.6vw,22px)}
+.sl-ad-control-column,.sl-advertiser-preview-column{gap:12px}
+.sl-ad-control-column{padding:2px 4px 2px 2px}
+.sl-ad-studio-tabs{gap:8px}
+.sl-ad-studio-tabs button{min-height:42px;padding:9px 6px;white-space:normal;overflow-wrap:anywhere}
+.sl-advertiser-fields{gap:12px;padding:4px 8px 8px 2px;scroll-padding:10px;scrollbar-color:var(--ad-ui-muted) transparent}
+.sl-ad-studio-section{gap:14px;padding:clamp(12px,1.5vw,18px)}
+.sl-ad-studio-section h4{margin:0}
+.sl-advertiser-fields :is(input:not([type=range]),select,textarea){min-height:40px}
+.sl-advertiser-preview-column{padding:clamp(12px,1.5vw,18px)}
+.sl-advertiser-preview-tools button{min-height:36px;white-space:normal}
+.sl-advertiser-preview-frame{min-height:190px}
+.sl-advertiser-studio .sl-advertiser-summary{gap:12px;grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+.sl-advertiser-summary>strong,.sl-advertiser-summary>button{min-width:0;overflow-wrap:anywhere}
+.sl-advertiser-studio .sl-advertiser-summary button[type=submit]{min-height:44px}
+.sl-advertiser-summary button:not([type=submit]){grid-column:1/-1;justify-self:end}
+/* Short laptop viewports: permit the dialog itself to scroll rather than
+   squeezing the editor/preview to an unusably small height. */
+@media(max-height:720px) and (min-width:861px){
+  .sl-advertiser-studio[data-view=editor][open]{height:auto;overflow:auto}
+  .sl-advertiser-studio .sl-advertiser-editor,.sl-advertiser-studio .sl-advertiser-form,.sl-ad-workspace{flex:none;overflow:visible}
+  .sl-ad-workspace{min-height:390px}
+  .sl-advertiser-fields{max-height:390px}
+  .sl-advertiser-preview-frame{min-height:270px}
+}
+/* Tablets, split-screen, zoomed desktops and phones: one flowing workspace. */
+@media(max-width:860px){
+  .sl-advertiser-studio[open]{width:calc(100vw - 18px);max-height:calc(100dvh - 18px);padding:clamp(12px,2vw,18px);gap:12px;overflow:auto}
+  .sl-advertiser-studio[data-view=editor][open]{height:auto}
+  .sl-advertiser-studio .sl-advertiser-editor,.sl-advertiser-studio .sl-advertiser-form,.sl-ad-workspace,.sl-ad-control-column,.sl-advertiser-fields,.sl-advertiser-preview-column{flex:none;overflow:visible;min-height:0}
+  .sl-ad-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:14px}
+  .sl-advertiser-preview-column{grid-row:1}
+  .sl-ad-control-column{grid-row:2}
+  .sl-advertiser-preview-frame{flex:none;min-height:240px}
+  .sl-advertiser-preview-frame[data-device=mobile]{min-height:290px}
+  .sl-advertiser-preview-column .sl-ad-preview-hint,.sl-ad-preview-caption,.sl-ad-studio-header .sl-ad-studio-subtitle,.sl-ad-editor-payment,.sl-ad-editor-top>strong{display:block}
+  .sl-advertiser-preview-frame .sl-advertiser-preview{font-size:.82rem;padding:10px;gap:6px}
+  .sl-advertiser-preview-frame .sl-ad-creative-art{max-height:110px}
+  .sl-advertiser-studio .sl-advertiser-summary{grid-template-columns:minmax(0,1fr) auto}
+  .sl-advertiser-studio .sl-advertiser-summary button{grid-column:1/-1;width:100%}
+}
+@media(max-width:420px){
+  .sl-ad-field-pair,.sl-advertiser-placements{grid-template-columns:minmax(0,1fr)}
+  .sl-ad-studio-tabs{gap:4px}
+  .sl-ad-studio-tabs button{font-size:.76rem;padding-inline:3px}
+  .sl-advertiser-preview-frame{min-height:210px}
+  .sl-advertiser-preview-frame[data-device=mobile]{min-height:260px}
+  .sl-advertiser-price{font-size:1.12rem}
+}

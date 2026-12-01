@@ -24,6 +24,17 @@
     return item;
   }
 
+  function closeIcon() {
+    const ns="http://www.w3.org/2000/svg";
+    const svg=document.createElementNS(ns,"svg");
+    svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("width","18");svg.setAttribute("height","18");
+    svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");
+    const path=document.createElementNS(ns,"path");
+    path.setAttribute("d","M6 6l12 12M18 6L6 18");path.setAttribute("fill","none");
+    path.setAttribute("stroke","currentColor");path.setAttribute("stroke-width","2");path.setAttribute("stroke-linecap","round");
+    svg.append(path);return svg;
+  }
+
   function open(userId, campaigns, accessMessage = "", eligible = false, settings = null, initialSlots = null, campaignsError = "") {
     if (dialog) return;
     dialog = node("dialog");
@@ -31,7 +42,7 @@
     dialog.setAttribute("aria-labelledby", "sl-advertiser-title");
     const title = node("h2", "StudyLab Ads");
     title.id = "sl-advertiser-title";
-    const close = node("button", "×");
+    const close = node("button");close.append(closeIcon());
     close.type = "button";close.className="sl-plus-close";close.setAttribute("aria-label","Close StudyLab Ads");
     close.addEventListener("click", () => dialog?.close());
     const panel = dialog;
@@ -253,7 +264,7 @@
     const previewCopy=node("div");previewCopy.className="sl-ad-creative-copy";
     previewCopy.append(previewTitle,previewText,previewLabel);
     const previewBadge=node("small","Sponsored · Preview");previewBadge.className="sl-ad-creative-badge";
-    const previewDismiss=node("span","×");previewDismiss.className="sl-ad-preview-dismiss";previewDismiss.setAttribute("aria-hidden","true");
+    const previewDismiss=node("span");previewDismiss.append(closeIcon());previewDismiss.className="sl-ad-preview-dismiss";previewDismiss.setAttribute("aria-hidden","true");
     previewImage.className="sl-ad-creative-art";
     preview.classList.add("sl-ad-creative");
     preview.append(previewBackground,previewBadge,previewDismiss,previewImage,previewCopy);
@@ -429,7 +440,7 @@
     const categories=[];
     function section(key,title,caption,children){
       const tab=node("button",title);tab.type="button";tab.dataset.category=key;tab.setAttribute("aria-pressed","false");
-      const section=node("section");section.className="sl-ad-studio-section";section.hidden=true;
+      const section=node("section");section.className="sl-ad-studio-section";section.hidden=true;section.id="sl-ad-category-"+key;tab.setAttribute("aria-controls",section.id);
       const heading=node("h3",title);section.append(heading,node("p",caption),...children);
       tab.onclick=()=>changeTab(key);tabs.append(tab);categories.push({key,tab,section});controls.append(section);
     }

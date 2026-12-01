@@ -131,10 +131,26 @@
               ["Studied today",stats.today_students==null?null:number.format(stats.today_students),"Confirmed study sessions"],
               ["Online now",null,"Live presence snapshot"],
               ["New registrations today",null],
-              ["Active Plus members",stats.active_plus==null?null:number.format(stats.active_plus)]
+              ["Active Plus members",stats.active_plus==null?null:number.format(stats.active_plus),"Unique active members"],
+              ["Admin-granted Plus",stats.active_plus_granted==null?null:number.format(stats.active_plus_granted),"Complimentary members without an active paid membership"],
+              ["Paid Plus members",stats.active_plus_paid==null?null:number.format(stats.active_plus_paid),"Verified live payments only"]
             ]);
             results.insertBefore(cards,metrics);
             const setKpi=(i,value)=>{if(current===revision&&panel.isConnected&&value!=null)cards.children[i].querySelector("strong").textContent=number.format(value);};
+            // Older deployments can report exact counts only when both legacy sources
+            // establish that there are no live paid memberships. Never infer zero on error.
+            if (stats.active_plus_paid==null && api.plusStatus && api.plusBillingSummary) {
+              void Promise.all([api.plusStatus(),api.plusBillingSummary("live")]).then(([status,billing])=>{
+                const grants=status?.complimentary_count;
+                const plans=billing?.plans;
+                const noPaid=billing?.environment==="live" && Array.isArray(plans) && plans.length===3 &&
+                  plans.every(p=>p.paid_members!=null && Number(p.paid_members)===0) &&
+                  billing.confirmed_receipts_minor!=null && Number(billing.confirmed_receipts_minor)===0;
+                if(!noPaid || typeof status?.enabled!=="boolean" || grants==null || !Number.isSafeInteger(Number(grants)) || Number(grants)<0)return;
+                const activeGrants=status.enabled?Number(grants):0;
+                setKpi(3,activeGrants);setKpi(4,activeGrants);setKpi(5,0);
+              }).catch(()=>{});
+            }
             void Promise.resolve(api.registrationGrowth("today",null,null)).then(today=>setKpi(2,today.added)).catch(()=>{});
             if(api.deviceOverview)void Promise.resolve(api.deviceOverview()).then(presence=>{const counts=["desktop","mobile","tablet","unknown"].map(key=>Number(presence[key]));if(counts.every(Number.isFinite))setKpi(1,counts.reduce((a,b)=>a+b,0));}).catch(()=>{});
             const change = stats.month_students - stats.prior_students;
