@@ -150,7 +150,7 @@ begin
   elsif exists(select 1 from studylab_private.sponsored_campaigns c where c.placement=p and c.review_state='slot_conflict') then state:='waiting'; until_at:=null;
   else state:='available'; until_at:=null;
   end if;
-  result:=result||jsonb_build_object(p,jsonb_build_object('state',state,'available_at',until_at,'own_campaign_id',own_id));
+  result:=result||jsonb_build_object(p,jsonb_build_object('state',state,'available_at',until_at,'own_campaign_id',own_id,'checkout_hold',held_until is not null));
  end loop;
  return result;
 end; $$;
