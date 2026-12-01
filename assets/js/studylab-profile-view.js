@@ -866,13 +866,14 @@
     const account=window.StudyLabAccount;
     if(!account?.getUser)return false;
     const user=account.getUser();
-    if(!user || (user.is_anonymous && (!options.userId || options.userId===user.id)))return false;
+    if(!user)return false;
     const id=options.userId||user.id;
     if (avatarCropOverlay && !avatarCropOverlay.hidden) {
       if(avatarBusy)return false;
       closeAvatarCrop();
     }
     const own=id===user.id;
+    const guestOwn=own&&Boolean(user.is_anonymous);
     const serial=++viewSequence;
     lastFocus=document.activeElement;
     editHandler=typeof options.openEdit==="function"
@@ -896,15 +897,18 @@
     countButtons.forEach(node=>{node.querySelector(".sl-pv-count-number").textContent="—";});
     dialog.inert=false;
     dialog.dataset.own=String(own);
-    dialog.querySelector(".sl-pv-eyebrow").textContent=own?"STUDYLAB · MY PROFILE":"STUDYLAB · STUDENT PROFILE";
+    dialog.dataset.guest=String(guestOwn);
+    deleteStart.hidden=guestOwn;
+    countButtons.forEach(button=>{button.disabled=guestOwn;});
+    dialog.querySelector(".sl-pv-eyebrow").textContent=guestOwn?"STUDYLAB · GUEST PROFILE":own?"STUDYLAB · MY PROFILE":"STUDYLAB · STUDENT PROFILE";
     bioNode.hidden=false;
     bioNode.textContent="Loading bio…";
     bioSummary.hidden=false;
-    bioEditToggle.hidden=!own;
+    bioEditToggle.hidden=!own||guestOwn;
     bioEditToggle.setAttribute("aria-expanded","false");
     bioEditToggle.querySelector("span").textContent="Edit";
     bioEditor.hidden=true;
-    avatarToggle.hidden=!own;
+    avatarToggle.hidden=!own||guestOwn;
     avatarToggle.setAttribute("aria-expanded","false");
     avatarEditor.hidden=true;
     avatarHasPhoto=false;
@@ -938,7 +942,7 @@
     if(own&&plusEntry)void window.StudyLabPlus?.sync(plusEntry);
     document.body.classList.add("sl-profile-view-open");
     requestAnimationFrame(()=>dismiss.focus());
-    updateCounts(id,serial);
+    if(!guestOwn)updateCounts(id,serial);
     const isCurrent=()=>serial===viewSequence&&!view.hidden&&viewedUserId===id;
     void window.StudyLabPlus?.refreshProfile(dialog,avatarNode,nameNode,id,own,isCurrent);
     try{
@@ -962,12 +966,11 @@
         bioNode.textContent=escText(profile.bio)||"No bio added yet.";
       }
       usernameNode.textContent=profile.username?"@"+escText(profile.username):"Username not set";
-      void window.StudyLabXP?.showProfile(xpNode,id,isCurrent);
-      void showStudyTime(account.client,id,isCurrent);
+      if(!guestOwn){void window.StudyLabXP?.showProfile(xpNode,id,isCurrent);void showStudyTime(account.client,id,isCurrent);}
       joinedNode.textContent=joinedDate((own?user.created_at:null)||profile.joined_at||profile.created_at);
       paintAvatar(profile.gender==="female"?"female":"male");
       window.StudyLabAvatar?.decorate(avatarNode,id);
-      if(own)void Promise.resolve(window.StudyLabAvatar?.get(id)).then(hasPhoto=>{
+      if(own&&!guestOwn)void Promise.resolve(window.StudyLabAvatar?.get(id)).then(hasPhoto=>{
         if (!isCurrent()) return;
         avatarHasPhoto=Boolean(hasPhoto);
         avatarRemove.disabled=!avatarHasPhoto;
@@ -986,7 +989,7 @@
         viewStatus.hidden=false;
       }
     }
-    if(serial===viewSequence&&!view.hidden&&own){if(["followers","following"].includes(options.listType))openList(options.listType);else if(options.editSection==="identity"){const callback=editHandler;closeView(false);callback?.();}}
+    if(serial===viewSequence&&!view.hidden&&own){if(!guestOwn&&["followers","following"].includes(options.listType))openList(options.listType);else if(options.editSection==="identity"){const callback=editHandler;closeView(false);callback?.();}}
     return true;
   }
 
