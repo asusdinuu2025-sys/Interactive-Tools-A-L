@@ -46,7 +46,7 @@ export async function openCheckout(product,details) {
   form.append(message,pay,close);
   dialog.append(form);
   document.body.append(dialog);
-  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  dialog.addEventListener("close",()=>{dialog.remove();if(product!=="plus")window.dispatchEvent(new Event("studylab:ad-checkout-changed"));},{once:true});
   dialog.showModal();
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -72,7 +72,7 @@ export async function openCheckout(product,details) {
       }
       document.body.append(redirect);
       redirect.submit();
-    } catch(error) { message.textContent=error.message; pay.disabled=false; }
+    } catch(error) { message.textContent=error.message; pay.disabled=false;if(product!=="plus")window.dispatchEvent(new Event("studylab:ad-checkout-changed")); }
   };
 }
 
