@@ -1131,7 +1131,7 @@
         if(generation!==searchGeneration||!dialog.isConnected)return;
         page=nextPage;lastRows=result.rows||[];renderResults();moreButton.hidden=!result.has_more;
         pickerStatus.textContent="Selections are kept across search pages.";
-      }catch(e){if(generation===searchGeneration)pickerStatus.textContent=e.message;}
+      }catch(e){if(generation===searchGeneration){console.warn("StudyLab recipient search:",e?.message||e);pickerStatus.textContent="Could not load registered users. Retry search.";}}
       finally{if(generation===searchGeneration){searchButton.disabled=false;moreButton.disabled=false;}}
     }
     picker.append(searchLabel,searchButton,results,moreButton,summary,pickerStatus);
