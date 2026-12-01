@@ -8,7 +8,7 @@ function mount(stage){
  const canRaise=typeof stage.showPopover==="function"&&typeof stage.hidePopover==="function";
  function lower(){
   if(raised){try{stage.hidePopover();}catch(_){}raised=false;}
-  stage.removeAttribute("popover");stage.classList.remove("sl-pet-elevated");
+  if(stage.hasAttribute("popover"))stage.removeAttribute("popover");if(stage.classList.contains("sl-pet-elevated"))stage.classList.remove("sl-pet-elevated");
  }
  function sync(){
   queued=false;
