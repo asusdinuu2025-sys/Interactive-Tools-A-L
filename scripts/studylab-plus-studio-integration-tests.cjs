@@ -17,6 +17,7 @@ async function sqlTest(){
  await db.exec(fs.readFileSync("supabase/migrations/20261130180241_studylab_plus_pet_models.sql","utf8"));
  await db.exec(fs.readFileSync("supabase/migrations/20261201090000_studio_backgrounds.sql","utf8"));
  await db.exec(fs.readFileSync("supabase/migrations/20261201101000_plus_rings_rank_doodles.sql","utf8"));
+ await db.exec(fs.readFileSync("supabase/migrations/20261201152000_plus_pet_shells.sql","utf8"));
  async function as(id,role="authenticated"){await db.exec("reset role");await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec("set role "+role);}
  const data=async(q,args=[]) => (await db.query(q,args)).rows[0].data;
  const save=(d=details)=>data("select studylab_plus_save_appearance('galaxy','#abcdef','aurora','mint','nebula','micro',$1::jsonb,'science','books','halo','mono') as data",[JSON.stringify(d)]);
@@ -30,8 +31,8 @@ async function sqlTest(){
  await assert.rejects(db.query("select studylab_plus_admin_grant($1,30)",[guest]),/Registered profile required/);
  await as(member);
  assert.equal((await data("select studylab_plus_status() as data")).active,true);
- const wallpaper=await data("select studylab_plus_save_appearance('math-sky','cyan-rose','neon-science','default','default','standard',$1::jsonb,'default','none','none','default') as data",[JSON.stringify({...details,workspace:"prism",petModel:"orbit",rankPattern:"ocean"})]);
- assert.equal(wallpaper.effect,"neon-science");assert.equal(wallpaper.frame,"cyan-rose");assert.equal(wallpaper.details.rankPattern,"ocean");assert.equal(wallpaper.details.workspace,"prism");
+ const wallpaper=await data("select studylab_plus_save_appearance('math-sky','cyan-rose','neon-science','default','default','standard',$1::jsonb,'default','none','none','default') as data",[JSON.stringify({...details,workspace:"prism",petModel:"cloud",bodyColor:"none",rankPattern:"ocean"})]);
+ assert.equal(wallpaper.effect,"neon-science");assert.equal(wallpaper.frame,"cyan-rose");assert.equal(wallpaper.details.rankPattern,"ocean");assert.equal(wallpaper.details.workspace,"prism");assert.equal(wallpaper.details.petModel,"cloud");assert.equal(wallpaper.details.bodyColor,"none");
  await db.exec("reset role");await db.query("delete from studylab_plus_appearance where user_id=$1",[member]);await as(member);
  const legacy = {
    shape: "capsule", eyes: "diamond", glow: "neon", mouth: "smile",
@@ -91,7 +92,7 @@ async function domTest(){
  const studio=d.querySelector(".sl-plus-studio");
  assert.ok(studio?.open);assert.equal(studio.querySelector(".sl-plus-appearance-sample strong").textContent.includes("Test student"),true);assert.equal(studio.querySelector("[data-category=timer]"),null);assert.equal(studio.querySelector(".sl-plus-studio-layout").firstElementChild.className,"sl-plus-studio-controls");assert.equal((await api.ownAppearance()).active,false);
  studio.querySelector('[data-option-key="cover"][data-choice="galaxy"]').click();assert.equal(studio.querySelector('[data-option-key="pattern"]'),null);assert.equal(studio.querySelector(".sl-plus-appearance-sample").dataset.plusMotifs,"none");studio.querySelector("[data-category=frame]").click();assert.equal(studio.querySelector('[data-option-key="frame"][data-choice="custom"]'),null);assert.equal(studio.querySelector('[data-option-key="frame"][data-choice="rainbow"]'),null);studio.querySelector('[data-option-key="frame"][data-choice="cyan"]').click();assert.equal(studio.querySelector(".sl-plus-sample-avatar").dataset.plusFrame,"cyan");
- studio.querySelector("[data-category=effect]").click();studio.querySelector('[data-option-key="effect"][data-choice="space-blue"]').click();assert.equal(studio.querySelector(".sl-plus-live-sample").dataset.plusCover,"space-blue");assert.equal(studio.querySelector("[data-option-key=cardGlow]"),null);studio.querySelector("[data-category=rank]").click();assert.equal(studio.querySelector("[data-option-key=\"details.rankDailyColor\"]"),null);studio.querySelector('[data-option-key="details.rankPattern"][data-choice="science"]').click();assert.equal(studio.querySelectorAll('.sl-plus-ranking-preview > .room-rank .sl-plus-floats svg').length,12);studio.querySelector("[data-category=bubble]").click();studio.querySelector('[data-option-key="chatFont"][data-choice="italic"]').click();assert.equal(studio.querySelector(".sl-plus-chat-sample").dataset.plusChatFont,"italic");studio.querySelector("[data-category=workspace]").click();studio.querySelector('[data-option-key="details.workspace"][data-choice="aurora"]').click();assert.equal(studio.querySelector(".sl-plus-workspace-sample").dataset.plusWorkspace,"aurora");assert.equal(studio.querySelector(".sl-plus-appearance-sample").dataset.plusCover,"galaxy");
+ studio.querySelector("[data-category=effect]").click();studio.querySelector('[data-option-key="effect"][data-choice="space-blue"]').click();assert.equal(studio.querySelector(".sl-plus-live-sample").dataset.plusCover,"space-blue");assert.equal(studio.querySelector("[data-option-key=cardGlow]"),null);studio.querySelector("[data-category=rank]").click();assert.equal(studio.querySelector("[data-option-key=\"details.rankDailyColor\"]"),null);studio.querySelector('[data-option-key="details.rankPattern"][data-choice="science"]').click();assert.equal(studio.querySelectorAll('.sl-plus-ranking-preview > .room-rank .sl-plus-floats svg').length,12);studio.querySelector("[data-category=bubble]").click();studio.querySelector('[data-option-key="chatFont"][data-choice="italic"]').click();assert.equal(studio.querySelector(".sl-plus-chat-sample").dataset.plusChatFont,"italic");assert.equal(studio.querySelector("[data-category=workspace]"),null);assert.equal(studio.querySelectorAll(".sl-plus-ranking-preview .room-avatar svg").length,2);assert.equal(studio.querySelector(".sl-plus-appearance-sample").dataset.plusCover,"galaxy");
  assert.equal((await api.ownAppearance()).cover,"default");
  studio.querySelector(".sl-plus-apply").click();
  await wait(()=>d.querySelector(".sl-plus-plans")?.open);
@@ -101,7 +102,7 @@ async function domTest(){
  plan.querySelector(".is-plus .sl-plus-action").click();
  await wait(()=>!d.querySelector(".sl-plus-plans"));
  assert.equal((await api.ownAppearance()).active,true);
- for (const tab of ["cover","effect","rank","bubble","workspace"]) {
+ for (const tab of ["cover","effect","rank","bubble"]) {
   studio.querySelector('[data-category="'+tab+'"]').click();
   studio.querySelector(".sl-plus-apply").click();
   await wait(()=>!studio.querySelector(".sl-plus-apply").disabled);
@@ -115,7 +116,7 @@ async function domTest(){
  assert.equal(studio.querySelector(".sl-plus-apply").textContent,"Apply style");
  studio.querySelector(".sl-plus-close").click();
  await wait(()=>!d.querySelector(".sl-plus-studio"));
- assert.equal((await api.ownAppearance()).cover,"galaxy");assert.equal((await api.ownAppearance()).pattern,"default");assert.equal((await api.ownAppearance()).effect,"space-blue");assert.equal((await api.ownAppearance()).chatFont,"italic");assert.equal((await api.ownAppearance()).details.workspace,"aurora");assert.equal((await api.ownAppearance()).details.rankPattern,"science");await wait(()=>d.body.dataset.plusWorkspace==="aurora");const card=d.createElement("article");card.className="room-person-card";card.innerHTML='<div class="room-person-card-name">Student</div>';d.body.append(card);api.decorateName(card.querySelector(".room-person-card-name"),member);assert.equal(card.dataset.plusCover,"space-blue");assert.equal(card.querySelector(".sl-plus-floats"),null);
+ assert.equal((await api.ownAppearance()).cover,"galaxy");assert.equal((await api.ownAppearance()).pattern,"default");assert.equal((await api.ownAppearance()).effect,"space-blue");assert.equal((await api.ownAppearance()).chatFont,"italic");assert.equal((await api.ownAppearance()).details.workspace,"default");assert.equal((await api.ownAppearance()).details.rankPattern,"science");assert.equal(d.body.dataset.plusWorkspace,undefined);const card=d.createElement("article");card.className="room-person-card";card.innerHTML='<div class="room-person-card-name">Student</div>';d.body.append(card);api.decorateName(card.querySelector(".room-person-card-name"),member);assert.equal(card.dataset.plusCover,"space-blue");assert.equal(card.querySelector(".sl-plus-floats"),null);
  assert.equal(writes,0);
  await api.openStudio("pet");const pet=d.querySelector(".sl-plus-studio");pet.querySelector('[data-option-key="details.shape"][data-choice="orb"]').click();
  assert.equal(pet.querySelector(".sl-plus-pet-sample").dataset.plusShape,"orb");pet.querySelector('[data-option-key="details.eyes"][data-choice="focused"]').click();assert.equal(pet.querySelector(".sl-plus-pet-sample").dataset.plusEyes,"focused");
@@ -125,11 +126,11 @@ async function domTest(){
  const models=d.querySelector(".sl-plus-studio");
  const choice=model=>models.querySelector('[data-option-key="details.petModel"][data-choice="'+model+'"]');
  assert.equal(choice("default").getAttribute("aria-pressed"),"true");
- assert.equal(models.querySelectorAll('[data-option-key="details.petModel"]').length,5);
+ assert.equal(models.querySelectorAll('[data-option-key="details.petModel"]').length,6);
  const sample=models.querySelector(".sl-plus-pet-sample");
  for(const [model,available,unavailable] of [
   ["desk","mouth","bodyColor"],["orbit","glow","trimColor"],["rover","bodyColor","glow"],
-  ["codex","trimColor","shape"]
+  ["cloud","eyeColor","glow"],["codex","trimColor","shape"]
  ]){
   choice(model).click();
   assert.equal(sample.dataset.plusModel,model);
@@ -137,6 +138,8 @@ async function domTest(){
   assert.equal(models.querySelector('[data-option-key="details.'+unavailable+'"]'),null);
  }
  assert.equal(sample.dataset.plusShape,"default");
+ models.querySelector('[data-option-key="details.bodyColor"][data-choice="none"]').click();
+ assert.equal(sample.dataset.plusShell,"none");
  models.querySelector('[data-option-key="details.bodyColor"][data-choice="#bba0ff"]').click();
  assert.equal(sample.style.getPropertyValue("--sl-plus-pet-body"),"#bba0ff");
  models.querySelector(".sl-plus-apply").click();

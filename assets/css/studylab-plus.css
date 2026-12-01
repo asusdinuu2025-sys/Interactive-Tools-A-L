@@ -144,25 +144,25 @@ html[data-theme="light"] body:not([data-room-mode]) .study-chat-message[data-plu
 html[data-lite-mode="true"] .room-person-card[data-plus-effect]::after{animation:none!important}
 
 .sl-plus-pet-setting[hidden]{display:none!important}
-:is(.sl-pet-character,.sl-plus-pet-tile)[data-plus-model=codex]{
+.sl-pet-character[data-plus-model=codex]{
  --sl-model-shell:#604bb2;--sl-model-trim:#c7b9fb;
  border-radius:38% 35% 38% 35%!important;
 }
-:is(.sl-pet-character,.sl-plus-pet-tile)[data-plus-model=desk]{
- --sl-model-shell:#252637;--sl-model-trim:#f4b55d;
+.sl-pet-character[data-plus-model=desk]{
+ --sl-model-shell:#252637;--sl-model-trim:#5de7ff;
  border:4px solid var(--sl-plus-pet-trim,var(--sl-model-trim))!important;
  border-radius:23% 23% 15% 15%!important;
 }
-:is(.sl-pet-character,.sl-plus-pet-tile)[data-plus-model=orbit]{
+.sl-pet-character[data-plus-model=orbit]{
  --sl-model-shell:#1e7580;--sl-model-trim:#a8f3df;
  height:80px;width:70px;border-radius:58% 46% 49% 52% / 76% 65% 38% 33%!important;
 }
-:is(.sl-pet-character,.sl-plus-pet-tile)[data-plus-model=rover]{
- --sl-model-shell:#9b5444;--sl-model-trim:#ffdb99;
+.sl-pet-character[data-plus-model=rover]{
+ --sl-model-shell:#526272;--sl-model-trim:#5de7ff;
  border-radius:10% 10% 28% 28%!important;
 }
-:is(.sl-pet-character,.sl-plus-pet-tile)[data-plus-model]:not([data-plus-model=default]){
- background:radial-gradient(ellipse at 25% 12%,var(--sl-plus-pet-body,var(--sl-model-shell)),#101724 72%)!important;
+.sl-pet-character[data-plus-model]:not([data-plus-model=default]){
+ background:radial-gradient(ellipse at 25% 12%,var(--sl-model-shell),#101724 72%)!important;
  border-color:var(--sl-plus-pet-trim,var(--sl-model-trim))!important;
 }
 .sl-pet-character[data-plus-model=codex] .sl-pet-visual{
@@ -212,8 +212,6 @@ html[data-sl-lite="on"] .room-person-card[data-plus-effect]::after{animation:non
 .sl-plus-tile-swatch{position:relative;width:100%;height:55px;border-radius:8px;background:#8798c520;display:grid;place-items:center;color:#d5c8ff;font-size:1.4rem;overflow:hidden}
 .sl-plus-tile-swatch.study-chat-message,.sl-plus-tile-swatch.room-person-card{min-height:0;max-width:100%;margin:0;padding:0;aspect-ratio:auto}
 .sl-plus-ring-swatch{width:30px;height:30px;border-radius:50%;background:#1e304b;display:grid;place-items:center}
-.sl-plus-pet-tile{box-sizing:border-box;border:1px solid #708dad;border-radius:12px;background:#141d2a;color:#b5f2ff;width:44px;height:29px;display:grid;place-items:center;letter-spacing:.15em}
-.sl-plus-pet-tile[data-plus-model=orbit]{width:29px;height:34px}
 .sl-plus-studio-color{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:.8rem;font-weight:700}.sl-plus-studio-color input{margin-inline-start:auto;width:40px;height:30px;border:0;background:transparent;cursor:pointer}.sl-plus-studio-color button{padding:5px 10px}
 .sl-plus-studio-actions{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:10px}.sl-plus-studio-actions .sl-plus-profile-entry{grid-column:auto}.sl-plus-apply{background:linear-gradient(120deg,#6853ad,#3f6f9e);color:white;border-color:#b5a5f7}.sl-plus-studio-message{min-height:1.25em;margin:8px 0 0;color:inherit}
 .sl-plus-live-sample{position:relative;display:grid;gap:12px;padding:24px;min-height:220px;border:1px solid #8094c055;border-radius:17px;background:#26375144;isolation:isolate}.sl-plus-live-sample strong:last-child{font-size:1.7rem;font-variant-numeric:tabular-nums}
@@ -365,18 +363,6 @@ body[data-room-mode=light] .room-person-card>.sl-plus-floats{color:#335b92}
 /* Keep the original neon ring only when no premium ring has been selected. */
 
 /* Private workspace wallpaper: existing theme still owns panel and text colours. */
-[data-plus-workspace=aurora]{--sl-wall-a:#31c9ac;--sl-wall-b:#8373d7}
-[data-plus-workspace=ocean]{--sl-wall-a:#249fdb;--sl-wall-b:#2557bb}
-[data-plus-workspace=galaxy]{--sl-wall-a:#9b7de3;--sl-wall-b:#4963ba}
-[data-plus-workspace=forest]{--sl-wall-a:#559d77;--sl-wall-b:#b1bb76}
-[data-plus-workspace=sunset]{--sl-wall-a:#eb9a68;--sl-wall-b:#b46fbd}
-[data-plus-workspace=prism]{--sl-wall-a:#dd7abc;--sl-wall-b:#60c4d3}
-.sl-plus-workspace-sample,.sl-plus-tile-swatch[data-plus-workspace]{background:radial-gradient(ellipse at 12% 0%,var(--sl-wall-a,#7692b6),transparent 75%),radial-gradient(ellipse at 90% 80%,var(--sl-wall-b,#526889),transparent 80%),#122039;color:#fff}
-.sl-plus-workspace-sample{padding:18px;border-radius:14px;display:grid;gap:12px;min-height:210px}.sl-plus-workspace-sample-card{border:1px solid #ffffff50;border-radius:10px;padding:12px;background:#14263c65}
-html[data-theme] body[data-plus-workspace]:not(.study-room-page){background-image:radial-gradient(ellipse at 8% 5%,color-mix(in srgb,var(--sl-wall-a) 40%,transparent),transparent 72%),radial-gradient(ellipse at 90% 90%,color-mix(in srgb,var(--sl-wall-b) 45%,transparent),transparent 70%)!important;background-size:cover!important}
-body.study-room-page[data-room-theme][data-plus-workspace]{background-image:radial-gradient(ellipse at 8% 5%,color-mix(in srgb,var(--sl-wall-a) 40%,transparent),transparent 72%),radial-gradient(ellipse at 90% 90%,color-mix(in srgb,var(--sl-wall-b) 45%,transparent),transparent 70%)!important}
-html[data-theme=light] body[data-plus-workspace]:not(.study-room-page),body.study-room-page[data-room-mode=light][data-plus-workspace]{background-image:radial-gradient(ellipse at 8% 5%,color-mix(in srgb,var(--sl-wall-a) 25%,transparent),transparent 72%),radial-gradient(ellipse at 90% 90%,color-mix(in srgb,var(--sl-wall-b) 23%,transparent),transparent 70%)!important}
-html[data-sl-lite=on] body[data-plus-workspace],html[data-sl-focus=on] body[data-plus-workspace]{background-image:none!important}
 .sl-pv-cover {
   position: relative;
   isolation: isolate;
@@ -543,10 +529,6 @@ html[data-sl-lite=on] body[data-plus-workspace],html[data-sl-focus=on] body[data
 }
 .sl-pv-cover[data-plus-cover]:not([data-plus-cover=default]) :is(.sl-pv-count-label,.sl-pv-count-number,.sl-pv-bio-label){color:var(--cover-ink,white)!important}
 .sl-pv-cover .sl-pv-description {box-shadow:none}
-.sl-pet-character[data-plus-model=orbit] .sl-pet-eye {width:16px}
-.sl-pet-character[data-plus-model=orbit] .sl-pet-eye.left {left:16%}
-.sl-pet-character[data-plus-model=orbit] .sl-pet-eye.right {right:16%}
-.sl-pet-character[data-plus-model=orbit] .sl-pet-eye i {width:14px}
 .sl-plus-apply[data-locked=true]::before {
   content:"";display:inline-block;width:1em;height:1em;vertical-align:-.12em;margin-right:.45em;
   background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2'%3E%3Crect x='5' y='10' width='14' height='11' rx='2'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E");
@@ -559,8 +541,6 @@ html[data-sl-lite=on] body[data-plus-workspace],html[data-sl-focus=on] body[data
 
 .sl-plus-ring-center{color:var(--sl-avatar-ring)}
 .sl-plus-ring-center svg{width:18px;height:18px}
-.sl-pet-character[data-plus-model=orbit]{border-radius:50% 50% 44% 44% / 67% 67% 33% 33%!important}
-.sl-pet-character[data-plus-model=orbit]:not([data-state=sleeping]) .sl-pet-eye i{width:14px!important;height:14px!important;border-radius:50%!important;clip-path:none}
 
 
 [data-plus-frame="blue-gold"]{--sl-profile-ring:#57a7fd;--sl-ring-second:#f1c370}
@@ -603,8 +583,6 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
   background:var(--sl-card-ink)!important;
   box-shadow:none;
 }
-.sl-pet-character[data-plus-model=orbit] .sl-pet-eye{top:38%}
-.sl-pet-character[data-plus-model=orbit]:not([data-state=sleeping]) .sl-pet-eye i{width:11px!important;height:11px!important}
 .sl-plus-close{display:inline-grid;place-items:center;line-height:1;padding:0}
 
 /* Hold the first paint until the saved style and its wallpaper are ready. */
@@ -613,3 +591,46 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
 body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-card{
  transition-property:transform,border-color;
 }
+
+.sl-plus-pet-model-thumbnail{display:block;position:relative;width:46px;height:40px}
+.sl-plus-pet-model-thumbnail .sl-plus-pet-thumbnail-robot{
+  width:90px;height:70px;top:50%;left:50%;
+  transform:translate(-50%,-50%) scale(.43);pointer-events:none;box-shadow:none;
+}
+.sl-plus-ranking-preview .room-avatar svg{width:20px;height:20px}
+.sl-pet-character[data-plus-model=cloud]{
+  --sl-model-shell:#456cbd;--sl-model-trim:#a4c8f5;
+  border-radius:47% 47% 39% 39%;
+  clip-path:ellipse(50% 49% at 50% 51%);
+  clip-path:shape(from 12% 74%,curve to 10% 30% with -2% 70% / -2% 39%,curve to 42% 8% with 11% 12% / 28% 7%,curve to 71% 17% with 49% -2% / 63% 3%,curve to 93% 42% with 85% 14% / 93% 28%,curve to 86% 83% with 103% 55% / 101% 75%,curve to 12% 74% with 67% 100% / 25% 100%,close);
+}
+.sl-pet-character[data-plus-model=cloud] .sl-pet-visual{
+  inset:14% 11% 9%;border-radius:38% 38% 42% 42%;
+  background:linear-gradient(145deg,#243d68,#12192e);
+}
+.sl-pet-character[data-plus-model=cloud] .sl-pet-eye{top:23%}
+.sl-pet-character[data-plus-model=cloud] .sl-pet-eye.left{left:14%}
+.sl-pet-character[data-plus-model=cloud] .sl-pet-eye.right{right:14%}
+.sl-pet-character[data-plus-model=cloud] .sl-pet-eye i{width:13px;height:17px;border-radius:7px}
+.sl-pet-character[data-plus-model=orbit]{
+  width:70px;height:80px;
+  clip-path:polygon(94% 2%,81% 14%,72% 28%,68% 40%,68% 53%,68% 65%,65% 77%,60% 87%,52% 94%,42% 98%,31% 99%,20% 96%,11% 89%,5% 79%,2% 68%,2% 57%,6% 44%,13% 33%,23% 23%,36% 15%,51% 9%,68% 5%);
+  clip-path:shape(from 94% 2%,curve to 68% 56% with 74% 19% / 67% 38%,curve to 33% 99% with 72% 84% / 55% 99%,curve to 2% 61% with 14% 99% / 2% 84%,curve to 94% 2% with 2% 25% / 48% 6%,close);
+}
+.sl-plus-pet-model-thumbnail .sl-pet-character[data-plus-model=orbit]{width:70px;height:80px}
+.sl-pet-character[data-plus-model=orbit] .sl-pet-visual{width:69%;left:0}
+.sl-pet-character[data-plus-model=orbit] .sl-pet-eye{top:52%;width:12px;height:17px}
+.sl-pet-character[data-plus-model=orbit] .sl-pet-eye.left{left:21%}
+.sl-pet-character[data-plus-model=orbit] .sl-pet-eye.right{right:22%}
+.sl-pet-character[data-plus-model=orbit] .sl-pet-mouth{bottom:15%}
+.sl-pet-character[data-plus-model=orbit]:not([data-state="sleeping"]) .sl-pet-eye i{
+  width:9px!important;height:13px!important;border-radius:52% 52% 48% 48% / 60% 60% 40% 40%!important;
+  clip-path:none;box-shadow:0 0 6px color-mix(in srgb,var(--sl-plus-eye-color,#5de7ff) 55%,transparent)!important;
+}
+.sl-pet-character[data-plus-shell="none"][data-plus-model]:not([data-plus-model="default"]){
+  background:#101724!important;
+}
+.sl-pet-character[data-plus-shell^="#"][data-plus-model]:not([data-plus-model="default"]){
+  background:radial-gradient(ellipse at 25% 12%,color-mix(in srgb,var(--sl-plus-pet-body) 43%,#101724),#101724 58%)!important;
+}
+.sl-pet-character[data-plus-shell^="#"]::before{opacity:.45}

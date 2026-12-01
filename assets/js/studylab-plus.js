@@ -2,7 +2,7 @@
 (function(root){
 "use strict";
 const core=["Live Study Room and standard timer","Social and Chat","Past papers and simulations","Existing profile pictures and themes","Tasks, notes and bookmarks","Guardian safety screening"];
-const planned=["Plus membership badge","Blue badge while Plus is active","No sponsored pop-up ads","Premium profile covers and avatar rings","Live study card wallpapers and gradients","Daily and weekly leaderboard doodles","Custom studying cards and chat bubbles","Chat bubble colours and 5 extra message fonts","Pet body shapes, eye styles, colours and auras","Compact and micro floating timer","Premium Home and Study Room backgrounds","Advanced personal study reports"];const future=[];
+const planned=["Plus membership badge","Blue badge while Plus is active","No sponsored pop-up ads","Premium profile covers and avatar rings","Live study card wallpapers and gradients","Daily and weekly leaderboard doodles","Custom studying cards and chat bubbles","Chat bubble colours and 5 extra message fonts","Pet body shapes, eye styles, colours and auras","Compact and micro floating timer","Advanced personal study reports"];const future=[];
 function normalize(s){return {enabled:s?.enabled===true,active:s?.active===true&&s?.enabled===true,granted:s?.granted===true,expires_at:s?.expires_at||null,billing_ready:false};}
 function eligible(u){return Boolean(u?.id&&!u.is_anonymous);}
 function demoAllowed(host){return /^deploy-preview-[0-9]+--studylablk\.netlify\.app$/.test(host)||["localhost","127.0.0.1"].includes(host);}
@@ -30,14 +30,14 @@ const petModels={
  codex:{name:"Codex",controls:["bodyColor","trimColor","eyeColor","glow"]},
  desk:{name:"Desk Bot",controls:["trimColor","eyes","eyeColor","mouth"]},
  orbit:{name:"Droplet",controls:["bodyColor","eyeColor","glow"]},
- rover:{name:"Rover",controls:["bodyColor","trimColor","eyes","mouth"]}
+ rover:{name:"Rover",controls:["bodyColor","trimColor","eyes","mouth"]},
+ cloud:{name:"Cloud Bot",controls:["bodyColor","eyeColor"]}
 };
-const workspaces=["default","aurora","ocean","galaxy","forest","sunset","prism"];
 const colorValue=(v)=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCase():"default";
 function details(v){
- const clean={shape:petShapes.includes(v?.shape)?v.shape:"default",eyes:petEyes.includes(v?.eyes)?v.eyes:"default",glow:petGlows.includes(v?.glow)?v.glow:"default",mouth:petMouths.includes(v?.mouth)?v.mouth:"default",eyeColor:colorValue(v?.eyeColor),timerAccent:"default",workspace:workspaces.includes(v?.workspace)?v.workspace:"default",rankDailyColor:colorValue(v?.rankDailyColor),rankWeeklyColor:colorValue(v?.rankWeeklyColor),rankPattern:[...patterns,...rankPatterns].includes(v?.rankPattern)?v.rankPattern:"default"};
+ const clean={shape:petShapes.includes(v?.shape)?v.shape:"default",eyes:petEyes.includes(v?.eyes)?v.eyes:"default",glow:petGlows.includes(v?.glow)?v.glow:"default",mouth:petMouths.includes(v?.mouth)?v.mouth:"default",eyeColor:colorValue(v?.eyeColor),timerAccent:"default",workspace:"default",rankDailyColor:colorValue(v?.rankDailyColor),rankWeeklyColor:colorValue(v?.rankWeeklyColor),rankPattern:[...patterns,...rankPatterns].includes(v?.rankPattern)?v.rankPattern:"default"};
  if(Object.hasOwn(petModels,v?.petModel))clean.petModel=v.petModel;
- for(const key of ["bodyColor","trimColor"]){if(v?.[key]!==undefined)clean[key]=colorValue(v[key]);}
+ for(const key of ["bodyColor","trimColor"]){if(v?.[key]!==undefined)clean[key]=key==="bodyColor"&&v[key]==="none"?"none":colorValue(v[key]);}
  return clean;
 }
 const rankPatterns=["ocean","botanical","creative","messages","playful"];
@@ -46,7 +46,7 @@ function appearance(s){const active=s?.active===true;return {active,cover:active
 function hasPremiumDraft(s){const a=appearance({...s,active:true}),base=appearance({active:true});return JSON.stringify(a)!==JSON.stringify(base);}
 function sponsored(item){return item?.kind==="sponsored"||item?.design?.preset==="sponsored";}
 function filterSponsored(items){return items;}
-if(typeof module!=="undefined"&&module.exports){module.exports={normalize,core,planned,eligible,demoAllowed,appearance,sponsored,filterSponsored,validFrame,covers,frames,effects,bubbles,pets,timerModes,plans,details,petShapes,petEyes,petGlows,petMouths,hasPremiumDraft,patterns,cardGlows,chatFonts,workspaces};return;}
+if(typeof module!=="undefined"&&module.exports){module.exports={normalize,core,planned,eligible,demoAllowed,appearance,sponsored,filterSponsored,validFrame,covers,frames,effects,bubbles,pets,timerModes,plans,details,petShapes,petEyes,petGlows,petMouths,hasPremiumDraft,patterns,cardGlows,chatFonts};return;}
 const d=root.document;
 // Optional styling shared by profile, chat, live cards and both leaderboard views.
 if(d.head&&!d.querySelector('link[data-sl-plus-ranks]')){const css=d.createElement("link");css.rel="stylesheet";css.href="/assets/css/studylab-plus-ranks.css?v=plus-13";css.dataset.slPlusRanks="true";d.head.append(css);}
@@ -161,15 +161,19 @@ function paintPet(node,state){
  node.dataset.plusPetCustom=String(state.active&&(state.pet!=="default"||model!=="default"||controls.some(key=>setting(key)!=="default")));
  node.dataset.plusModel=model;
  node.dataset.plusShape=setting("shape");
- node.dataset.plusEyes=setting("eyes");
+ node.dataset.plusEyes=setting("eyes")==="default"&&model==="desk"?"focused":setting("eyes");
+ node.dataset.plusShell=setting("bodyColor");
  node.dataset.plusGlow=setting("glow");
  node.dataset.plusMouth=setting("mouth");
  for(const [key,property] of [["eyeColor","--sl-plus-eye-color"],["bodyColor","--sl-plus-pet-body"],["trimColor","--sl-plus-pet-trim"]]){
   const value=setting(key);
-  if(value==="default")node.style.removeProperty(property);
+  if(value==="default"||value==="none")node.style.removeProperty(property);
   else node.style.setProperty(property,value);
  }
- node.dataset.plusEyeColor=setting("eyeColor")==="default"?"default":"custom";
+ const eye=setting("eyeColor");
+ const presetEye={codex:"#bba0ff",desk:"#5de7ff",rover:"#5de7ff",cloud:"#b9edff"}[model];
+ if(eye==="default"&&presetEye)node.style.setProperty("--sl-plus-eye-color",presetEye);
+ node.dataset.plusEyeColor=eye==="default"&&!presetEye?"default":"custom";
 }
 let studio=null;
 function showPlusDialog(node,header,loading,dispose){
@@ -206,25 +210,45 @@ async function openStudio(initial="cover"){
  ]);
  if(studio!==editor||!editor.open)return;
  if(account.getUser()?.id!==user.id||!membership.enabled){editor.close();return;}
- let draft=appearance({...saved,active:true}),category=["cover","frame","effect","rank","bubble","pet","workspace"].includes(initial)?initial:"cover";
+ let draft=appearance({...saved,active:true}),category=["cover","frame","effect","rank","bubble","pet"].includes(initial)?initial:"cover";
  const note=E("p",saved.demo?"Demo mode · Changes apply only to this tab.":saved.active?"Preview your design, then apply it to your account.":"Explore every design for free. Plus is required only when applying premium changes.","sl-plus-notice");
  const layout=E("div",null,"sl-plus-studio-layout"),previewPane=E("section",null,"sl-plus-studio-preview"),controls=E("section",null,"sl-plus-studio-controls"),tabs=E("nav",null,"sl-plus-studio-tabs"),options=E("div",null,"sl-plus-studio-options");
  const sample=E("div",null,"sl-plus-appearance-sample"),sampleAvatar=E("div","✦","sl-plus-sample-avatar"),sampleName=E("strong","Your profile"),sampleBadge=E("small","✦ Plus","sl-plus-inline-badge");
  sampleName.textContent=profile?.display_name||"Your profile";editor.append(sampleName);root.StudyLabNameMark?.decorate(sampleName,user.id);sampleName.querySelector(".sl-plus-inline-badge")?.remove();delete sampleName.dataset.slPlusUser;sampleAvatar.textContent=(profile?.display_name||"S").trim().slice(0,1).toUpperCase();sampleAvatar.dataset.gender=profile?.gender==="female"?"female":"male";root.StudyLabAvatar?.decorate(sampleAvatar,user.id);sampleName.append(sampleBadge);sample.append(sampleAvatar,sampleName,E("small",profile?.username?"@"+profile.username:"Your profile appearance"));
  const live=E("article",null,"room-person-card sl-plus-live-sample");const liveAvatar=E("div",sampleAvatar.textContent,"sl-plus-sample-avatar sl-plus-live-avatar");liveAvatar.dataset.gender=sampleAvatar.dataset.gender;root.StudyLabAvatar?.decorate(liveAvatar,user.id);const liveName=E("strong",profile?.display_name||"Student");live.append(liveAvatar,E("small","● Studying now"),liveName,E("small","Combined Mathematics"),E("strong","00:42:18"));
  const chat=E("article",null,"study-chat-message sl-plus-chat-sample");chat.append(E("strong",profile?.display_name||"You"),E("p","Ready for another study session.","study-chat-message-text"));
- const petBox=E("div",null,"sl-plus-pet-preview"),pet=E("div",null,"sl-pet-character sl-plus-pet-sample"),face=E("div",null,"sl-pet-visual");for(const side of ["left","right"]){const eye=E("div",null,"sl-pet-eye "+side);eye.append(E("i"));face.append(eye);}face.append(E("div",null,"sl-pet-mouth"));pet.append(face);petBox.append(pet,E("small","Your study companion"));
+ function petPreview(className){
+  const character=E("span",null,"sl-pet-character "+className);
+  const face=E("span",null,"sl-pet-visual");
+  for(const side of ["left","right"]){
+   const eye=E("span",null,"sl-pet-eye "+side);
+   eye.append(E("i"));face.append(eye);
+  }
+  face.append(E("span",null,"sl-pet-mouth"));character.append(face);
+  return character;
+ }
+ const petBox=E("div",null,"sl-plus-pet-preview"),pet=petPreview("sl-plus-pet-sample");
+ petBox.append(pet,E("small","Your study companion"));
  
+ function studioAvatarIcon(){
+  const icon=motif("messages",0);
+  icon.querySelector("path").setAttribute("d","M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2Z");
+  return icon;
+ }
  const rankBox=E("section",null,"sl-plus-ranking-preview");
  const dailyRank=E("div",null,"room-rank sl-plus-rank-sample"),weeklyRank=E("div",null,"room-rank sl-plus-rank-sample");
  for(const [item,period] of [[dailyRank,"daily"],[weeklyRank,"weekly"]]){
   item.dataset.plusRankPeriod=period;
-  item.append(E("span",period==="daily"?"1":"2","room-rank-number"),E("div","●","room-avatar"));
+  const avatar=E("div",null,"room-avatar");
+  avatar.setAttribute("aria-hidden","true");
+  const icon=studioAvatarIcon();
+  avatar.append(icon);
+  item.append(E("span",period==="daily"?"1":"2","room-rank-number"),avatar);
   const info=E("div",null,"room-rank-info");info.append(E("strong",profile?.display_name||"Student"),E("span",period==="daily"?"Daily leaderboard":"Weekly leaderboard"));
   item.append(info,E("span",period==="daily"?"04:35":"28:15","room-time"));rankBox.append(item);
  }
- const workspaceSample=E("div",null,"sl-plus-workspace-sample");workspaceSample.append(E("small","STUDYLAB"),E("strong","Your study workspace"),E("div","Live Study Room","sl-plus-workspace-sample-card"),E("div","Study resources","sl-plus-workspace-sample-card"));previewPane.append(E("small","LIVE PREVIEW · NOT SAVED","sl-plus-eyebrow"),sample,live,rankBox,chat,petBox,workspaceSample);
- const groupNames={cover:"Profile cover",frame:"Avatar ring",effect:"Study card",rank:"Ranking bars",bubble:"Chat bubble",pet:"Pet studio",workspace:"Workspace"};
+ previewPane.append(E("small","LIVE PREVIEW · NOT SAVED","sl-plus-eyebrow"),sample,live,rankBox,chat,petBox);
+ const groupNames={cover:"Profile cover",frame:"Avatar ring",effect:"Study card",rank:"Ranking bars",bubble:"Chat bubble",pet:"Pet studio"};
  const label=v=>v==="default"?"Original":(v==="orb"?"Egg":v.replaceAll("-"," ").replace(/^./,letter=>letter.toUpperCase()));
  const actionBar=E("footer",null,"sl-plus-studio-actions"),reset=E("button","Reset design","sl-plus-profile-entry"),apply=E("button","Apply style","sl-plus-profile-entry sl-plus-apply"),message=E("p",null,"sl-plus-studio-message");message.setAttribute("role","status");reset.type=apply.type="button";apply.dataset.locked=String(!saved.active);actionBar.append(reset,apply);
  const appliedTabs=new Set();
@@ -242,7 +266,7 @@ async function openStudio(initial="cover"){
   }
   if(category==="bubble")paintChat(chat,draft);
   if(category==="pet")paintPet(pet,draft);
-  sample.hidden=!["cover","frame"].includes(category);live.hidden=category!=="effect";rankBox.hidden=category!=="rank";chat.hidden=category!=="bubble";petBox.hidden=category!=="pet";workspaceSample.hidden=category!=="workspace";workspaceSample.dataset.plusWorkspace=draft.details.workspace;
+  sample.hidden=!["cover","frame"].includes(category);live.hidden=category!=="effect";rankBox.hidden=category!=="rank";chat.hidden=category!=="bubble";petBox.hidden=category!=="pet";
   for(const button of tabs.children)button.setAttribute("aria-pressed",String(button.dataset.category===category));
   for(const button of options.querySelectorAll("[data-option-key]")){
    const key=button.dataset.optionKey;
@@ -252,6 +276,7 @@ async function openStudio(initial="cover"){
   }
  }
  function set(k,v){
+  if(k==="details.petModel"&&(draft.details.petModel||"default")===v)return;
   draftRevision++;
   appliedTabs.delete(category);
   message.textContent="";
@@ -259,6 +284,7 @@ async function openStudio(initial="cover"){
   else draft[k]=v;
   if(k==="details.petModel"){
    draft.pet="default";
+   for(const key of ["shape","eyes","eyeColor","glow","mouth","bodyColor","trimColor"])draft.details[key]="default";
    renderOptions();
    options.querySelector('[data-option-key="details.petModel"][data-choice="'+v+'"]')?.focus();
   }else refresh();
@@ -266,23 +292,22 @@ async function openStudio(initial="cover"){
  function tiles(title,key,values,kind){
   options.append(E("h3",title));const group=E("div",null,"sl-plus-tile-grid");for(const v of values){
    const button=E("button",null,"sl-plus-studio-tile");button.type="button";button.dataset.optionKey=key;button.dataset.choice=v;
-   const swatch=E("span",null,"sl-plus-tile-swatch");if(kind==="cover")swatch.dataset.plusCover=v;else if(kind==="workspace")swatch.dataset.plusWorkspace=v;
-   else if(kind==="frame"){const ring=E("span",null,"sl-plus-ring-swatch");const center=E("span",null,"sl-plus-ring-center");const icon=motif("messages",0);icon.querySelector("path").setAttribute("d","M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2Z");center.append(icon);ring.append(center);ring.dataset.plusFrame=v;swatch.append(ring);}
+   const swatch=E("span",null,"sl-plus-tile-swatch");if(kind==="cover")swatch.dataset.plusCover=v;
+   else if(kind==="frame"){const ring=E("span",null,"sl-plus-ring-swatch");const center=E("span",null,"sl-plus-ring-center");center.append(studioAvatarIcon());ring.append(center);ring.dataset.plusFrame=v;swatch.append(ring);}
    else if(kind==="bubble"){swatch.dataset.plusBubble=v;swatch.classList.add("study-chat-message");swatch.textContent="Aa";}
    else if(kind==="effect"){swatch.dataset.plusEffect=v;swatch.classList.add("room-person-card");swatch.textContent="✧";}
    else if(kind==="pattern"){const icon=motif(v,0);if(icon)swatch.append(icon);else swatch.textContent=v==="none"?"×":"Auto";}
    else if(kind==="font"){swatch.dataset.plusChatFont=v;swatch.classList.add("sl-plus-font-swatch");swatch.textContent="Study 123";}
    else if(kind==="glow"){swatch.dataset.plusCardGlow=v;swatch.classList.add("sl-plus-glow-swatch");swatch.textContent="✧";}
-   else if(kind==="color"){swatch.style.background=/^#[0-9a-f]{6}$/i.test(v)?v:"";swatch.textContent=v==="default"?"Auto":"";}
-   else if(kind==="pet"){const mini=E("span","••","sl-plus-pet-tile");mini.dataset.plusModel=v;swatch.append(mini);}
+   else if(kind==="color"){swatch.style.background=/^#[0-9a-f]{6}$/i.test(v)?v:"";swatch.textContent=v==="default"?"Auto":v==="none"?"×":"";}
+   else if(kind==="pet"){const mini=E("span",null,"sl-plus-pet-model-thumbnail");const robot=petPreview("sl-plus-pet-thumbnail-robot");paintPet(robot,{active:true,pet:"default",details:{petModel:v}});mini.setAttribute("aria-hidden","true");mini.append(robot);swatch.append(mini);}
    else if(key==="details.eyes"){const face=E("span",null,"sl-plus-eye-tile");face.dataset.plusEyes=v;for(const side of ["left","right"]){const eye=E("span",null,"sl-plus-eye-tile-"+side);face.append(eye);}swatch.append(face);}
    else{swatch.textContent=key==="details.eyes"?({default:"▮ ▮",round:"● ●",pixel:"■ ■",arc:"⌒ ⌒"}[v]||"✧"):key==="details.shape"?({default:"▢",teardrop:"◕",square:"□",orb:"◯"}[v]||"✧"):key==="timer"?"00:42":key==="details.mouth"?({default:"⌣",smile:"◡",dot:"•",none:"—"}[v]||"✧"):"✧";}
-   button.append(swatch,E("span",kind==="pet"?petModels[v].name:kind==="color"&&v!=="default"?v.toUpperCase():label(v)));button.onclick=()=>set(key,v);group.append(button);
+   button.append(swatch,E("span",kind==="pet"?petModels[v].name:kind==="color"&&v.startsWith("#")?v.toUpperCase():label(v)));button.onclick=()=>set(key,v);group.append(button);
   }if(kind==="color"){const custom=E("button",null,"sl-plus-studio-tile");custom.type="button";custom.dataset.optionKey=key;custom.dataset.choice="custom";const swatch=E("span","◉","sl-plus-tile-swatch sl-plus-custom-swatch");custom.append(swatch,E("span","Custom"));const palette=E("div",null,"sl-plus-custom-palette");palette.hidden=true;const picker=E("input");picker.type="color";picker.setAttribute("aria-label","Custom colour");const value=k=>k.startsWith("details.")?draft.details[k.slice(8)]:draft[k];picker.value=/^#[0-9a-f]{6}$/i.test(value(key))?value(key):"#a78bfa";picker.oninput=()=>set(key,picker.value);for(const hex of ["#60a5fa","#a78bfa","#f9a8d4","#fbbf24","#34d399","#22d3ee","#e2e8f0","#f87171"]){const choice=E("button");choice.type="button";choice.style.background=hex;choice.setAttribute("aria-label",hex);choice.onclick=()=>{picker.value=hex;set(key,hex);};palette.append(choice);}palette.append(picker);custom.onclick=()=>{palette.hidden=!palette.hidden;custom.setAttribute("aria-expanded",String(!palette.hidden));};group.append(custom);options.append(group,palette);}else options.append(group);
  }
  function renderOptions(){
   options.replaceChildren();
-  if(category==="workspace")tiles("Workspace backgrounds","details.workspace",workspaces,"workspace");
   if(category==="cover"){tiles("Profile backgrounds","cover",covers,"cover");}
   if(category==="frame")tiles("Avatar rings","frame",frames,"frame");
   if(category==="effect"){tiles("Study card backgrounds","effect",["default",...cardBackgrounds],"cover");}
@@ -294,7 +319,7 @@ async function openStudio(initial="cover"){
    const fields={
     shape:["Body shape",petShapes],eyes:["Eye shape",petEyes],eyeColor:["Eye colour",colours,"color"],
     glow:[model==="codex"?"Shadow":"Aura",petGlows],mouth:["Mouth",petMouths],
-    bodyColor:["Shell colour",colours,"color"],trimColor:["Trim colour",colours,"color"]
+    bodyColor:["Shell colour",["default","none",...colours.slice(1)],"color"],trimColor:["Trim colour",colours,"color"]
    };
    tiles("Robot model","details.petModel",Object.keys(petModels),"pet");
    for(const key of petModels[model].controls){
@@ -323,8 +348,7 @@ async function openStudio(initial="cover"){
     cover: {cover:draft.cover}, frame:{frame:draft.frame}, effect:{effect:draft.effect},
     rank:{details:{...latest.details,rankPattern:draft.details.rankPattern}},
     bubble:{bubble:draft.bubble,chatFont:draft.chatFont},
-    pet:{pet:draft.pet,details:{...draft.details,workspace:latest.details.workspace,rankPattern:latest.details.rankPattern}},
-    workspace:{details:{...latest.details,workspace:draft.details.workspace}}
+    pet:{pet:draft.pet,details:{...draft.details,rankPattern:latest.details.rankPattern}}
   }[tab];
   await saveAppearance(changes.cover ?? latest.cover,changes.frame ?? latest.frame,changes);
   if(revision===draftRevision)appliedTabs.add(tab);
@@ -516,9 +540,6 @@ account?.client?.auth?.onAuthStateChange?.((event,session)=>{
  d.querySelectorAll("[data-sl-plus-user]").forEach(node=>renderNameBadge(node,node.dataset.slPlusUser));demoUser=null;demoAppearance=appearance(null);persistDemo();setTimeout(()=>{close();studio?.close();changed();},0);}
 });
 
-async function attachMenu(menu,closeMenu,reposition){const anchor=menu.querySelector('[data-account-action="profile"]');const account=root.StudyLabAccount;const user=account?.getUser?.();if(!anchor||!eligible(user))return;const state=preview?await ownAppearance():await status();if(!anchor.isConnected||account.getUser()?.id!==user.id||(!preview&&!state.enabled))return;const b=E("button");b.type="button";b.setAttribute("role","menuitem");b.className="sl-plus-menu-entry";const icon=E("span","✦","account-menu-icon");icon.setAttribute("aria-hidden","true");const copy=E("span",null,"account-menu-copy");copy.append(E("strong",state.active?"Plus Studio Customizations":"Try StudyLab Plus"),E("small",state.active?"Personalize your study workspace":"Explore membership plans"));b.append(icon,copy);b.onclick=()=>{closeMenu();if(state.active)void openStudio("cover");else void open();};anchor.after(b);reposition?.();}
-let workspaceGeneration=0;
-async function refreshWorkspace(){const generation=++workspaceGeneration;const account=root.StudyLabAccount;const user=account?.getUser?.();const state=await ownAppearance();if(generation!==workspaceGeneration||account?.getUser?.()?.id!==user?.id)return;if(!d.body)return;const isHome=/(?:^\/|\/index\.html)$/.test(root.location.pathname),isRoom=d.body.classList.contains("study-room-page");if(!isHome&&!isRoom)return;if(state.active&&state.details.workspace!=="default")d.body.dataset.plusWorkspace=state.details.workspace;else delete d.body.dataset.plusWorkspace;}
-d.addEventListener("studylab:plus-changed",refreshWorkspace);Promise.resolve(root.StudyLabAccount?.ready).then(refreshWorkspace).catch(()=>{});
+async function attachMenu(menu,closeMenu,reposition){const anchor=menu.querySelector('[data-account-action="profile"]');const account=root.StudyLabAccount;const user=account?.getUser?.();if(!anchor||!eligible(user))return;const state=preview?await ownAppearance():await status();if(!anchor.isConnected||account.getUser()?.id!==user.id||(!preview&&!state.enabled))return;const b=E("button");b.type="button";b.setAttribute("role","menuitem");b.className="sl-plus-menu-entry";const icon=E("span","✦","account-menu-icon");icon.setAttribute("aria-hidden","true");const copy=E("span",null,"account-menu-copy");copy.append(E("strong",state.active?"Plus Studio Customizations":"Try StudyLab Plus"),E("small",state.active?"Customize your StudyLab appearance":"Explore membership plans"));b.append(icon,copy);b.onclick=()=>{closeMenu();if(state.active)void openStudio("cover");else void open();};anchor.after(b);reposition?.();}
 root.StudyLabPlus=Object.freeze({attachMenu,status,sync,open,adFree,filterSponsored,refreshProfile,clearProfile,decorateName,ownAppearance,savePreference,openStudio,paintPet});
 })(typeof window!=="undefined"?window:globalThis);
