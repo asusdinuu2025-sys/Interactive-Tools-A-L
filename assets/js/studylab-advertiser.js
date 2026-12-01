@@ -17,7 +17,7 @@
     return item;
   }
 
-  function open(userId, campaigns, accessMessage = "", eligible = false) {
+  function open(userId, campaigns, accessMessage = "", eligible = false, settings = null) {
     if (dialog) return;
     dialog = node("dialog");
     dialog.className = "sl-advertiser-dialog sl-advertiser-studio";
@@ -48,8 +48,9 @@
     editor.className = "sl-advertiser-editor";
     editor.hidden = true;
     const modeButtons = [];
-    const prices = Object.freeze({banner:499,left:999,right:999,center:1499});
-    const formatPrice = value => "Rs. " + value.toLocaleString("en-LK");
+    const prices = Object.freeze({banner:(settings?.banner_minor??49900)/100,left:(settings?.corner_minor??99900)/100,right:(settings?.corner_minor??99900)/100,center:(settings?.center_minor??149900)/100});
+    const formatPrice = value => "Rs. " + value.toLocaleString("en-LK",{maximumFractionDigits:2});
+    const formatEnabled = placement => !!settings && (placement==="banner"?settings.banner_enabled:settings.popup_enabled);
     const placementButtons = [];
     const placementGroup = node("div");
     placementGroup.className = "sl-advertiser-placements";
@@ -70,14 +71,15 @@
     function selectMode(mode) {
       if(busy||editing)return;
       selectedMode = mode;
+      uploaded=null;bgUploaded=null;
       options.value = mode === "banner" ? "banner" : "center";
       editor.hidden = false;
       for (const button of modeButtons) button.setAttribute("aria-pressed",String(button.dataset.mode === mode));
       previewCreative();
     }
     for (const [mode,name,price,detail] of [
-      ["banner","Announcement ads","Rs. 499","Appear in the existing announcement carousel."],
-      ["popup","Pop-up ads","From Rs. 999","Choose a left, right or centre panel. Plus members skip paid pop-ups."]
+      ["banner","Announcement ads",formatPrice(prices.banner),"Appear in the existing announcement carousel."],
+      ["popup","Pop-up ads","From "+formatPrice(prices.left),"Choose a left, right or centre panel. Plus members skip paid pop-ups."]
     ]) {
       const button = node("button");
       button.type = "button";
@@ -89,7 +91,7 @@
       visual.dataset.mode = mode;
       visual.setAttribute("aria-hidden","true");
       visual.append(node("i"),node("i"),node("i"),node("b"));
-      button.append(visual,node("strong",name),node("b",price),node("small","7 days"),node("span",detail));
+      button.append(visual,node("strong",name),node("b",price),node("small","7 days"+(formatEnabled(mode==="banner"?"banner":"center")?"":" · Sales unavailable")),node("span",detail));
       button.addEventListener("click",()=>selectMode(mode));
       modeButtons.push(button);
       modeChooser.append(button);
@@ -172,6 +174,7 @@
     const removeArt=node("button","Remove artwork");removeArt.type="button";
     const removeBackground=node("button","Remove background");removeBackground.type="button";
     imageField.append(removeArt);bgField.append(removeBackground);
+    let paymentsAvailable = false;
     const submit = node("button", "Pay & Publish");
     submit.type = "submit";
     submit.disabled = true;
@@ -240,10 +243,11 @@
       placementGroup.hidden = isBanner;
       secondsField.hidden = isBanner;
       previewFrame.dataset.placement = placement.value;
-      priceLabel.textContent = editing?"No additional charge":formatPrice(prices[placement.value]) + ".00";
+      priceLabel.textContent = editing?"No additional charge":formatPrice(prices[placement.value]);
       submit.textContent = editing?"Save changes for review":"Pay & Publish · " + formatPrice(prices[placement.value]);
       cancelEdit.hidden=!editing;
       for(const button of [...modeButtons,...placementButtons])button.disabled=!!editing||busy;
+      submit.disabled=busy||!eligible||(!editing&&(!paymentsAvailable||!formatEnabled(placement.value)));
       imageHint.textContent = isBanner ? "Suggested square artwork: 600 × 600 px · PNG, JPEG or WebP · source up to 8 MB" : "Suggested portrait artwork: 900 × 1200 px, or square: 1080 × 1080 px · PNG, JPEG or WebP · source up to 8 MB";
       for (const button of placementButtons) button.setAttribute("aria-pressed",String(button.dataset.position === placement.value));
       preview.dataset.placement = placement.value;
@@ -340,7 +344,6 @@
     previewCreative();
     const list = node("ul");
     let checkout;
-    let paymentsAvailable = false;
     const controls = node("div");
     controls.className = "sl-advertiser-fields";
     controls.append(node("h3","Customize your advertisement"), options, placementGroup,
@@ -390,12 +393,12 @@
           action("Remove","remove",()=>window.confirm("Remove this campaign? This does not automatically refund payment.")?{}:null);
           const renew = node("button", "Purchase another week");
           renew.type = "button";
-          renew.disabled = !paymentsAvailable || !eligible;
+          renew.disabled = !paymentsAvailable || !eligible || !formatEnabled(ad.placement);
           renew.onclick = async () => {
             try {
               if (account.getUser()?.id !== userId || !paymentsAvailable) return;
               if (!await checkout.available()) throw Error("Payments are currently unavailable.");
-              await checkout.openCheckout("renew", {campaign: ad.id, placement: ad.placement});
+              await checkout.openCheckout("renew", {campaign: ad.id, placement: ad.placement,expected_amount_minor:Math.round(prices[ad.placement]*100)});
             } catch (error) { status.textContent = error.message; }
           };
           row.append(renew);
@@ -408,7 +411,7 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (busy||!selectedMode || account.getUser()?.id !== userId || (!editing&&!paymentsAvailable) || !eligible) return;
+      if (busy||!selectedMode || account.getUser()?.id !== userId || (!editing&&(!paymentsAvailable||!formatEnabled(options.value))) || !eligible) return;
       busy=true;submit.disabled = true;
       image.disabled = true;
       background.disabled = true;
@@ -445,7 +448,7 @@
         if(image.files[0]&&!uploaded)uploaded=await cropAndUpload(image.files[0],banner?600:ratio.value==="square"?1080:900,banner?600:ratio.value==="square"?1080:1200,cropX.value,cropY.value);
         if(background.files[0]&&!bgUploaded)bgUploaded=await cropAndUpload(background.files[0],banner?1200:900,banner?480:1200,bgX.value,bgY.value);
         if (!panel.open || account.getUser()?.id !== userId) return;
-        const details={placement:options.value,title:headline.value.trim(),body:description.value.trim(),
+        const details={placement:options.value,expected_amount_minor:Math.round(prices[options.value]*100),title:headline.value.trim(),body:description.value.trim(),
           link:destination,label:label.value.trim(),seconds:banner?15:Number(seconds.value),image_path:uploaded||retainedArt,accent:accent.value,
           background_path:bgUploaded||retainedBackground,bg_color:bgColor.value,text_color:textColor.value,button_color:buttonColor.value,darkness:Number(darkness.value),blur:Number(blur.value),
           image_position:imagePosition.value,image_ratio:banner?"square":ratio.value,corner_shape:shape.value};
@@ -473,7 +476,7 @@
       if (!panel.isConnected || account.getUser()?.id !== userId) return;
       paymentStatus.textContent = !eligible ? "Purchasing is available to verified adult advertisers. Contact StudyLab administration to verify eligibility." : paymentsAvailable ? "Campaigns start after verified payment and content review."
         : "Checkout is unavailable. You can preview a campaign and view existing ads.";
-      submit.disabled = !paymentsAvailable || !eligible;
+      previewCreative();
     }
     renderCampaigns();
     void loadWorkspace().then(() => {
@@ -499,9 +502,9 @@
       if (error?.code === "42501") message = "Sign in with a registered account to create campaigns.";
       else if (error?.code === "PGRST202" || error?.code === "42883") message = "Campaign publishing is awaiting database setup on this deployment.";
       else if (error || !Array.isArray(data)) message = "The advertiser workspace is unavailable right now.";
-      const {data:eligible,error:eligibilityError}=await client.rpc("studylab_advertiser_eligible");
+      const [{data:eligible,error:eligibilityError},{data:settings,error:settingsError}]=await Promise.all([client.rpc("studylab_advertiser_eligible"),client.rpc("studylab_ad_settings")]);
       if(version!==generation||account.getUser()?.id!==user.id)return;
-      open(user.id, data || [], message, !eligibilityError&&eligible===true);
+      open(user.id, data || [], message, !eligibilityError&&eligible===true,settingsError?null:settings);
     } catch (_) {
       if (version === generation) open(null, [], "The advertiser workspace is unavailable right now.");
     } finally {
