@@ -94,3 +94,30 @@
 .slgrowth-chart-revenue polygon { fill: rgba(59, 130, 246, .17); }
 .slgrowth-chart-revenue polyline { stroke: #3b82f6; }
 .slgrowth-chart-revenue .slgrowth-point:is(:hover, :focus-visible) { outline-color: #3b82f6; }
+
+/* Analytics visual refresh: use existing admin theme and typography. */
+.slgrowth-polish-metrics{margin:14px 0;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.slgrowth-polish-metrics>div,.slgrowth-revenue-grid>div{min-width:0;padding:15px;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 14%,transparent);border-radius:14px;background:color-mix(in srgb,currentColor 4%,transparent)}
+.slgrowth-polish-metrics .slgrowth-total,.slgrowth-revenue-grid .slgrowth-total{display:block;font-size:clamp(1.1rem,2.4vw,2rem);overflow-wrap:anywhere;line-height:1.3}
+.slgrowth-quick-ranges{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.slgrowth-quick-ranges button{border-radius:99px;padding:7px 16px;cursor:pointer}
+.slgrowth-quick-ranges button[aria-pressed=true]{background:#2563eb;color:white;border-color:#2563eb}
+.slgrowth-chart{background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(25% - 1px),color-mix(in srgb,currentColor 12%,transparent) calc(25% - 1px),color-mix(in srgb,currentColor 12%,transparent) 25%);min-height:170px}
+.slgrowth-chart:not(.slgrowth-chart-revenue) svg polygon{fill:#16a34a;fill-opacity:.14}
+.slgrowth-chart:not(.slgrowth-chart-revenue) svg polyline{stroke:#16a34a}
+.slgrowth-chart-revenue svg polyline{stroke:#3b82f6}
+.slgrowth-revenue-split{margin-top:16px;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);padding-top:14px}
+.slgrowth-split-meter{height:13px;display:flex;overflow:hidden;background:color-mix(in srgb,currentColor 12%,transparent);border-radius:99px;margin:14px 0}
+.slgrowth-split-meter span[data-source=Plus]{background:#7771ed}
+.slgrowth-split-meter span[data-source=Ads]{background:#0ea5e9}
+.slgrowth-package-chart{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.slgrowth-package-column{display:grid;text-align:center;gap:7px;min-width:0}
+.slgrowth-package-column strong{font-size:clamp(.7rem,1.7vw,1rem);overflow-wrap:anywhere}
+.slgrowth-package-track{height:clamp(100px,25vw,230px);display:flex;align-items:flex-end;justify-content:center;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(25% - 1px),color-mix(in srgb,currentColor 9%,transparent) calc(25% - 1px),color-mix(in srgb,currentColor 9%,transparent) 25%)}
+.slgrowth-package-bar{width:68%;background:linear-gradient(180deg,#3479d1,#27518a);border-radius:8px 8px 0 0}
+.slgrowth-switch-row{display:flex!important;align-items:center;justify-content:space-between;gap:12px}
+.slgrowth-switch-row input[role=switch]{appearance:none;flex:0 0 42px;width:42px;height:24px;border-radius:99px;background:#64748b;border:1px solid #64748b;cursor:pointer;position:relative}
+.slgrowth-switch-row input[role=switch]::before{content:"";position:absolute;width:16px;height:16px;top:3px;left:3px;background:white;border-radius:50%;transition:transform .15s}
+.slgrowth-switch-row input[role=switch]:checked{background:#16844e;border-color:#16844e}
+.slgrowth-switch-row input[role=switch]:checked::before{transform:translateX(18px)}
+@media(max-width:450px){.slgrowth-polish-metrics{gap:7px}.slgrowth-polish-metrics>div,.slgrowth-revenue-grid>div{padding:9px}.slgrowth-package-chart{gap:5px}}
