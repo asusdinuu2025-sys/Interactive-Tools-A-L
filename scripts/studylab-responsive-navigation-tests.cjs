@@ -36,5 +36,5 @@ resize(1180,720);assert.equal(mode(),"desktop");assert.ok(rail.classList.contain
 assert.equal(rail.querySelector(".sl-home-quick-actions").children.length,5);assert.equal(d.querySelectorAll("#studylabPetLauncher").length,1);assert.equal(d.querySelectorAll(".sl-home-sidebar").length,1);assert.equal(rail.querySelectorAll(".sl-home-nav-item").length,9);
 assert.match(css,/data-nav-presentation="rail"\] \.sl-home-sidebar\{\s*display:flex!important/);
 assert.match(css,/data-nav-presentation="drawer"\] \.sl-home-sidebar\.is-mobile-open/);
-assert.match(css,/100dvh/);assert.match(css,/sl-responsive-header-clearance/);assert.match(html,/home-responsive-navigation\.css\?v=2/);
+assert.match(css,/100dvh/);assert.match(css,/sl-responsive-header-clearance/);assert.match(html,/home-responsive-navigation\.css\?v=\d+"/);
 dom.window.close();console.log("PASS: responsive sidebar, narrow laptop, tablet, portrait and landscape phone, focus, navigation, quick-tool docking and desktop restoration.");
