@@ -721,3 +721,11 @@ body:has(#studylab-auth-gateway:not([hidden])) {
 }
 
 #studylab-auth-gateway .auth-upgrade-dismiss{position:absolute;right:15px;top:15px;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#8199bf22;border:1px solid #8199bf55;color:inherit;font:1.4rem/1 system-ui;cursor:pointer}#studylab-auth-gateway .auth-upgrade-dismiss[hidden]{display:none!important}
+
+/* Keep the guest dismiss control in the brand header, outside the content flow. */
+#studylab-auth-gateway .auth-panel-brand{display:flex;align-items:center;min-width:0;gap:10px}
+#studylab-auth-gateway .auth-panel-brand>span{min-width:0;overflow-wrap:anywhere}
+#studylab-auth-gateway .auth-panel-brand>.auth-upgrade-dismiss{position:static;inset:auto;margin-inline-start:auto;flex:0 0 34px;width:34px;height:34px;padding:0;box-sizing:border-box;display:grid;place-items:center;color:inherit;line-height:1;z-index:3}
+#studylab-auth-gateway .auth-upgrade-dismiss svg{display:block;width:18px;height:18px;pointer-events:none}
+#studylab-auth-gateway .auth-upgrade-dismiss:focus-visible{outline:2px solid #8bc4fa;outline-offset:3px}
+#studylab-auth-gateway .auth-upgrade-dismiss[hidden]{display:none!important}
