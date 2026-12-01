@@ -37,6 +37,7 @@ const cases=[
   "scripts/studylab-payhere-lite-checkout-tests.cjs",
   "scripts/studylab-payhere-lite-verify-tests.cjs",
   "scripts/studylab-plus-public-appearance-tests.cjs",
+  "scripts/studylab-auth-pet-tests.cjs",
   "scripts/studylab-advertiser-studio-tests.cjs",
   "scripts/studylab-advertiser-creative-sql-tests.cjs"
 ];
