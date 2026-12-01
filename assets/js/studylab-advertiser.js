@@ -282,7 +282,7 @@
     const layoutButtons=[];
     for(const [key,label] of [["image-only","Image only"],["text-only","Text only"],["image-text","Image + text"],["image-text-button","Image + text + button"]]){
       const b=node("button");b.type="button";b.dataset.layout=key;
-      const sample=node("span");sample.className="sl-ad-layout-sample";if(key!=="text-only")sample.append(node("i"));if(key!=="image-only"){sample.append(node("em"),node("em"));if(key==="image-text-button"||key==="text-only")sample.append(node("b"));}b.append(sample,node("strong",label));b.onclick=()=>{layoutMode=key;uploaded=null;bgUploaded=null;previewCreative();};layoutGrid.append(b);layoutButtons.push(b);
+      const sample=node("span");sample.className="sl-ad-layout-sample";if(key!=="text-only")sample.append(node("i"));if(key!=="image-only"){sample.append(node("em"),node("em"));if(key==="image-text-button"||key==="text-only")sample.append(node("b"));}b.append(sample,node("strong",label));b.onclick=()=>{if(busy)return;layoutMode=key;uploaded=null;bgUploaded=null;previewCreative();};layoutGrid.append(b);layoutButtons.push(b);
     }
     const secondsField = fieldLabel("Automatic closing time",seconds);
     const secondsValue=node("strong");secondsField.append(secondsValue);
@@ -331,6 +331,7 @@
       darkValue.textContent=darkness.value+"%";blurValue.textContent=blur.value+" px";
       ratioField.hidden=isBanner; positionField.hidden=!isBanner; previewDismiss.hidden=isBanner;
       for(const b of layoutButtons)b.setAttribute("aria-pressed",String(b.dataset.layout===layoutMode));
+      link.disabled=!hasButton()||busy;label.disabled=!hasButton()||busy;headline.disabled=!hasText()||busy;description.disabled=!hasText()||busy;
       previewLabel.hidden=!hasButton()||!label.value.trim()||!link.value.trim();
       previewImage.hidden=!hasImages()||(!previewUrl&&!retainedArt); previewBackground.hidden=!hasImages()||(!bgUrl&&!retainedBackground);
       removeArt.hidden=previewImage.hidden;removeBackground.hidden=previewBackground.hidden;
