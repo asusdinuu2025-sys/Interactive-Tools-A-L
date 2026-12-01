@@ -14,10 +14,16 @@ const { JSDOM } = require("jsdom");
       this.dispatchEvent(new w.Event("close"));
     };
     const slots={left:{state:"available"},center:{state:"available"},right:{state:"available"}};
+    let publicationEnabled=true;let leftEnabled=true;let popupEnabled=true;let bannerEnabled=true;
+    let settingsMissing=false, slotsMissing=false;
+    let user={id:"test-advertiser",is_anonymous:false};
     w.StudyLabAccount = {
       ready:Promise.resolve(),
-      getUser:()=>({id:"test-advertiser",is_anonymous:false}),
-      client:{rpc:async name=>({data:name==="studylab_popup_availability"?slots:name==="studylab_advertiser_eligible"?true:name==="studylab_ad_settings"?{banner_enabled:true,popup_enabled:true,banner_minor:49900,corner_minor:99900,center_minor:149900}:[],error:null}),auth:{onAuthStateChange(){}}}
+      getUser:()=>user,
+      client:{rpc:async name=>{
+        if(name==="studylab_ad_settings"&&settingsMissing)throw new Error("Settings request failed");
+        return {data:name==="studylab_popup_availability"?(slotsMissing?null:slots):name==="studylab_advertiser_eligible"?true:name==="studylab_ad_settings"?{publication_enabled:publicationEnabled,banner_enabled:true,popup_enabled:true,banner_publication_enabled:bannerEnabled,popup_publication_enabled:popupEnabled,left_publication_enabled:leftEnabled,center_publication_enabled:true,right_publication_enabled:true,banner_minor:49900,corner_minor:99900,center_minor:149900}:[],error:null};
+      },auth:{onAuthStateChange(){}}}
     };
     w.eval(fs.readFileSync("assets/js/studylab-advertiser.js","utf8"));
     const d = w.document;
@@ -56,11 +62,18 @@ const { JSDOM } = require("jsdom");
     assert.equal(frame.dataset.placement,"right");
     dialog.querySelector("button[data-device=mobile]").click();
     assert.equal(frame.dataset.device,"mobile");
+    const dismiss=dialog.querySelector(".sl-ad-preview-dismiss");
+    assert.ok(dismiss.querySelector("svg path"));
+    assert.equal(dismiss.hidden,false);
+    assert.equal(dismiss.getAttribute("aria-hidden"),"true");
+    assert.ok(dialog.querySelector(".sl-ad-studio-header .sl-plus-close svg"));
     const previewColumn=dialog.querySelector(".sl-advertiser-preview-column");
     assert.notEqual(previewColumn.parentElement,dialog.querySelector(".sl-advertiser-fields"));
     dialog.querySelector("button[data-category=images]").click();
     assert.equal(dialog.querySelector("button[data-category=images]").getAttribute("aria-pressed"),"true");
     assert.equal(previewColumn.hidden,false);
+    assert.equal(dialog.querySelector("#sl-ad-category-images").hidden,false);
+    assert.equal(dialog.querySelector("#sl-ad-category-content").hidden,true);
     dialog.querySelector("button[data-category=style]").click();
     assert.equal(previewColumn.hidden,false);
     dialog.querySelector("button[data-category=content]").click();
@@ -68,9 +81,46 @@ const { JSDOM } = require("jsdom");
     title.value = "New revision class";
     title.dispatchEvent(new w.Event("input",{bubbles:true}));
     assert.match(dialog.querySelector(".sl-advertiser-preview").textContent,/New revision class/);
-    assert.equal(dialog.querySelector("button[type=submit]").disabled,true);
+    assert.equal(dialog.querySelector("button[type=submit]").disabled,false);
+    dialog.querySelector("button[type=submit]").click();
+    const review=d.querySelector(".sl-ad-review");assert.ok(review);assert.match(review.textContent,/Review your campaign/);assert.equal(review.querySelector(".sl-ad-review-pay").disabled,true);review.close();
     dialog.close();
     assert.equal(d.querySelector(".sl-advertiser-studio"),null);
-    console.log("PASS: ad type selection, placement pricing, responsive preview, unavailable-payment guard.");
+    leftEnabled=false;bannerEnabled=false;
+    d.querySelector("[data-advertiser-launch]").click();await new Promise(resolve=>setTimeout(resolve,30));
+    const restricted=d.querySelector(".sl-advertiser-studio");
+    assert.equal(restricted.querySelector("[data-mode=banner]").disabled,true);
+    restricted.querySelector("[data-mode=popup]").click();
+    assert.equal(restricted.querySelector("[data-position=left]").disabled,true);
+    assert.match(restricted.querySelector("[data-position=left]").textContent,/Publication disabled by admin/);
+    assert.equal(restricted.querySelector("[data-position=right]").disabled,false);
+    restricted.close();leftEnabled=true;bannerEnabled=true;
+    publicationEnabled=false;
+    d.querySelector("[data-advertiser-launch]").click();await new Promise(resolve=>setTimeout(resolve,30));
+    const disabled=d.querySelector(".sl-advertiser-studio");assert.ok(disabled);assert.equal(disabled.querySelector(".sl-advertiser-mode-grid").hidden,true);assert.match(disabled.textContent,/ad publication is temporarily disabled/);disabled.close();
+    // Missing migrations must not hide design previews or imply that a slot is available for sale.
+    settingsMissing=true;slotsMissing=true;
+    d.querySelector("[data-advertiser-launch]").click();await new Promise(resolve=>setTimeout(resolve,30));
+    const fallback=d.querySelector(".sl-advertiser-studio");assert.ok(fallback);
+    assert.equal(fallback.querySelector(".sl-advertiser-mode-grid").hidden,false);
+    fallback.querySelector("[data-mode=popup]").click();
+    const unknown=fallback.querySelector("button[data-position=left]");assert.equal(unknown.disabled,false);assert.match(unknown.textContent,/Availability not verified/);
+    unknown.click();assert.equal(fallback.querySelector(".sl-advertiser-preview-frame").dataset.placement,"left");
+    assert.match(fallback.querySelector(".sl-advertiser-price").textContent,/example/);
+    fallback.querySelector('input[aria-label="Title"]').value="Preview only";
+    fallback.querySelector("button[type=submit]").click();
+    const offlineReview=d.querySelector(".sl-ad-review");assert.ok(offlineReview);assert.equal(offlineReview.querySelector(".sl-ad-review-pay").disabled,true);
+    assert.match(offlineReview.textContent,/not a live quote/);
+    fallback.close();assert.equal(d.querySelector(".sl-ad-review"),null);
+    for(const guest of [null,{id:"guest",is_anonymous:true}]){
+      user=guest;
+      d.querySelector("[data-advertiser-launch]").click();
+      await new Promise(resolve=>setTimeout(resolve,20));
+      const prompt=d.querySelector(".sl-advertiser-studio");
+      assert.match(prompt.textContent,/Sign in to create and manage campaigns/);
+      assert.equal(prompt.querySelector(".sl-advertiser-editor"),null);
+      prompt.close();
+    }
+    console.log("PASS: guest access, ad type selection, booking, preview-only fallback, explicit publication disable, and checkout guard.");
   } finally { dom.window.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});

@@ -225,7 +225,7 @@ body[data-theme="light"] .slpopup-toast .slpopup-close {
 .sl-advertiser-preview[data-placement="center"] { margin-inline: auto; }
 .sl-advertiser-preview[data-placement="banner"] { max-width: none; }
 .sl-advertiser-preview p { margin: 0; }
-.sl-advertiser-preview > span {
+.sl-advertiser-preview > span:not(.sl-ad-preview-dismiss) {
   justify-self: start;
   padding: .2rem .45rem;
   border: 1px solid #81a4dd;
@@ -239,7 +239,7 @@ body[data-theme="light"] .slpopup-toast .slpopup-close {
 [data-ad-accent=violet]{--ad-accent:#9166e8!important}
 [data-ad-accent=green]{--ad-accent:#26a579!important}
 [data-ad-accent=orange]{--ad-accent:#d48235!important}
-.sl-advertiser-preview span{color:var(--ad-accent)}
+.sl-advertiser-preview span:not(.sl-ad-preview-dismiss){color:var(--ad-accent)}
 .slpopup-sponsored .slpopup-link{border-color:var(--ad-accent)}
 
 /* Advertiser studio: scope all new rules to this dialog. */
@@ -436,3 +436,137 @@ html[data-theme=light] .sl-advertiser-dialog.sl-plus-dialog{
   .sl-ad-workspace{grid-template-rows:minmax(80px,35%) minmax(0,1fr)}
   .sl-ad-studio-header .sl-plus-eyebrow,.sl-ad-editor-payment{display:none}
 }
+
+/* Approved reference panels, using the existing advertiser/Plus theme. */
+.sl-ad-publication-disabled{padding:1rem;border:1px solid var(--ad-ui-line);border-radius:14px;background:var(--ad-ui-panel);font-weight:650}
+.sl-ad-preview-site-header{position:absolute;inset:0 0 auto;height:36px;display:flex;align-items:center;padding:0 12px;background:var(--ad-ui-panel);border-bottom:1px solid var(--ad-ui-line);font-weight:750;font-size:.8rem}
+.sl-ad-preview-site-content{position:absolute;inset:45px 10px 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;pointer-events:none}
+.sl-ad-preview-site-content span{background:var(--ad-ui-panel);border:1px solid var(--ad-ui-line);border-radius:9px}
+.sl-advertiser-preview-frame{isolation:isolate;padding-top:46px}
+.sl-advertiser-preview-frame>.sl-advertiser-preview{z-index:1;position:relative}
+.sl-advertiser-preview-frame[data-placement=left]{align-items:flex-start}
+.sl-advertiser-preview-frame[data-placement=right]{align-items:flex-end}
+.sl-advertiser-preview-frame[data-placement=center]{align-items:center}
+.sl-advertiser-preview-frame[data-placement=banner]{align-items:stretch}
+.sl-ad-slider-ticks{display:flex;justify-content:space-between;color:var(--ad-ui-muted);font-size:.74rem}
+.sl-advertiser-fields input[type=range]{width:100%;cursor:pointer}
+.sl-ad-campaign-panel .sl-ad-campaign-card{padding:16px;display:grid;gap:12px}
+.sl-ad-campaign-heading{display:flex;align-items:center;gap:12px;min-width:0}
+.sl-ad-campaign-heading>div:last-child{min-width:0;overflow-wrap:anywhere}
+.sl-ad-campaign-thumb{width:76px;height:76px;flex:none;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:var(--ad-ui-selected);color:var(--ad-ui-muted)}
+.sl-ad-campaign-thumb img{width:100%;height:100%;object-fit:cover}
+.sl-ad-campaign-heading p{font-size:.83rem;color:var(--ad-ui-muted)}
+.sl-ad-campaign-state{display:inline-block;font-size:.76rem;border-radius:999px;padding:4px 8px;background:#f59e0b22;color:inherit}
+.sl-ad-campaign-state[data-state=active]{background:#16a34a25;color:inherit}
+.sl-ad-campaign-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 0;border-top:1px solid var(--ad-ui-line);border-bottom:1px solid var(--ad-ui-line)}
+.sl-ad-campaign-kpis>div{display:grid;gap:5px;min-width:0}
+.sl-ad-campaign-kpis small{font-size:.8rem;color:var(--ad-ui-muted)}
+.sl-ad-campaign-kpis strong{font-size:clamp(1.1rem,2.5vw,1.9rem);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.sl-ad-performance summary{font-weight:650;cursor:pointer}
+.sl-ad-performance-bars{display:flex;gap:7px;overflow-x:auto;padding:12px 2px}
+.sl-ad-performance-bars .sl-ad-trend-row{display:grid;grid-template-rows:auto 120px auto;flex:1 0 42px;gap:5px;text-align:center}
+.sl-ad-performance-track{height:120px;display:flex;align-items:end;background:repeating-linear-gradient(to top,var(--ad-ui-line) 0 1px,transparent 1px 25%)}
+.sl-ad-performance-track .sl-ad-trend-bar{background:#5388dd;border-radius:6px 6px 0 0;display:block}
+.sl-advertiser-dialog.sl-ad-review{width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px;box-sizing:border-box}
+.sl-ad-review[open]{display:grid;gap:12px}
+.sl-ad-review h3{margin:.4rem 0}
+.sl-ad-checkout-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;padding:10px 0;border-bottom:1px solid var(--ad-ui-line)}
+.sl-ad-checkout-steps>div{display:grid;justify-items:center;gap:6px;font-size:.8rem}
+.sl-ad-checkout-steps b{width:29px;height:29px;border-radius:50%;background:var(--ad-ui-panel);display:grid;place-items:center}
+.sl-ad-checkout-steps [data-active=true] b{background:#426bd3;color:#fff}
+.sl-ad-review-preview{border-radius:14px;background:var(--ad-ui-panel);padding:12px}
+.sl-ad-review-preview .sl-ad-review-creative{max-width:100%;margin:auto;max-height:400px}
+.sl-ad-review-creative[data-placement=banner]{aspect-ratio:5/2;width:100%}
+.sl-ad-review-creative:not([data-placement=banner]){width:min(100%,340px)}
+.sl-ad-review-details>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;font-size:.86rem}
+.sl-ad-review-details>div span{color:var(--ad-ui-muted)}
+.sl-ad-review-details>div strong{text-align:right}
+.sl-ad-review-total{border-top:1px solid var(--ad-ui-line);padding-top:12px;display:grid;gap:5px}
+.sl-ad-review-total strong{font-size:1.9rem;font-variant-numeric:tabular-nums}
+.sl-ad-review-terms{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;font-size:.85rem}
+.sl-ad-review-terms input{margin-top:3px}
+.sl-ad-review-terms span{flex:1}
+.sl-ad-review-terms a{flex-basis:100%;text-decoration:underline;color:inherit}
+.sl-ad-review-pay{padding:11px;border-radius:11px;background:#426bd3;color:white;border:0;cursor:pointer;font-weight:700}
+.sl-ad-review-pay:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:680px){.sl-advertiser-preview-frame{padding-top:30px}.sl-ad-preview-site-header{height:25px;font-size:.65rem}.sl-ad-preview-site-content{inset:30px 5px 5px}.sl-ad-review-preview .sl-ad-review-creative{max-height:260px}.sl-ad-review-details>div{font-size:.78rem}}
+
+.sl-ad-layout-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sl-ad-layout-grid button{display:grid;gap:6px;min-width:0;padding:8px;border-radius:10px;text-align:center}
+.sl-ad-layout-grid strong{font-size:.75rem;overflow-wrap:anywhere}
+.sl-ad-layout-sample{height:66px;border-radius:7px;background:var(--ad-ui-input);padding:7px;display:flex;flex-direction:column;gap:4px;justify-content:center}
+.sl-ad-layout-sample i{display:block;min-height:15px;flex:1;border-radius:4px;background:#7199e640}
+.sl-ad-layout-sample em{height:4px;background:#96a9c8;border-radius:4px;width:90%}.sl-ad-layout-sample em+em{width:62%}
+.sl-ad-layout-sample b{height:8px;background:#426bd3;border-radius:3px;width:100%}
+
+/* Missing inventory data is not a booked slot: allow visual preview but never checkout. */
+.sl-advertiser-placements button[data-slot-state=unknown]:not(:disabled){cursor:pointer;opacity:1;border-style:dashed}
+.sl-advertiser-placements button[data-slot-state=unknown]:not(:disabled)>strong{opacity:1}
+.sl-advertiser-placements button[data-slot-state=unknown]:not(:disabled)[aria-pressed=true]{border-color:var(--ad-ui-accent);background:var(--ad-ui-selected)}
+.sl-ad-preview-only-notice{border-style:dashed}
+
+/* PR 130: viewport-aware studio sizing and independent close icon styles. */
+.sl-advertiser-studio[open]{width:min(1120px,calc(100vw - 32px));gap:14px;padding:clamp(16px,2vw,24px)}
+.sl-advertiser-studio[data-view=editor][open]{height:min(860px,calc(100dvh - 32px))}
+.sl-advertiser-studio .sl-ad-studio-header{align-items:flex-start}
+.sl-advertiser-studio .sl-plus-close svg,.sl-ad-preview-dismiss svg{display:block;pointer-events:none;flex:none}
+.sl-advertiser-preview.sl-ad-creative>.sl-ad-preview-dismiss{
+  box-sizing:border-box;position:absolute;inset:8px 8px auto auto;width:26px;height:26px;
+  display:grid;place-items:center;margin:0;padding:0;line-height:1;
+  border:1px solid #ffffff55;border-radius:8px;background:#172c4e;color:#fff;z-index:3;
+}
+.sl-ad-preview-dismiss svg{width:15px;height:15px}
+.sl-advertiser-preview:not([data-placement=banner])>.sl-ad-creative-badge{max-width:calc(100% - 32px);overflow-wrap:anywhere}
+.slpopup-toast .slpopup-close{box-sizing:border-box;display:grid;place-items:center;padding:0;margin:0;line-height:1}
+.sl-advertiser-studio .sl-ad-workspace{gap:clamp(12px,1.6vw,22px)}
+.sl-ad-control-column,.sl-advertiser-preview-column{gap:12px}
+.sl-ad-control-column{padding:2px 4px 2px 2px}
+.sl-ad-studio-tabs{gap:8px}
+.sl-ad-studio-tabs button{min-height:42px;padding:9px 6px;white-space:normal;overflow-wrap:anywhere}
+.sl-advertiser-fields{gap:12px;padding:4px 8px 8px 2px;scroll-padding:10px;scrollbar-color:var(--ad-ui-muted) transparent}
+.sl-ad-studio-section{gap:14px;padding:clamp(12px,1.5vw,18px)}
+.sl-ad-studio-section h4{margin:0}
+.sl-advertiser-fields :is(input:not([type=range]),select,textarea){min-height:40px}
+.sl-advertiser-preview-column{padding:clamp(12px,1.5vw,18px)}
+.sl-advertiser-preview-tools button{min-height:36px;white-space:normal}
+.sl-advertiser-preview-frame{min-height:190px}
+.sl-advertiser-studio .sl-advertiser-summary{gap:12px;grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+.sl-advertiser-summary>strong,.sl-advertiser-summary>button{min-width:0;overflow-wrap:anywhere}
+.sl-advertiser-studio .sl-advertiser-summary button[type=submit]{min-height:44px}
+.sl-advertiser-summary button:not([type=submit]){grid-column:1/-1;justify-self:end}
+/* Short laptop viewports: permit the dialog itself to scroll rather than
+   squeezing the editor/preview to an unusably small height. */
+@media(max-height:720px) and (min-width:861px){
+  .sl-advertiser-studio[data-view=editor][open]{height:auto;overflow:auto}
+  .sl-advertiser-studio .sl-advertiser-editor,.sl-advertiser-studio .sl-advertiser-form,.sl-ad-workspace{flex:none;overflow:visible}
+  .sl-ad-workspace{min-height:390px}
+  .sl-advertiser-fields{max-height:390px}
+  .sl-advertiser-preview-frame{min-height:270px}
+}
+/* Tablets, split-screen, zoomed desktops and phones: one flowing workspace. */
+@media(max-width:860px){
+  .sl-advertiser-studio[open]{width:calc(100vw - 18px);max-height:calc(100dvh - 18px);padding:clamp(12px,2vw,18px);gap:12px;overflow:auto}
+  .sl-advertiser-studio[data-view=editor][open]{height:auto}
+  .sl-advertiser-studio .sl-advertiser-editor,.sl-advertiser-studio .sl-advertiser-form,.sl-ad-workspace,.sl-ad-control-column,.sl-advertiser-fields,.sl-advertiser-preview-column{flex:none;overflow:visible;min-height:0}
+  .sl-ad-workspace{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:14px}
+  .sl-advertiser-preview-column{grid-row:1}
+  .sl-ad-control-column{grid-row:2}
+  .sl-advertiser-preview-frame{flex:none;min-height:240px}
+  .sl-advertiser-preview-frame[data-device=mobile]{min-height:290px}
+  .sl-advertiser-preview-column .sl-ad-preview-hint,.sl-ad-preview-caption,.sl-ad-studio-header .sl-ad-studio-subtitle,.sl-ad-editor-payment,.sl-ad-editor-top>strong{display:block}
+  .sl-advertiser-preview-frame .sl-advertiser-preview{font-size:.82rem;padding:10px;gap:6px}
+  .sl-advertiser-preview-frame .sl-ad-creative-art{max-height:110px}
+  .sl-advertiser-studio .sl-advertiser-summary{grid-template-columns:minmax(0,1fr) auto}
+  .sl-advertiser-studio .sl-advertiser-summary button{grid-column:1/-1;width:100%}
+}
+@media(max-width:420px){
+  .sl-ad-field-pair,.sl-advertiser-placements{grid-template-columns:minmax(0,1fr)}
+  .sl-ad-studio-tabs{gap:4px}
+  .sl-ad-studio-tabs button{font-size:.76rem;padding-inline:3px}
+  .sl-advertiser-preview-frame{min-height:210px}
+  .sl-advertiser-preview-frame[data-device=mobile]{min-height:260px}
+  .sl-advertiser-price{font-size:1.12rem}
+}
+
+.sl-advertiser-placements button:disabled[data-slot-state]:not([data-slot-state=available]){opacity:.58;filter:saturate(.2);cursor:not-allowed}
+.sl-advertiser-mode-card:disabled{filter:saturate(.25)}

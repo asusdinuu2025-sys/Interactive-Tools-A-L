@@ -29,21 +29,34 @@
 #studylab-auth-gateway .auth-screen h2{margin:0;color:#f5f8ff;font-size:clamp(25px,2.6vw,31px);line-height:1.18;font-weight:740;letter-spacing:-.045em}
 #studylab-auth-gateway .auth-desc{margin:11px 0 27px;color:#aab9cc;font-size:13px;line-height:1.7}
 #studylab-auth-gateway .auth-options{display:grid;gap:12px}
-#studylab-auth-gateway .auth-option{display:flex;align-items:center;gap:14px;width:100%;min-height:76px;padding:14px 15px;border:1px solid #c1dcff24;border-radius:17px;background:#ffffff0b;color:#f4f8ff;text-align:left;cursor:pointer;transition:transform .22s,border-color .22s,background .22s,box-shadow .22s}
+#studylab-auth-gateway .auth-option{display:grid;grid-template-columns:auto minmax(0,1fr) 16px;align-items:center;gap:14px;width:100%;min-height:76px;padding:14px 15px;border:1px solid #c1dcff24;border-radius:17px;background:#ffffff0b;color:#f4f8ff;text-align:left;cursor:pointer;transition:transform .22s,border-color .22s,background .22s,box-shadow .22s}
 #studylab-auth-gateway .auth-option:hover{transform:translateY(-2px);border-color:#78ccff61;background:#65abff1a;box-shadow:0 12px 30px #0003}
 #studylab-auth-gateway .auth-option-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid #65c7ff33;border-radius:13px;background:#43a7ff1f;color:#8ddcff;font-size:24px;font-style:normal}
 #studylab-auth-gateway .auth-option-purple{border-color:#b19bff33;background:#8f71ff1f;color:#c2b2ff}
-#studylab-auth-gateway .auth-option>span{display:grid;gap:5px;min-width:0;flex:1}#studylab-auth-gateway .auth-option b{font-size:14px;font-weight:720}#studylab-auth-gateway .auth-option small{color:#a5b6ca;font-size:11px}
-#studylab-auth-gateway .auth-arrow{color:#9db4d0;font-size:25px;font-style:normal}
+#studylab-auth-gateway .auth-option-copy{display:grid;gap:5px;min-width:0}#studylab-auth-gateway .auth-option b{font-size:14px;font-weight:720}#studylab-auth-gateway .auth-option small{color:#a5b6ca;font-size:11px}
+#studylab-auth-gateway .auth-button-icon{display:block;width:20px;height:20px;flex:none;pointer-events:none}
+#studylab-auth-gateway .auth-arrow{display:block;width:16px;height:16px;justify-self:end;color:#9db4d0;pointer-events:none}
 #studylab-auth-gateway .auth-or{display:flex;align-items:center;gap:13px;margin:23px 0 12px;color:#8298b3;font-size:9px;font-weight:800;letter-spacing:.18em}
 #studylab-auth-gateway .auth-or:before,#studylab-auth-gateway .auth-or:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#b8d2f433,transparent)}
 #studylab-auth-gateway .auth-guest{display:flex;justify-content:center;gap:8px;width:100%;padding:12px;border:0;background:transparent;color:#b6c8de;font-family:inherit;font-size:12px;font-weight:650;cursor:pointer}
 #studylab-auth-gateway .auth-guest:hover{color:#a5e5ff}#studylab-auth-gateway .auth-note{margin:9px 0 0;color:#8297b1;font-size:10px;line-height:1.55;text-align:center}
-#studylab-auth-gateway .auth-back{margin:-8px 0 29px;padding:7px 0;border:0;background:transparent;color:#a9bdd4;font-family:inherit;font-size:12px;font-weight:650;cursor:pointer}#studylab-auth-gateway .auth-back:hover{color:white}
-#studylab-auth-gateway .auth-google{display:flex;align-items:center;gap:12px;width:100%;min-height:55px;margin-top:28px;padding:12px 16px;border:1px solid #ffffffc7;border-radius:14px;background:linear-gradient(#fff,#edf3fb);color:#1c293a;font-family:inherit;font-size:13px;font-weight:720;cursor:pointer;box-shadow:0 10px 28px #0003,inset 0 1px #fff;transition:transform .2s,box-shadow .2s}
-#studylab-auth-gateway .auth-google:hover{transform:translateY(-2px);box-shadow:0 15px 32px #0004,inset 0 1px #fff}
-#studylab-auth-gateway .auth-google-mark{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75%);color:white;font-size:13px;font-weight:800}
-#studylab-auth-gateway .auth-google i{margin-left:auto;color:#60748c;font-size:18px;font-style:normal}
+#studylab-auth-gateway .auth-back{
+  display:inline-flex;align-items:center;gap:8px;min-height:40px;margin:0 0 20px;padding:0 12px;
+  border:1px solid #9dbde645;border-radius:11px;background:#91b7e518;color:#d4e5fb;
+  font-family:inherit;font-size:12px;font-weight:650;line-height:1.25;cursor:pointer
+}
+#studylab-auth-gateway .auth-back:hover{background:#91b7e52b;color:#fff}
+#studylab-auth-gateway .auth-back .auth-button-icon{width:17px;height:17px}
+#studylab-auth-gateway .auth-google{
+  display:grid;grid-template-columns:20px minmax(0,1fr) 18px;align-items:center;gap:10px;
+  width:100%;min-height:55px;margin-top:28px;padding:10px 12px;border:1px solid #747775;border-radius:14px;
+  background:#fff;color:#1f1f1f;font-family:"Google Sans",Roboto,Arial,sans-serif;font-size:14px;font-weight:500;
+  line-height:20px;text-align:start;cursor:pointer;box-shadow:0 10px 28px #0003;
+  transition:border-color .2s,box-shadow .2s
+}
+#studylab-auth-gateway .auth-google:hover{border-color:#526f90;box-shadow:0 12px 28px #0004,0 0 0 2px #88b9ed48}
+#studylab-auth-gateway .auth-google-mark{display:block;width:20px;height:20px;object-fit:contain}
+#studylab-auth-gateway .auth-google .auth-arrow{width:18px;height:18px;color:#526b84}
 #studylab-auth-gateway .auth-secure{margin:15px 0 0;color:#8fa4bd;font-size:10px;text-align:center}
 #studylab-auth-gateway .auth-status{margin:18px 0 0;padding:11px 13px;border:1px solid #ff808b40;border-radius:12px;background:#ff556814;color:#ffd0d5;font-size:11px;line-height:1.55}
 #studylab-auth-gateway .auth-status[data-type="info"]{border-color:#70cbff38;background:#52acff14;color:#c5eaff}
@@ -345,7 +358,7 @@ html #studylab-auth-gateway[data-auth-theme="light"] .auth-guest:hover {
 }
 
 
-/* Fixed, viewport-fitted welcome screen: no page or overlay scrollbars. */
+/* Keep the page behind the gateway fixed while its own content can scroll. */
 html:has(#studylab-auth-gateway:not([hidden])),
 body:has(#studylab-auth-gateway:not([hidden])) {
   overflow:hidden !important;
@@ -357,12 +370,28 @@ body:has(#studylab-auth-gateway:not([hidden])) {
   height:100vh;
   height:100dvh;
   min-height:0;
-  overflow:hidden;
-  overflow:clip;
+  overflow-x:hidden;
+  overflow-y:auto;
+  align-items:start;
+  overscroll-behavior-y:contain;
   padding:clamp(10px,1.8vh,22px) clamp(18px,3vw,42px);
-  scrollbar-width:none;
+  color-scheme:dark;
+  --auth-scroll-thumb:#597ca5;
+  --auth-scroll-track:#111e33;
+  scrollbar-width:thin;
+  scrollbar-color:var(--auth-scroll-thumb) var(--auth-scroll-track);
 }
-#studylab-auth-gateway::-webkit-scrollbar {display:none;width:0;height:0}
+#studylab-auth-gateway[data-auth-theme="light"]{
+  color-scheme:light;
+  --auth-scroll-thumb:#7696b8;
+  --auth-scroll-track:#e8f0fa;
+}
+#studylab-auth-gateway::-webkit-scrollbar{width:8px}
+#studylab-auth-gateway::-webkit-scrollbar-track{background:var(--auth-scroll-track)}
+#studylab-auth-gateway::-webkit-scrollbar-thumb{background:var(--auth-scroll-thumb);border:2px solid var(--auth-scroll-track);border-radius:999px}
+@media(forced-colors:active){
+  #studylab-auth-gateway{scrollbar-color:auto}
+}
 #studylab-auth-gateway .auth-layout {
   width:min(1120px,100%);
   height:100%;
@@ -614,6 +643,10 @@ body:has(#studylab-auth-gateway:not([hidden])) {
 #studylab-auth-gateway .auth-option {
   min-width:0;
 }
+#studylab-auth-gateway .auth-layout {
+  height:auto;
+  max-height:none;
+}
 #studylab-auth-gateway .auth-story h1,
 #studylab-auth-gateway .auth-story-description,
 #studylab-auth-gateway .auth-option b,
@@ -621,20 +654,10 @@ body:has(#studylab-auth-gateway:not([hidden])) {
   overflow-wrap:anywhere;
 }
 
-/* A no-scroll layout is used when it genuinely fits. If the viewport is
-   unusually short, vertical scrolling is safer than clipping the form. */
+/* Keep compact screens comfortably spaced within the scrollable gateway. */
 @media (max-height:760px) {
-  #studylab-auth-gateway {
-    overflow-x:hidden;
-    overflow-y:auto;
-    overscroll-behavior-y:contain;
-    align-items:start;
-    scrollbar-width:thin;
-  }
   #studylab-auth-gateway .auth-layout {
-    height:auto;
     min-height:100%;
-    max-height:none;
     padding-top:8px;
     padding-bottom:8px;
   }
@@ -720,4 +743,46 @@ body:has(#studylab-auth-gateway:not([hidden])) {
   #studylab-auth-gateway .auth-panel{min-height:520px}
 }
 
-#studylab-auth-gateway .auth-upgrade-dismiss{position:absolute;right:15px;top:15px;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#8199bf22;border:1px solid #8199bf55;color:inherit;font:1.4rem/1 system-ui;cursor:pointer}#studylab-auth-gateway .auth-upgrade-dismiss[hidden]{display:none!important}
+/* Keep the guest dismiss control in the brand header, outside the content flow. */
+#studylab-auth-gateway .auth-panel-brand{display:flex;align-items:center;min-width:0;gap:10px}
+#studylab-auth-gateway .auth-panel-brand>span{min-width:0;overflow-wrap:anywhere}
+#studylab-auth-gateway .auth-upgrade-dismiss{
+  display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;margin-inline-start:auto;padding:0;
+  border:1px solid #9dbde645;border-radius:11px;background:#91b7e518;color:#d4e5fb;cursor:pointer
+}
+#studylab-auth-gateway .auth-upgrade-dismiss:hover{background:#91b7e52b;color:#fff}
+#studylab-auth-gateway .auth-upgrade-dismiss .auth-button-icon{width:18px;height:18px}
+#studylab-auth-gateway .auth-upgrade-dismiss[hidden]{display:none!important}
+#studylab-auth-gateway[data-auth-theme="light"] :is(.auth-back,.auth-upgrade-dismiss){
+  border-color:#759ac65c;background:#dbe9fa;color:#304f73
+}
+#studylab-auth-gateway[data-auth-theme="light"] :is(.auth-back,.auth-upgrade-dismiss):hover{background:#cbdff6;color:#1d3c60}
+
+/* Keep the roaming pet and its overlays out of the account dialog. */
+body:has(> #studylab-auth-gateway:not([hidden])) > :is(#studylabPetStage,#studylabPetLauncher,#studylabPetPanel){
+  display:none!important;
+}
+#studylab-auth-gateway .auth-panel-brand:has(+ .auth-pet:not([hidden])){margin-bottom:12px}
+#studylab-auth-gateway .auth-pet{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:0 0 16px;
+  --auth-pet-eye:#75e8ff;
+}
+#studylab-auth-gateway .auth-pet[hidden],
+#studylab-auth-gateway .auth-pet-bubble[hidden]{display:none!important}
+#studylab-auth-gateway .auth-pet[data-eye="pink"]{--auth-pet-eye:#ff9ddd}
+#studylab-auth-gateway .auth-pet svg{display:block;flex:0 0 auto}
+#studylab-auth-gateway .auth-pet-shell{fill:#101d30;stroke:#769cbe}
+#studylab-auth-gateway .auth-pet-eyes{fill:none;stroke:var(--auth-pet-eye);stroke-width:2.5;stroke-linecap:round}
+#studylab-auth-gateway .auth-pet-bubble{
+  padding:6px 10px;
+  border:1px solid #719cc959;
+  border-radius:10px;
+  background:#172b42;
+  color:#dbedff;
+  font-size:11px;
+  line-height:1.4;
+}
+#studylab-auth-gateway[data-auth-theme="light"] .auth-pet-bubble{background:#e6f2ff;color:#244867}

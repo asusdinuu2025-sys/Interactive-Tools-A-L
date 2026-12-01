@@ -456,7 +456,7 @@ async function setup(admin = true, options = {}) {
   assert.match(adminMarkup, /Loading dashboard/);
   assert.match(adminMarkup, /pr115-host-verified-v1/);
   assert.match(adminMarkup, /studylab-admin-config[.]js[?]v=pr115-host-verified-v1/);
-  assert.match(read("index.html"), /studylab-popups[.]js[?]v=pr109-live-v1/);
+  assert.match(read("index.html"), /studylab-popups[.]js[?]v=pr130-guest-ads-fix-v2"/);
   assert.match(read("index.html"), /studylab-content[.]js[?]v=pr114-custom-sections-v1/);
   assert.match(adminMarkup,
     /class="sladmin-brand-mark" aria-hidden="true"><img\b[^>]*\bsrc="assets\/icon\/studylab-pwa\.svg(?:\?[^"]*)?"/,

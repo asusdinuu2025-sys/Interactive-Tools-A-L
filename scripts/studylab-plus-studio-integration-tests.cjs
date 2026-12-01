@@ -209,7 +209,7 @@ async function domTest(){
  savedGhost.querySelector(".sl-plus-close").click();
  await wait(()=>!d.querySelector(".sl-plus-studio"));
  await api.open();d.querySelector(".is-plus .sl-plus-action").click();assert.equal((await api.ownAppearance()).active,false);
- await api.openStudio("cover");d.querySelector(".sl-plus-apply").click();await wait(()=>d.querySelector(".sl-plus-plans")?.open);assert.ok(d.querySelector(".sl-plus-studio")?.open);d.querySelector(".sl-plus-plans .sl-plus-close").click();d.querySelector(".sl-plus-studio .sl-plus-close").click();const menu=d.createElement("div");menu.innerHTML='<button data-account-action="profile">Edit</button>';d.body.append(menu);await api.attachMenu(menu,()=>{},()=>{});assert.match(menu.querySelector(".sl-plus-menu-entry").textContent,/Try StudyLab Plus/);
+ await api.openStudio("cover");d.querySelector(".sl-plus-apply").click();await wait(()=>d.querySelector(".sl-plus-plans")?.open);assert.ok(d.querySelector(".sl-plus-studio")?.open);d.querySelector(".sl-plus-plans .sl-plus-close").click();d.querySelector(".sl-plus-studio .sl-plus-close").click();const menu=d.createElement("div");menu.innerHTML='<button data-account-action="profile">Edit</button>';d.body.append(menu);await api.attachMenu(menu,()=>{},()=>{});const menuEntry=menu.querySelector(".sl-plus-menu-entry");assert.match(menuEntry.textContent,/Explore StudyLab Plus/);assert.match(menuEntry.textContent,/Explore membership plans/);menuEntry.click();await wait(()=>d.querySelector(".sl-plus-plans")?.open);d.querySelector(".sl-plus-plans .sl-plus-close").click();
  console.log("PASS: Free draft preview, gated Apply, demo activation, retained draft, pet preview/save, reset and zero database writes.");
  }finally{w.close();}
 }

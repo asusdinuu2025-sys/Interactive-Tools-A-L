@@ -7,6 +7,8 @@ const root = process.cwd();
 const errors = [];
 const requiredPages = ["index.html", "study-room.html", "study-room-mini.html", "study-tools.html", "exam-hub.html"];
 const syntaxFiles = [
+  "assets/js/studylab-admin-growth.js",
+  "assets/js/studylab-advertiser.js",
   "assets/js/studylab-social.js",
   "assets/js/studylab-social-tools.js",
   "assets/js/studylab-follow.js",

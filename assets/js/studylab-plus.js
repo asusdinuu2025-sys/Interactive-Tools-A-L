@@ -61,18 +61,28 @@ let dialog=null,session=null,demoUser=null,demoAppearance=appearance(null);const
 async function status(){try{const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!eligible(u))return normalize(null);const r=await a.client.rpc("studylab_plus_status");if(r.error||a.getUser()?.id!==u.id)return normalize(null);const state=normalize(r.data);if(state.active)trackExpiry(u.id,state.expires_at);return state;}catch(_){return normalize(null);}}
 function close(){dialog?.close();}
 let guestAuthDialog=null;
+function guestChoiceIcon(kind){
+ const svg=d.createElementNS("http://www.w3.org/2000/svg","svg");
+ for(const [key,value] of Object.entries({viewBox:"0 0 24 24",width:"24",height:"24",fill:"none",stroke:"currentColor","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true",focusable:"false"}))svg.setAttribute(key,value);
+ const shapes=kind==="signup"?[["circle",{cx:"9",cy:"7",r:"3.5"}],["path",{d:"M2.5 20v-1.5a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4V20M19 6v6m-3-3h6"}]]:kind==="login"?[["path",{d:"M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12h12m-4-4 4 4-4 4"}]]:kind==="close"?[["path",{d:"m6 6 12 12M18 6 6 18"}]]:[["path",{d:"m9 18 6-6-6-6"}]];
+ for(const [tag,attrs] of shapes){const part=d.createElementNS("http://www.w3.org/2000/svg",tag);for(const [key,value] of Object.entries(attrs))part.setAttribute(key,value);svg.append(part);}return svg;
+}
 function guestAccountPrompt(){
  if(guestAuthDialog?.open)return;
  const node=E("dialog",null,"sl-plus-dialog sl-plus-guest-auth");guestAuthDialog=node;
  node.setAttribute("aria-label","Sign in to use Plus");
  const header=E("header",null,"sl-plus-head"),heading=E("div"),dismiss=E("button","×","sl-plus-close");
  heading.append(E("span","STUDYLAB ACCOUNT","sl-plus-eyebrow"),E("h2","Make your design yours"));
- dismiss.type="button";dismiss.setAttribute("aria-label","Close account options");dismiss.onclick=()=>node.close();header.append(heading,dismiss);
+ dismiss.replaceChildren(guestChoiceIcon("close"));dismiss.type="button";dismiss.setAttribute("aria-label","Close account options");dismiss.onclick=()=>node.close();header.append(heading,dismiss);
  const message=E("p","Create an account or sign in before applying Plus designs. You can keep exploring for free. A Plus membership is optional.");
  const status=E("p",null,"sl-plus-notice");status.hidden=true;status.setAttribute("role","status");
  const choices=E("div",null,"sl-plus-guest-choices");
  for(const [intent,title,detail] of [["signup","Create account","Connect Google and keep your current Guest session."],["login","Sign in","Switch to your existing StudyLab account. Guest data is not automatically transferred."]]){
-  const button=E("button",null,"sl-plus-guest-choice");button.type="button";button.append(E("strong",title),E("small",detail));
+  const button=E("button",null,"sl-plus-guest-choice");button.type="button";button.dataset.intent=intent;
+  const mark=E("span",null,"sl-plus-guest-icon");mark.append(guestChoiceIcon(intent));
+  const copy=E("span",null,"sl-plus-guest-copy");copy.append(E("strong",title),E("small",detail));
+  const arrow=E("span",null,"sl-plus-guest-arrow");arrow.append(guestChoiceIcon("arrow"));
+  button.append(mark,copy,arrow);
   button.onclick=()=>{
    const gateway=root.StudyLabAuthGateway;
    if(!gateway?.open){status.textContent="Account sign-in is temporarily unavailable.";status.hidden=false;return;}
