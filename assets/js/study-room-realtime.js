@@ -179,7 +179,7 @@
     const today = dayKey(new Date());
     const todaySeconds = member && member.today_date === today ? Number(member.today_seconds) || 0 : 0;
     const pendingToday = pendingSeconds(member, startOfDay(today));
-    todayTotal.textContent = "Today: " + fmt(todaySeconds + pendingToday);
+    todayTotal.textContent = "Today: " + fmt(todaySeconds + pendingToday + (window.StudyRoomManual?.totals?.().daily||0));
 
     const savedSessionSeconds = member && (member.session_active || member.is_studying)
       ? Math.max(0, Number(member.session_elapsed_seconds) || 0) : 0;
@@ -295,7 +295,7 @@
       : 'Your rank appears after your Study Room record is available';
     const currentWeek = weekStart(new Date());
     const thisWeek = own && own.week_start === currentWeek ? Number(own.week_seconds) || 0 : 0;
-    setLiveText(weeklyHours, profileDuration(thisWeek + pendingSeconds(own, startOfDay(currentWeek))));
+    setLiveText(weeklyHours, profileDuration(thisWeek + pendingSeconds(own, startOfDay(currentWeek)) + (window.StudyRoomManual?.totals?.().weekly||0)));
 
     const today = dayKey(new Date()), boundary = startOfDay(today);
     const rankedToday = rankedRoomRows('daily');
@@ -609,6 +609,7 @@
       say('Your study session has ended. Your recorded study time is saved.');
     } catch (e) { say('Could not end the study session: ' + e.message, true); }
   }
+  window.addEventListener("studylab:manual-study-updated",()=>{if(member){updatePersonal();renderPeople();}});
   function timerSnapshot() {
     const today = dayKey(new Date());
     const base = member && (member.session_active || member.is_studying)

@@ -28,7 +28,10 @@ try{activeSession=JSON.parse(localStorage.getItem(key+":active")||"null");}catch
 const cursorKey=key+":server-cursor";
  let cloudDays=null,cloudSessions=[],cloudEnabled=false;
  let cloudRefreshQueue=Promise.resolve();
- const daySource=()=>cloudDays?{...Object.fromEntries(Object.entries(data.days).filter(([day])=>day<"2026-11-14")),...cloudDays}:data.days;
+ const trackedDaySource=()=>cloudDays?{...Object.fromEntries(Object.entries(data.days).filter(([day])=>day<"2026-11-14")),...cloudDays}:data.days;
+ const manualDays=()=>sameOwner()?(window.StudyRoomManual?.getDays?.()||[]):[];
+ const daySource=()=>{const tracked=trackedDaySource(),combined={...tracked};for(const row of manualDays()){if(combined[row.local_day]===tracked[row.local_day])combined[row.local_day]={...(tracked[row.local_day]||{})};combined[row.local_day]||={};combined[row.local_day][row.subject]=(Number(combined[row.local_day][row.subject])||0)+Number(row.seconds||0);}return combined;};
+ const manualSeconds=(date,subject)=>manualDays().filter(r=>r.local_day===date&&r.subject===subject).reduce((n,r)=>n+Number(r.seconds||0),0);
 function readCursor(){try{return JSON.parse(localStorage.getItem(cursorKey)||"null");}catch(_){return null;}}
 let serverCursor=readCursor();
 function persistCursor(){try{if(serverCursor)localStorage.setItem(cursorKey,JSON.stringify(serverCursor));else localStorage.removeItem(cursorKey);}catch(_){}}
@@ -175,7 +178,7 @@ function render(includeTasks=true){if(!panel.isConnected)return;const list=days(
 const pie=$("slPie");let cursor=0;const stops=totals.map(([n,s])=>{const start=cursor/Math.max(1,sum)*100;cursor+=s;return color(n)+" "+start+"% "+(cursor/Math.max(1,sum)*100)+"%";});pie.style.background=stops.length?"conic-gradient("+stops.join(",")+")":"conic-gradient(rgba(120,135,160,.18) 0 100%)";pie.querySelector("span").textContent=fmt(sum);
 const legend=$("slLegend");legend.replaceChildren();if(!totals.length){legend.innerHTML='<p class="sl-empty">Start studying to build your chart.</p>';}else totals.forEach(([n,s])=>{const row=document.createElement("div");row.className="sl-legend-row";const dot=document.createElement("i");dot.style.background=color(n);const name=document.createElement("span");name.textContent=n;const value=document.createElement("b");value.textContent=fmt(s);row.append(dot,name,value);legend.append(row);});
 const rows=$("slRows");rows.replaceChildren();if(!totals.length)rows.innerHTML='<p class="sl-empty">No study time recorded yet.</p>';else totals.forEach(([n,s])=>{const row=document.createElement("div");row.className="sl-row";const name=document.createElement("span");name.className="sl-row-name";name.textContent=n;const track=document.createElement("span");track.className="sl-track";const fill=document.createElement("i");fill.style.width=(s/totals[0][1]*100)+"%";fill.style.background=color(n);track.append(fill);const time=document.createElement("time");time.textContent=fmt(s);row.append(name,track,time);rows.append(row);});
-const bars=$("slBars");bars.replaceChildren();const last=list;const scrollBars=period==="30"||period==="all";bars.classList.toggle("sl-bars-scroll",scrollBars);$("slBarsPeriod").textContent=period==="today"?"Today":period==="7"?"Last 7 days":period==="30"?"Last 30 days":"All recorded days";bars.style.gridTemplateColumns=scrollBars?"none":`repeat(${Math.max(1,last.length)}, minmax(28px, 1fr))`;const barValues=last.map(d=>[d,totalsFor([d])]);const max=Math.max(1,...barValues.map(([,values])=>values.reduce((a,r)=>a+r[1],0)));barValues.forEach(([d,values])=>{const total=values.reduce((a,r)=>a+r[1],0);const col=document.createElement("div");col.className="sl-day";const val=document.createElement("b");val.textContent=total?fmt(total):"";const stack=document.createElement("div");stack.className="sl-stack";values.forEach(([n,s])=>{const seg=document.createElement("i");seg.className="sl-seg";seg.style.height=(Number(s)/max*135)+"px";seg.style.background=color(n);seg.title=n+": "+fmt(s);stack.append(seg);});const label=document.createElement("small");label.textContent=period==="today"?"Today":new Date(d+"T12:00:00+05:30").toLocaleDateString("en-US",{timeZone:"Asia/Colombo",weekday:"short"});col.append(val,stack,label);bars.append(col);});if(includeTasks)renderTasks();renderPlusReport();}
+const bars=$("slBars");bars.replaceChildren();const last=list;const scrollBars=period==="30"||period==="all";bars.classList.toggle("sl-bars-scroll",scrollBars);$("slBarsPeriod").textContent=period==="today"?"Today":period==="7"?"Last 7 days":period==="30"?"Last 30 days":"All recorded days";bars.style.gridTemplateColumns=scrollBars?"none":`repeat(${Math.max(1,last.length)}, minmax(28px, 1fr))`;const barValues=last.map(d=>[d,totalsFor([d])]);const max=Math.max(1,...barValues.map(([,values])=>values.reduce((a,r)=>a+r[1],0)));barValues.forEach(([d,values])=>{const total=values.reduce((a,r)=>a+r[1],0);const col=document.createElement("div");col.className="sl-day";const val=document.createElement("b");val.textContent=total?fmt(total):"";const stack=document.createElement("div");stack.className="sl-stack";values.forEach(([n,s])=>{const manual=Math.min(Number(s),manualSeconds(d,n));for(const [amount,isManual] of [[Number(s)-manual,false],[manual,true]]){if(!amount)continue;const seg=document.createElement("i");seg.className="sl-seg"+(isManual?" sl-manual-segment":"");seg.style.height=(amount/max*135)+"px";seg.style.background=color(n);seg.title=n+": "+fmt(amount)+(isManual?" · Manual":" · Tracked");stack.append(seg);}});const label=document.createElement("small");label.textContent=period==="today"?"Today":new Date(d+"T12:00:00+05:30").toLocaleDateString("en-US",{timeZone:"Asia/Colombo",weekday:"short"});col.append(val,stack,label);bars.append(col);});if(includeTasks)renderTasks();renderPlusReport();}
 function renderTasks(){const list=$("slTasks");list.replaceChildren();$("slTaskCount").textContent=data.tasks.filter(t=>!t.done).length+" remaining";
 const completed=data.tasks.filter(t=>t.done&&t.doneAt&&days().includes(t.doneAt)).length;const pending=data.tasks.filter(t=>!t.done).length;const totalForRate=completed+pending;$("slTasksDone").textContent=completed;$("slTasksPending").textContent=pending;$("slTasksRate").textContent=totalForRate?Math.round(completed/totalForRate*100)+"%":"0%";
 const taskBars=$("slTaskBars");taskBars.replaceChildren();const taskDays=Array.from({length:7},(_,i)=>dateAgo(6-i));const counts=taskDays.map(day=>data.tasks.filter(t=>t.done&&t.doneAt===day).length);const maxTasks=Math.max(1,...counts);taskDays.forEach((day,i)=>{const col=document.createElement("div");col.className="sl-day";const val=document.createElement("b");val.textContent=counts[i]||"";const stack=document.createElement("div");stack.className="sl-stack";if(counts[i]){const seg=document.createElement("i");seg.className="sl-seg";seg.style.height=(counts[i]/maxTasks*105)+"px";stack.append(seg);}const label=document.createElement("small");label.textContent=new Date(day+"T12:00:00+05:30").toLocaleDateString("en-US",{timeZone:"Asia/Colombo",weekday:"short"});col.append(val,stack,label);taskBars.append(col);});const day=today(),visibleTasks=data.tasks.filter(t=>taskView==="all"||(t.done?t.doneAt===day:!t.due||t.due<=day));const daily=data.tasks.filter(t=>t.done?t.doneAt===day:!t.due||t.due<=day);taskToday.textContent=daily.filter(t=>t.done).length+" / "+daily.length+" completed today";if(!visibleTasks.length){list.innerHTML='<p class="sl-empty">No tasks in this view. Add a task or switch to All tasks.</p>';return;}visibleTasks.forEach(t=>{const row=document.createElement("label");row.className="sl-task"+(t.done?" done":"");const box=document.createElement("input");box.type="checkbox";box.checked=!!t.done;box.disabled=taskSaving||taskMode==="loading";
@@ -333,7 +336,7 @@ function renderStreaks(){
   window.dispatchEvent(new Event("studylab:study-history-updated"));
 }
 function showWeeklyFocus(state){
-  const label=state?.ready?fmt(Number(state.weekSeconds)||0)+" / 7h":"—";
+  const label=state?.ready?fmt((Number(state.weekSeconds)||0)+(window.StudyRoomManual?.totals?.().weekly||0))+" / 7h":"—";
   if ($("slWeeklyFocus").textContent!==label) $("slWeeklyFocus").textContent=label;
 }
 xp?.mountProgress(streakPanel);
@@ -364,11 +367,12 @@ const navLinks=[...document.querySelectorAll("[data-room-nav]")];navLinks.forEac
 // counted in shared ranks, until they can be independently verified.
 function renderSessionHistory(){
  const target=$("slSessionHistory");if(!target)return;target.replaceChildren();
- if(!cloudSessions.length){const p=document.createElement("p");p.className="sl-empty";p.textContent=cloudEnabled?"No confirmed cloud study sessions yet.":"Cloud history unavailable; your existing local tracking is preserved.";target.append(p);return;}
+ const manualRows=sameOwner()?(window.StudyRoomManual?.getSessions?.()||[]).map(s=>({...s,manual:true})):[];const sessions=[...cloudSessions,...manualRows].sort((a,b)=>new Date(b.ended_at)-new Date(a.ended_at));
+ if(!sessions.length){const p=document.createElement("p");p.className="sl-empty";p.textContent=cloudEnabled?"No confirmed cloud study sessions yet.":"Cloud history unavailable; your existing local tracking is preserved.";target.append(p);return;}
  // Show only the latest five cloud sessions here.
- for(const row of cloudSessions.slice(0,5)){
+ for(const row of sessions.slice(0,5)){
   const line=document.createElement("div");line.className="sl-row";
-  const name=document.createElement("span");name.className="sl-row-name";name.textContent=row.subject||"Other";
+  const name=document.createElement("span");name.className="sl-row-name";name.textContent=row.subject||"Other";if(row.manual){const tag=document.createElement("small");tag.className="sl-manual-history-tag";tag.textContent="Manual · "+row.task_name;name.append(tag);}
   const date=document.createElement("span");date.textContent=new Date(row.ended_at).toLocaleDateString("en-GB",{timeZone:"Asia/Colombo",month:"short",day:"numeric",year:"numeric"});
   const duration=document.createElement("time");duration.textContent=fmt(Number(row.seconds)||0);
   line.append(name,date,duration);target.append(line);
@@ -413,6 +417,7 @@ function refreshAccountData(){
   void refreshCloudHistory();
   void refreshAccountTasks();
 }
+window.addEventListener("studylab:manual-study-updated",()=>{if(!sameOwner())return;render(false);renderStreaks();renderSessionHistory();showWeeklyFocus(window.StudyRoomTimer?.getState?.());});
 window.addEventListener("online",refreshAccountData);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAccountData();});
 setInterval(refreshAccountData,60000);
