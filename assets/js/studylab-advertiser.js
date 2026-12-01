@@ -88,6 +88,10 @@
     placementGroup.setAttribute("role","group");
     placementGroup.setAttribute("aria-label","Pop-up position");
     let selectedMode = null;
+    let layoutMode="image-text-button";
+    const hasText=()=>layoutMode!=="image-only";
+    const hasImages=()=>layoutMode!=="text-only";
+    const hasButton=()=>layoutMode==="image-text-button"||layoutMode==="text-only";
     let editing = null;
     let retainedArt = null,retainedBackground = null;
     let busy=false;
@@ -274,6 +278,12 @@
       wrapper.append(control);
       return wrapper;
     };
+    const layoutGrid=node("div");layoutGrid.className="sl-ad-layout-grid";
+    const layoutButtons=[];
+    for(const [key,label] of [["image-only","Image only"],["text-only","Text only"],["image-text","Image + text"],["image-text-button","Image + text + button"]]){
+      const b=node("button");b.type="button";b.dataset.layout=key;
+      const sample=node("span");sample.className="sl-ad-layout-sample";if(key!=="text-only")sample.append(node("i"));if(key!=="image-only"){sample.append(node("em"),node("em"));if(key==="image-text-button"||key==="text-only")sample.append(node("b"));}b.append(sample,node("strong",label));b.onclick=()=>{layoutMode=key;uploaded=null;bgUploaded=null;previewCreative();};layoutGrid.append(b);layoutButtons.push(b);
+    }
     const secondsField = fieldLabel("Automatic closing time",seconds);
     const secondsValue=node("strong");secondsField.append(secondsValue);
     const secondsTicks=node("div");secondsTicks.className="sl-ad-slider-ticks";for(const t of ["5s","15s","30s"])secondsTicks.append(node("span",t));secondsField.append(secondsTicks);
@@ -320,11 +330,12 @@
       previewBackground.style.objectPosition=bgX.value+"% "+bgY.value+"%";
       darkValue.textContent=darkness.value+"%";blurValue.textContent=blur.value+" px";
       ratioField.hidden=isBanner; positionField.hidden=!isBanner; previewDismiss.hidden=isBanner;
-      previewLabel.hidden=!label.value.trim()&&!link.value.trim();
-      previewImage.hidden=!previewUrl&&!retainedArt; previewBackground.hidden=!bgUrl&&!retainedBackground;
+      for(const b of layoutButtons)b.setAttribute("aria-pressed",String(b.dataset.layout===layoutMode));
+      previewLabel.hidden=!hasButton()||!label.value.trim()||!link.value.trim();
+      previewImage.hidden=!hasImages()||(!previewUrl&&!retainedArt); previewBackground.hidden=!hasImages()||(!bgUrl&&!retainedBackground);
       removeArt.hidden=previewImage.hidden;removeBackground.hidden=previewBackground.hidden;
-      previewTitle.textContent = headline.value.trim();previewTitle.hidden=!headline.value.trim();
-      previewText.textContent = description.value.trim();previewText.hidden=!description.value.trim();
+      previewTitle.textContent = headline.value.trim();previewTitle.hidden=!hasText()||!headline.value.trim();
+      previewText.textContent = description.value.trim();previewText.hidden=!hasText()||!description.value.trim();
       previewLabel.textContent = label.value.trim() || "Call to action";
     }
     image.addEventListener("change", () => {
@@ -385,6 +396,7 @@
       selectMode(ad.placement==="banner"?"banner":"popup");editing=ad.id;
       options.value=ad.placement;
       headline.value=ad.title||"";description.value=ad.body||"";link.value=ad.link||"";label.value=ad.label||"";
+      layoutMode=(ad.image_path||ad.design?.background_path)?(!ad.title&&!ad.body&&!ad.link?"image-only":ad.link?"image-text-button":"image-text"):"text-only";
       seconds.value=ad.seconds||15;accent.value=ad.accent||"blue";
       const d=ad.design||{};bgColor.value=d.bg_color||"#172c4e";textColor.value=d.text_color||"#ffffff";buttonColor.value=d.button_color||"#2563eb";
       darkness.value=d.darkness??65;blur.value=d.blur??0;imagePosition.value=d.image_position||"right";ratio.value=d.image_ratio||"portrait";shape.value=d.corner_shape||"rounded";
@@ -422,7 +434,7 @@
     editorTop.append(back,editorTitle,editorPaymentNotice);
     controls.append(options,slotsSection);
     section("content","Content","Set the message and destination for your campaign.",[
-      fieldLabel("Title",headline),fieldLabel("Description",description),fieldLabel("Destination URL (optional, HTTPS)",link),fieldLabel("Button text",label),secondsField]);
+      node("h4","Content layout"),layoutGrid,node("small","Only content used by the selected layout will be published. You can switch back without losing your draft."),fieldLabel("Title",headline),fieldLabel("Description",description),fieldLabel("Destination URL (optional, HTTPS)",link),fieldLabel("Button text",label),secondsField]);
     section("images","Images","Upload artwork and a background. Images are automatically cropped and compressed.",[
       bgField,advanced("Adjust background crop",fieldLabel("Horizontal position",bgX),fieldLabel("Vertical position",bgY)),
       imageField,pair(ratioField,positionField),fieldLabel("Image corners",shape),
@@ -558,12 +570,12 @@
       background.disabled = true;
       try {
         let destination="";
-        if(link.value.trim()){
+        if(hasButton()&&link.value.trim()){
           const url=new URL(link.value);
           if(url.protocol!=="https:"||url.username||url.password||!label.value.trim())throw Error("Use an HTTPS destination and button text.");
           destination=url.href;
         }
-        if(!headline.value.trim()&&!description.value.trim()&&!image.files[0]&&!background.files[0]&&!retainedArt&&!retainedBackground)throw Error("Add text or an image.");
+        if(!(hasText()&&(headline.value.trim()||description.value.trim()))&&!(hasImages()&&(image.files[0]||background.files[0]||retainedArt||retainedBackground)))throw Error("Add content for your selected layout.");
         if (!editing&&!await checkout.available()) throw Error("Payments are currently unavailable.");
         const banner=options.value==="banner";
         async function cropAndUpload(file,width,height,x,y){
@@ -586,12 +598,12 @@
             return path;
           }finally{bitmap.close();}
         }
-        if(image.files[0]&&!uploaded)uploaded=await cropAndUpload(image.files[0],banner?600:ratio.value==="square"?1080:900,banner?600:ratio.value==="square"?1080:1200,cropX.value,cropY.value);
-        if(background.files[0]&&!bgUploaded)bgUploaded=await cropAndUpload(background.files[0],banner?1200:900,banner?480:1200,bgX.value,bgY.value);
+        if(hasImages()&&image.files[0]&&!uploaded)uploaded=await cropAndUpload(image.files[0],banner?600:ratio.value==="square"?1080:900,banner?600:ratio.value==="square"?1080:1200,cropX.value,cropY.value);
+        if(hasImages()&&background.files[0]&&!bgUploaded)bgUploaded=await cropAndUpload(background.files[0],banner?1200:900,banner?480:1200,bgX.value,bgY.value);
         if (!panel.open || account.getUser()?.id !== userId) return;
-        const details={accepted_terms_url:acceptedTerms,placement:options.value,expected_amount_minor:Math.round(prices[options.value]*100),title:headline.value.trim(),body:description.value.trim(),
-          link:destination,label:label.value.trim(),seconds:banner?15:Number(seconds.value),image_path:uploaded||retainedArt,accent:accent.value,
-          background_path:bgUploaded||retainedBackground,bg_color:bgColor.value,text_color:textColor.value,button_color:buttonColor.value,darkness:Number(darkness.value),blur:Number(blur.value),
+        const details={accepted_terms_url:acceptedTerms,placement:options.value,expected_amount_minor:Math.round(prices[options.value]*100),title:hasText()?headline.value.trim():"",body:hasText()?description.value.trim():"",
+          link:destination,label:hasButton()?label.value.trim():"",seconds:banner?15:Number(seconds.value),image_path:hasImages()?(uploaded||retainedArt):null,accent:accent.value,
+          background_path:hasImages()?(bgUploaded||retainedBackground):null,bg_color:bgColor.value,text_color:textColor.value,button_color:buttonColor.value,darkness:Number(darkness.value),blur:Number(blur.value),
           image_position:imagePosition.value,image_ratio:banner?"square":ratio.value,corner_shape:shape.value};
         if(editing){
           const {error}=await client.rpc("studylab_advertiser_edit_creative",{p_id:editing,p_details:details});if(error)throw error;
