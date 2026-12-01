@@ -43,7 +43,10 @@
     return d;
   }
   function compactDesign(raw){const d=normalizeDesign(raw);return Object.fromEntries(Object.entries(d).filter(([k,v])=>v!==designDefaults[k]));}
-  function bannerUrl(item){if(item?.kind==="paid-sponsor"&&item.sponsored_image?.startsWith("https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-ad-images/"))return item.sponsored_image;return sharedImage(item?.design?.media_url)||imageUrl(item?.image_path)||(item?.design?.layout==="profile"?sharedImage(item.design.dp_url):"");}
+  function bannerUrl(item){
+    if(item?.kind==="paid-sponsor" && window.StudyLabAdMedia?.reference(item.sponsored_image)) return item.sponsored_image;
+    return sharedImage(item?.design?.media_url)||imageUrl(item?.image_path)||(item?.design?.layout==="profile"?sharedImage(item.design.dp_url):"");
+  }
   const buttonIcons={
     telegram:'<path d="m21 3-18 7 7 3 3 8 8-18ZM21 3 10 13"/>',
     download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
@@ -65,7 +68,7 @@
     card.style.setProperty("--ann-dp-factor",String(d.dp_size/100));
     dp.style.objectFit=d.dp_fit;
     const paid=item.kind==="paid-sponsor";
-    const paidCorner=paid&&typeof item.sponsored_corner==="string"&&item.sponsored_corner.startsWith("https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-ad-images/")?item.sponsored_corner:"";
+    const paidCorner=paid && window.StudyLabAdMedia?.reference(item.sponsored_corner) ? item.sponsored_corner : "";
     const portrait=paid?paidCorner:d.layout==="profile"?(d.dp_url||url):"";
     if(paid&&item.sponsored_style&&Object.keys(item.sponsored_style).length){
       card.dataset.adCreative="true";
@@ -282,9 +285,14 @@
     }
   }
   let designAvailable=true;
-  async function readBanners(){
+  async function readBanners(newestFirst = false){
     const fields="id,kind,title,body,cta_label,target_path,art_key,image_path,sort_order,display_seconds,transition_style,display_mode,published,starts_at,ends_at,created_at";
-    const read=columns=>client.from("studylab_announcements").select(columns).order("sort_order",{ascending:true}).order("created_at",{ascending:true}).limit(150);
+    const read=columns=>{
+      const query=client.from("studylab_announcements").select(columns);
+      return (newestFirst
+        ? query.eq("published",true).lte("starts_at",new Date().toISOString()).order("starts_at",{ascending:false}).order("created_at",{ascending:false}).order("sort_order",{ascending:true})
+        : query.order("sort_order",{ascending:true}).order("created_at",{ascending:true})).limit(150);
+    };
     let result=await read(fields+",design");
     if(result.error&&/design|42703|PGRST204/i.test(result.error.message+" "+result.error.code)){designAvailable=false;result=await read(fields);}
     else if(!result.error)designAvailable=true;
@@ -294,7 +302,7 @@
     if(!client||!card)return;
     const generation=++loadGeneration;
     const [{data,error}, sponsors] = await Promise.all([
-      readBanners(), window.StudyLabSponsored?.banners(client) || [],
+      readBanners(true), window.StudyLabSponsored?.banners(client) || [],
     ]);
     if(generation!==loadGeneration)return;
     if(error){
@@ -304,10 +312,13 @@
     const now=Date.now();
     historyItems=(data||[]).filter(x=>x.published&&new Date(x.starts_at).getTime()<=now
       &&safeDestination(x.target_path));
+    const previousHead = items[0]?.id;
     items=historyItems.filter(x=>!x.ends_at||new Date(x.ends_at).getTime()>now);
-    items.unshift(...sponsors.filter(x=>Date.parse(x.ends_at)>now&&safeDestination(x.target_path)));
+    items.push(...sponsors.filter(x=>Date.parse(x.ends_at)>now&&safeDestination(x.target_path)));
+    items.sort((a,b)=>(Date.parse(b.starts_at)||0)-(Date.parse(a.starts_at)||0) ||
+      (Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
     stopTransition();
-    current=Math.min(current,Math.max(0,items.length-1));
+    current = previousHead === items[0]?.id ? Math.min(current, Math.max(0,items.length-1)) : 0;
     render();scheduleRotation();
     document.dispatchEvent(new Event("studylab:announcements-ready"));
   }

@@ -1,7 +1,8 @@
 /* Scoped Social upgrade. No changes to Study Room or dashboard palettes. */
 .sl-feed-panel[data-size=full] .sl-feed-compose:not(.is-expanded){box-sizing:border-box;min-width:0}
 @media(min-width:1181px){
- .sl-feed-panel[data-size=full]>.sl-feed-stage{grid-template-columns:minmax(290px,345px) minmax(390px,820px) minmax(210px,255px)!important;gap:clamp(12px,1.6vw,25px)!important}
+ .sl-feed-panel[data-size=full]{box-sizing:border-box;padding-inline:8px!important}
+ .sl-feed-panel[data-size=full]>.sl-feed-stage{grid-template-columns:minmax(290px,1fr) minmax(390px,2.05fr) minmax(260px,.82fr)!important;gap:clamp(12px,1.35vw,22px)!important;max-width:1720px;padding-inline:clamp(12px,1.25vw,24px)!important}
 }
 @media(min-width:851px) and (max-width:1180px){
  .sl-feed-panel[data-size=full]>.sl-feed-stage{grid-template-columns:minmax(275px,32%) minmax(0,1fr)!important;gap:16px!important}
@@ -167,3 +168,29 @@ html[data-theme="light"] .sl-feed-verification p { color: #253f5d; }
 }
 .sl-feed-panel[data-size="full"] .sl-feed-member-list { gap: 4px; }
 .sl-feed-member-copy small { overflow-wrap: anywhere; }
+
+/* Keep each desktop rail independently scrollable with a subtle theme-matched thumb. */
+.sl-feed-panel[data-size="full"] {
+  --sl-rail-thumb: #537b9b;
+}
+html[data-theme="light"] .sl-feed-panel[data-size="full"] {
+  --sl-rail-thumb: #6382a3;
+}
+.sl-feed-panel[data-size="full"] :is(.sl-feed-left-rail, .sl-feed-right-rail) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sl-rail-thumb) transparent;
+}
+.sl-feed-panel[data-size="full"] :is(.sl-feed-left-rail, .sl-feed-right-rail)::-webkit-scrollbar {
+  width: 5px;
+}
+.sl-feed-panel[data-size="full"] :is(.sl-feed-left-rail, .sl-feed-right-rail)::-webkit-scrollbar-thumb {
+  border-radius: 1rem;
+  background-color: var(--sl-rail-thumb);
+}
+.sl-feed-panel[data-size="full"] :is(.sl-feed-left-rail, .sl-feed-right-rail)::-webkit-scrollbar-track,
+.sl-feed-panel[data-size="full"] :is(.sl-feed-left-rail, .sl-feed-right-rail)::-webkit-scrollbar-button {
+  background: transparent;
+}
+.sl-feed-panel[data-size="full"] :is(.sl-feed-left-rail, .sl-feed-right-rail)::-webkit-scrollbar-button {
+  display: none;
+}

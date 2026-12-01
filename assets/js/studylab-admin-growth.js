@@ -665,6 +665,7 @@
     const config = {};
     for (const [key, caption, type] of [
       ["publication_enabled", "Allow new advertiser purchases and renewals", "checkbox"],
+      ["review_required", "Require admin approval for paid ads", "checkbox"],
       ["terms_url", "Advertising and refund terms path", "text"],
       ["banner_enabled", "Show announcement ads", "checkbox"],
       ["popup_enabled", "Show pop-up ads", "checkbox"],
@@ -690,15 +691,67 @@
     }
     const saveSettings = element("button", "Save advertising settings");
     settingsForm.append(saveSettings);
-    const allow = action("Verify adult advertiser", settingsStatus, async () => {
-      const id = window.prompt("Registered advertiser account UUID");
-      if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return;
-      if (!window.confirm("Confirm you independently verified this advertiser is an eligible adult and authorized to advertise.")) return;
-      await api.campaignAction("allow", { p_user: id });
-      settingsStatus.textContent = "Advertiser verified.";
-    });
+    function openAdvertiserSearch(trigger) {
+      const dialog = element("dialog", null, "sladmin-dialog slgrowth-advertiser-search");
+      dialog.setAttribute("aria-labelledby", "sl-advertiser-search-title");
+      const header = element("header");
+      const title = element("h2", "Verify adult advertiser");
+      title.id = "sl-advertiser-search-title";
+      const close = element("button", "Close");
+      close.type = "button";
+      close.onclick = () => dialog.close();
+      header.append(title, close);
+      const form = element("form", null, "slgrowth-toolbar");
+      const label = element("label", "Name, username, or registered email");
+      const input = element("input");
+      input.type = "search";
+      input.required = true;
+      input.minLength = 2;
+      input.maxLength = 254;
+      input.autocomplete = "off";
+      label.append(input);
+      const search = element("button", "Search");
+      form.append(label, search);
+      const result = element("div", null, "slgrowth-ad-list");
+      const message = element("p");
+      message.setAttribute("role", "status");
+      dialog.append(header, form, message, result);
+      form.onsubmit = async event => {
+        event.preventDefault();
+        const value = input.value.trim();
+        if (value.length < 2) { message.textContent = "Enter at least two characters."; return; }
+        search.disabled = true;
+        result.replaceChildren();
+        message.textContent = "Searching registered accounts...";
+        try {
+          const matches = await api.advertiserLookup(value);
+          if (!dialog.open) return;
+          message.textContent = matches.length ? "" : "No accounts matched. Try the exact username or email.";
+          for (const match of matches) {
+            const row = element("div", null, "slgrowth-ad-row");
+            row.append(element("strong", match.display_name || "Registered account"));
+            if (match.username) row.append(element("small", "@" + match.username));
+            if (match.matched_email) row.append(element("small", match.matched_email));
+            if (match.verified) row.append(element("span", "Verified advertiser"));
+            else row.append(action("Verify this advertiser", message, async button => {
+              if (!window.confirm("Confirm that you have independently checked this advertiser is an adult and authorized to advertise.")) return;
+              await api.campaignAction("allow", { p_user: match.id });
+              button.replaceWith(element("span", "Verified advertiser"));
+              message.textContent = "Advertiser verified.";
+            }));
+            result.append(row);
+          }
+        } catch (error) { message.textContent = error.message; }
+        finally { search.disabled = false; }
+      };
+      dialog.addEventListener("close", () => { dialog.remove(); trigger.focus({ preventScroll: true }); }, { once: true });
+      document.body.append(dialog);
+      dialog.showModal();
+      input.focus();
+    }
+    const allow = action("Verify adult advertiser", settingsStatus, openAdvertiserSearch);
     allow.hidden = readOnly;
-    settings.append(settingsForm, allow, settingsStatus);
+    settings.append(element("p", "With approval off, new ads go live after payment confirmation and placement checks. Existing pending ads stay in the review queue."), settingsForm, allow, settingsStatus);
     async function loadSettings() {
       if (readOnly) { settingsStatus.textContent = "Settings are available in the live dashboard."; return; }
       const values = await api.adSettings();
@@ -706,7 +759,10 @@
         throw Error("Advertising settings are unavailable.");
       }
       for (const [key, field] of Object.entries(config)) {
-        if (field.type === "checkbox") field.checked = values[key];
+        if (field.type === "checkbox") {
+          field.checked = values[key] ?? true;
+          field.disabled = key === "review_required" && typeof values[key] !== "boolean";
+        }
         else field.value = key.endsWith("_minor") ? values[key] / 100 : values[key] ?? "";
       }
       settingsForm.hidden = false;
@@ -715,6 +771,7 @@
       event.preventDefault();
       const values = {};
       for (const [key, field] of Object.entries(config)) {
+        if (field.disabled) continue;
         if (field.type === "checkbox") values[key] = field.checked;
         else if (field.type === "text") values[key] = field.value.trim();
         else values[key] = Number(field.value) * (key.endsWith("_minor") ? 100 : 1);
@@ -770,11 +827,12 @@
       row.append(meta);
       const artwork = element("div", null, "slgrowth-ad-art");
       for (const [name, path] of [["Artwork", item.image_path], ["Background", item.design?.background_path]]) {
-        if (typeof path !== "string" || !/^[a-f0-9-]+\/[a-z0-9-]+\.(png|jpg|webp)$/.test(path)) continue;
+        const url = window.StudyLabAdMedia?.url(path);
+        if (!url) continue;
         const image = element("img");
         image.alt = name;
         image.loading = "lazy";
-        image.src = "https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-ad-images/" + path;
+        image.src = url;
         artwork.append(image);
       }
       if (item.body) row.append(element("p", item.body));

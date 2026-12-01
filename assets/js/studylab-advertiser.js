@@ -75,6 +75,7 @@
     editor.hidden = true;
     const modeButtons = [];
     const prices = Object.freeze({banner:(settings?.banner_minor??49900)/100,left:(settings?.corner_minor??99900)/100,right:(settings?.corner_minor??99900)/100,center:(settings?.center_minor??149900)/100});
+    const reviewRequired = settings?.review_required !== false;
     const formatPrice = value => "Rs. " + value.toLocaleString("en-LK",{maximumFractionDigits:2});
     const publicationMessage="Sorry, ad publication is temporarily disabled. Try again later or contact admins.";
     const publicationEnabled=settings?.publication_enabled===true;
@@ -219,6 +220,8 @@
     background.type = "file";
     background.accept = image.accept;
     background.setAttribute("aria-label","Background image");
+    const artworkLink = admin ? node("input") : null;
+    const backgroundLink = admin ? node("input") : null;
     const bgInfo = node("small");
     const bgField = node("label","Background image");
     bgField.append(node("small","1200 × 480 px for banners; 900 × 1200 px for pop-ups. Automatically cropped to fit."),background,bgInfo);
@@ -333,7 +336,7 @@
       secondsField.hidden = isBanner;
       previewFrame.dataset.placement = placement.value;
       priceLabel.textContent = admin?"No charge":editing?"No additional charge":formatPrice(prices[placement.value])+(!pricingVerified?" (example)":"");
-      submit.textContent = admin?(editing?"Save changes":"Publish for 7 days"):editing?"Save changes for review":"Review campaign · " + formatPrice(prices[placement.value]);
+      submit.textContent = admin?(editing?"Save changes":"Publish for 7 days"):editing?(reviewRequired?"Save changes for review":"Save changes"):"Review campaign · " + formatPrice(prices[placement.value]);
       cancelEdit.hidden=!!admin||!editing;
       for(const button of modeButtons){button.disabled=!!editing||busy||modeDisabled(button.dataset.mode);button.title=modeDisabled(button.dataset.mode)?"Publication disabled by admin":"";}
       for(const button of placementButtons){
@@ -362,6 +365,7 @@
       darkValue.textContent=darkness.value+"%";blurValue.textContent=blur.value+" px";
       ratioField.hidden=isBanner; positionField.hidden=!isBanner; previewDismiss.hidden=isBanner;
       for(const b of layoutButtons)b.setAttribute("aria-pressed",String(b.dataset.layout===layoutMode));
+      if(admin){artworkLink.disabled=!hasImages()||busy;backgroundLink.disabled=!hasImages()||busy;}
       link.disabled=!hasButton()||busy;label.disabled=!hasButton()||busy;headline.disabled=!hasText()||busy;description.disabled=!hasText()||busy;
       previewLabel.hidden=!hasButton()||!label.value.trim()||!link.value.trim();
       previewImage.hidden=!hasImages()||(!previewUrl&&!retainedArt); previewBackground.hidden=!hasImages()||(!bgUrl&&!retainedBackground);
@@ -374,7 +378,7 @@
       clearPreviewUrl();
       uploaded = null;
       const file = image.files[0];
-      if(file)retainedArt=null;
+      if(file){retainedArt=null;if(artworkLink){artworkLink.value="";artworkLink.setCustomValidity("");}}
       previewImage.hidden = !file;
       imageInfo.textContent = "";
       if (file && (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 8388608)) {
@@ -400,7 +404,7 @@
     });
     background.addEventListener("change",()=>{
       if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl="";bgUploaded=null;bgInfo.textContent="";
-      const file=background.files[0];if(file)retainedBackground=null;
+      const file=background.files[0];if(file){retainedBackground=null;if(backgroundLink){backgroundLink.value="";backgroundLink.setCustomValidity("");}}
       if(file && ["image/png","image/jpeg","image/webp"].includes(file.type)&&file.size<=8388608){
         bgUrl=URL.createObjectURL(file);previewBackground.src=bgUrl;
         previewBackground.onload=()=>{bgInfo.textContent=previewBackground.naturalWidth+" × "+previewBackground.naturalHeight+" px";};
@@ -408,9 +412,26 @@
       }else if(file){background.value="";bgInfo.textContent="Choose PNG, JPEG or WebP under 8 MB.";}
       previewCreative();
     });
-    removeArt.onclick=()=>{if(busy)return;image.value="";retainedArt=null;uploaded=null;clearPreviewUrl();previewImage.removeAttribute("src");previewCreative();};
-    removeBackground.onclick=()=>{if(busy)return;background.value="";retainedBackground=null;bgUploaded=null;if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl="";previewBackground.removeAttribute("src");previewCreative();};
-    function retainedUrl(path){return typeof path==="string"&&/^[a-f0-9-]+\/[a-z0-9-]+[.](png|jpg|webp)$/.test(path)?client.storage.from("studylab-ad-images").getPublicUrl(path).data.publicUrl:"";}
+    removeArt.onclick=()=>{if(busy)return;image.value="";retainedArt=null;uploaded=null;if(artworkLink){artworkLink.value="";artworkLink.setCustomValidity("");}clearPreviewUrl();previewImage.removeAttribute("src");previewCreative();};
+    removeBackground.onclick=()=>{if(busy)return;background.value="";retainedBackground=null;bgUploaded=null;if(backgroundLink){backgroundLink.value="";backgroundLink.setCustomValidity("");}if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl="";previewBackground.removeAttribute("src");previewCreative();};
+    const retainedUrl = path => window.StudyLabAdMedia?.url(path) || "";
+    function linkField(field, label, file, preview, setReference) {
+      field.type = "url";
+      field.maxLength = 400;
+      field.placeholder = "Paste a public Supabase image URL";
+      field.addEventListener("input", () => {
+        const input = field.value.trim();
+        const ref = window.StudyLabAdMedia?.reference(input) || "";
+        field.setCustomValidity(input && !ref ? "Use a StudyLab image link copied from Admin Media." : "");
+        file.value = "";
+        preview.onload = null;
+        preview.onerror = null;
+        setReference(ref);
+        if (ref) preview.src = retainedUrl(ref);
+        else preview.removeAttribute("src");
+      });
+      return fieldLabel(label, field);
+    }
     function stopEdit(){
       editing=null;retainedArt=null;retainedBackground=null;uploaded=null;bgUploaded=null;
       clearPreviewUrl();if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl="";
@@ -437,7 +458,12 @@
       darkness.value=d.darkness??65;blur.value=d.blur??0;imagePosition.value=d.image_position||"right";ratio.value=d.image_ratio||"portrait";shape.value=d.corner_shape||"rounded";
       clearPreviewUrl();if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl="";image.value="";background.value="";
       retainedArt=ad.image_path||null;retainedBackground=d.background_path||null;
-      previewImage.src=retainedUrl(retainedArt);previewBackground.src=retainedUrl(retainedBackground);
+      if (retainedArt) previewImage.src=retainedUrl(retainedArt);else previewImage.removeAttribute("src");
+      if (retainedBackground) previewBackground.src=retainedUrl(retainedBackground);else previewBackground.removeAttribute("src");
+      if(admin) {
+        artworkLink.value=retainedUrl(retainedArt);
+        backgroundLink.value=retainedUrl(retainedBackground);
+      }
       previewCreative();submit.disabled=false;editor.scrollIntoView?.({block:"nearest"});
     }
     // Re-crop when controls or format change; the uploaded creative must match the current preview.
@@ -473,7 +499,14 @@
       node("h4","Content layout"),layoutGrid,node("small","Only content used by the selected layout will be published. You can switch back without losing your draft."),fieldLabel("Title",headline),fieldLabel("Description",description),fieldLabel("Destination URL (optional, HTTPS)",link),fieldLabel("Button text",label),secondsField]);
     section("images","Images","Upload artwork and a background. Images are automatically cropped and compressed.",[
       bgField,advanced("Adjust background crop",fieldLabel("Horizontal position",bgX),fieldLabel("Vertical position",bgY)),
-      imageField,pair(ratioField,positionField),fieldLabel("Image corners",shape),
+      imageField,
+      ...(admin ? [
+        linkField(artworkLink, "Artwork link", image, previewImage, ref => { clearPreviewUrl(); uploaded=null; retainedArt=ref || null; }),
+        linkField(backgroundLink, "Background link", background, previewBackground, ref => {
+          if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl="";bgUploaded=null;retainedBackground=ref || null;
+        }),
+      ] : []),
+      pair(ratioField,positionField),fieldLabel("Image corners",shape),
       advanced("Adjust artwork crop",fieldLabel("Horizontal position",cropX),fieldLabel("Vertical position",cropY))]);
     section("style","Appearance","Choose colours and make your advertisement easy to read.",[
       pair(fieldLabel("Background colour",bgColor),fieldLabel("Text colour",textColor)),
@@ -585,10 +618,10 @@
       const previewBox=node("section");previewBox.className="sl-ad-review-preview";previewBox.append(node("h3","Advertisement preview"),copy);
       const details=node("section");details.className="sl-ad-review-details";details.append(node("h3","Campaign details"));
       const banner=options.value==="banner";
-      for(const [label,value] of [["Advertisement type",options.selectedOptions[0].textContent],["Campaign duration","7 days"],["Display duration",banner?"Announcement carousel":seconds.value+" seconds"],["Audience",banner?"Eligible Home visitors":"Eligible free users"],["Activation","After content approval"],["Renewal","One-time payment"]]){const row=node("div");row.append(node("span",label),node("strong",value));details.append(row);}
+      for(const [label,value] of [["Advertisement type",options.selectedOptions[0].textContent],["Campaign duration","7 days"],["Display duration",banner?"Announcement carousel":seconds.value+" seconds"],["Audience",banner?"Eligible Home visitors":"Eligible free users"],["Activation",reviewRequired?"After content approval":"After payment confirmation"],["Renewal","One-time payment"]]){const row=node("div");row.append(node("span",label),node("strong",value));details.append(row);}
       const total=node("div");total.className="sl-ad-review-total";total.append(node("small",pricingVerified?"Total · LKR":"Example price · LKR (not a live quote)"),node("strong",formatPrice(prices[options.value])));
-      const notice=node("p","Payment requires a verified adult advertiser and an available payment gateway. New ads are reviewed before publication.");
-      const terms=node("label");terms.className="sl-ad-review-terms";const accepted=node("input");accepted.type="checkbox";terms.append(accepted,node("span","I understand the campaign price, content review and seven-day publication period. Refund terms must be confirmed before payment."));
+      const notice=node("p",reviewRequired?"Payment requires a verified adult advertiser. New ads are reviewed before publication.":"Payment requires a verified adult advertiser. Publication starts after payment is confirmed and the placement is available.");
+      const terms=node("label");terms.className="sl-ad-review-terms";const accepted=node("input");accepted.type="checkbox";terms.append(accepted,node("span","I understand the campaign price and seven-day publication period. Refund terms must be confirmed before payment."));
       const pay=node("button","Continue to payment");pay.type="button";pay.className="sl-ad-review-pay";pay.disabled=true;
       // Do not accept a payment until actual publication terms are configured.
       const termsUrl=settings?.terms_url;
@@ -657,8 +690,10 @@
         }else if(editing){
           const {error}=await client.rpc("studylab_advertiser_edit_creative",{p_id:editing,p_details:details});if(error)throw error;
           const {data,error:readError}=await client.rpc("studylab_advertiser_campaigns");
+          const previousId=editing;
           stopEdit();if(readError)throw readError;campaigns=data||[];renderCampaigns();
-          paymentStatus.textContent="Creative saved. It will resume after review, with its original expiry.";
+          paymentStatus.textContent=campaigns.find(ad=>String(ad.id)===String(previousId))?.review_state==="pending"
+            ?"Creative saved for review. Its original expiry remains in place.":"Creative saved. Its original expiry remains in place.";
         }else{
           await refreshSlots();
           if(!slotAvailable(details.placement))throw Error(slotMessage(details.placement));
@@ -698,7 +733,7 @@
         paymentsAvailable = await checkout.available();
       } catch (_) {}
       if (!panel.isConnected || account.getUser()?.id !== userId) return;
-      paymentStatus.textContent = settings?.publication_enabled===false ? publicationMessage : !pricingVerified ? "Design preview only. Live advertising settings are unavailable. You can customize either advertisement type, but purchases and publication are disabled until setup is complete." : !eligible ? "Purchasing is available to verified adult advertisers. Contact StudyLab administration to verify eligibility." : paymentsAvailable ? "Campaigns start after verified payment and content review."
+      paymentStatus.textContent = settings?.publication_enabled===false ? publicationMessage : !pricingVerified ? "Design preview only. Live advertising settings are unavailable. You can customize either advertisement type, but purchases and publication are disabled until setup is complete." : !eligible ? "Purchasing is available to verified adult advertisers. Contact StudyLab administration to verify eligibility." : paymentsAvailable ? (reviewRequired ? "Campaigns start after verified payment and content review." : "Campaigns start once payment is confirmed and the placement is available.")
         : "Checkout is unavailable. You can preview a campaign and view existing ads.";
       editorPaymentNotice.textContent=paymentStatus.textContent;
       previewCreative();
@@ -753,6 +788,7 @@
       if(!user||user.is_anonymous)throw Error("Admin access required.");
       if(dialog)return;
       const {data:slots,error}=options.mode==="popup"&&!options.ad?await client.rpc("studylab_admin_ad_slots"):{data:null};
+      if(error?.code==="PGRST202")throw Error("Ad placement information is unavailable until the database update is ready.");
       if(error)throw error;
       if(!options.trigger.isConnected)return;
       open(user.id,[],"",true,null,slots,"",options);

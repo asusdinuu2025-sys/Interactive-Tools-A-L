@@ -245,3 +245,8 @@
 @media (min-width: 680px) {
   .slgrowth-ad-volumes .slgrowth-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.slgrowth-advertiser-search label { display: grid; gap: .4rem; flex: 1 1 14rem; }
+.slgrowth-advertiser-search input { width: 100%; min-width: 0; }
+.slgrowth-advertiser-search .slgrowth-toolbar { align-items: end; }
+.sladmin-ad-media { margin-top: 1.25rem; }

@@ -679,6 +679,17 @@
       requireAccess();
       return rpc("studylab_admin_sponsored_campaigns", {p_before: before});
     },
+    advertiserLookup: async (query) => {
+      requireAccess();
+      if (preview || connectedPreview) throw Error("Advertiser verification is available in the live dashboard.");
+      return rpc("studylab_admin_advertiser_lookup", { p_query: query });
+    },
+    adMedia: async () => {
+      requireAccess();
+      if (preview) return [];
+      const rows = await rpc("studylab_admin_ad_media", {});
+      return rows.map(row => ({ name: row.path.split("/").at(-1), url: window.StudyLabAdMedia?.url(row.path) })).filter(item => item.url);
+    },
     adPublicationStats: async () => {
       requireAccess();
       return rpc("studylab_admin_ad_publication_stats", {});
