@@ -60,6 +60,30 @@ const preview=demoAllowed(root.location.hostname);
 let dialog=null,session=null,demoUser=null,demoAppearance=appearance(null);const refreshGeneration=new WeakMap();
 async function status(){try{const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!eligible(u))return normalize(null);const r=await a.client.rpc("studylab_plus_status");if(r.error||a.getUser()?.id!==u.id)return normalize(null);const state=normalize(r.data);if(state.active)trackExpiry(u.id,state.expires_at);return state;}catch(_){return normalize(null);}}
 function close(){dialog?.close();}
+let guestAuthDialog=null;
+function guestAccountPrompt(){
+ if(guestAuthDialog?.open)return;
+ const node=E("dialog",null,"sl-plus-dialog sl-plus-guest-auth");guestAuthDialog=node;
+ node.setAttribute("aria-label","Sign in to use Plus");
+ const header=E("header",null,"sl-plus-head"),heading=E("div"),dismiss=E("button","×","sl-plus-close");
+ heading.append(E("span","STUDYLAB ACCOUNT","sl-plus-eyebrow"),E("h2","Make your design yours"));
+ dismiss.type="button";dismiss.setAttribute("aria-label","Close account options");dismiss.onclick=()=>node.close();header.append(heading,dismiss);
+ const message=E("p","Create an account or sign in before applying Plus designs. You can keep exploring for free. A Plus membership is optional.");
+ const status=E("p",null,"sl-plus-notice");status.hidden=true;status.setAttribute("role","status");
+ const choices=E("div",null,"sl-plus-guest-choices");
+ for(const [intent,title,detail] of [["signup","Create account","Connect Google and keep your current Guest session."],["login","Sign in","Switch to your existing StudyLab account. Guest data is not automatically transferred."]]){
+  const button=E("button",null,"sl-plus-guest-choice");button.type="button";button.append(E("strong",title),E("small",detail));
+  button.onclick=()=>{
+   const gateway=root.StudyLabAuthGateway;
+   if(!gateway?.open){status.textContent="Account sign-in is temporarily unavailable.";status.hidden=false;return;}
+   node.close();close();studio?.close();
+   gateway.open(intent);
+  };choices.append(button);
+ }
+ const cancel=E("button","Keep exploring","sl-plus-profile-entry");cancel.type="button";cancel.onclick=()=>node.close();
+ node.append(header,message,choices,cancel,status);d.body.append(node);
+ node.addEventListener("close",()=>{if(guestAuthDialog===node)guestAuthDialog=null;node.remove();},{once:true});node.showModal();
+}
 function currentDemo(){const u=root.StudyLabAccount?.getUser?.();if(!preview||!eligible(u))return false;if(demoUser===u.id)return true;try{const saved=JSON.parse(root.sessionStorage.getItem("sl-plus-demo")||"null");if(saved?.user===u.id){demoUser=u.id;demoAppearance=appearance(saved.appearance);return true;}}catch(_){}return false;}
 function persistDemo(){try{if(demoUser)root.sessionStorage.setItem("sl-plus-demo",JSON.stringify({user:demoUser,appearance:demoAppearance}));else root.sessionStorage.removeItem("sl-plus-demo");}catch(_){}}
 let expiryTimer;
@@ -201,7 +225,8 @@ function showPlusDialog(node,header,loading,dispose){
 }
 async function openStudio(initial="cover"){
  if(studio){if(studio.open)studio.focus();return;}
- const account=root.StudyLabAccount;if(!account?.getUser?.()?.id)await account?.ready;const user=account?.getUser?.();if(!eligible(user))return;
+ const account=root.StudyLabAccount;if(!account?.getUser?.()?.id)await account?.ready;const user=account?.getUser?.();if(!user?.id)return guestAccountPrompt();
+ const guest=Boolean(user.is_anonymous);
  if(studio)return;
  const editor=E("dialog",null,"sl-plus-dialog sl-plus-studio");studio=editor;editor.setAttribute("aria-label","StudyLab Plus Studio");
  const header=E("header",null,"sl-plus-head"),heading=E("div"),closeButton=E("button","×","sl-plus-close");
@@ -212,7 +237,7 @@ async function openStudio(initial="cover"){
   if(studio===editor)studio=null;
  });
  if(!pending)return;
- const savedRequest=profileState(user.id);
+ const savedRequest=guest?Promise.resolve(appearance(null)):profileState(user.id);
  const profileRequest=Promise.resolve().then(()=>account.getProfile?.()).catch(()=>null);
  let saved=appearance(null);
  let draft=appearance({...saved,active:true}),category=["cover","frame","effect","rank","bubble","pet"].includes(initial)?initial:"cover";
@@ -261,7 +286,7 @@ async function openStudio(initial="cover"){
  let draftRevision=0,loaded=false,resetBeforeLoad=false;
  const editedTabs=new Set();
  function updateApplyLabel(){
-  apply.textContent=apply.dataset.locked!=="true"&&appliedTabs.has(category)?"Applied":"Apply style";
+  apply.textContent=guest?"Sign in to apply":apply.dataset.locked!=="true"&&appliedTabs.has(category)?"Applied":"Apply style";
  }
  function refresh(){
   updateApplyLabel();
@@ -372,6 +397,7 @@ async function openStudio(initial="cover"){
  };
  apply.onclick=async()=>{apply.disabled=true;try{
   if(account.getUser()?.id!==user.id)throw Error("Session changed. Reopen the studio.");
+  if(guest){guestAccountPrompt();return;}
   const tab=category;
   const revision=draftRevision;
   const latest=await profileState(user.id);if(account.getUser()?.id!==user.id)throw Error("Session changed.");
@@ -390,7 +416,7 @@ async function openStudio(initial="cover"){
  }catch(e){message.textContent=e.message||"Could not save appearance.";}finally{apply.disabled=false;}};
  controls.append(options);layout.append(controls,previewPane);editor.append(note,tabs,layout,message,actionBar);
  const stillOpen=()=>studio===editor&&editor.open&&account.getUser()?.id===user.id;
- updateApply=async()=>{if(!loaded)return;const state=await profileState(user.id);if(!stillOpen())return;apply.dataset.locked=String(!state.active);updateApplyLabel();};
+ updateApply=async()=>{if(!loaded)return;const state=guest?appearance(null):await profileState(user.id);if(!stillOpen())return;apply.dataset.locked=String(!state.active);updateApplyLabel();};
  apply.disabled=true;
  d.addEventListener("studylab:plus-changed",updateApply);
  renderOptions();pending.remove();editor.removeAttribute("aria-busy");
@@ -430,13 +456,13 @@ async function openStudio(initial="cover"){
  loaded=true;
  apply.disabled=false;
  apply.dataset.locked=String(!saved.active);
- note.textContent=saved.demo?"Demo mode · Changes apply only to this tab.":saved.active?"Preview your design, then apply it to your account.":"Preview every design for free. Plus is required to apply it.";
+ note.textContent=guest?"Explore every design for free. Sign in or create an account to apply Plus styles.":saved.demo?"Demo mode · Changes apply only to this tab.":saved.active?"Preview your design, then apply it to your account.":"Preview every design for free. Plus is required to apply it.";
  if(category==="pet"&&saved.active&&!resetBeforeLoad&&!editedTabs.has("pet"))renderOptions();
  else refresh();
 }
 function profileEditor(panel,id){
  panel.querySelector(".sl-plus-customize")?.remove();
- const a=root.StudyLabAccount,u=a?.getUser?.();if(!eligible(u)||u.id!==id)return;
+ const a=root.StudyLabAccount,u=a?.getUser?.();if(!u?.id||u.id!==id)return;
  const b=E("button","✦ Plus Studio","sl-plus-profile-entry sl-plus-customize");b.type="button";b.onclick=()=>void openStudio("cover");panel.querySelector(".sl-pv-actions")?.append(b);
 }
 async function refreshProfile(panel,avatar,name,id,own,valid){
@@ -450,10 +476,11 @@ async function refreshProfile(panel,avatar,name,id,own,valid){
  panel.querySelector(".sl-pv-cover")?.removeAttribute("data-plus-appearance-pending");
 }
 function clearProfile(panel,avatar){const cover=panel.querySelector(".sl-pv-cover");if(cover)cover.dataset.plusAppearancePending="true";refreshGeneration.set(panel,(refreshGeneration.get(panel)||0)+1);panel.querySelector(".sl-plus-member-badge")?.remove();panel.querySelector(".sl-plus-customize")?.remove();delete panel.dataset.plusCover;delete panel.dataset.plusMotifs;delete avatar.dataset.plusFrame;delete avatar.dataset.plusActive;if(cover){delete cover.dataset.plusCover;paintMotifs(cover,"none");}}
-async function sync(button){if(!button)return;button.hidden=true;const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!eligible(u))return;const uid=u.id;if(preview){if(button.isConnected&&!button.parentElement?.closest("[hidden]")){button.hidden=false;button.textContent=currentDemo()?"Manage Plus demo":"Get StudyLab Plus";}return;}const state=await status();if(a.getUser()?.id!==uid||!eligible(a.getUser())||!button.isConnected||button.parentElement?.closest("[hidden]"))return;button.hidden=!state.enabled||(state.active&&Boolean(button.closest(".sl-pv-dialog")));button.textContent=state.active?"Manage Plus":"Get StudyLab Plus";}
+async function sync(button){if(!button)return;button.hidden=true;const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!u?.id)return;if(u.is_anonymous){if(button.isConnected&&!button.parentElement?.closest("[hidden]")){button.hidden=false;button.textContent="Explore StudyLab Plus";}return;}const uid=u.id;if(preview){if(button.isConnected&&!button.parentElement?.closest("[hidden]")){button.hidden=false;button.textContent=currentDemo()?"Manage Plus demo":"Get StudyLab Plus";}return;}const state=await status();if(a.getUser()?.id!==uid||!eligible(a.getUser())||!button.isConnected||button.parentElement?.closest("[hidden]"))return;button.hidden=!state.enabled||(state.active&&Boolean(button.closest(".sl-pv-dialog")));button.textContent=state.active?"Manage Plus":"Get StudyLab Plus";}
 async function open(feature){
  if(dialog?.open)return;
- const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!eligible(u))return;
+ const a=root.StudyLabAccount;await a?.ready;const u=a?.getUser?.();if(!u?.id)return guestAccountPrompt();
+ const guest=Boolean(u.is_anonymous);
  if(dialog?.open)return;
  session=u.id;
  const node=E("dialog",null,"sl-plus-dialog sl-plus-plans");dialog=node;node.setAttribute("aria-label","StudyLab Plus plans");
@@ -461,12 +488,12 @@ async function open(feature){
  head.append(E("span","STUDYLAB MEMBERSHIP","sl-plus-eyebrow"),x);
  const pending=showPlusDialog(node,head,"Loading membership plans…",()=>{if(dialog===node){dialog=null;session=null;}});
  if(!pending)return;
- const state=preview?normalize(null):await status();
+ const state=guest||preview?normalize(null):await status();
  if(dialog!==node||!node.open)return;
- if(a.getUser()?.id!==u.id||(!preview&&!state.enabled)){node.close();return;}
+ if(a.getUser()?.id!==u.id){node.close();return;}
  const title=E("h2",currentDemo()?"Your Plus demo":state.active?"Your StudyLab Plus":"Make StudyLab yours");
  const sub=E("p",feature?"Unlock "+String(feature):"All your learning tools stay free. Plus adds more ways to personalize.");
- const banner=E("p",state.active?(state.expires_at?"Plus · Expires "+new Date(state.expires_at).toLocaleDateString():"Complimentary · No expiry"):preview?"Test mode · No real payments or membership changes":"Purchases not available yet.","sl-plus-notice");
+ const banner=E("p",guest?"Browse plans for free. Create an account or sign in before purchasing.":state.active?(state.expires_at?"Plus · Expires "+new Date(state.expires_at).toLocaleDateString():"Complimentary · No expiry"):preview?"Test mode · No real payments or membership changes":"Purchases not available yet.","sl-plus-notice");
  const grid=E("div",null,"sl-plus-grid");
  for(const plus of [false,true]){
   const card=E("section",null,"sl-plus-plan"+(plus?" is-plus":""));card.append(E("h3",plus?"✦ StudyLab Plus":"StudyLab Free"),E("strong",plus?"Rs. 199 / month":"Rs. 0","sl-plus-price"),E("p",plus?"Choose your billing period":"All essential learning tools"));
@@ -497,7 +524,7 @@ async function open(feature){
     card.insertBefore(reward, price.nextSibling);
     card.append(choices);
   }
-  const action=E("button",plus?(currentDemo()?"Plus demo active":state.active?"Membership active":"Checkout not available yet"):(currentDemo()?"Free plan (demo)":state.active?"Free plan":"Your current plan"),"sl-plus-action");action.type="button";action.disabled=true;if(preview&&plus){action.disabled=false;action.textContent=currentDemo()?"Switch to Free demo":"Try Plus demo";action.onclick=()=>{if(root.StudyLabAccount?.getUser?.()?.id!==session){close();return;}setDemo(!currentDemo());close();};}card.append(action);
+  const action=E("button",plus?(currentDemo()?"Plus demo active":state.active?"Membership active":"Checkout not available yet"):(currentDemo()?"Free plan (demo)":state.active?"Free plan":"Your current plan"),"sl-plus-action");action.type="button";action.disabled=true;if(guest&&plus){action.disabled=false;action.textContent="Sign in or create account";action.onclick=guestAccountPrompt;}else if(preview&&plus){action.disabled=false;action.textContent=currentDemo()?"Switch to Free demo":"Try Plus demo";action.onclick=()=>{if(root.StudyLabAccount?.getUser?.()?.id!==session){close();return;}setDemo(!currentDemo());close();};}card.append(action);
   if (plus && !preview && state.enabled && eligible(root.StudyLabAccount?.getUser?.())) {
     import("./studylab-checkout.mjs").then(async checkout => {
       if (!await checkout.available()) return;
@@ -612,6 +639,6 @@ account?.client?.auth?.onAuthStateChange?.((event,session)=>{
  d.querySelectorAll("[data-sl-plus-user]").forEach(node=>renderNameBadge(node,node.dataset.slPlusUser));demoUser=null;demoAppearance=appearance(null);persistDemo();setTimeout(()=>{close();studio?.close();changed();},0);}
 });
 
-async function attachMenu(menu,closeMenu,reposition){const anchor=menu.querySelector('[data-account-action="profile"]');const account=root.StudyLabAccount;const user=account?.getUser?.();if(!anchor||!eligible(user))return;const state=preview?await ownAppearance():await status();if(!anchor.isConnected||account.getUser()?.id!==user.id||(!preview&&!state.enabled))return;const b=E("button");b.type="button";b.setAttribute("role","menuitem");b.className="sl-plus-menu-entry";const icon=E("span","✦","account-menu-icon");icon.setAttribute("aria-hidden","true");const copy=E("span",null,"account-menu-copy");copy.append(E("strong",state.active?"Plus Studio Customizations":"Try StudyLab Plus"),E("small",state.active?"Customize your StudyLab appearance":"Explore membership plans"));b.append(icon,copy);b.onclick=()=>{closeMenu();if(state.active)void openStudio("cover");else void open();};anchor.after(b);reposition?.();}
+async function attachMenu(menu,closeMenu,reposition){const anchor=menu.querySelector('[data-account-action="profile"]');const account=root.StudyLabAccount;const user=account?.getUser?.();if(!anchor||!user?.id)return;const guest=Boolean(user.is_anonymous);const state=guest?normalize(null):preview?await ownAppearance():await status();if(!anchor.isConnected||account.getUser()?.id!==user.id)return;const b=E("button");b.type="button";b.setAttribute("role","menuitem");b.className="sl-plus-menu-entry";const icon=E("span","✦","account-menu-icon");icon.setAttribute("aria-hidden","true");const copy=E("span",null,"account-menu-copy");copy.append(E("strong",state.active?"Plus Studio Customizations":"Explore StudyLab Plus"),E("small",state.active?"Customize your StudyLab appearance":guest?"Preview designs and compare plans":"Explore membership plans"));b.append(icon,copy);b.onclick=()=>{closeMenu();if(state.active)void openStudio("cover");else void open();};anchor.after(b);reposition?.();}
 root.StudyLabPlus=Object.freeze({attachMenu,status,sync,open,adFree,filterSponsored,refreshProfile,clearProfile,decorateName,ownAppearance,savePreference,openStudio,paintPet});
 })(typeof window!=="undefined"?window:globalThis);
