@@ -646,6 +646,10 @@
     return rpc("studylab_guardian_settings", { p_settings: settings ?? null });
   }
   window.StudyLabAdminAPI = Object.freeze({
+    adStats: async () => {
+      requireAccess();
+      return rpc("studylab_admin_ad_stats",{});
+    },
     campaigns: async (before) => {
       requireAccess();
       return rpc("studylab_admin_sponsored_campaigns", {p_before: before});
