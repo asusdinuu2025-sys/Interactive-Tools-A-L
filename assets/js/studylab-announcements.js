@@ -90,7 +90,7 @@
     about:'<svg viewBox="0 0 230 150" fill="none" aria-hidden="true"><path d="M50 111V46l65-23 65 23v65l-65 23-65-23Z" stroke="currentColor" stroke-width="3"/><path d="m50 46 65 25 65-25m-65 25v63" stroke="#8ddfff" stroke-width="3"/><path d="m90 49 25-10 25 10-25 10-25-10ZM102 57v12" stroke="#bd9fff" stroke-width="3" stroke-linejoin="round"/><circle cx="176" cy="32" r="14" fill="#83ddff" fill-opacity=".18" stroke="#83ddff" stroke-width="2"/></svg>'
   };
   let items=[],historyItems=[],current=0,admin=false,loadGeneration=0;
-  let interactionUntil=0,hovered=false,visible=true,rotation=null;
+  let interactionUntil=0,hovered=false,visible=!("IntersectionObserver" in window),rotation=null;
   let slideTimer=null,revealTimer=null;
   let historyDialog=null,managerDialog=null,aboutDialog=null;
   function safeDestination(raw){
