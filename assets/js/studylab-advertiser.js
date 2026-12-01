@@ -99,7 +99,7 @@
     options.setAttribute("aria-label", "Placement");
     options.hidden = true;
     function selectMode(mode) {
-      if(busy||editing)return;
+      if(busy||editing||publicationDisabled)return;
       selectedMode = mode;
       uploaded=null;bgUploaded=null;
       options.value = mode === "banner" ? "banner" : (["center","left","right"].find(slotAvailable)||"center");
@@ -288,7 +288,7 @@
       durationValue.textContent=seconds.value+" seconds";
       previewFrame.dataset.placement = placement.value;
       priceLabel.textContent = editing?"No additional charge":formatPrice(prices[placement.value]);
-      submit.textContent = editing?"Save changes for review":"Pay & Publish · " + formatPrice(prices[placement.value]);
+      submit.textContent = editing?"Save changes for review":!eligible||!paymentsAvailable?"Review campaign · "+formatPrice(prices[placement.value]):"Pay & Publish · " + formatPrice(prices[placement.value]);
       cancelEdit.hidden=!editing;
       for(const button of modeButtons)button.disabled=!!editing||busy;
       for(const button of placementButtons){
@@ -299,7 +299,7 @@
         button.querySelector(".sl-ad-slot-status").textContent=slotMessage(position);
       }
       slotNotice.textContent=popupPositions.every(p=>!slotAvailable(p))?"All pop-up placements are currently unavailable. Choose an announcement ad or check again later.":!isBanner&&!slotAvailable(placement.value)?slotMessage(placement.value):"One advertiser per pop-up placement. Availability is confirmed again at checkout.";
-      submit.disabled=busy||!eligible||(!editing&&(!paymentsAvailable||!formatEnabled(placement.value)||!slotAvailable(placement.value)));
+      submit.disabled=busy||(editing?!eligible:(!formatEnabled(placement.value)||!slotAvailable(placement.value)||!checkout));
       imageHint.textContent = isBanner ? "Suggested square artwork: 600 × 600 px · PNG, JPEG or WebP · source up to 8 MB" : "Suggested portrait artwork: 900 × 1200 px, or square: 1080 × 1080 px · PNG, JPEG or WebP · source up to 8 MB";
       for (const button of placementButtons) button.setAttribute("aria-pressed",String(button.dataset.position === placement.value));
       preview.dataset.placement = placement.value;
@@ -316,11 +316,13 @@
       previewBackground.style.objectPosition=bgX.value+"% "+bgY.value+"%";
       darkValue.textContent=darkness.value+"%";blurValue.textContent=blur.value+" px";
       ratioField.hidden=isBanner; positionField.hidden=!isBanner; previewDismiss.hidden=isBanner;
-      previewLabel.hidden=!label.value.trim()&&!link.value.trim();
+      previewLabel.hidden=!label.value.trim()||!link.value.trim();
       previewImage.hidden=!previewUrl&&!retainedArt; previewBackground.hidden=!bgUrl&&!retainedBackground;
       removeArt.hidden=previewImage.hidden;removeBackground.hidden=previewBackground.hidden;
-      previewTitle.textContent = headline.value.trim() || "Campaign title";
-      previewText.textContent = description.value.trim() || "Your campaign description";
+      previewTitle.textContent = headline.value.trim();
+      previewText.textContent = description.value.trim();
+      previewTitle.hidden=!previewTitle.textContent;previewText.hidden=!previewText.textContent;
+      previewCopy.hidden=previewTitle.hidden&&previewText.hidden&&previewLabel.hidden;
       previewLabel.textContent = label.value.trim() || "Call to action";
     }
     image.addEventListener("change", () => {
@@ -378,7 +380,7 @@
     function editCampaign(ad){
       if(busy||!eligible)return;
       if(editing)stopEdit();
-      selectMode(ad.placement==="banner"?"banner":"popup");editing=ad.id;
+      if(publicationDisabled){selectedMode=ad.placement==="banner"?"banner":"popup";editor.hidden=false;landing.hidden=true;panel.dataset.view="editor";changeTab("content");}else selectMode(ad.placement==="banner"?"banner":"popup");editing=ad.id;
       options.value=ad.placement;
       headline.value=ad.title||"";description.value=ad.body||"";link.value=ad.link||"";label.value=ad.label||"";
       seconds.value=ad.seconds||15;accent.value=ad.accent||"blue";
@@ -524,7 +526,7 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (busy||!selectedMode || account.getUser()?.id !== userId || (!editing&&(!paymentsAvailable||!formatEnabled(options.value)||!slotAvailable(options.value))) || !eligible) return;
+      if (busy||!selectedMode || account.getUser()?.id !== userId || (editing?!eligible:(!checkout||!formatEnabled(options.value)||!slotAvailable(options.value)))) return;
       busy=true;submit.disabled = true;
       image.disabled = true;
       background.disabled = true;
@@ -536,8 +538,12 @@
           destination=url.href;
         }
         if(!headline.value.trim()&&!description.value.trim()&&!image.files[0]&&!background.files[0]&&!retainedArt&&!retainedBackground)throw Error("Add text or an image.");
-        if (!editing&&!await checkout.available()) throw Error("Payments are currently unavailable.");
         const banner=options.value==="banner";
+        if(!editing&&(!eligible||!await checkout.available())){
+          await checkout.openCheckout("ad",{placement:options.value,expected_amount_minor:Math.round(prices[options.value]*100),seconds:banner?15:Number(seconds.value)},preview,
+            !eligible?"Purchasing is available to verified adult advertisers only.":"PayHere is not connected or is temporarily unavailable. This is a review only; no payment will be taken.");
+          return;
+        }
         async function cropAndUpload(file,width,height,x,y){
           if(!file)return null;
           if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>8388608)throw Error("Choose an image under 8 MB.");
@@ -629,6 +635,12 @@
       const user = account.getUser?.();
       checkedUserId = user?.id || null;
       if (!user || user.is_anonymous) {
+        const result=await client.rpc("studylab_ad_settings");
+        if(version!==generation)return;
+        if(result.data?.publication_enabled===false){
+          open(null,[],"Sorry, ad publication is temporarily disabled. Try again later or contact admins.");
+          return;
+        }
         open(null, [], "Sign in to create and manage campaigns.");
         return;
       }
