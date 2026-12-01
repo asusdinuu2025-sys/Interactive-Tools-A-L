@@ -584,7 +584,7 @@
           const expiry = new Date(item.expires_at);
           const expired = expiry.getTime() <= Date.now();
           copy.append(element("strong", item.title), element("p", item.placement + " · " +
-            (item.review_state === "removed" ? "Removed" : item.review_state==="pending"?"Awaiting review":expired ? "Expired" : item.paused ? "Paused" : "Active")),
+            (item.review_state === "removed" ? "Removed" : item.review_state==="slot_conflict"?"Paid · placement unavailable — resolve or refund":item.review_state==="pending"?"Awaiting review":expired ? "Expired" : item.paused ? "Paused" : "Active")),
             element("p", item.body),
             element("small", item.label + " · " + item.link));
           for(const [name,path] of [["Artwork",item.image_path],["Background",item.design?.background_path]]){
@@ -618,7 +618,7 @@
               });
               actions.append(action);
             };
-            if(item.review_state==="pending")review("Approve & publish","approve",()=>window.confirm("Confirm that all images, text and linked content are age-appropriate and suitable for StudyLab. Approve this campaign?")?{}:null);
+            if(item.review_state==="pending"||item.review_state==="slot_conflict")review("Approve & publish","approve",()=>window.confirm("Confirm that all images, text and linked content are age-appropriate and suitable for StudyLab. Approve this campaign?")?{}:null);
             review("Edit", "edit", () => {
               const edited = {};
               for (const [key, label] of [["title", "Title"], ["body", "Description"],
