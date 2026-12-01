@@ -22,7 +22,7 @@ assert.ok(!home.includes("now - beat > 90000"),"Old Home-only 90-second cutoff m
 assert.ok(home.includes("occupancyNodes.forEach"),"Both Home room cards must use one count");
 
 // 2. Keep the five visible history rows without the removed CSV export.
-assert.ok(analytics.includes("cloudSessions.slice(0,5)"),"History preview must show at most 5 rows");
+assert.ok(analytics.includes("sessions.slice(0,5)")&&analytics.includes("[...cloudSessions,...manualRows]"),"History preview must show at most 5 rows");
 assert.ok(analytics.includes("renderSessionHistory()"),"Recent session history must still render");
 assert.ok(!analytics.includes("slHistoryExport"),"Removed CSV button must not return");
 assert.ok(!analytics.includes("exportStudyHistory"),"Removed CSV export handler must not return");

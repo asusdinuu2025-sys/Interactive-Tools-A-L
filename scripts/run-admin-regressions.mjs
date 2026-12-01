@@ -25,6 +25,7 @@ const cases=[
   "scripts/studylab-announcement-design-tests.cjs",
   "scripts/study-room-realtime-scale-tests.cjs",
   "scripts/study-room-manual-tests.cjs",
+  "scripts/study-room-manual-ui-tests.cjs",
   "scripts/studylab-popup-realtime-delivery-check.cjs",
   "scripts/studylab-telegram-browser-check.cjs",
   "scripts/studylab-lesson-packs-browser-check.cjs",

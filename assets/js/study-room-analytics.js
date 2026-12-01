@@ -369,7 +369,7 @@ function renderSessionHistory(){
  const target=$("slSessionHistory");if(!target)return;target.replaceChildren();
  const manualRows=sameOwner()?(window.StudyRoomManual?.getSessions?.()||[]).map(s=>({...s,manual:true})):[];const sessions=[...cloudSessions,...manualRows].sort((a,b)=>new Date(b.ended_at)-new Date(a.ended_at));
  if(!sessions.length){const p=document.createElement("p");p.className="sl-empty";p.textContent=cloudEnabled?"No confirmed cloud study sessions yet.":"Cloud history unavailable; your existing local tracking is preserved.";target.append(p);return;}
- // Show only the latest five cloud sessions here.
+ // Show only the latest five tracked or manual sessions here.
  for(const row of sessions.slice(0,5)){
   const line=document.createElement("div");line.className="sl-row";
   const name=document.createElement("span");name.className="sl-row-name";name.textContent=row.subject||"Other";if(row.manual){const tag=document.createElement("small");tag.className="sl-manual-history-tag";tag.textContent="Manual · "+row.task_name;name.append(tag);}

@@ -9,7 +9,7 @@ const day=n=>{const d=new Date(Date.now()+19800000);d.setUTCDate(d.getUTCDate()-
 const monday=d=>{const v=new Date(d+"T12:00:00Z");v.setUTCDate(v.getUTCDate()-(v.getUTCDay()+6)%7);return v.toISOString().slice(0,10);};
 const nextWeek=d=>{const v=new Date(monday(d)+"T12:00:00Z");v.setUTCDate(v.getUTCDate()+7);return v.toISOString().slice(0,10);};
 const activity={physical:"Physical class",online:"Online class",recorded:"Recorded lesson",school:"School lesson",self:"Self-study",paper:"Past paper practice",other:"Other"};
-let state={days:[],sessions:[]},owner="",loaded=false,request=0,dialog=null,editId=null,lastTimer=null,writing=false;
+let state={days:[],sessions:[]},owner="",loaded=false,request=0,dialog=null,editorOwner="",editId=null,lastTimer=null,writing=false;
 const account=()=>window.StudyLabAccount;
 function current(){return account()?.getUser?.()?.id||"";}
 function safeState(){return owner===current()?state:{days:[],sessions:[]};}
@@ -32,8 +32,8 @@ lastTimer=window.StudyRoomTimer?.getState?.()||null;paintProgress();
 function publish(){paintProgress();window.dispatchEvent(new Event("studylab:manual-study-updated"));if(dialog?.open){paintAllowance();paintHistory();}}
 async function refresh(){
  const a=account();await a?.ready;const id=current(),version=++request;
- if(!id){owner="";state={days:[],sessions:[]};loaded=false;publish();return false;}
- if(owner!==id){owner=id;state={days:[],sessions:[]};loaded=false;publish();}
+ if(!id){if(dialog?.open&&editorOwner)dialog.close();owner="";state={days:[],sessions:[]};loaded=false;publish();return false;}
+ if(owner!==id){if(dialog?.open&&editorOwner!==id)dialog.close();owner=id;state={days:[],sessions:[]};loaded=false;publish();}
  try{
   const result=await a.client.rpc("studylab_manual_study_history");
   if(version!==request||id!==current())return false;
@@ -75,11 +75,11 @@ function clearEdit(){
  editId=null;const f=dialog.querySelector("form");f.reset();f.elements.local_day.value=day(0);if(subject.value)f.elements.subject.value=subject.value;dialog.querySelector("[data-manual-submit]").textContent="Add Study Time";dialog.querySelector("[data-manual-cancel-edit]").hidden=true;paintAllowance();
 }
 async function remove(row){
- if(writing||!confirm("Delete this manual study session?"))return;
+ if(writing||editorOwner!==current()||!confirm("Delete this manual study session?"))return;
  const id=current();writing=true;try{const result=await account().client.rpc("studylab_manual_study_change",{p_action:"delete",p_data:{id:row.id}});if(id!==current())return;if(result.error)throw Error(result.error.message);if(editId===row.id)clearEdit();await refresh();showError("");}catch(e){showError(e.message);}finally{writing=false;}
 }
 async function submit(event){
- event.preventDefault();if(writing)return;const draft=readDraft(),id=current(),button=dialog.querySelector("[data-manual-submit]");showError("");
+ event.preventDefault();if(writing)return;const draft=readDraft(),id=current(),button=dialog.querySelector("[data-manual-submit]");showError("");if(editorOwner!==id){dialog.close();return;}
  // Check membership before any database write; the open form is kept below the plans dialog.
  writing=true;button.disabled=true;
  try{
@@ -87,7 +87,7 @@ async function submit(event){
   const status=await plus.status();if(id!==current())return;
   if(!status.active){await plus.open("Missed Study Time Recovery");return;}
   if(!loaded)throw Error("Manual history is unavailable. Reopen the editor and try again.");
-  if(!draft.task_name||draft.minutes<5||draft.minutes>420||draft.minutes%5!==0)throw Error("Enter a task and 5 minutes to 7 hours.");
+  if(!draft.task_name||!Number.isInteger(draft.minutes)||draft.minutes<5||draft.minutes>420||draft.minutes%5!==0)throw Error("Enter a task and 5 minutes to 7 hours.");
   const result=await account().client.rpc("studylab_manual_study_change",{p_action:editId?"update":"create",p_data:draft});if(id!==current())return;
   if(result.error){if(/Active Plus required/i.test(result.error.message)){await plus.open("Missed Study Time Recovery");return;}throw Error(result.error.message);}
   if(result.data?.saved!==true)throw Error("The server did not confirm the save.");clearEdit();await refresh();showError("Manual study time saved to your personal progress.");
@@ -95,7 +95,7 @@ async function submit(event){
 }
 function editor(){
  if(dialog?.open)return;
- const d=E("dialog",null,"sl-manual-dialog");d.setAttribute("aria-label","Add Missed Study Time");dialog=d;editId=null;
+ const d=E("dialog",null,"sl-manual-dialog");d.setAttribute("aria-label","Add Missed Study Time");dialog=d;editorOwner=current();editId=null;
  const header=E("header"),title=E("div");title.append(E("small","✦ STUDYLAB PLUS"),E("h2","Add Missed Study Time"));const close=E("button","×");close.type="button";close.setAttribute("aria-label","Close manual study editor");close.onclick=()=>d.close();header.append(title,close);
  const form=E("form");const sub=E("p","Record a completed class or study session you missed. Only personal progress is affected.","sl-manual-muted");
  const subjects=[["","Select subject"],...Array.from(subject.options).filter(o=>o.value).map(o=>[o.value,o.text])];
