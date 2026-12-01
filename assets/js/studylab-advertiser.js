@@ -57,7 +57,9 @@
     const modeButtons = [];
     const prices = Object.freeze({banner:(settings?.banner_minor??49900)/100,left:(settings?.corner_minor??99900)/100,right:(settings?.corner_minor??99900)/100,center:(settings?.center_minor??149900)/100});
     const formatPrice = value => "Rs. " + value.toLocaleString("en-LK",{maximumFractionDigits:2});
-    const formatEnabled = placement => !!settings && (placement==="banner"?settings.banner_enabled:settings.popup_enabled);
+    const publicationMessage="Sorry, ad publication is temporarily disabled. Try again later or contact admins.";
+    const publicationEnabled=settings?.publication_enabled===true;
+    const formatEnabled = placement => publicationEnabled && (placement==="banner"?settings.banner_enabled:settings.popup_enabled);
     let slots=initialSlots;
     const popupPositions=["left","center","right"];
     const slotAvailable=placement=>placement==="banner"||(slots?.[placement]?.state==="available");
@@ -157,6 +159,7 @@
     });
     const [headline, originalDescription, link, label, seconds] = fields;
     const description=node("textarea");description.rows=3;description.maxLength=250;description.placeholder="Describe your advertisement";description.setAttribute("aria-label","Description");
+    seconds.type="range";
     seconds.min = 5;
     seconds.max = 30;
     seconds.defaultValue = 15;
@@ -263,13 +266,17 @@
       previewTools.append(button);
     }
     previewFrame.dataset.device = "desktop";
-    previewFrame.append(preview);
+    const mockHeader=node("div","∞ StudyLab");mockHeader.className="sl-ad-preview-site-header";
+    const mockContent=node("div");mockContent.className="sl-ad-preview-site-content";for(let i=0;i<4;i++)mockContent.append(node("span"));
+    previewFrame.append(mockHeader,mockContent,preview);
     const fieldLabel = (text, control) => {
       const wrapper = node("label",text);
       wrapper.append(control);
       return wrapper;
     };
-    const secondsField = fieldLabel("Automatic close (5–30 seconds)",seconds);
+    const secondsField = fieldLabel("Automatic closing time",seconds);
+    const secondsValue=node("strong");secondsField.append(secondsValue);
+    const secondsTicks=node("div");secondsTicks.className="sl-ad-slider-ticks";for(const t of ["5s","15s","30s"])secondsTicks.append(node("span",t));secondsField.append(secondsTicks);
     const ratioField=fieldLabel("Image format",ratio);
     const positionField=fieldLabel("Square image position",imagePosition);
     const darkValue=node("span"),blurValue=node("span");
@@ -278,13 +285,14 @@
     function previewCreative() {
       const placement = options.selectedOptions[0];
       const isBanner = placement.value === "banner";
+      secondsValue.textContent=seconds.value+" seconds";
       placementLabel.textContent = placement.textContent + (isBanner ? " · 7 days" : " · " + seconds.value + " seconds · 7 days");
       placementGroup.hidden = isBanner;
       slotsSection.hidden = isBanner || !!editing;
       secondsField.hidden = isBanner;
       previewFrame.dataset.placement = placement.value;
       priceLabel.textContent = editing?"No additional charge":formatPrice(prices[placement.value]);
-      submit.textContent = editing?"Save changes for review":"Pay & Publish · " + formatPrice(prices[placement.value]);
+      submit.textContent = editing?"Save changes for review":"Review campaign · " + formatPrice(prices[placement.value]);
       cancelEdit.hidden=!editing;
       for(const button of modeButtons)button.disabled=!!editing||busy;
       for(const button of placementButtons){
@@ -295,7 +303,7 @@
         button.querySelector(".sl-ad-slot-status").textContent=slotMessage(position);
       }
       slotNotice.textContent=popupPositions.every(p=>!slotAvailable(p))?"All pop-up placements are currently unavailable. Choose an announcement ad or check again later.":!isBanner&&!slotAvailable(placement.value)?slotMessage(placement.value):"One advertiser per pop-up placement. Availability is confirmed again at checkout.";
-      submit.disabled=busy||!eligible||(!editing&&(!paymentsAvailable||!formatEnabled(placement.value)||!slotAvailable(placement.value)));
+      submit.disabled=busy||(editing?!eligible:!formatEnabled(placement.value)||!slotAvailable(placement.value));
       imageHint.textContent = isBanner ? "Suggested square artwork: 600 × 600 px · PNG, JPEG or WebP · source up to 8 MB" : "Suggested portrait artwork: 900 × 1200 px, or square: 1080 × 1080 px · PNG, JPEG or WebP · source up to 8 MB";
       for (const button of placementButtons) button.setAttribute("aria-pressed",String(button.dataset.position === placement.value));
       preview.dataset.placement = placement.value;
@@ -315,8 +323,8 @@
       previewLabel.hidden=!label.value.trim()&&!link.value.trim();
       previewImage.hidden=!previewUrl&&!retainedArt; previewBackground.hidden=!bgUrl&&!retainedBackground;
       removeArt.hidden=previewImage.hidden;removeBackground.hidden=previewBackground.hidden;
-      previewTitle.textContent = headline.value.trim() || "Campaign title";
-      previewText.textContent = description.value.trim() || "Your campaign description";
+      previewTitle.textContent = headline.value.trim();previewTitle.hidden=!headline.value.trim();
+      previewText.textContent = description.value.trim();previewText.hidden=!description.value.trim();
       previewLabel.textContent = label.value.trim() || "Call to action";
     }
     image.addEventListener("change", () => {
@@ -439,6 +447,8 @@
     const campaignPanel=node("section");campaignPanel.className="sl-ad-campaign-panel";campaignPanel.append(campaignsHeading,list);
     paymentStatus.className="sl-ad-payment-notice";
     landing.append(modeHeading,modeChooser,paymentStatus,campaignPanel);
+    if(settings?.publication_enabled===false){modeHeading.hidden=true;modeChooser.hidden=true;paymentStatus.classList.add("sl-ad-publication-disabled");}
+    else if(!publicationEnabled){modeHeading.hidden=true;modeChooser.hidden=true;}
     panel.append(header,landing,editor,status,help);
     changeTab("content");
     previewCreative();
@@ -452,19 +462,29 @@
         const removed = ad.review_state === "removed";
         const expired = Date.parse(ad.expires_at) <= Date.now();
         const state = removed ? "Removed" : ad.review_state==="slot_conflict" ? "Paid · awaiting placement resolution" : ad.review_state==="pending" ? "Awaiting review" : expired ? "Expired" : ad.paused ? "Paused" : "Published";
-        const row = node("li", ad.title + " · " + state + " ");
+        const row = node("li");row.className="sl-ad-campaign-card";
+        const top=node("div");top.className="sl-ad-campaign-heading";
+        const art=node("div");art.className="sl-ad-campaign-thumb";
+        const url=retainedUrl(ad.image_path||ad.design?.background_path);
+        if(url){const picture=node("img");picture.src=url;picture.alt="";picture.loading="lazy";art.append(picture);}else art.append(node("span","AD"));
+        const copy=node("div");const name=node("strong",ad.title||"Untitled campaign");const meta=node("p",({banner:"Announcement banner",left:"Left pop-up",right:"Right pop-up",center:"Centre pop-up"})[ad.placement]||ad.placement);const badge=node("span",state);badge.className="sl-ad-campaign-state";badge.dataset.state=ad.review_state==="published"&&!expired&&!ad.paused?"active":"other";copy.append(name,meta,badge);top.append(art,copy);row.append(top);
+        const pending=ad.review_state==="pending"||ad.review_state==="slot_conflict";
+        const days=pending&&!ad.design?.previous_expiry?7:Math.max(0,Math.ceil((Date.parse(ad.expires_at)-Date.now())/86400000));
+        const kpis=node("div");kpis.className="sl-ad-campaign-kpis";
+        for(const [label,value] of [["Daily-unique impressions",ad.impressions],["Daily-unique clicks",ad.clicks],["Days remaining",days],["Click rate",Number(ad.impressions)>0?(100*Number(ad.clicks)/Number(ad.impressions)).toFixed(2)+"%":"—"]]){const card=node("div");card.append(node("small",label),node("strong",value==null?"Unavailable":typeof value==="number"?value.toLocaleString("en-LK"):String(value)));kpis.append(card);}row.append(kpis);
+        if(pending)row.append(node("p",ad.design?.previous_expiry?"Creative review pending; original expiration retained.":"Campaign countdown starts after approval."));
         if (ad.review_state==="published" && !expired && window.StudyLabCampaignTime) row.append(window.StudyLabCampaignTime.stamp(ad.expires_at));
-        row.append(node("p", "Daily-unique impressions: "+Number(ad.impressions||0).toLocaleString()+" · Clicks: "+Number(ad.clicks||0).toLocaleString()+
-          " · CTR: "+(Number(ad.impressions)>0?(100*Number(ad.clicks||0)/Number(ad.impressions)).toFixed(2):"0")+"%"));
+
         if(Array.isArray(ad.daily_stats)&&ad.daily_stats.length){
-          const detail=node("details");detail.append(node("summary","Daily performance (last 30 days)"));
+          const detail=node("details");detail.className="sl-ad-performance";detail.append(node("summary","My advertisement performance · last 30 days"));
           const max=Math.max(1,...ad.daily_stats.map(d=>Number(d.impressions)||0));
+          const chart=node("div");chart.className="sl-ad-performance-bars";
           for(const day of ad.daily_stats){
             const line=node("div");line.className="sl-ad-trend-row";
             const bar=node("span");bar.className="sl-ad-trend-bar";bar.style.width=Math.max(0,Math.min(100,100*Number(day.impressions||0)/max))+"%";
-            line.append(node("small",day.day),bar,node("small",day.impressions+" views · "+day.clicks+" clicks"));detail.append(line);
+            bar.style.width="100%";bar.style.height=Math.max(0,Math.min(100,100*Number(day.impressions||0)/max))+"%";const track=node("div");track.className="sl-ad-performance-track";track.append(bar);line.title=day.day+" · "+day.impressions+" daily-unique impressions · "+day.clicks+" clicks";line.append(node("small",String(day.impressions)),track,node("small",day.day.slice(5)));chart.append(line);
           }
-          row.append(detail);
+          detail.append(chart);row.append(detail);
         }
         if (ad.review_state==="published") {
           const action = (caption, operation, payload=()=>({}))=>{
@@ -502,8 +522,35 @@
       }
     }
 
+    let reviewed=false;
+    function reviewCampaign(){
+      const review=node("dialog");review.className="sl-advertiser-dialog sl-plus-dialog sl-ad-review";review.setAttribute("aria-label","Review campaign");
+      const header=node("header");header.className="sl-plus-head";const close=node("button","×");close.type="button";close.className="sl-plus-close";close.setAttribute("aria-label","Close review");close.onclick=()=>review.close();header.append(node("h2","StudyLab Ads"),close);
+      const steps=node("div");steps.className="sl-ad-checkout-steps";for(const [i,label] of ["Design","Checkout","Payment","Review"].entries()){const step=node("div");step.dataset.active=String(i===1);step.append(node("b",i===0?"✓":String(i+1)),node("small",label));steps.append(step);}
+      const copy=preview.cloneNode(true);copy.removeAttribute("id");copy.classList.add("sl-ad-review-creative");
+      const previewBox=node("section");previewBox.className="sl-ad-review-preview";previewBox.append(node("h3","Advertisement preview"),copy);
+      const details=node("section");details.className="sl-ad-review-details";details.append(node("h3","Campaign details"));
+      const banner=options.value==="banner";
+      for(const [label,value] of [["Advertisement type",options.selectedOptions[0].textContent],["Campaign duration","7 days"],["Display duration",banner?"Announcement carousel":seconds.value+" seconds"],["Audience",banner?"Eligible Home visitors":"Eligible free users"],["Activation","After content approval"],["Renewal","One-time payment"]]){const row=node("div");row.append(node("span",label),node("strong",value));details.append(row);}
+      const total=node("div");total.className="sl-ad-review-total";total.append(node("small","Total · LKR"),node("strong",formatPrice(prices[options.value])));
+      const notice=node("p","Payment requires a verified adult advertiser and an available payment gateway. New ads are reviewed before publication.");
+      const terms=node("label");terms.className="sl-ad-review-terms";const accepted=node("input");accepted.type="checkbox";terms.append(accepted,node("span","I understand the campaign price, content review and seven-day publication period. Refund terms must be confirmed before payment."));
+      const pay=node("button","Continue to payment");pay.type="button";pay.className="sl-ad-review-pay";pay.disabled=true;
+      // Do not accept a payment until actual publication terms are configured.
+      const termsUrl=settings?.terms_url;
+      let safeTerms=null;try{const u=new URL(termsUrl,location.origin);if(termsUrl&&u.origin===location.origin&&u.protocol==="https:")safeTerms=u;}catch(_){}
+      if(safeTerms){const a=node("a","Read advertising and refund terms");a.href=safeTerms.href;a.target="_blank";a.rel="noopener noreferrer";terms.append(a);}
+      else notice.textContent+=" Advertising and refund terms are not configured.";
+      const enabled=Boolean(safeTerms&&paymentsAvailable&&eligible&&formatEnabled(options.value)&&slotAvailable(options.value));
+      accepted.onchange=()=>{pay.disabled=!accepted.checked||!enabled;};
+      pay.onclick=()=>{if(pay.disabled)return;reviewed=true;review.close();form.requestSubmit();};
+      review.append(header,steps,node("h3","Review your campaign"),previewBox,details,total,notice,terms,pay,node("small","Secure checkout powered by PayHere · No payment is taken on this screen."));
+      document.body.append(review);review.addEventListener("close",()=>review.remove(),{once:true});review.showModal();
+    }
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if(!editing&&!reviewed){if(!busy&&selectedMode&&formatEnabled(options.value)&&slotAvailable(options.value))reviewCampaign();return;}
+      reviewed=false;
       if (busy||!selectedMode || account.getUser()?.id !== userId || (!editing&&(!paymentsAvailable||!formatEnabled(options.value)||!slotAvailable(options.value))) || !eligible) return;
       busy=true;submit.disabled = true;
       image.disabled = true;
@@ -589,7 +636,7 @@
         paymentsAvailable = await checkout.available();
       } catch (_) {}
       if (!panel.isConnected || account.getUser()?.id !== userId) return;
-      paymentStatus.textContent = !settings ? "Advertising settings are unavailable on this deployment. You can preview designs; purchasing is temporarily unavailable." : !eligible ? "Purchasing is available to verified adult advertisers. Contact StudyLab administration to verify eligibility." : paymentsAvailable ? "Campaigns start after verified payment and content review."
+      paymentStatus.textContent = settings?.publication_enabled===false ? publicationMessage : !settings || !publicationEnabled ? "Advertising settings are unavailable on this deployment. You can preview designs; purchasing is temporarily unavailable." : !eligible ? "Purchasing is available to verified adult advertisers. Contact StudyLab administration to verify eligibility." : paymentsAvailable ? "Campaigns start after verified payment and content review."
         : "Checkout is unavailable. You can preview a campaign and view existing ads.";
       editorPaymentNotice.textContent=paymentStatus.textContent;
       previewCreative();
@@ -609,7 +656,9 @@
       const user = account.getUser?.();
       checkedUserId = user?.id || null;
       if (!user || user.is_anonymous) {
-        open(null, [], "Sign in to create and manage campaigns.");
+        const {data:settings}=await client.rpc("studylab_ad_settings");
+        if(version!==generation)return;
+        open(null, [], settings?.publication_enabled===false?"Sorry, ad publication is temporarily disabled. Try again later or contact admins.":"Sign in to create and manage campaigns.");
         return;
       }
       const { data, error } = await client.rpc("studylab_advertiser_campaigns");
