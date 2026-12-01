@@ -85,8 +85,8 @@
     async function openPlanOrStudio(openStudio) {
       const account = window.StudyLabAccount;
       if (!account?.getUser()?.id) await account?.ready;
-      if (!account?.getUser()?.id || account.getUser().is_anonymous) return account?.signInWithGoogle();
       const plus = window.StudyLabPlus;
+      if(!plus){window.StudyLabAuthGateway?.open();return;}
       if (openStudio) await plus?.openStudio();
       else await plus?.open();
     }
