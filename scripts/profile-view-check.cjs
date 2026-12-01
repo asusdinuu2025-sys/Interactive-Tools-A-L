@@ -28,7 +28,8 @@ assert.ok(viewer.includes("viewedUserId!==accountUser.id"),
   "visitor profile cards must never allow deleting the currently authenticated account");
 assert.ok(viewer.includes('data.session.user?.id!==accountUser.id'),
   "delete request must use active user session only");
-assert.ok(viewer.includes("account.getProfile(true)"),"profile should load from existing account");
+assert.match(viewer,/own\s*\?await account\.getProfile\(\)\s*:await window\.StudyLabFollow\?\.getProfile\(id\)/,
+  "the owner uses the shared account cache and other profiles use the public lookup");
 assert.ok(!viewer.includes("localStorage.setItem"),"no new profile storage allowed");
 assert.ok(css.includes('html[data-theme="light"]'),"light theme missing");
 assert.ok(css.includes('prefers-reduced-motion:reduce'),"reduced motion missing");

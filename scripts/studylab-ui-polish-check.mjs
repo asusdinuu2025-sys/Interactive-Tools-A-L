@@ -14,7 +14,8 @@ const homeHtml=source("index.html");
 
 // Bio now has one displayed/editor container, never two stacked cards.
 assert.match(profile,/bioSummary\.append\(bioEditor\)/);
-assert.match(profile,/dialog\.append\(header,identity,avatarEditor,bioSummary,counts,actions,followAction,joined,viewStatus\)/);
+assert.match(profile,/cover\.append\(header, identity, bioSummary, counts\)/);
+assert.match(profile,/dialog\.append\(cover,avatarEditor,actions,followAction,joined,viewStatus\)/);
 assert.doesNotMatch(profile,/dialog\.append\(header,identity,avatarEditor,bioSummary,bioEditor,/);
 assert.match(profile,/bioNode\.hidden=opening/);
 assert.match(profile,/bioEditor\.hidden=!opening/);

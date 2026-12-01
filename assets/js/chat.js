@@ -59,7 +59,7 @@
               <span data-chat-status>Connecting…</span>
             </div>
           </div>
-          <div class="study-chat-head-actions"><button type="button" class="study-chat-expand sl-chat-mute" data-chat-mute aria-pressed="false" aria-label="Enable chat notifications" title="Enable chat notifications"></button>
+          <div class="study-chat-head-actions"><button type="button" class="study-chat-expand" data-chat-customize aria-label="Customize bubble colour and font" title="Bubble colour and font">Aa</button><button type="button" class="study-chat-expand sl-chat-mute" data-chat-mute aria-pressed="false" aria-label="Enable chat notifications" title="Enable chat notifications"></button>
             <button type="button" class="study-chat-expand" data-chat-expand
               aria-label="Expand chat window" aria-pressed="false" title="Expand chat">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -141,6 +141,7 @@
 
   const button = root.querySelector("[data-chat-button]");
   const panel = root.querySelector("[data-chat-panel]");
+  panel.querySelector("[data-chat-customize]").onclick = () => window.StudyLabPlus?.openStudio("bubble");
   // The fixed Home top bar can wrap on narrow phones. Measure its actual
   // bottom edge so the Chat title never sits behind the header.
   const mobileHomeHeader = isHomePage ? document.querySelector("header.site-header") : null;
@@ -231,6 +232,7 @@
   let lastChatSyncAt = 0;
   let messageEventSeq = 0;
   let isOpen = false;
+  let chatMaintenance = "";
   let isExpanded = false;
   let isChatModerator = false;
   let unreadCount = 0;
@@ -355,6 +357,10 @@
   });
 
   function setStatus(online, textValue) {
+    if (chatMaintenance) {
+      online = false;
+      textValue = chatMaintenance;
+    }
     statusDot?.classList.toggle("is-offline", !online);
     if (statusText) statusText.textContent = textValue;
   }
@@ -975,18 +981,19 @@
 
   function updateComposer() {
     const length = input?.value.length || 0;
+    const unavailable = !client || Boolean(chatMaintenance);
     if (charCount) charCount.textContent = length + "/" + CONFIG.maxLength;
     inputWrap?.classList.toggle("has-text", length > 0);
-    if(attachButton)attachButton.disabled = !client || busyMessageAction || Boolean(editTarget);
-    if(attachmentsToggle)attachmentsToggle.disabled = !client || busyMessageAction ||
+    if(attachButton)attachButton.disabled = unavailable || busyMessageAction || Boolean(editTarget);
+    if(attachmentsToggle)attachmentsToggle.disabled = unavailable || busyMessageAction ||
       Boolean(editTarget);
-    if(fileButton)fileButton.disabled = !client || !fileSharingAvailable ||
+    if(fileButton)fileButton.disabled = unavailable || !fileSharingAvailable ||
       busyMessageAction || Boolean(editTarget);
     if (sendButton) {
       sendButton.disabled =
         (!length && !pendingImages.length && !pendingFiles.length) ||
         length > CONFIG.maxLength ||
-        !client ||
+        unavailable ||
         busyMessageAction ||
         (pendingTextQueue.length>0 && (!instantChatMode || Boolean(editTarget) || Boolean(pendingImages.length+pendingFiles.length))) ||
         pendingTextQueue.length>=MAX_TEXT_QUEUE ||
@@ -1007,16 +1014,7 @@
 
   async function loadMessages() {
     if (!client) return;
-
-    const status = await client.rpc("studylab_platform_status");
-    const settings = Array.isArray(status.data) ? status.data : [];
-    const chat = settings.find((feature) => feature.feature === "chat");
-    if (chat && !chat.enabled) {
-      const message = chat.message || "Chat is temporarily unavailable.";
-      renderInitial([]);
-      setStatus(false, message);
-      return;
-    }
+    if (await checkChatMaintenance()) return;
 
     const { data, error } = await client
       .from(CONFIG.table)
@@ -1039,6 +1037,29 @@
     loadReactions();
   }
 
+  async function checkChatMaintenance() {
+    try {
+      const {data} = await client.rpc("studylab_platform_status");
+      const setting = Array.isArray(data) && data.find(feature => feature.feature === "chat");
+      if (!setting) return Boolean(chatMaintenance);
+      const previous = chatMaintenance;
+      chatMaintenance = setting.enabled ? "" : setting.message || "Chat is temporarily unavailable.";
+      if (previous !== chatMaintenance) {
+        if (chatMaintenance) {
+          renderInitial([]);
+          setAttachmentMenu(false);
+          publishTyping(false);
+          setUnread(0);
+        }
+        setStatus(channelSubscribed, channelSubscribed ? "Live • newest 100 messages" : "Connecting…");
+        updateComposer();
+      }
+    } catch (_) {
+      // Keep the last confirmed state during a connection interruption.
+    }
+    return Boolean(chatMaintenance);
+  }
+
 
   // Reconcile the newest 100 messages after an interrupted Realtime channel.
   // Preserve the composer and user interaction state rather than resetting Chat.
@@ -1049,6 +1070,7 @@
     lastChatSyncAt = Date.now();
     const startEvents = messageEventSeq;
     try {
+      if (await checkChatMaintenance()) return;
       const {data,error} = await client.from(CONFIG.table)
         .select(selectMessageColumns())
         .order("created_at",{ascending:false})
@@ -1122,7 +1144,7 @@
     clearTimeout(typingIdleTimer);
     if(!channelSubscribed || !channel || !userId)return;
     const now=Date.now();
-    if(typing && (!isOpen || document.hidden))return;
+    if(typing && (!isOpen || document.hidden || chatMaintenance))return;
     // Presence updates are rate-limited by Supabase. Track on state change,
     // then at most once every 6 seconds while continually typing.
     if(typing){
@@ -1563,6 +1585,7 @@
   }
 
   async function sendMessage() {
+    if (chatMaintenance) return;
     if(!client || !input || busyMessageAction)return;
     const message=input.value.trim();
     if((!message && !pendingImages.length && !pendingFiles.length) ||
@@ -1694,7 +1717,7 @@
     if (open) {
       syncMobileChatHeaderOffset();
       if(!channelSubscribed)scheduleChatReconnect(true);
-      if(client && Date.now()-lastChatSyncAt>30000)void syncChatSnapshot();
+      if(client)void syncChatSnapshot();
       if(client)void loadInstantChatMode();
       window.dispatchEvent(new Event("studylab-chat-open"));
       closeQuickAccess();

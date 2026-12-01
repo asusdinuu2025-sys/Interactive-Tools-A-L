@@ -69,3 +69,9 @@
   body.sl-community-open #studyLabHomeLayout .sl-home-sidebar{visibility:hidden!important;pointer-events:none!important}
   @media(prefers-reduced-motion:reduce){#studyLabHomeLayout[data-nav-presentation] .sl-home-sidebar{transition:none!important}}
 }
+
+@media(max-width:1179px){
+ #studyLabHomeLayout .sl-home-sidebar:is(.is-mobile-open,.is-compact-expanded) .sl-home-quick-actions{display:grid!important;gap:4px}
+ #studyLabHomeLayout .sl-home-sidebar .sl-home-quick-actions>button{position:static!important;display:flex!important;align-items:center;justify-content:flex-start!important;gap:10px;width:100%!important;min-height:34px;height:auto!important;margin:0!important;transform:none!important;padding:6px 10px;border:1px solid rgb(145 175 211 / .36);border-radius:10px;background:rgb(145 175 211 / .12);color:inherit}
+ .sl-home-quick-actions .studylab-ai-launcher-subtitle{display:none}
+}

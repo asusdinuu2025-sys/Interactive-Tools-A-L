@@ -388,6 +388,7 @@
   let adminRefreshAttempted = false;
   let sortMode = "newest";
   let feedHasLoaded = false;
+  let socialMaintenance = "";
   status.hidden = true;
 
   function accountClient() {
@@ -555,10 +556,6 @@
     for (const char of String(value || "")) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
     return hash;
   }
-  function profileAccent(value, gender) {
-    const base = gender === "female" ? 326 : 195;
-    return "hsl(" + (base + (hashNumber(value) % 23) - 11) + " 92% 64%)";
-  }
   function relativeTime(value) {
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return "";
@@ -674,7 +671,7 @@
     identity.type = "button";
     identity.setAttribute("aria-label", "View profile of " + (post.author_display_name || "Student"));
     const avatar = make("span", "sl-feed-avatar sl-feed-avatar-" + gender);
-    avatar.style.setProperty("--sl-avatar-accent", profileAccent(post.author_id,gender));
+    avatar.style.setProperty("--sl-avatar-accent", gender === "female" ? "#fa72c7" : "#42b7ff");
     avatar.innerHTML = gender === "female"
       ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M7 20l1-4.2a4.1 4.1 0 0 1 8 0l1 4.2z"/></svg>'
       : gender === "male"
@@ -683,10 +680,10 @@
     window.StudyLabAvatar?.decorate(avatar,post.author_id);
     const identityCopy = make("span","sl-feed-profile-copy");
     const name = make("strong", "sl-feed-post-name", post.author_display_name || "Student");
-    window.StudyLabNameMark?.decorate(name, post.author_id);
     const username = make("span", "sl-feed-post-username", "@" + (post.author_username || "student"));
     identityCopy.append(name, username);
     identity.append(avatar,identityCopy);
+    window.StudyLabNameMark?.decorate(name, post.author_id);
     const date = make("time", "sl-feed-post-date", relativeTime(post.created_at));
     date.dateTime = post.created_at;
     date.title = new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(post.created_at));
@@ -963,12 +960,12 @@
         window.StudyLabAvatar?.decorate(commentAvatar,comment.author_id);
         commentAvatar.setAttribute("aria-label", (comment.author_display_name || "Student") + " profile");
         const commentNameNode = make("strong", "", comment.author_display_name || "Student");
-        window.StudyLabNameMark?.decorate(commentNameNode, comment.author_id);
         const commentIdentity=make("button","sl-feed-comment-identity");
         commentIdentity.type="button";
         commentIdentity.title="View "+commentName+" profile";
         commentIdentity.setAttribute("aria-label","View profile of "+commentName);
         commentIdentity.append(commentAvatar,commentNameNode);
+        window.StudyLabNameMark?.decorate(commentNameNode, comment.author_id);
         commentIdentity.addEventListener("click",()=>{
           window.StudyLabProfileView?.open({userId:comment.author_id});
         });
@@ -1339,10 +1336,10 @@
       window.StudyLabAvatar?.decorate(avatar,member.author_id);
       const copy = make("span", "sl-feed-member-copy");
       const memberName = make("strong", "", member.author_display_name || "Student");
-      window.StudyLabNameMark?.decorate(memberName, member.author_id);
       copy.append(memberName);
       copy.append(make("small", "", "@" + (member.author_username || "student")));
       row.append(avatar, copy);
+      window.StudyLabNameMark?.decorate(memberName, member.author_id);
       row.classList.add("sl-follow-profile-trigger");
       row.setAttribute("aria-label","View profile of "+(member.author_display_name||"Student"));
       row.addEventListener("click",()=>{list.closest("dialog")?.close();window.StudyLabProfileView?.open({userId:member.author_id});});
@@ -1369,7 +1366,42 @@
       if(!result.error&&account.getUser()?.id===uid&&panel.getAttribute("aria-hidden")!=="true")updateCommunityProfiles(result.data||[]);
     }catch(_){}
   }
-  window.addEventListener("studylab:social-visibility",e=>{clearInterval(communityTimer);if(e.detail?.open){communityTimer=setInterval(refreshCommunityProfiles,30000);if(feedHasLoaded)void refreshCommunityProfiles();}else{communityDialog?.close();}});
+  async function checkSocialMaintenance(client) {
+    try {
+      const {data} = await client.rpc("studylab_platform_status");
+      const setting = Array.isArray(data) && data.find(feature => feature.feature === "social");
+      if (setting) {
+        const previous = socialMaintenance;
+        socialMaintenance = setting.enabled ? "" : setting.message || "StudyLab Social is temporarily unavailable.";
+        form.inert = Boolean(socialMaintenance);
+        if (socialMaintenance && previous !== socialMaintenance) {
+          stream.replaceChildren(make("p", "sl-social-modal-copy", socialMaintenance));
+          setStatus(socialMaintenance);
+        } else if (previous && !socialMaintenance) setStatus("");
+      }
+    } catch (_) {
+      // Retain the last confirmed state while the connection recovers.
+    }
+    return Boolean(socialMaintenance);
+  }
+
+  async function refreshOpenSocial() {
+    if (document.hidden || feedLoadCount > 0) return;
+    const client = window.StudyLabAccount?.client;
+    if (!client) return;
+    const wasInMaintenance = Boolean(socialMaintenance);
+    if (await checkSocialMaintenance(client)) return;
+    if (wasInMaintenance) await loadFeed();
+    else if (feedHasLoaded) await refreshCommunityProfiles();
+  }
+
+  window.addEventListener("studylab:social-visibility", event => {
+    clearInterval(communityTimer);
+    if (event.detail?.open) {
+      communityTimer = setInterval(refreshOpenSocial, 30000);
+      if (feedHasLoaded || socialMaintenance) void refreshOpenSocial();
+    } else communityDialog?.close();
+  });
 
   async function loadFeed() {
     if (feedLoadCount > 0) return;
@@ -1393,13 +1425,10 @@
         user = refreshedSession?.user || account.getUser();
       }
       if (!user?.id) throw new Error("Student account not ready.");
-      const status = await account.client.rpc("studylab_platform_status");
-      const settings = Array.isArray(status.data) ? status.data : [];
-      const social = settings.find((feature) => feature.feature === "social");
-      if (social && !social.enabled) {
-        const message = social.message || "StudyLab Social is temporarily unavailable.";
-        stream.replaceChildren(make("p", "sl-social-modal-copy", message));
-        setStatus(message);
+      if (await checkSocialMaintenance(account.client)) {
+        if (!stream.firstElementChild?.classList.contains("sl-social-modal-copy")) {
+          stream.replaceChildren(make("p", "sl-social-modal-copy", socialMaintenance));
+        }
         return;
       }
 

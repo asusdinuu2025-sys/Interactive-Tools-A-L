@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="chassis" x2="1" y2="1">
+      <stop stop-color="#5f7185"/>
+      <stop offset=".5" stop-color="#28374c"/>
+      <stop offset="1" stop-color="#131d29"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".42" y2="1">
+      <stop stop-color="#c4d2da"/>
+      <stop offset="1" stop-color="#4b6477"/>
+    </linearGradient>
+    <radialGradient id="visor" cx=".33" cy=".24">
+      <stop stop-color="#2c394d"/>
+      <stop offset="1" stop-color="#0b1523"/>
+    </radialGradient>
+  </defs>
+  <path fill="#253445" stroke="#111d2b" stroke-width="1.5"
+    d="M33 69h13v15l-4 7H24c-4 0-5-2-3-5l8-7Zm22 0h13l4 10 8 7c2 3 1 5-3 5H59l-4-7Z"/>
+  <path fill="none" stroke="#7ce4d9" stroke-width="2" stroke-linecap="round" d="M24 91h16m21 0h16"/>
+  <path fill="url(#chassis)" stroke="#142130" stroke-width="1.5"
+    d="M32 19q18-5 36 0c14 4 18 12 19 26 1 16-4 28-14 32-13 5-33 5-46 0-10-4-15-16-14-32 1-14 5-22 19-26Z"/>
+  <path fill="none" stroke="#4f7298" stroke-width="6" stroke-linecap="round" d="M13 48C11 22 26 10 50 10s39 12 37 38"/>
+  <path fill="none" stroke="#93f2e7" stroke-width="2" stroke-linecap="round" d="M23 22q4-4 9-6m35 0q6 2 10 7"/>
+  <rect x="7" y="37" width="13" height="26" rx="6.5" fill="#476787" stroke="#8adbd5" stroke-width="1.7"/>
+  <rect x="80" y="37" width="13" height="26" rx="6.5" fill="#476787" stroke="#8adbd5" stroke-width="1.7"/>
+  <rect x="23" y="26" width="54" height="47" rx="20" fill="url(#visor)" stroke="url(#rim)" stroke-width="3.5"/>
+  <path fill="none" stroke="#e0eff1" stroke-opacity=".4" stroke-linecap="round" d="M31 39q4-6 11-7"/>
+  <circle cx="50" cy="75.5" r="1.5" fill="#93f2e7"/>
+</svg>

@@ -105,6 +105,33 @@
           chart(results, data.periods);
         }
         if (data.social) social(results, data.social);
+        if (api.studyMetrics) {
+          const metrics = element("section");
+          metrics.append(element("h3","Participation, accounts and Plus revenue"),element("p","Confirmed study time and payments · Sri Lanka time"));
+          results.append(metrics);
+          try {
+            const stats = await api.studyMetrics();
+            if (current !== revision || !panel.isConnected) return;
+            const change = stats.month_students - stats.prior_students;
+            const growth = stats.prior_students ? " (" + (100 * change / stats.prior_students).toFixed(1) + "%)" : "";
+            const money = value => "Rs. " + number.format(value / 100);
+            for (const [label,value] of [
+              ["Student profile records",number.format(stats.profiles)],["Registered accounts",number.format(stats.registered)],
+              ["Admins",number.format(stats.admins)],["Blue badges",number.format(stats.blue_badges)],
+              ["Studied today",number.format(stats.today_students)],["Studied in the last 7 days",number.format(stats.week_students)],
+              ["Studied in the last 30 days",number.format(stats.month_students)],["Studied in the preceding 30 days",number.format(stats.prior_students)],
+              ["30-day participation change",(change>0?"+":"")+number.format(change)+growth],
+              ["Study hours in the last 30 days",number.format(Math.round(stats.month_seconds/360)/10)],
+              ["Plus revenue this week",money(stats.week_paid)],["Plus revenue this month",money(stats.month_paid)],["Plus revenue this year",money(stats.year_paid)]
+            ]) {
+              const row = element("div",null,"slgrowth-control");
+              row.append(element("strong",label),element("span",value));
+              metrics.append(row);
+            }
+          } catch (_) {
+            if (current === revision) metrics.append(element("p","Participation and revenue metrics are unavailable.","sladmin-empty"));
+          }
+        }
       } catch (error) {
         if (panel.isConnected && current === revision) {
           results.replaceChildren(element("p", "Registration analytics unavailable. " + error.message, "sladmin-empty"));
@@ -339,13 +366,18 @@
     const feedback = element("p", "Loading feature settings…");
     feedback.setAttribute("role", "status");
     const rows = element("div");
-    panel.append(title, feedback, rows);
+    const retry = element("button", "Refresh settings");
+    retry.type = "button";
+    retry.addEventListener("click", load);
+    panel.append(title, feedback, rows, retry);
     host.append(panel);
     async function refresh() {
       const settings = await api.platformStatus();
       if (!panel.isConnected) return;
       feedback.textContent = settings.every((setting) => setting.enabled)
         ? "Operational" : "Maintenance active";
+      if (api.preview) feedback.textContent += " · Changes stay in this preview";
+      if (api.connectedPreview) feedback.textContent += " · Use the live dashboard to make changes";
       rows.replaceChildren();
       for (const setting of settings) {
         const name = setting.feature === "chat" ? "Live Chat" : "StudyLab Social";
@@ -364,7 +396,7 @@
         const action = element("button", setting.enabled ? "Disable" : "Enable",
           setting.enabled ? "sladmin-danger" : "");
         action.type = "button";
-        action.disabled = api.preview || api.connectedPreview;
+        action.disabled = api.connectedPreview;
         action.addEventListener("click", async () => {
           let message = "";
           if (setting.enabled) {
@@ -388,11 +420,18 @@
         rows.append(row);
       }
     }
-    try {
-      await refresh();
-    } catch (_) {
-      if (panel.isConnected) feedback.textContent = "Platform settings unavailable.";
+    async function load() {
+      retry.disabled = true;
+      try {
+        await refresh();
+      } catch (error) {
+        rows.replaceChildren();
+        if (panel.isConnected) feedback.textContent = error.message || "Platform settings unavailable.";
+      } finally {
+        retry.disabled = false;
+      }
     }
+    await load();
   }
 
   async function health(host, api) {
@@ -409,18 +448,22 @@
       const started = performance.now();
       const [database, billing] = await Promise.allSettled([
         api.platformStatus().then(() => Math.round(performance.now() - started)),
-        api.plusBillingSummary("live"),
+        fetch("/.netlify/functions/payhere",{cache:"no-store"}).then(async response => {
+          if (!response.ok) throw Error("Checkout endpoint unavailable");
+          return response.json();
+        }),
       ]);
       if (!panel.isConnected) return;
       results.replaceChildren();
       const checks = [
         ["Supabase admin API", database.status === "fulfilled"
           ? "Responded in " + database.value + " ms" : "Unavailable"],
-        ["PayHere", billing.status === "fulfilled" && billing.value.billing_ready
-          ? "Provider connected" : "Provider status unavailable"],
-        ["Netlify credits and bandwidth", "Provider readings unavailable"],
-        ["Supabase usage and limits", "Provider readings unavailable"],
-        ["AI provider usage and limits", "Provider readings unavailable"],
+        ["PayHere checkout", billing.status === "fulfilled"
+          ? billing.value.enabled ? (billing.value.environment === "sandbox" ? "Sandbox configured" : "Live checkout configured") : "Checkout disabled or missing configuration"
+          : "Checkout endpoint unavailable"],
+        ["Netlify credits and bandwidth", "Usage data integration not configured"],
+        ["Supabase usage and limits", "Usage data integration not configured"],
+        ["AI provider usage and limits", "Usage data integration not configured"],
       ];
       for (const [label, value] of checks) {
         const row = element("div", null, "slgrowth-control");
@@ -471,27 +514,11 @@
     state.setAttribute("role", "status");
     const rows = element("div");
     const readOnly = api.preview || api.connectedPreview;
-    form.hidden = readOnly;
+    form.hidden = true;
     form.append(placement, ...fields, publish);
-    const allow = element("button", "Approve verified adult advertiser");
-    allow.type = "button";
-    allow.hidden = readOnly;
-    allow.addEventListener("click", async () => {
-      const id = window.prompt("Enter the StudyLab account ID after verifying the advertiser is an eligible adult.");
-      if (!id) return;
-      try {
-        allow.disabled = true;
-        await api.campaignAction("allow", { p_user: id.trim() });
-        state.textContent = "Advertiser access approved.";
-      } catch (error) {
-        state.textContent = error.message;
-      } finally {
-        allow.disabled = false;
-      }
-    });
     panel.append(element("h3", "Sponsored campaigns"),
       element("p", "Announcement banners reach all Home audiences. Sponsored pop-ups reach eligible free accounts."),
-      allow, form, state, rows, more);
+      form, state, rows, more);
     host.append(panel);
     let cursor = null;
     async function load(before = null) {
@@ -499,6 +526,7 @@
       try {
         const entries = await api.campaigns(before);
         if (!panel.isConnected) return;
+        form.hidden = readOnly;
         if (before === null) rows.replaceChildren();
         state.textContent = entries.length || rows.children.length ? "" : "No sponsored campaigns.";
         for (const item of entries) {

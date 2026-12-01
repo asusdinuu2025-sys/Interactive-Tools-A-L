@@ -901,3 +901,37 @@ body.study-room-page[data-room-mode="light"][data-room-theme] .sl-pv-follow-acti
 body.study-room-page[data-room-mode="light"][data-room-theme] .room-person-follow-slot .sl-follow-btn.is-following{
   color:color-mix(in srgb,var(--room-accent,#2680c4) 62%,#153e67)!important;
 }
+.sl-pv-backdrop[id="slProfileViewer"] {
+  backdrop-filter: none!important;
+  -webkit-backdrop-filter: none!important;
+}
+.sl-pv-backdrop[id="slProfileViewer"] > .sl-pv-dialog:not(.sl-pv-confirm-dialog) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: sl-pv-profile-enter .16s ease-out both;
+}
+@keyframes sl-pv-profile-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sl-pv-backdrop[id="slProfileViewer"] > .sl-pv-dialog { animation: none!important; }
+}
+
+.sl-pv-backdrop .sl-pv-dialog[data-own=true]{scrollbar-width:none}
+.sl-pv-dialog[data-own=true]::-webkit-scrollbar{display:none}
+
+
+#slProfileViewer{background:rgb(4 11 22 / .58)}
+#slProfileViewer > .sl-pv-dialog{background:linear-gradient(145deg,#24354b,#171f35)!important;color:#f4f7ff;--profile-glass:rgb(147 169 215 / .19);--profile-control-ink:#f4f7ff}
+html[data-theme="light"] body:not([data-room-mode]) #slProfileViewer > .sl-pv-dialog,
+body[data-room-mode="light"] #slProfileViewer > .sl-pv-dialog{background:linear-gradient(145deg,#f5f9ff,#dfebfa)!important;color:#1b2d41;--profile-glass:rgb(255 255 255 / .60);--profile-control-ink:#17314b}
+#slProfileViewer .sl-pv-cover :is(.sl-pv-eyebrow,.sl-pv-study-time){background:none!important;color:var(--cover-ink,inherit);padding-inline:0;box-shadow:none}
+#slProfileViewer :is(.sl-xp-level,.sl-xp-pill,.sl-pv-close,.sl-pv-bio-edit-toggle){border-radius:999px!important;background:var(--profile-glass)!important;color:var(--profile-control-ink)!important;backdrop-filter:blur(8px)}
+body.study-room-page[data-room-theme] .room-person-follow-slot .sl-follow-btn{
+  background:none!important;border:0!important;box-shadow:none!important;padding:0!important;
+  min-height:0!important;text-decoration:underline;text-underline-offset:.2em;cursor:pointer;
+}
+.room-person-follow-slot .sl-follow-btn:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+
+
+
+#slProfileViewer > .sl-pv-dialog[inert]{visibility:hidden}
+body:has(.sl-pv-list-backdrop:not([hidden]),#slProfileDeleteConfirmation:not([hidden])) #slProfileViewer{background:transparent;backdrop-filter:none}

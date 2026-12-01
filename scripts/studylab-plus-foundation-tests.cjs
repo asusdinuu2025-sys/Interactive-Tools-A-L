@@ -27,15 +27,25 @@ const profile=fs.readFileSync(path.join(__dirname,"../assets/js/studylab-profile
 assert.match(profile,/view\.hidden=false;\s*if\(own&&plusEntry\)void window\.StudyLabPlus\?\.sync/);
 console.log("PASS: preset validation, sponsor filtering, SQL guards and profile opening sequence.");
 
-assert.equal(covers.length,12);assert.equal(frames.length,8);
-assert.equal(validFrame("#00aAFF"),true);assert.equal(validFrame("url(javascript:bad)"),false);
-assert.equal(appearance({active:true,cover:"galaxy",frame:"#00AAFF"}).frame,"#00AAFF");
+const wallpaperFiles = fs.readdirSync(path.join(__dirname, "../assets/img/profile-wallpapers"));
+assert.equal(wallpaperFiles.length, 47);
+assert.equal(covers[0], "default");
+assert.deepEqual(covers.slice(1).filter(cover => !["peach-sorbet","sky-lagoon","lilac-light"].includes(cover)).sort(), wallpaperFiles.map(file=>path.parse(file).name).sort());
+assert.equal(appearance({active:true,cover:"mountains"}).cover,"moonbase");
+assert.equal(frames.length,12);
+assert.equal(validFrame("#00aAFF"),false);assert.equal(validFrame("url(javascript:bad)"),false);
+assert.equal(appearance({active:true,cover:"galaxy",frame:"#00AAFF"}).frame,"violet");
 assert.equal(appearance({active:false,cover:"galaxy",frame:"#00AAFF"}).cover,"default");
 assert.doesNotMatch(sql,/\bas \$\n|\bend; \$;/);
 assert.match(sql,/studylab_plus_public_styles\(p_users uuid\[\]\)/);
 assert.match(sql,/cardinality\(p_users\),0\)>100/);
 const plusCode=fs.readFileSync(path.join(__dirname,"../assets/js/studylab-plus.js"),"utf8");
 const plusCss=fs.readFileSync(path.join(__dirname,"../assets/css/studylab-plus.css"),"utf8");
+for (const cover of covers.slice(1)) {
+  const file=wallpaperFiles.find(file=>path.parse(file).name===cover);
+  const source=file ? `url("../img/profile-wallpapers/${file}")` : "linear-gradient(";
+  assert.ok(plusCss.includes(`[data-plus-cover="${cover}"]{--sl-plus-wallpaper:${source}`));
+}
 assert.match(plusCode,/sl-plus-plans/);
 assert.match(plusCode,/picker.type="color"/);
 assert.match(plusCss,/prefers-reduced-motion:reduce/);
@@ -89,9 +99,9 @@ assert.match(plusCode,/Chat bubble colours and 5 extra message fonts/);
 assert.match(plusCode,/Planned, not yet available/);
 console.log("PASS: expanded eye and font catalogs, card watermark stacking and plan feature disclosure.");
 
-assert.equal(details({workspace:"aurora"}).workspace,"aurora");assert.equal(details({workspace:"invalid"}).workspace,"default");
+assert.equal(details({workspace:"aurora"}).workspace,"default");assert.equal(details({workspace:"invalid"}).workspace,"default");
 assert.match(sql,/studylab_plus_admin_billing_summary/);assert.match(sql,/primary key\(environment,provider_payment_id\)/);assert.match(sql,/studylab_plus_billing_payments enable row level security/);
-assert.match(plusCode,/Premium Home and Study Room backgrounds/);assert.match(plusCode,/Advanced personal study reports/);
+assert.doesNotMatch(plusCode,/Premium Home and Study Room backgrounds/);assert.match(plusCode,/Advanced personal study reports/);
 console.log("PASS: private backgrounds, explicit plan benefits, payment ledger isolation and admin reporting guard.");
 
 // Ranked colors are public cosmetics; private workspace and pet controls are not.
@@ -104,5 +114,5 @@ assert.equal(details({eyes:"star"}).eyes,"default");assert.equal(details({eyes:"
 assert.equal(details({rankDailyColor:"#123ABC"}).rankDailyColor,"#123abc");
 assert.equal(details({rankWeeklyColor:"url(bad)"}).rankWeeklyColor,"default");
 assert.equal(details({rankPattern:"books"}).rankPattern,"books");
-assert.match(rankCss,/data-plus-rank-color/);assert.match(room,/item.dataset.plusRankPeriod=selectedBoard/);
+assert.doesNotMatch(rankCss,/data-plus-rank-color/);assert.match(room,/item.dataset.plusRankPeriod=selectedBoard/);
 console.log("PASS: public ranking customization, allowed pet choices, and free appearance safety.");

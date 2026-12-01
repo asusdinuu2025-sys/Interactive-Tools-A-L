@@ -51,7 +51,7 @@ function refreshContinue(){
   host.hidden=!last;if(!last)continue;
   if(last.kind){
    host.replaceChildren();const a=E("a",null,"slws-resource slws-activity-link"),href=url(last.url);if(!href||new URL(href).origin!==location.origin){host.hidden=true;continue;}
-   a.href=href;const copy=E("span",null,"slws-resource-link");copy.append(E("strong",last.title),E("small","Last visited activity","slws-muted"));a.append(copy,E("span","→","slws-activity-arrow"));
+   a.href=href;const copy=E("span",null,"slws-resource-link");copy.append(E("strong",last.title),E("small","Last visited activity","slws-muted"));const arrow=E("span",null,"slws-activity-arrow");arrow.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';a.append(copy,arrow);
    a.addEventListener("click",event=>{
     const target=new URL(href);
     if(target.hash==="#study-social"&&d.querySelector(".sl-feed-toggle")){event.preventDefault();const b=d.querySelector(".sl-feed-toggle");if(b.getAttribute("aria-expanded")!=="true")b.click();}

@@ -75,7 +75,7 @@
   }
 
   function levelBadge(state) {
-    const badge = el("span", "sl-xp-level", "Level " + state.level);
+    const badge = el("span", "sl-xp-level", "Lv." + state.level);
     badge.dataset.tier = String(state.tier);
     return badge;
   }

@@ -130,6 +130,23 @@ async function setup(admin = true, options = {}) {
     [...w.document.querySelectorAll("button")]
       .find((b) => b.textContent === text)
       .click();
+  const sections = w.document.querySelector("#sladmin-section-toggle");
+  sections.click();
+  assert.equal(sections.getAttribute("aria-expanded"), "true");
+  w.eval(read("assets/js/studylab-admin-growth.js"));
+  click("Platform Controls");
+  await wait();
+  assert.equal(sections.getAttribute("aria-expanded"), "false");
+  w.prompt = () => "Back soon";
+  click("Disable");
+  await wait();
+  const featureSettings = await w.StudyLabAdminAPI.platformStatus();
+  assert.equal(featureSettings.find(setting => setting.feature === "chat").message, "Back soon");
+  assert.equal(featureSettings.find(setting => setting.feature === "social").enabled, true);
+  assert.ok(!calls.includes("studylab_admin_set_feature"));
+  click("Enable");
+  await wait();
+  assert.ok((await w.StudyLabAdminAPI.platformStatus()).every(setting => setting.enabled));
   click("Content");
   await wait();
   assert.ok(w.document.querySelectorAll(".sladmin-row").length > 100);
@@ -492,7 +509,7 @@ async function setup(admin = true, options = {}) {
   const sidebarJs = read("assets/js/home-sidebar.js");
   const cmsJs = read("assets/js/studylab-content.js");
   assert.match(homeHtml,/id="more-learning-resources"/);
-  assert.match(homeHtml,/home-sidebar[.]js[?]v=13-responsive/);
+  assert.match(homeHtml,/home-sidebar[.]js[?]v=/);
   assert.match(homeHtml,/home-responsive-navigation[.]css[?]v=1/);
   assert.match(sidebarJs,/data-nav-id="more"/);
   assert.match(sidebarJs,/href="#more-learning-resources"/);

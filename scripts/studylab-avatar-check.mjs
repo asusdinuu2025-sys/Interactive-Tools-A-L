@@ -61,7 +61,7 @@ assert.match(social,/StudyLabAvatar\?\.decorate\(commentAvatar,comment\.author_i
 // Community Profiles was replaced by admin-curated resources. Post/comment avatars remain required.
 assert.match(room,/StudyLabAvatar\?\.decorate\(avatar,id\)/);
 assert.match(css,/sl-avatar-has-image > svg/);
-assert.match(css,/slr-crown-avatar::before/);
+assert.match(css,/slr-crown-avatar::after/);
 assert.match(accountDelete,/\.storage\.from\("studylab-avatars"\)/);
 assert.match(legacyDelete,/\/storage\/v1\/object\/studylab-avatars/);
 console.log("StudyLab avatar lifecycle checks passed.");

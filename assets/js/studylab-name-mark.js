@@ -11,6 +11,10 @@
     "24e78cd0-4565-407a-96f7-9cfde083f6d2"
   ]);
   const queried = new Set();
+  document.addEventListener("studylab:plus-changed",()=>{
+    queried.clear();
+    document.querySelectorAll("[data-sl-badge-user]").forEach(node=>scheduleLookup(node.dataset.slBadgeUser));
+  });
   const waiting = new Set();
   let timer;
   function scheduleLookup(userId) {
@@ -24,7 +28,8 @@
       await window.StudyLabAccount?.startup;
       const client = window.StudyLabAccount?.client;
       if (!client) { ids.forEach(id => queried.delete(id)); return; }
-      const result = await client.from("studylab_verifications").select("user_id").in("user_id", ids);
+      const combined = await client.rpc?.("studylab_public_blue_badges",{p_users:ids});
+      const result = !Array.isArray(combined?.data) ? await client.from("studylab_verifications").select("user_id").in("user_id",ids) : {data:combined.data.map(user_id=>({user_id}))};
       if (result.error) { ids.forEach(id => queried.delete(id)); return; }
       const verified = new Set((result.data || []).map(row => row.user_id));
       ids.forEach(id => { if (verified.has(id)) allowedIds.add(id); else allowedIds.delete(id); });

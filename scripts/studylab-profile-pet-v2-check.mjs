@@ -35,7 +35,8 @@ assert.match(bioMigration,/drop constraint if exists studylab_profiles_bio_word_
 assert.match(bioMigration,/char_length\(coalesce\(new\.bio,''\)\) > 35/);
 assert.match(viewer,/listBackdrop=element\("div","sl-pv-list-backdrop"\)/);
 assert.match(viewer,/listBackdrop\.append\(listPanel\)/);
-assert.match(viewer,/dialog\.append\(header,identity,avatarEditor,bioSummary,counts,actions,followAction,joined,viewStatus\)/);
+assert.match(viewer,/cover\.append\(header, identity, bioSummary, counts\)/);
+assert.match(viewer,/dialog\.append\(cover,avatarEditor,actions,followAction,joined,viewStatus\)/);
 assert.match(viewer,/bioSummary\.append\(bioEditor\)/);
 assert.match(viewer,/bioNode\.hidden=opening/);
 assert.match(viewer,/Math\.min\(146,Math\.max\(45,bioInput\.scrollHeight\)\)/);

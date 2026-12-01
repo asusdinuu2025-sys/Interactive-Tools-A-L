@@ -1440,3 +1440,25 @@ html[data-theme="light"] body header.site-header {
   .sl-home-sidebar .sl-home-nav-item {height:34px !important;min-height:34px !important;}
   .sl-home-sidebar .sl-home-quick-actions {gap:5px !important;padding-top:7px !important;}
 }
+
+.sl-home-membership-tools{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
+.sl-home-membership-tools button{display:inline-flex;align-items:center;gap:.5rem;padding:.55rem .85rem;border-radius:.75rem;color:inherit;background:transparent;border:1px solid currentColor}
+.sl-home-membership-tools:empty{display:none}
+@media(min-width:1180px){
+ .sl-home-sidebar{height:calc(100dvh - 28px)!important}
+ .sl-home-sidebar-nav{min-height:0;overflow-y:auto!important}
+ .sl-home-quick-actions{flex-shrink:0}
+}
+
+.sl-home-sidebar .sl-home-plan-badge{font:inherit;font-size:.76rem;font-weight:800;padding:.26rem .55rem;margin-right:auto;color:inherit;border:1px solid rgb(138 164 201 / .42);border-radius:99px;background:rgb(133 165 207 / .14);cursor:pointer}
+.sl-home-sidebar .sl-home-plan-badge[data-plus=true]{border-color:#a38be2;background:rgb(163 139 226 / .26)}
+.sl-home-sidebar.is-collapsed .sl-home-plan-badge{display:none}
+@media(min-width:1180px){
+ #studyLabHomeLayout .sl-home-sidebar{left:0!important;border-radius:0 24px 24px 0!important}
+}
+
+
+@media(min-width:1180px){
+ #studyLabHomeLayout .sl-home-sidebar:not(.is-collapsed){width:240px!important}
+ body:has(#studyLabHomeLayout .sl-home-sidebar:not(.is-collapsed)) .sl-pet-panel{left:254px!important}
+}

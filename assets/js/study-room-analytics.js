@@ -315,6 +315,8 @@ taskForm.addEventListener("submit",e=>{
   resetTaskDraft();
   renderTasks();
 });
+$("slTasks").tabIndex=0;
+$("slTasks").setAttribute("aria-label","Study tasks");
 window.StudyLabWorkspace?.mountRoom(panel,$("slTasks").closest(".sl-card"));
 panel.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.period;panel.querySelectorAll("[data-period]").forEach(x=>{const on=x===b;x.classList.toggle("active",on);x.setAttribute("aria-pressed",String(on));});render();}));
 render();

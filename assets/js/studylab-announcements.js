@@ -43,7 +43,7 @@
     return d;
   }
   function compactDesign(raw){const d=normalizeDesign(raw);return Object.fromEntries(Object.entries(d).filter(([k,v])=>v!==designDefaults[k]));}
-  function bannerUrl(item){return sharedImage(item?.design?.media_url)||imageUrl(item?.image_path)||(item?.design?.layout==="profile"?sharedImage(item.design.dp_url):"");}
+  function bannerUrl(item){if(item?.kind==="paid-sponsor"&&item.sponsored_image?.startsWith("https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-ad-images/"))return item.sponsored_image;return sharedImage(item?.design?.media_url)||imageUrl(item?.image_path)||(item?.design?.layout==="profile"?sharedImage(item.design.dp_url):"");}
   const buttonIcons={
     telegram:'<path d="m21 3-18 7 7 3 3 8 8-18ZM21 3 10 13"/>',
     download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',

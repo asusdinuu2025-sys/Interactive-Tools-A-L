@@ -56,6 +56,7 @@
   let deleteStart = null;
   let usernameNode = null;
   let xpNode = null;
+  let studyTimeNode = null;
   let nameNode = null;
   let avatarNode = null;
   let avatarEditor = null;
@@ -142,6 +143,7 @@
   function closeConfirm() {
     if (!confirmView || confirmView.hidden || deleting) return;
     confirmView.hidden = true;
+    dialog.inert=false;
     confirmed = false;
     confirmInput.value = "";
     confirmSubmit.disabled = true;
@@ -421,7 +423,9 @@
     usernameNode = element("p","sl-pv-username","@student");
     xpNode = element("div","sl-xp-profile");
     xpNode.hidden = true;
-    titleWrap.append(nameNode,usernameNode,xpNode);
+    studyTimeNode = element("span","sl-pv-study-time");
+    studyTimeNode.hidden = true;
+    titleWrap.append(nameNode,usernameNode,xpNode,studyTimeNode);
     const avatarWrap=element("div","sl-pv-avatar-wrap");
     avatarToggle=button("sl-pv-avatar-toggle","","Edit profile picture");
     avatarToggle.append(icon("camera"));
@@ -655,7 +659,9 @@
     listPanel.setAttribute("aria-label","Student connections");
     listPanel.hidden=true;
     listBackdrop.append(listPanel);
-    dialog.append(header,identity,avatarEditor,bioSummary,counts,actions,followAction,joined,viewStatus);
+    const cover = element("div", "sl-pv-cover");
+    cover.append(header, identity, bioSummary, counts);
+    dialog.append(cover,avatarEditor,actions,followAction,joined,viewStatus);
     view.append(dialog);
     document.body.append(view,listBackdrop);
     listBackdrop.addEventListener("pointerdown",event=>{
@@ -711,6 +717,7 @@
     });
     deleteStart.addEventListener("click",()=>{
       if(!accountUser || accountUser.is_anonymous) return;
+      dialog.inert=true;
       confirmView.hidden=false;
       confirmed=false;
       confirmInput.value="";
@@ -749,6 +756,8 @@
   }
 
   function paintAvatar(gender){
+    if (avatarNode.dataset.gender === gender) return;
+    avatarNode.dataset.gender = gender;
     avatarNode.replaceChildren();
     delete avatarNode.dataset.slAvatarUrl;
     avatarNode.classList.remove("sl-avatar-has-image");
@@ -778,11 +787,13 @@
     listBackdrop.hidden=true;
     listPanel.hidden=true;
     listPanel.replaceChildren();
+    dialog.inert=false;
     countButtons.find(b=>b.dataset.listType===listBackdrop.dataset.type)?.focus();
   }
   async function openList(type){
     const follow=window.StudyLabFollow;
     if(!viewedUserId||!follow||!listPanel)return;
+    dialog.inert=true;
     listBackdrop.dataset.type=type;
     listBackdrop.hidden=false;
     listPanel.hidden=false;
@@ -873,6 +884,8 @@
     usernameNode.textContent="Loading profile…";
     xpNode.hidden = true;
     xpNode.replaceChildren();
+    studyTimeNode.hidden = true;
+    studyTimeNode.textContent = "";
     joinedNode.textContent=own?joinedDate(user.created_at):"Account created · —";
     paintAvatar("male");
     window.StudyLabAvatar?.decorate(avatarNode,id);
@@ -881,6 +894,8 @@
     listPanel.hidden=true;
     listBackdrop.hidden=true;
     countButtons.forEach(node=>{node.querySelector(".sl-pv-count-number").textContent="—";});
+    dialog.inert=false;
+    dialog.dataset.own=String(own);
     dialog.querySelector(".sl-pv-eyebrow").textContent=own?"STUDYLAB · MY PROFILE":"STUDYLAB · STUDENT PROFILE";
     bioNode.hidden=false;
     bioNode.textContent="Loading bio…";
@@ -924,13 +939,17 @@
     document.body.classList.add("sl-profile-view-open");
     requestAnimationFrame(()=>dismiss.focus());
     updateCounts(id,serial);
+    const isCurrent=()=>serial===viewSequence&&!view.hidden&&viewedUserId===id;
+    void window.StudyLabPlus?.refreshProfile(dialog,avatarNode,nameNode,id,own,isCurrent);
     try{
       const profile=own
-        ?await account.getProfile(true)
+        ?await account.getProfile()
         :await window.StudyLabFollow?.getProfile(id);
       if(serial!==viewSequence||view.hidden||viewedUserId!==id)return true;
       if(!profile)throw new Error("This student's profile is unavailable.");
+      const membershipBadge=nameNode.querySelector(".sl-plus-member-badge");
       nameNode.textContent=escText(profile.display_name)||"Student";
+      if(membershipBadge)nameNode.append(membershipBadge);
       if(own){
         const saved=escText(profile.bio);
         bioNode.textContent=saved||"No bio added yet.";
@@ -943,19 +962,17 @@
         bioNode.textContent=escText(profile.bio)||"No bio added yet.";
       }
       usernameNode.textContent=profile.username?"@"+escText(profile.username):"Username not set";
-      void window.StudyLabXP?.showProfile(xpNode,id,
-        ()=>serial===viewSequence&&!view.hidden&&viewedUserId===id);
+      void window.StudyLabXP?.showProfile(xpNode,id,isCurrent);
+      void showStudyTime(account.client,id,isCurrent);
       joinedNode.textContent=joinedDate((own?user.created_at:null)||profile.joined_at||profile.created_at);
       paintAvatar(profile.gender==="female"?"female":"male");
       window.StudyLabAvatar?.decorate(avatarNode,id);
-      try {
-        const hasPhoto = await window.StudyLabAvatar?.get(id,true);
-        if (serial===viewSequence && !view.hidden && viewedUserId===id && own) {
-          avatarHasPhoto=Boolean(hasPhoto);
-          avatarRemove.disabled=!avatarHasPhoto;
-          avatarPick.firstChild.textContent=avatarHasPhoto?"Change photo":"Upload photo";
-        }
-      }catch(error){console.warn("Profile picture lookup unavailable:",error);}
+      if(own)void Promise.resolve(window.StudyLabAvatar?.get(id)).then(hasPhoto=>{
+        if (!isCurrent()) return;
+        avatarHasPhoto=Boolean(hasPhoto);
+        avatarRemove.disabled=!avatarHasPhoto;
+        avatarPick.firstChild.textContent=avatarHasPhoto?"Change photo":"Upload photo";
+      }).catch(error=>console.warn("Profile picture lookup unavailable:",error));
       window.StudyLabNameMark?.decorate(nameNode,id);
     }catch(error){
       if(serial===viewSequence&&!view.hidden&&viewedUserId===id){
@@ -969,9 +986,22 @@
         viewStatus.hidden=false;
       }
     }
-    if(serial===viewSequence&&!view.hidden)void window.StudyLabPlus?.refreshProfile(dialog,avatarNode,nameNode,id,own,()=>serial===viewSequence&&!view.hidden&&viewedUserId===id);
     if(serial===viewSequence&&!view.hidden&&own){if(["followers","following"].includes(options.listType))openList(options.listType);else if(options.editSection==="identity"){const callback=editHandler;closeView(false);callback?.();}}
     return true;
+  }
+
+  async function showStudyTime(client,id,isCurrent){
+    try {
+      const {data,error}=await client.rpc("studylab_profile_study_seconds",{p_user_id:id});
+      const seconds=Number(data);
+      if(error||data===null||!Number.isSafeInteger(seconds)||seconds<0||!isCurrent())return;
+      const hours=Math.floor(seconds/3600);
+      const minutes=Math.floor(seconds%3600/60);
+      studyTimeNode.textContent="Total studied · "+hours.toLocaleString()+" h "+minutes+" m";
+      studyTimeNode.hidden=false;
+    }catch(_){
+      // Keep the profile usable when study time is unavailable.
+    }
   }
 
   async function deleteAccount(){

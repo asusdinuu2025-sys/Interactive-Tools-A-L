@@ -243,7 +243,8 @@ async function checkUI() {
     const profile=d.getElementById("profileXp");
     await w.StudyLabXP.showProfile(profile,ids.bee,()=>true);
     assert(!profile.hidden);
-    assert.match(profile.textContent,/Level 20.*44,198,928,900,233/);
+    assert.equal(profile.querySelector(".sl-xp-level").textContent,"Lv.20");
+    assert.match(profile.textContent,/44,198,928,900,233/);
     clickLabel("Total XP");
     await waitFor(()=>Boolean(d.querySelector(".sl-xp-rank")));
     assert.equal(d.getElementById("leaderboardList").hidden,true);
@@ -254,7 +255,7 @@ async function checkUI() {
     await waitFor(()=>rpcCalls.some(r=>r.name==="studylab_xp_leaderboard" && r.args.p_metric==="study" && r.args.p_period==="week"));
     clickLabel("Study Time");
     assert.equal(d.getElementById("leaderboardList").hidden,false);
-    await waitFor(()=>d.querySelector("#progress .sl-xp-level")?.textContent==="Level 1");
+    await waitFor(()=>d.querySelector("#progress .sl-xp-level")?.textContent==="Lv.1");
     own="7800";
     w.StudyLabXP.refreshOwn();
     await waitFor(()=>d.querySelector("#progress .sl-xp-celebration")?.textContent==="You reached Level 20!");
