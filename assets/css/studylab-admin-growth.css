@@ -94,3 +94,23 @@
 .slgrowth-chart-revenue polygon { fill: rgba(59, 130, 246, .17); }
 .slgrowth-chart-revenue polyline { stroke: #3b82f6; }
 .slgrowth-chart-revenue .slgrowth-point:is(:hover, :focus-visible) { outline-color: #3b82f6; }
+
+/* Dashboard reference cards; inherit admin light/dark theme tokens. */
+.slgrowth-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.2rem 0}
+.slgrowth-kpi{min-width:0;border:1px solid var(--ad-line);border-radius:13px;padding:clamp(.75rem,2vw,1.2rem);background:var(--ad-field);display:grid;gap:.45rem}
+.slgrowth-kpi>span,.slgrowth-kpi>small{color:var(--ad-muted);font-size:.82rem;overflow-wrap:anywhere}
+.slgrowth-kpi>strong{font-size:clamp(1.35rem,3vw,2.3rem);font-variant-numeric:tabular-nums;line-height:1.25;margin:0;overflow-wrap:anywhere}
+.slgrowth-presets{display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+.slgrowth-presets button{border-radius:999px;padding:.5rem .9rem;color:inherit}
+.slgrowth-presets button[aria-pressed=true]{background:#3b82f633;border-color:#3b82f6}
+.slgrowth-breakdown,.slgrowth-ad-report{border:1px solid var(--ad-line);border-radius:16px;padding:1rem;margin:1.2rem 0}
+.slgrowth-split-track{display:flex;width:100%;height:14px;overflow:hidden;border-radius:999px;background:var(--ad-field);margin:1rem 0}
+.slgrowth-split-plus{background:#6366f1}.slgrowth-split-ads{background:#0ea5e9}
+.slgrowth-bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:clamp(.5rem,3vw,2rem);padding:1rem 0}
+.slgrowth-bar-col{min-width:0;display:grid;gap:8px;text-align:center;grid-template-rows:auto 180px auto}
+.slgrowth-bar-col small{font-size:.75rem;overflow-wrap:anywhere;color:var(--ad-muted)}
+.slgrowth-bar-track{display:flex;align-items:end;justify-content:center;background:repeating-linear-gradient(to top,var(--ad-line) 0 1px,transparent 1px 25%);border-bottom:1px solid var(--ad-line)}
+.slgrowth .slgrowth-bar-fill{width:65%;min-width:0;min-height:0;padding:0;background:#3b82f6;border:0;border-radius:8px 8px 0 0}
+.slgrowth .slgrowth-bar-fill:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.slgrowth-chart-revenue polygon{fill:transparent}.slgrowth-chart-revenue polyline{stroke:#3b82f6;stroke-width:3}
+@media(max-width:500px){.slgrowth-kpi-grid{gap:.5rem}.slgrowth-kpi{padding:.65rem}.slgrowth-kpi>strong{font-size:1.2rem}.slgrowth-bar-col{grid-template-rows:auto 120px auto}}
