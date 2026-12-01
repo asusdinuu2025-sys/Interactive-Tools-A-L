@@ -17,7 +17,7 @@
     return item;
   }
 
-  function open(userId, campaigns, accessMessage = "", eligible = false, settings = null) {
+  function open(userId, campaigns, accessMessage = "", eligible = false, settings = null, initialSlots = null) {
     if (dialog) return;
     dialog = node("dialog");
     dialog.className = "sl-advertiser-dialog sl-advertiser-studio";
@@ -51,6 +51,28 @@
     const prices = Object.freeze({banner:(settings?.banner_minor??49900)/100,left:(settings?.corner_minor??99900)/100,right:(settings?.corner_minor??99900)/100,center:(settings?.center_minor??149900)/100});
     const formatPrice = value => "Rs. " + value.toLocaleString("en-LK",{maximumFractionDigits:2});
     const formatEnabled = placement => !!settings && (placement==="banner"?settings.banner_enabled:settings.popup_enabled);
+    let slots=initialSlots;
+    const popupPositions=["left","center","right"];
+    const slotAvailable=placement=>placement==="banner"||(slots?.[placement]?.state==="available");
+    const renewalAvailable=ad=>ad.placement==="banner"||slotAvailable(ad.placement)||
+      (slots?.[ad.placement]?.state==="booked"&&String(slots[ad.placement].own_campaign_id)===String(ad.id)&&!slots[ad.placement].checkout_hold);
+    function remainingTime(value) {
+      const minutes=Math.ceil((Date.parse(value)-Date.now())/60000);
+      if(!Number.isFinite(minutes)||minutes<=0)return "";
+      if(minutes>=1440){const days=Math.ceil(minutes/1440);return days+" day"+(days===1?"":"s");}
+      if(minutes>=60){const hours=Math.ceil(minutes/60);return hours+" hour"+(hours===1?"":"s");}
+      return minutes+" minute"+(minutes===1?"":"s");
+    }
+    function slotMessage(placement){
+      const slot=slots?.[placement];
+      if(!slot)return "Availability unavailable. Try again.";
+      if(slot.state==="available")return "Available";
+      if(slot.state==="review")return "Currently in use · awaiting content review. Try another option.";
+      if(slot.state==="waiting")return "Currently reserved · awaiting resolution. Try another option.";
+      const left=remainingTime(slot.available_at);
+      if(slot.state==="checkout")return "Temporarily reserved at checkout"+(left?" · "+left+" left":"")+" · Try another option.";
+      return "Currently in use"+(left?" · "+left+" left. Try again in "+left:" · Checking availability")+". Or choose another option.";
+    }
     const placementButtons = [];
     const placementGroup = node("div");
     placementGroup.className = "sl-advertiser-placements";
@@ -72,7 +94,7 @@
       if(busy||editing)return;
       selectedMode = mode;
       uploaded=null;bgUploaded=null;
-      options.value = mode === "banner" ? "banner" : "center";
+      options.value = mode === "banner" ? "banner" : (["center","left","right"].find(slotAvailable)||"center");
       editor.hidden = false;
       for (const button of modeButtons) button.setAttribute("aria-pressed",String(button.dataset.mode === mode));
       previewCreative();
@@ -101,11 +123,17 @@
       button.type = "button";
       button.dataset.position = value;
       button.setAttribute("aria-pressed","false");
-      button.append(node("strong",name),node("small",formatPrice(prices[value])));
-      button.onclick = () => { if(busy||editing)return; options.value = value; uploaded=null;bgUploaded=null;previewCreative(); };
+      const availabilityLabel=node("small");availabilityLabel.className="sl-ad-slot-status";
+      button.append(node("strong",name),node("small",formatPrice(prices[value])),availabilityLabel);
+      button.onclick = () => { if(busy||editing||!slotAvailable(value))return; options.value = value; uploaded=null;bgUploaded=null;previewCreative(); };
       placementButtons.push(button);
       placementGroup.append(button);
     }
+    const slotNotice=node("p");slotNotice.className="sl-ad-slot-notice";slotNotice.setAttribute("role","status");
+    const refreshSlotsButton=node("button","Refresh availability");refreshSlotsButton.type="button";
+    refreshSlotsButton.onclick=()=>{void refreshSlots();};
+    const slotsSection=node("div");slotsSection.className="sl-ad-slot-section";
+    slotsSection.append(placementGroup,slotNotice,refreshSlotsButton);
     const fields = [["Title", "text", 100], ["Description", "text", 250],
       ["HTTPS destination", "url", 1500], ["Button text", "text", 24],
       ["Display seconds", "number", 0]].map(([label, type, limit]) => {
@@ -241,13 +269,22 @@
       const isBanner = placement.value === "banner";
       placementLabel.textContent = placement.textContent + (isBanner ? " · 7 days" : " · " + seconds.value + " seconds · 7 days");
       placementGroup.hidden = isBanner;
+      slotsSection.hidden = isBanner || !!editing;
       secondsField.hidden = isBanner;
       previewFrame.dataset.placement = placement.value;
       priceLabel.textContent = editing?"No additional charge":formatPrice(prices[placement.value]);
       submit.textContent = editing?"Save changes for review":"Pay & Publish · " + formatPrice(prices[placement.value]);
       cancelEdit.hidden=!editing;
-      for(const button of [...modeButtons,...placementButtons])button.disabled=!!editing||busy;
-      submit.disabled=busy||!eligible||(!editing&&(!paymentsAvailable||!formatEnabled(placement.value)));
+      for(const button of modeButtons)button.disabled=!!editing||busy;
+      for(const button of placementButtons){
+        const position=button.dataset.position;
+        const available=slotAvailable(position);
+        button.disabled=!!editing||busy||!formatEnabled(position)||!available;
+        button.dataset.slotState=slots?.[position]?.state||"unknown";
+        button.querySelector(".sl-ad-slot-status").textContent=slotMessage(position);
+      }
+      slotNotice.textContent=popupPositions.every(p=>!slotAvailable(p))?"All pop-up placements are currently unavailable. Choose an announcement ad or check again later.":!isBanner&&!slotAvailable(placement.value)?slotMessage(placement.value):"One advertiser per pop-up placement. Availability is confirmed again at checkout.";
+      submit.disabled=busy||!eligible||(!editing&&(!paymentsAvailable||!formatEnabled(placement.value)||!slotAvailable(placement.value)));
       imageHint.textContent = isBanner ? "Suggested square artwork: 600 × 600 px · PNG, JPEG or WebP · source up to 8 MB" : "Suggested portrait artwork: 900 × 1200 px, or square: 1080 × 1080 px · PNG, JPEG or WebP · source up to 8 MB";
       for (const button of placementButtons) button.setAttribute("aria-pressed",String(button.dataset.position === placement.value));
       preview.dataset.placement = placement.value;
@@ -346,7 +383,7 @@
     let checkout;
     const controls = node("div");
     controls.className = "sl-advertiser-fields";
-    controls.append(node("h3","Customize your advertisement"), options, placementGroup,
+    controls.append(node("h3","Customize your advertisement"), options, slotsSection,
       fieldLabel("Title",headline),fieldLabel("Description",description),fieldLabel("Destination URL (HTTPS)",link),
       fieldLabel("Button text (optional)",label),secondsField,fieldLabel("Accent colour",accent),
       bgField,fieldLabel("Background colour",bgColor),darkField,blurField,
@@ -371,7 +408,7 @@
       for (const ad of campaigns) {
         const removed = ad.review_state === "removed";
         const expired = Date.parse(ad.expires_at) <= Date.now();
-        const state = removed ? "Removed" : ad.review_state==="pending" ? "Awaiting review" : expired ? "Expired" : ad.paused ? "Paused" : "Published";
+        const state = removed ? "Removed" : ad.review_state==="slot_conflict" ? "Paid · awaiting placement resolution" : ad.review_state==="pending" ? "Awaiting review" : expired ? "Expired" : ad.paused ? "Paused" : "Published";
         const row = node("li", ad.title + " · " + state + " ");
         if (ad.review_state==="published" && !expired && window.StudyLabCampaignTime) row.append(window.StudyLabCampaignTime.stamp(ad.expires_at));
         row.append(node("p", "Daily-unique impressions: "+Number(ad.impressions||0).toLocaleString()+" · Clicks: "+Number(ad.clicks||0).toLocaleString()+
@@ -403,10 +440,13 @@
           action("Remove","remove",()=>window.confirm("Remove this campaign? This does not automatically refund payment.")?{}:null);
           const renew = node("button", "Purchase another week");
           renew.type = "button";
-          renew.disabled = !paymentsAvailable || !eligible || !formatEnabled(ad.placement);
+          renew.disabled = !paymentsAvailable || !eligible || !formatEnabled(ad.placement) || !renewalAvailable(ad);
+          if(!renewalAvailable(ad))renew.title=slotMessage(ad.placement);
           renew.onclick = async () => {
             try {
               if (account.getUser()?.id !== userId || !paymentsAvailable) return;
+              await refreshSlots();
+              if(!renewalAvailable(ad))throw Error(slotMessage(ad.placement));
               if (!await checkout.available()) throw Error("Payments are currently unavailable.");
               await checkout.openCheckout("renew", {campaign: ad.id, placement: ad.placement,expected_amount_minor:Math.round(prices[ad.placement]*100)});
             } catch (error) { status.textContent = error.message; }
@@ -421,7 +461,7 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (busy||!selectedMode || account.getUser()?.id !== userId || (!editing&&(!paymentsAvailable||!formatEnabled(options.value))) || !eligible) return;
+      if (busy||!selectedMode || account.getUser()?.id !== userId || (!editing&&(!paymentsAvailable||!formatEnabled(options.value)||!slotAvailable(options.value))) || !eligible) return;
       busy=true;submit.disabled = true;
       image.disabled = true;
       background.disabled = true;
@@ -467,7 +507,11 @@
           const {data,error:readError}=await client.rpc("studylab_advertiser_campaigns");
           stopEdit();if(readError)throw readError;campaigns=data||[];renderCampaigns();
           paymentStatus.textContent="Creative saved. It will resume after review, with its original expiry.";
-        }else await checkout.openCheckout("ad",details);
+        }else{
+          await refreshSlots();
+          if(!slotAvailable(details.placement))throw Error(slotMessage(details.placement));
+          await checkout.openCheckout("ad",details);
+        }
       } catch (error) {
         status.textContent = error.message;
       } finally {
@@ -478,6 +522,24 @@
         background.disabled = false;
       }
     });
+    let refreshingSlots=false;
+    async function refreshSlots(){
+      if(refreshingSlots||!panel.isConnected||account.getUser()?.id!==userId)return;
+      refreshingSlots=true;refreshSlotsButton.disabled=true;
+      try{
+        const {data,error}=await client.rpc("studylab_popup_availability");
+        if(!panel.isConnected||account.getUser()?.id!==userId)return;
+        slots=!error&&data&&typeof data==="object"&&!Array.isArray(data)?data:null;
+      }catch(_){slots=null;}
+      finally{
+        refreshingSlots=false;refreshSlotsButton.disabled=false;
+        if(panel.isConnected){previewCreative();renderCampaigns();}
+      }
+    }
+    const slotTimer=setInterval(()=>{if(!document.hidden&&selectedMode==="popup"&&!busy)void refreshSlots();},60000);
+    const checkoutChanged=()=>{void refreshSlots();};
+    window.addEventListener("studylab:ad-checkout-changed",checkoutChanged);
+    panel.addEventListener("close",()=>{clearInterval(slotTimer);window.removeEventListener("studylab:ad-checkout-changed",checkoutChanged);},{once:true});
     async function loadWorkspace() {
       try {
         checkout = await import("./studylab-checkout.mjs");
@@ -512,9 +574,9 @@
       if (error?.code === "42501") message = "Sign in with a registered account to create campaigns.";
       else if (error?.code === "PGRST202" || error?.code === "42883") message = "Campaign publishing is awaiting database setup on this deployment.";
       else if (error || !Array.isArray(data)) message = "The advertiser workspace is unavailable right now.";
-      const [{data:eligible,error:eligibilityError},{data:settings,error:settingsError}]=await Promise.all([client.rpc("studylab_advertiser_eligible"),client.rpc("studylab_ad_settings")]);
+      const [{data:eligible,error:eligibilityError},{data:settings,error:settingsError},{data:slots,error:slotError}]=await Promise.all([client.rpc("studylab_advertiser_eligible"),client.rpc("studylab_ad_settings"),client.rpc("studylab_popup_availability")]);
       if(version!==generation||account.getUser()?.id!==user.id)return;
-      open(user.id, data || [], message, !eligibilityError&&eligible===true,settingsError?null:settings);
+      open(user.id, data || [], message, !eligibilityError&&eligible===true,settingsError?null:settings,slotError?null:slots);
     } catch (_) {
       if (version === generation) open(null, [], "The advertiser workspace is unavailable right now.");
     } finally {
