@@ -741,3 +741,6 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
   border-radius:4px!important;
 }
 .sl-pet-character[data-plus-model="tempo"] .sl-pet-mouth{bottom:36%;width:10px;height:4px;color:var(--sl-plus-eye-color)}
+
+/* Guest previews use the same Plus Studio theme; no payment or account change on preview. */
+.sl-plus-dialog.sl-plus-guest-auth{width:min(470px,calc(100vw - 24px));padding:22px;display:none}.sl-plus-dialog.sl-plus-guest-auth[open]{display:grid;gap:12px}.sl-plus-guest-auth .sl-plus-head h2{font-size:1.35rem;margin:4px 0}.sl-plus-guest-auth>p{margin:0}.sl-plus-guest-choices{display:grid;gap:9px}.sl-plus-guest-choice{display:grid;text-align:left;gap:5px;width:100%;padding:13px;border:1px solid #8299bc65;border-radius:12px;background:#8d9fc411;color:inherit;font:inherit;cursor:pointer}.sl-plus-guest-choice:hover,.sl-plus-guest-choice:focus-visible{border-color:#a28af3;outline:2px solid #a28af355;outline-offset:1px}.sl-plus-guest-choice small{font-size:.8rem;line-height:1.45;opacity:.85}.sl-plus-guest-auth>.sl-plus-profile-entry{margin:0;width:100%}
