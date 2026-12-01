@@ -14,10 +14,11 @@ const { JSDOM } = require("jsdom");
       this.dispatchEvent(new w.Event("close"));
     };
     const slots={left:{state:"available"},center:{state:"available"},right:{state:"available"}};
+    let publicationEnabled=true;
     w.StudyLabAccount = {
       ready:Promise.resolve(),
       getUser:()=>({id:"test-advertiser",is_anonymous:false}),
-      client:{rpc:async name=>({data:name==="studylab_popup_availability"?slots:name==="studylab_advertiser_eligible"?true:name==="studylab_ad_settings"?{banner_enabled:true,popup_enabled:true,banner_minor:49900,corner_minor:99900,center_minor:149900}:[],error:null}),auth:{onAuthStateChange(){}}}
+      client:{rpc:async name=>({data:name==="studylab_popup_availability"?slots:name==="studylab_advertiser_eligible"?true:name==="studylab_ad_settings"?{publication_enabled:publicationEnabled,banner_enabled:true,popup_enabled:true,banner_minor:49900,corner_minor:99900,center_minor:149900}:[],error:null}),auth:{onAuthStateChange(){}}}
     };
     w.eval(fs.readFileSync("assets/js/studylab-advertiser.js","utf8"));
     const d = w.document;
@@ -68,9 +69,14 @@ const { JSDOM } = require("jsdom");
     title.value = "New revision class";
     title.dispatchEvent(new w.Event("input",{bubbles:true}));
     assert.match(dialog.querySelector(".sl-advertiser-preview").textContent,/New revision class/);
-    assert.equal(dialog.querySelector("button[type=submit]").disabled,true);
+    assert.equal(dialog.querySelector("button[type=submit]").disabled,false);
+    dialog.querySelector("button[type=submit]").click();
+    const review=d.querySelector(".sl-ad-review");assert.ok(review);assert.match(review.textContent,/Review your campaign/);assert.equal(review.querySelector(".sl-ad-review-pay").disabled,true);review.close();
     dialog.close();
     assert.equal(d.querySelector(".sl-advertiser-studio"),null);
+    publicationEnabled=false;
+    d.querySelector("[data-advertiser-launch]").click();await new Promise(resolve=>setTimeout(resolve,30));
+    const disabled=d.querySelector(".sl-advertiser-studio");assert.ok(disabled);assert.equal(disabled.querySelector(".sl-advertiser-mode-grid").hidden,true);assert.match(disabled.textContent,/ad publication is temporarily disabled/);disabled.close();
     console.log("PASS: ad type selection, placement pricing, responsive preview, unavailable-payment guard.");
   } finally { dom.window.close(); }
 })().catch(err=>{console.error(err);process.exitCode=1;});
