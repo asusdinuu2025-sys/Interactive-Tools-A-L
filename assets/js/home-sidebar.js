@@ -78,21 +78,17 @@
       const current = ++generation;
       const state = await window.StudyLabPlus?.ownAppearance();
       if (current !== generation) return;
-      const label = state?.active ? "Plus Studio" : "Get Plus";
-      plusButton.lastElementChild.textContent = label;
-      plusButton.title = label;
       planBadge.textContent = state?.active ? "Plus" : "Free";
       planBadge.dataset.plus = String(Boolean(state?.active));
       planBadge.setAttribute("aria-label", planBadge.textContent + " plan. View plans");
-      plusButton.setAttribute("aria-label", label);
     }
     async function openPlanOrStudio(openStudio) {
       const account = window.StudyLabAccount;
-      await account?.ready;
+      if (!account?.getUser()?.id) await account?.ready;
       if (!account?.getUser()?.id || account.getUser().is_anonymous) return account?.signInWithGoogle();
       const plus = window.StudyLabPlus;
-      if (openStudio && (await plus.ownAppearance()).active) await plus.openStudio();
-      else await plus.open();
+      if (openStudio) await plus?.openStudio();
+      else await plus?.open();
     }
     plusButton.onclick = () => void openPlanOrStudio(true);
     planBadge.onclick = () => void openPlanOrStudio(false);
@@ -171,7 +167,8 @@
   menuButton.addEventListener("click",()=>{
     if(presentation!=="drawer")return;
     drawerOpen=!drawerOpen;applyNavigation();
-    if(drawerOpen)collapseButton.focus();else menuButton.focus();
+    if(drawerOpen){sidebar.scrollTop=0;collapseButton.focus({preventScroll:true});}
+    else menuButton.focus();
   });
   shade.addEventListener("click",()=>closeResponsiveNavigation(true));
   document.addEventListener("keydown",event=>{

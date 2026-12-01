@@ -510,7 +510,7 @@ async function setup(admin = true, options = {}) {
   const cmsJs = read("assets/js/studylab-content.js");
   assert.match(homeHtml,/id="more-learning-resources"/);
   assert.match(homeHtml,/home-sidebar[.]js[?]v=/);
-  assert.match(homeHtml,/home-responsive-navigation[.]css[?]v=1/);
+  assert.match(homeHtml,/home-responsive-navigation[.]css[?]v=\d+"/);
   assert.match(sidebarJs,/data-nav-id="more"/);
   assert.match(sidebarJs,/href="#more-learning-resources"/);
   assert.match(sidebarJs,/\["more", "more-learning-resources"\]/);

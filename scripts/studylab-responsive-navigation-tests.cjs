@@ -21,6 +21,7 @@ const resize=(x,y,t=false)=>{width=x;height=y;coarse=t;for(const m of media.valu
 const assertDrawer=()=>{assert.equal(mode(),"drawer");assert.equal(toggle.hidden,false);assert.ok(rail.hasAttribute("inert"));assert.equal(shade.hidden,true);toggle.click();assert.ok(rail.classList.contains("is-mobile-open"));assert.equal(rail.hasAttribute("inert"),false);assert.equal(toggle.getAttribute("aria-expanded"),"true");};
 assert.equal(mode(),"desktop");assert.equal(toggle.hidden,true);assert.equal(rail.classList.contains("is-collapsed"),false);
 assert.equal(rail.querySelector(".sl-home-quick-actions").children.length,5);
+assert.match(html,/data-sidebar-plus aria-label="Plus Studio"/);
 collapse.click();assert.ok(rail.classList.contains("is-collapsed"));
 resize(1100,700);assert.equal(mode(),"rail");assert.ok(rail.classList.contains("is-collapsed"));assert.equal(rail.querySelector(".sl-home-quick-actions").children.length,0);
 collapse.click();assert.ok(rail.classList.contains("is-compact-expanded"));
@@ -35,5 +36,5 @@ resize(1180,720);assert.equal(mode(),"desktop");assert.ok(rail.classList.contain
 assert.equal(rail.querySelector(".sl-home-quick-actions").children.length,5);assert.equal(d.querySelectorAll("#studylabPetLauncher").length,1);assert.equal(d.querySelectorAll(".sl-home-sidebar").length,1);assert.equal(rail.querySelectorAll(".sl-home-nav-item").length,9);
 assert.match(css,/data-nav-presentation="rail"\] \.sl-home-sidebar\{\s*display:flex!important/);
 assert.match(css,/data-nav-presentation="drawer"\] \.sl-home-sidebar\.is-mobile-open/);
-assert.match(css,/100dvh/);assert.match(css,/sl-responsive-header-clearance/);assert.match(html,/home-responsive-navigation\.css\?v=1/);
+assert.match(css,/100dvh/);assert.match(css,/sl-responsive-header-clearance/);assert.match(html,/home-responsive-navigation\.css\?v=\d+"/);
 dom.window.close();console.log("PASS: responsive sidebar, narrow laptop, tablet, portrait and landscape phone, focus, navigation, quick-tool docking and desktop restoration.");

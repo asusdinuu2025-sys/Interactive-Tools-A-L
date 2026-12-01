@@ -65,13 +65,41 @@
     html[data-sl-home-nav="rail"] body #home-top.site-header .header-actions{flex:0 1 auto!important;justify-content:flex-end!important}
     html[data-sl-home-nav="rail"] body #home-top.site-header .brand-title-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important}
   }
-  /* Leave the existing floating Pet/AI/Chat controls in their original locations. */
   body.sl-community-open #studyLabHomeLayout .sl-home-sidebar{visibility:hidden!important;pointer-events:none!important}
   @media(prefers-reduced-motion:reduce){#studyLabHomeLayout[data-nav-presentation] .sl-home-sidebar{transition:none!important}}
 }
 
-@media(max-width:1179px){
- #studyLabHomeLayout .sl-home-sidebar:is(.is-mobile-open,.is-compact-expanded) .sl-home-quick-actions{display:grid!important;gap:4px}
- #studyLabHomeLayout .sl-home-sidebar .sl-home-quick-actions>button{position:static!important;display:flex!important;align-items:center;justify-content:flex-start!important;gap:10px;width:100%!important;min-height:34px;height:auto!important;margin:0!important;transform:none!important;padding:6px 10px;border:1px solid rgb(145 175 211 / .36);border-radius:10px;background:rgb(145 175 211 / .12);color:inherit}
- .sl-home-quick-actions .studylab-ai-launcher-subtitle{display:none}
+@media(max-width:1179.98px){
+ #studyLabHomeLayout .sl-home-sidebar:is(.is-mobile-open,.is-compact-expanded) .sl-home-quick-actions{
+   display:grid!important;grid-template-columns:minmax(0,1fr);flex:0 0 auto;gap:5px;
+ }
+ #studyLabHomeLayout .sl-home-sidebar.is-mobile-open .sl-home-sidebar-head{
+   position:sticky;top:0;background:#1b2b43;
+ }
+ html[data-theme="light"] #studyLabHomeLayout .sl-home-sidebar.is-mobile-open .sl-home-sidebar-head{
+   background:#edf5fc;
+ }
+ #studyLabHomeLayout .sl-home-sidebar .sl-home-quick-actions>button{
+   position:static!important;display:flex!important;box-sizing:border-box;align-items:center;
+   justify-content:flex-start!important;gap:10px!important;width:100%!important;min-width:0!important;
+   min-height:44px!important;height:auto!important;margin:0!important;transform:none!important;
+   padding:6px 10px!important;border:1px solid rgb(145 175 211 / .36);border-radius:10px;
+   background:rgb(145 175 211 / .12);color:inherit;text-align:left;font:inherit;font-size:.83rem;font-weight:750;
+ }
+ #studyLabHomeLayout .sl-home-sidebar .sl-home-quick-actions > button > span:first-child{
+   display:grid;place-items:center;flex:0 0 22px;width:22px!important;height:22px!important;
+   margin:0!important;padding:0!important;border:0;background:none;box-shadow:none!important;
+ }
+ #studyLabHomeLayout .sl-home-sidebar .sl-home-quick-actions > button > span:first-child svg{
+   width:19px!important;height:19px!important;
+ }
+ #studyLabHomeLayout .sl-home-sidebar .sl-home-quick-actions > button > span:nth-child(2){
+   display:block!important;visibility:visible!important;opacity:1!important;
+   width:auto!important;max-width:none!important;overflow:visible!important;
+ }
+ #studyLabHomeLayout .sl-home-sidebar .sl-home-quick-actions .studylab-ai-launcher-title{
+   font:inherit;line-height:inherit;
+ }
+ #studyLabHomeLayout .sl-home-sidebar .sl-home-quick-actions .studylab-ai-launcher-subtitle{display:none!important}
+ #studyLabHomeLayout .sl-home-sidebar .sl-home-quick-actions .study-chat-unread{margin-inline-start:auto}
 }

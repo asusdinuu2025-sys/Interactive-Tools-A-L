@@ -665,7 +665,7 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
 .sl-pet-character:is([data-plus-model="orbit"],[data-plus-model="cloud"]) .sl-pet-mouth{visibility:hidden}
 .sl-pet-character[data-plus-model="ghost"]{--pet-art:url("../icon/pet-ghost.svg")}
 .sl-pet-character[data-plus-model="ghost"][data-plus-shell="#ffffff"]{--pet-art:url("../icon/pet-ghost-white.svg")}
-.sl-pet-character[data-plus-model="hood"]{--pet-art:url("../icon/pet-hood.svg")}
+.sl-pet-character[data-plus-model="hood"]{--pet-art:url("../icon/pet-hood.svg?v=2")}
 .sl-pet-character[data-plus-model="tempo"]{--pet-art:url("../icon/pet-tempo.svg")}
 .sl-pet-character[data-plus-model="ghost"][data-plus-cap="on"] .sl-pet-visual {
   background-image:url("../icon/pet-ghost-cap.svg"),var(--pet-art);
