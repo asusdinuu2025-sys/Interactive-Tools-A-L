@@ -19,6 +19,13 @@ A static educational website, "E-tools for G.C.E A/L Sri Lanka" — a directory 
 - Placeholder tools/links use `href="#placeholder"` until a real tool file exists.
 - Theme variables are defined once in `:root` in `main.css` and overridden under `[data-theme="light"]`; `data-theme` is set on `<html>` by `main.js`.
 
+## Interface details
+
+- Match visible scrollbars to the current light or dark theme, and keep overflowing content reachable by keyboard, mouse, and touch.
+- Align close controls to the panel header and center their icons within the hit area. Check spacing at narrow widths.
+- Draw SVG icons for the actions they represent, with shared stroke weight and optical alignment. Use official artwork for third-party brands.
+- Label the two account entry choices `New User (Sign up)` and `Existing User (Sign in)`.
+
 ## Non-obvious decisions
 
 - No React/Vue/build tooling by explicit user requirement — keep everything editable as flat HTML files.
