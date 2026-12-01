@@ -25,16 +25,17 @@
   }
 
   function loadKatex() {
-    if (window.katex?.render) return Promise.resolve(window.katex);
     if (katexPromise) return katexPromise;
-    if (!document.getElementById("studylab-ai-katex-css")) {
+    const cssReady = new Promise((resolve, reject) => {
       const link = document.createElement("link");
       link.id = "studylab-ai-katex-css";
       link.rel = "stylesheet";
       link.href = "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css";
+      link.onload = resolve;
+      link.onerror = () => reject(new Error("KaTeX styles could not load"));
       document.head.append(link);
-    }
-    katexPromise = new Promise((resolve, reject) => {
+    });
+    const scriptReady = window.katex?.render ? Promise.resolve(window.katex) : new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.src = "https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js";
       script.async = true;
@@ -43,6 +44,7 @@
       script.onerror = () => reject(new Error("KaTeX could not load"));
       document.head.append(script);
     });
+    katexPromise = Promise.all([scriptReady, cssReady]).then(([katex]) => katex);
     return katexPromise;
   }
 

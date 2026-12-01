@@ -523,8 +523,8 @@ async function setup(admin = true, options = {}) {
   assert.match(homeHtml,/id="more-learning-resources"/);
   assert.match(homeHtml,/home-sidebar[.]js[?]v=/);
   assert.match(homeHtml,/home-responsive-navigation[.]css[?]v=\d+"/);
-  assert.match(sidebarJs,/data-nav-id="more"/);
-  assert.match(sidebarJs,/href="#more-learning-resources"/);
+  assert.match(homeHtml,/data-nav-id="more"/);
+  assert.match(homeHtml,/href="#more-learning-resources"/);
   assert.match(sidebarJs,/\["more", "more-learning-resources"\]/);
   assert.match(cmsJs,/builtins\[builtins\.length - 1\]\.after\(more\)/);
   assert.match(read("assets/css/home-sidebar.css"),/\.sl-home-more-anchor/);

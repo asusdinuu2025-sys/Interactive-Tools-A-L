@@ -30,8 +30,33 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     assert(!h.w.document.documentElement.classList.contains('sl-booting'));
     h.dom.window.close();
   }
-  // First Home visit in every fresh tab uses the chemistry intro. Every
-  // reload, normal navigation, Back/Forward and later return uses four rings.
+  // Tool documents sharing StudyLab’s theme resolve it before page styles.
+  for (const file of fs.readdirSync("tools", {recursive: true}).filter(path => path.endsWith(".html"))) {
+    const html = read(path.join("tools", file));
+    const themeTag = /<script\s+src="\.\.\/\.\.\/assets\/js\/main\.js"\s*><\/script>/;
+    const theme = html.search(themeTag);
+    if (theme < 0) continue;
+    const firstStyle = html.search(/<style\b|<link\s[^>]*rel="stylesheet"/i);
+    assert.ok(theme < html.indexOf("</head>") && (firstStyle < 0 || theme < firstStyle),
+      file + " loads the shared theme before its page styles");
+  }
+
+  // Fresh Home uses the chemistry intro. A load of a new document uses
+  // rings on other entries. A cached document restores directly.
+  for (const [palette, roomMode, expected] of [
+    [null, null, 'system'], ['ocean', null, 'dark'], ['pinky', 'light', 'light']
+  ]) {
+    const h = harness('https://example.org/study-room.html');
+    const root = h.w.document.documentElement;
+    root.setAttribute('data-studylab-room', '');
+    h.w.localStorage.setItem('studylab-room-mode-v1', 'dark');
+    if (palette) h.w.localStorage.setItem('studylab-room-appearance-v1', palette);
+    if (roomMode) h.w.localStorage.setItem('studylab-study-room-mode-choice-v2', roomMode);
+    h.w.eval(read('assets/js/page-boot.js'));
+    assert.equal(root.dataset.themeMode, expected);
+    assert.equal(root.dataset.theme, expected === 'system' ? 'light' : expected);
+    h.dom.window.close();
+  }
   {
     const first=harness();
     first.w.eval(read('assets/js/page-boot.js'));
@@ -97,8 +122,10 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     const restoreEvent=new restored.w.Event('pageshow');
     Object.defineProperty(restoreEvent,'persisted',{value:true});
     restored.w.dispatchEvent(restoreEvent);
-    assert(restored.w.document.documentElement.classList.contains('sl-booting'),
-      'BFCache Back/Forward must briefly show four rotating arcs');
+    assert(!restored.w.document.documentElement.classList.contains('sl-booting'),
+      'BFCache Back/Forward must immediately show the existing document');
+    assert(restored.w.document.documentElement.classList.contains('sl-page-ready'),
+      'a page left during startup is ready when restored');
     restored.tick(300);
     assert(!restored.w.document.documentElement.classList.contains('sl-booting'),
       'restored page must never remain blurred after rings finish');
@@ -134,6 +161,8 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     assert(!intro.includes("text: 'rgba(14,86,119,'"));
     const transition=read('assets/css/page-transitions.css');
     assert(transition.includes('::view-transition-new(root) { animation: none; opacity: 1; }'));
+    assert(!/@view-transition\s*\{\s*navigation:\s*auto/.test(transition),
+      'links must paint their destination without an outgoing document snapshot');
   }
   // Slow auth/CMS cannot indefinitely hide a usable page.
   {
@@ -165,6 +194,26 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     Object.defineProperty(h.w.document,'hidden',{value:false,configurable:true});h.w.document.dispatchEvent(new h.w.Event('visibilitychange'));
     assert(h.frames.size>0,'visible tab must resume pet loop');h.dom.window.close();
   }
+  // Math responses should retain readable text until both lazy assets settle.
+  for (const cssEvent of ["load", "error"]) {
+    const h = harness();
+    const {w} = h;
+    const answer = w.document.createElement("div");
+    w.document.body.append(answer);
+    w.marked = {parse: text => text};
+    w.DOMPurify = {sanitize: text => text};
+    w.eval(read("assets/js/ai-response-renderer.js"));
+    w.StudyLabAIRenderer.render(answer, "$x$");
+    w.katex = {render: (_, element) => { element.textContent = "styled equation"; }};
+    w.document.querySelector("script[src*=katex]").dispatchEvent(new w.Event("load"));
+    await flush();
+    assert.equal(answer.textContent, "\\(x\\)");
+    w.document.getElementById("studylab-ai-katex-css").dispatchEvent(new w.Event(cssEvent));
+    await flush();
+    assert.equal(answer.textContent, cssEvent === "load" ? "styled equation" : "\\(x\\)");
+    h.dom.window.close();
+  }
+
   // Repeat splash must never even acquire the canvas or schedule a frame.
   {
     const h=harness();h.w.document.body.innerHTML='<div id="studylabLoader"><canvas id="studylabSplashCanvas"></canvas></div>';
@@ -207,6 +256,27 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     assert.equal(sync().status,0);
     assert.equal(read(path.join(temp,'index.html')),firstRender,
       'running loader injection twice must never duplicate markup');
+
+    for (const page of pages) {
+      const source = read(page).replace(/\r\n/g, '\n');
+      const head = source.slice(0, source.indexOf('</head>'));
+      const syncedPage = read(path.join(temp, page)).replace(/\r\n/g, '\n');
+      if (source.includes('assets/js/main.js')) {
+        const bootBlock = html => html.match(/<!-- StudyLab early appearance\/loading:[\s\S]*?<!-- \/StudyLab early appearance\/loading -->/)?.[0];
+        assert.ok(bootBlock(source), page + ' has early boot in its source');
+        assert.equal(bootBlock(source), bootBlock(syncedPage), page + ' uses the same boot code locally and in deploys');
+        assert.equal((source.match(/id="sl-boot-loader"/g) || []).length, 1, page + ' has one loader before build');
+      }
+      if (/src="assets\/js\/studylab-pet(?:-room)?\.js\b/.test(source)) {
+        assert.equal((head.match(/data-sl-pet-style/g) || []).length, 1, page + ' loads pet CSS before paint');
+      }
+      if (source.includes('assets/js/studylab-plus.js')) {
+        assert.ok(head.includes('assets/css/studylab-plus-ranks.css'), page + ' loads rank CSS before paint');
+      }
+    }
+    const room = read('study-room.html');
+    assert.ok(room.indexOf('assets/css/study-room-manual.css') < room.indexOf('</head>'),
+      'manual study panel is styled before the room paints');
 
   } finally {fs.rmSync(temp,{recursive:true,force:true});}
   console.log('PASS: early themes, slow/failed startup recovery, disabled/hidden pet suspension and restart, repeat splash, CSS cascade/content preservation and bundle idempotence.');
