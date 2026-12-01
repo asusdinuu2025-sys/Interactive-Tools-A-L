@@ -17,7 +17,7 @@
     return item;
   }
 
-  function open(userId, campaigns, accessMessage = "") {
+  function open(userId, campaigns, accessMessage = "", eligible = false) {
     if (dialog) return;
     dialog = node("dialog");
     dialog.className = "sl-advertiser-dialog sl-advertiser-studio";
@@ -107,7 +107,7 @@
       field.type = type;
       field.placeholder = label;
       field.setAttribute("aria-label", label);
-      field.required = true;
+      field.required = false;
       if (limit) field.maxLength = limit;
       return field;
     });
@@ -132,13 +132,38 @@
       option.value = value;
       accent.append(option);
     }
+    const background = node("input");
+    background.type = "file";
+    background.accept = image.accept;
+    background.setAttribute("aria-label","Background image");
+    const bgInfo = node("small");
+    const bgField = node("label","Background image");
+    bgField.append(node("small","1200 × 480 px for banners; 900 × 1200 px for pop-ups. Automatically cropped to fit."),background,bgInfo);
+    const makeRange = (min,max,value) => {
+      const field=node("input"); field.type="range"; field.min=min; field.max=max; field.value=value; return field;
+    };
+    const makeColor = value => { const field=node("input");field.type="color";field.value=value;return field; };
+    const makeSelect = choices => {
+      const field=node("select");
+      for(const [value,label] of choices){const opt=node("option",label);opt.value=value;field.append(opt);}
+      return field;
+    };
+    const bgColor=makeColor("#172c4e"),textColor=makeColor("#ffffff"),buttonColor=makeColor("#2563eb");
+    const darkness=makeRange(0,100,65),blur=makeRange(0,12,0);
+    const imagePosition=makeSelect([["right","Right"],["left","Left"]]);
+    const ratio=makeSelect([["portrait","Portrait (3:4)"],["square","Square (1:1)"]]);
+    const shape=makeSelect([["rounded","Rounded"],["square","Square"],["round","Round"]]);
+    const cropX=makeRange(0,100,50),cropY=makeRange(0,100,50);
+    const bgX=makeRange(0,100,50),bgY=makeRange(0,100,50);
     let uploaded = null;
+    let bgUploaded = null;
     let previewUrl = "";
+    let bgUrl = "";
     function clearPreviewUrl() {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       previewUrl = "";
     }
-    panel.addEventListener("close", clearPreviewUrl, {once:true});
+    panel.addEventListener("close", () => {clearPreviewUrl();if(bgUrl) URL.revokeObjectURL(bgUrl);}, {once:true});
     const submit = node("button", "Pay & Publish");
     submit.type = "submit";
     submit.disabled = true;
@@ -154,7 +179,16 @@
     const previewImage = node("img");
     previewImage.alt = "";
     previewImage.hidden = true;
-    preview.append(node("small", "Sponsored · Preview"), previewImage, previewTitle, previewText, previewLabel);
+    const previewBackground=node("img");
+    previewBackground.className="sl-ad-creative-background";
+    previewBackground.alt=""; previewBackground.hidden=true;
+    const previewCopy=node("div");previewCopy.className="sl-ad-creative-copy";
+    previewCopy.append(previewTitle,previewText,previewLabel);
+    const previewBadge=node("small","Sponsored · Preview");previewBadge.className="sl-ad-creative-badge";
+    const previewDismiss=node("span","×");previewDismiss.className="sl-ad-preview-dismiss";previewDismiss.setAttribute("aria-hidden","true");
+    previewImage.className="sl-ad-creative-art";
+    preview.classList.add("sl-ad-creative");
+    preview.append(previewBackground,previewBadge,previewDismiss,previewImage,previewCopy);
     const placementLabel = node("p");
     const priceLabel = node("strong");
     priceLabel.className = "sl-advertiser-price";
@@ -186,6 +220,11 @@
       return wrapper;
     };
     const secondsField = fieldLabel("Automatic close (5–30 seconds)",seconds);
+    const ratioField=fieldLabel("Image format",ratio);
+    const positionField=fieldLabel("Square image position",imagePosition);
+    const darkValue=node("span"),blurValue=node("span");
+    const darkField=fieldLabel("Background darkness",darkness);darkField.append(darkValue);
+    const blurField=fieldLabel("Background blur",blur);blurField.append(blurValue);
     function previewCreative() {
       const placement = options.selectedOptions[0];
       const isBanner = placement.value === "banner";
@@ -195,10 +234,24 @@
       previewFrame.dataset.placement = placement.value;
       priceLabel.textContent = formatPrice(prices[placement.value]) + ".00";
       submit.textContent = "Pay & Publish · " + formatPrice(prices[placement.value]);
-      imageHint.textContent = isBanner ? "Suggested square artwork: 600 × 600 px · PNG, JPEG or WebP · up to 2 MB" : "Suggested portrait artwork: 900 × 1200 px, or square: 1080 × 1080 px · PNG, JPEG or WebP · up to 2 MB";
+      imageHint.textContent = isBanner ? "Suggested square artwork: 600 × 600 px · PNG, JPEG or WebP · source up to 8 MB" : "Suggested portrait artwork: 900 × 1200 px, or square: 1080 × 1080 px · PNG, JPEG or WebP · source up to 8 MB";
       for (const button of placementButtons) button.setAttribute("aria-pressed",String(button.dataset.position === placement.value));
       preview.dataset.placement = placement.value;
       preview.dataset.adAccent = accent.value;
+      preview.dataset.imagePosition=imagePosition.value;
+      preview.dataset.imageRatio=isBanner?"square":ratio.value;
+      preview.dataset.cornerShape=shape.value;
+      preview.style.setProperty("--ad-bg",bgColor.value);
+      preview.style.setProperty("--ad-text",textColor.value);
+      preview.style.setProperty("--ad-button",buttonColor.value);
+      preview.style.setProperty("--ad-dark",String(Number(darkness.value)/100));
+      preview.style.setProperty("--ad-blur",blur.value+"px");
+      previewImage.style.objectPosition=cropX.value+"% "+cropY.value+"%";
+      previewBackground.style.objectPosition=bgX.value+"% "+bgY.value+"%";
+      darkValue.textContent=darkness.value+"%";blurValue.textContent=blur.value+" px";
+      ratioField.hidden=isBanner; positionField.hidden=!isBanner; previewDismiss.hidden=isBanner;
+      previewLabel.hidden=!label.value.trim()&&!link.value.trim();
+      previewImage.hidden=!previewUrl; previewBackground.hidden=!bgUrl;
       previewTitle.textContent = headline.value.trim() || "Campaign title";
       previewText.textContent = description.value.trim() || "Your campaign description";
       previewLabel.textContent = label.value.trim() || "Call to action";
@@ -209,11 +262,11 @@
       const file = image.files[0];
       previewImage.hidden = !file;
       imageInfo.textContent = "";
-      if (file && (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 2097152)) {
+      if (file && (!["image/png","image/jpeg","image/webp"].includes(file.type) || file.size > 8388608)) {
         image.value = "";
         previewImage.hidden = true;
         previewImage.removeAttribute("src");
-        imageInfo.textContent = "Choose a PNG, JPEG or WebP under 2 MB.";
+        imageInfo.textContent = "Choose a PNG, JPEG or WebP under 8 MB.";
         return;
       }
       if (file) {
@@ -230,6 +283,18 @@
         };
       } else previewImage.removeAttribute("src");
     });
+    background.addEventListener("change",()=>{
+      if(bgUrl)URL.revokeObjectURL(bgUrl);bgUrl="";bgUploaded=null;bgInfo.textContent="";
+      const file=background.files[0];
+      if(file && ["image/png","image/jpeg","image/webp"].includes(file.type)&&file.size<=8388608){
+        bgUrl=URL.createObjectURL(file);previewBackground.src=bgUrl;
+        previewBackground.onload=()=>{bgInfo.textContent=previewBackground.naturalWidth+" × "+previewBackground.naturalHeight+" px";};
+        previewBackground.onerror=()=>{bgInfo.textContent="Invalid image";background.value="";URL.revokeObjectURL(bgUrl);bgUrl="";previewCreative();};
+      }else if(file){background.value="";bgInfo.textContent="Choose PNG, JPEG or WebP under 8 MB.";}
+      previewCreative();
+    });
+    // Re-crop when controls or format change; the uploaded creative must match the current preview.
+    form.addEventListener("input",()=>{uploaded=null;bgUploaded=null;});
     form.addEventListener("input", previewCreative);
     form.addEventListener("change", previewCreative);
     previewCreative();
@@ -240,7 +305,12 @@
     controls.className = "sl-advertiser-fields";
     controls.append(node("h3","Customize your advertisement"), options, placementGroup,
       fieldLabel("Title",headline),fieldLabel("Description",description),fieldLabel("Destination URL (HTTPS)",link),
-      fieldLabel("Button text",label),secondsField,fieldLabel("Accent colour",accent),imageField);
+      fieldLabel("Button text (optional)",label),secondsField,fieldLabel("Accent colour",accent),
+      bgField,fieldLabel("Background colour",bgColor),darkField,blurField,
+      fieldLabel("Background crop horizontal",bgX),fieldLabel("Background crop vertical",bgY),
+      imageField,ratioField,positionField,fieldLabel("Image corners",shape),
+      fieldLabel("Image crop horizontal",cropX),fieldLabel("Image crop vertical",cropY),
+      fieldLabel("Text colour",textColor),fieldLabel("Button colour",buttonColor));
     const previewColumn = node("div");
     previewColumn.className = "sl-advertiser-preview-column";
     previewColumn.append(node("h3","Live preview"),previewTools,placementLabel,previewFrame,
@@ -253,17 +323,38 @@
     panel.showModal();
 
     function renderCampaigns() {
+      list.replaceChildren();
       if (!campaigns.length) list.append(node("li", "No campaigns yet."));
       for (const ad of campaigns) {
         const removed = ad.review_state === "removed";
         const expired = Date.parse(ad.expires_at) <= Date.now();
-        const state = removed ? "Removed" : expired ? "Expired" : ad.paused ? "Paused" : "Published";
+        const state = removed ? "Removed" : ad.review_state==="pending" ? "Awaiting review" : expired ? "Expired" : ad.paused ? "Paused" : "Published";
         const row = node("li", ad.title + " · " + state + " ");
-        if (!removed && !expired && window.StudyLabCampaignTime) row.append(window.StudyLabCampaignTime.stamp(ad.expires_at));
-        if (!removed) {
+        if (ad.review_state==="published" && !expired && window.StudyLabCampaignTime) row.append(window.StudyLabCampaignTime.stamp(ad.expires_at));
+        row.append(node("p", "Daily-unique impressions: "+Number(ad.impressions||0).toLocaleString()+" · Clicks: "+Number(ad.clicks||0).toLocaleString()+
+          " · CTR: "+(Number(ad.impressions)>0?(100*Number(ad.clicks||0)/Number(ad.impressions)).toFixed(2):"0")+"%"));
+        if (ad.review_state==="published") {
+          const action = (caption, operation, payload=()=>({}))=>{
+            const b=node("button",caption);b.type="button";
+            b.onclick=async()=>{const values=payload();if(!values)return;b.disabled=true;
+              try{const {error}=await client.rpc("studylab_advertiser_manage",{p_id:ad.id,p_action:operation,...values});if(error)throw error;
+                const {data,error:readError}=await client.rpc("studylab_advertiser_campaigns");if(readError)throw readError;
+                campaigns=data||[];renderCampaigns();
+              }catch(e){status.textContent=e.message;b.disabled=false;}
+            };row.append(b);
+          };
+          if(!expired) {
+            action(ad.paused?"Resume":"Pause",ad.paused?"resume":"pause");
+            action("Edit text","edit",()=>{
+              const result={};
+              for(const key of ["title","body","link","label"]){const value=window.prompt(key,ad[key]||"");if(value===null)return null;result["p_"+key]=value;}
+              return result;
+            });
+          }
+          action("Remove","remove",()=>window.confirm("Remove this campaign? This does not automatically refund payment.")?{}:null);
           const renew = node("button", "Purchase another week");
           renew.type = "button";
-          renew.disabled = !paymentsAvailable;
+          renew.disabled = !paymentsAvailable || !eligible;
           renew.onclick = async () => {
             try {
               if (account.getUser()?.id !== userId || !paymentsAvailable) return;
@@ -281,33 +372,53 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (!selectedMode || account.getUser()?.id !== userId || !paymentsAvailable) return;
+      if (!selectedMode || account.getUser()?.id !== userId || !paymentsAvailable || !eligible) return;
       submit.disabled = true;
       image.disabled = true;
+      background.disabled = true;
       try {
-        const destination = new URL(link.value);
-        if (destination.protocol !== "https:" || destination.username || destination.password) {
-          throw Error("Use an HTTPS destination without credentials.");
+        let destination="";
+        if(link.value.trim()){
+          const url=new URL(link.value);
+          if(url.protocol!=="https:"||url.username||url.password||!label.value.trim())throw Error("Use an HTTPS destination and button text.");
+          destination=url.href;
         }
+        if(!headline.value.trim()&&!description.value.trim()&&!image.files[0]&&!background.files[0])throw Error("Add text or an image.");
         if (!await checkout.available()) throw Error("Payments are currently unavailable.");
-        const file = image.files[0];
-        if (file && !uploaded) {
-          const extensions = {"image/png":"png", "image/jpeg":"jpg", "image/webp":"webp"};
-          const extension = extensions[file.type];
-          if (!extension || file.size > 2097152) throw Error("Choose a PNG, JPEG or WebP under 2 MB.");
-          const path = userId + "/" + crypto.randomUUID() + "." + extension;
-          const {error} = await client.storage.from("studylab-ad-images").upload(path, file);
-          if (error) throw Error("Image upload failed. Try again.");
-          uploaded = path;
+        const banner=options.value==="banner";
+        async function cropAndUpload(file,width,height,x,y){
+          if(!file)return null;
+          if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>8388608)throw Error("Choose an image under 8 MB.");
+          const bitmap=await createImageBitmap(file);
+          try{
+            if(!bitmap.width||!bitmap.height||bitmap.width*bitmap.height>40000000)throw Error("Image dimensions are unsupported.");
+            const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
+            const scale=Math.max(width/bitmap.width,height/bitmap.height);
+            const sw=width/scale,sh=height/scale;
+            canvas.getContext("2d").drawImage(bitmap,(bitmap.width-sw)*Number(x)/100,(bitmap.height-sh)*Number(y)/100,sw,sh,0,0,width,height);
+            let blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.85));
+            if(!blob||blob.type!=="image/webp"||blob.size>2097152)blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.65));
+            if(!blob||blob.type!=="image/webp"||blob.size>2097152)throw Error("Image could not be compressed below 2 MB.");
+            if(account.getUser()?.id!==userId||!panel.open)throw Error("Session changed.");
+            const path=userId+"/"+crypto.randomUUID()+".webp";
+            const {error}=await client.storage.from("studylab-ad-images").upload(path,blob,{contentType:"image/webp"});
+            if(error)throw Error("Image upload failed.");
+            return path;
+          }finally{bitmap.close();}
         }
+        if(image.files[0]&&!uploaded)uploaded=await cropAndUpload(image.files[0],banner?600:ratio.value==="square"?1080:900,banner?600:ratio.value==="square"?1080:1200,cropX.value,cropY.value);
+        if(background.files[0]&&!bgUploaded)bgUploaded=await cropAndUpload(background.files[0],banner?1200:900,banner?480:1200,bgX.value,bgY.value);
         if (!panel.open || account.getUser()?.id !== userId) return;
-        await checkout.openCheckout("ad", {placement:options.value, title:headline.value, body:description.value,
-          link:destination.href, label:label.value, seconds:options.value === "banner" ? 15 : Number(seconds.value), image_path:uploaded, accent:accent.value});
+        await checkout.openCheckout("ad",{placement:options.value,title:headline.value.trim(),body:description.value.trim(),
+          link:destination,label:label.value.trim(),seconds:banner?15:Number(seconds.value),image_path:uploaded,accent:accent.value,
+          background_path:bgUploaded,bg_color:bgColor.value,text_color:textColor.value,button_color:buttonColor.value,darkness:Number(darkness.value),blur:Number(blur.value),
+          image_position:imagePosition.value,image_ratio:banner?"square":ratio.value,corner_shape:shape.value});
       } catch (error) {
         status.textContent = error.message;
       } finally {
-        submit.disabled = !paymentsAvailable;
+        submit.disabled = !paymentsAvailable || !eligible;
         image.disabled = false;
+        background.disabled = false;
       }
     });
     async function loadWorkspace() {
@@ -316,13 +427,13 @@
         paymentsAvailable = await checkout.available();
       } catch (_) {}
       if (!panel.isConnected || account.getUser()?.id !== userId) return;
-      paymentStatus.textContent = paymentsAvailable ? "Campaigns start after verified payment."
+      paymentStatus.textContent = !eligible ? "Purchasing is available to verified adult advertisers. Contact StudyLab administration to verify eligibility." : paymentsAvailable ? "Campaigns start after verified payment and content review."
         : "Checkout is unavailable. You can preview a campaign and view existing ads.";
-      submit.disabled = !paymentsAvailable;
+      submit.disabled = !paymentsAvailable || !eligible;
     }
     renderCampaigns();
     void loadWorkspace().then(() => {
-      if (paymentsAvailable) list.querySelectorAll("button").forEach(button => { button.disabled = false; });
+      renderCampaigns();
     });
   }
 
@@ -344,7 +455,9 @@
       if (error?.code === "42501") message = "Sign in with a registered account to create campaigns.";
       else if (error?.code === "PGRST202" || error?.code === "42883") message = "Campaign publishing is awaiting database setup on this deployment.";
       else if (error || !Array.isArray(data)) message = "The advertiser workspace is unavailable right now.";
-      open(user.id, data || [], message);
+      const {data:eligible,error:eligibilityError}=await client.rpc("studylab_advertiser_eligible");
+      if(version!==generation||account.getUser()?.id!==user.id)return;
+      open(user.id, data || [], message, !eligibilityError&&eligible===true);
     } catch (_) {
       if (version === generation) open(null, [], "The advertiser workspace is unavailable right now.");
     } finally {
