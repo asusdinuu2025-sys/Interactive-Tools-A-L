@@ -12,7 +12,7 @@ export async function openCheckout(product,details) {
   if (old) return;
   const dialog = document.createElement("dialog");
   dialog.id = "sl-payment-checkout";
-  dialog.className = "sl-advertiser-dialog";
+  dialog.className = "sl-advertiser-dialog sl-plus-dialog";
   dialog.setAttribute("aria-label","PayHere checkout");
   const form = document.createElement("form");
   const title = document.createElement("h2");
@@ -23,7 +23,9 @@ export async function openCheckout(product,details) {
   summary.textContent = "One-time payment" + (price ? " · Rs. "+price.toLocaleString("en-LK") : "");
   const fields = [["first_name","First name","given-name"],["last_name","Last name","family-name"],
     ["phone","Phone number","tel"],["address","Street address","street-address"],["city","City","address-level2"]];
-  form.append(title,summary);
+  const header=document.createElement("header");header.className="sl-plus-head";
+  const heading=document.createElement("div");heading.append(title,summary);
+  header.append(heading);
   for (const [name,label,autocomplete] of fields) {
     const wrapper = document.createElement("label");
     wrapper.textContent = label;
@@ -41,10 +43,14 @@ export async function openCheckout(product,details) {
   pay.textContent = "Continue to PayHere";
   const close=document.createElement("button");
   close.type="button";
-  close.textContent="Cancel";
+  close.textContent="×";close.className="sl-plus-close";close.setAttribute("aria-label","Close checkout");
   close.onclick=()=>dialog.close();
-  form.append(message,pay,close);
-  dialog.append(form);
+  header.append(close);
+  form.append(message,pay);
+  const help=document.createElement("footer");help.className="sl-ad-studio-help";
+  const support=document.createElement("a");support.href="tel:+94741799958";support.textContent="0741799958";
+  help.append("Contact us if you have trouble ",support);
+  dialog.append(header,form,help);
   document.body.append(dialog);
   dialog.addEventListener("close",()=>{dialog.remove();if(product!=="plus")window.dispatchEvent(new Event("studylab:ad-checkout-changed"));},{once:true});
   dialog.showModal();
