@@ -10,7 +10,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
     pretendToBeVisual:true,runScripts:'outside-only'
   });
   const w=dom.window;
-  let listed=[],claimCount=0,fetchCount=0,timerRequests=[],received=null,removed=false;
+  let listed=[],claimCount=0,fetchCount=0,timerRequests=[],received=null,removed=false,events=[];
   const uid='11111111-1111-4111-8111-111111111111';
   const client={
     auth:{getUser:async()=>({data:{user:{id:uid}},error:null})},
@@ -20,7 +20,9 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
         fetchCount++;return {data:listed,error:null};
       }};
     },
-    async rpc(name){
+    async rpc(name,args){
+      if(name==='studylab_popup_inbox'){fetchCount++;return {data:listed.map(p=>({...p,tracking_version:1})),error:null};}
+      if(name==='studylab_popup_event'){events.push(args.p_event);return {data:null,error:null};}
       assert.equal(name,'studylab_popup_claim');
       claimCount++;return {data:true,error:null};
     },
@@ -67,6 +69,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   shown.querySelector('.slpopup-close').click();
   await sleep(30);
   assert.equal(w.document.querySelector('.slpopup-toast'),null);
+  assert.deepEqual(events,["viewed","dismissed"]);
   const firstClaims=claimCount;
   received({eventType:'UPDATE',new:first});
   await sleep(30);

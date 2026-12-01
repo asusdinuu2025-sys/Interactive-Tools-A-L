@@ -1259,3 +1259,10 @@ body.study-room-page #studylabPetLauncher { display:none !important; visibility:
 .sl-pet-panel .sl-pet-setting > span,.sl-pet-panel .sl-pet-panel-head strong,.sl-pet-panel .sl-pet-panel-head small{border:0;background:transparent;box-shadow:none}
 .sl-pet-setting input[type=range]{min-width:0;width:40%;margin-left:auto;accent-color:#35b4e8}
 .sl-pet-setting output{min-width:4ch;text-align:right}
+
+/* Native top layer: the single pet remains sharp and never blocks dialog controls. */
+#studylabPetStage.sl-pet-elevated[popover]{position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:transparent;overflow:visible;visibility:visible!important;pointer-events:none!important;color:inherit}
+#studylabPetStage.sl-pet-elevated::backdrop{background:transparent;backdrop-filter:none;pointer-events:none}
+#studylabPetStage.sl-pet-elevated .sl-pet-character,#studylabPetStage.sl-pet-elevated .sl-pet-thought{pointer-events:none!important}
+#studylabPetStage.sl-pet-elevated.is-disabled{display:none!important}
+@media(prefers-reduced-motion:no-preference){#studylabPetStage:not(.is-disabled) .sl-pet-character{view-transition-name:sl-pet-character}::view-transition-group(sl-pet-character){animation-duration:.16s}::view-transition-old(sl-pet-character){animation:none;opacity:0}::view-transition-new(sl-pet-character){animation:none;opacity:1}}

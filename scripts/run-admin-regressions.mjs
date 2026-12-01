@@ -24,6 +24,8 @@ const cases=[
   "scripts/studylab-social-profile-crop-tests.cjs",
   "scripts/studylab-announcement-design-tests.cjs",
   "scripts/study-room-realtime-scale-tests.cjs",
+  "scripts/study-room-manual-tests.cjs",
+  "scripts/study-room-manual-ui-tests.cjs",
   "scripts/studylab-popup-realtime-delivery-check.cjs",
   "scripts/studylab-telegram-browser-check.cjs",
   "scripts/studylab-lesson-packs-browser-check.cjs",
@@ -38,6 +40,7 @@ const cases=[
   "scripts/studylab-payhere-lite-verify-tests.cjs",
   "scripts/studylab-plus-public-appearance-tests.cjs",
   "scripts/studylab-auth-pet-tests.cjs",
+  "scripts/studylab-pet-layer-tests.cjs",
   "scripts/studylab-advertiser-studio-tests.cjs",
   "scripts/studylab-advertiser-creative-sql-tests.cjs"
 ];

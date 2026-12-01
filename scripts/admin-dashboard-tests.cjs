@@ -208,6 +208,18 @@ async function setup(admin = true, options = {}) {
   assert.deepEqual([...expirySelect.options].map(x=>x.value),
     ["24h","7d","1m","3m","6m","9m","1y"]);
   assert.equal(expirySelect.value,"24h","Existing messages preserve 24-hour default");
+  const audience=popupForm.querySelector('[name="audience"]');
+  assert.deepEqual([...audience.options].map(o=>o.value),["all","registered","guests","free","plus","paid","granted","selected"]);
+  assert.equal(audience.value,"all");
+  audience.value="selected";audience.dispatchEvent(new w.Event("change"));
+  await wait();
+  assert.equal(popupForm.querySelector(".sladmin-popup-recipient-picker").hidden,false);
+  const recipient=popupForm.querySelector("[data-recipient-id]");
+  assert.ok(recipient,"Registered recipient search must return a selectable preview account");
+  recipient.click();
+  assert.match(popupForm.querySelector(".sladmin-popup-recipient-selected").textContent,/1 selected/);
+  audience.value="all";audience.dispatchEvent(new w.Event("change"));
+  assert.equal(popupForm.querySelector(".sladmin-popup-recipient-picker").hidden,true);
   expirySelect.value="6m";
   assert.equal(expirySelect.value,"6m");
   popupForm.querySelector('button[aria-label="Close pop-up editor"]').click();
@@ -456,7 +468,7 @@ async function setup(admin = true, options = {}) {
   assert.match(adminMarkup, /Loading dashboard/);
   assert.match(adminMarkup, /pr115-host-verified-v1/);
   assert.match(adminMarkup, /studylab-admin-config[.]js[?]v=pr115-host-verified-v1/);
-  assert.match(read("index.html"), /studylab-popups[.]js[?]v=pr130-guest-ads-fix-v2"/);
+  assert.match(read("index.html"), /studylab-popups[.]js[?]v=pr130-guest-ads-fix-v2-targeting-v1"/);
   assert.match(read("index.html"), /studylab-content[.]js[?]v=pr114-custom-sections-v1/);
   assert.match(adminMarkup,
     /class="sladmin-brand-mark" aria-hidden="true"><img\b[^>]*\bsrc="assets\/icon\/studylab-pwa\.svg(?:\?[^"]*)?"/,

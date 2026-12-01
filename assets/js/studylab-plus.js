@@ -2,7 +2,7 @@
 (function(root){
 "use strict";
 const core=["Live Study Room and standard timer","Social and Chat","Past papers and simulations","Existing profile pictures and themes","Tasks, notes and bookmarks","Guardian safety screening"];
-const planned=["Plus membership badge","Blue badge while Plus is active","No sponsored pop-up ads","Premium profile covers and avatar rings","Live study card wallpapers and gradients","Daily and weekly leaderboard doodles","Custom studying cards and chat bubbles","Chat bubble colours and 5 extra message fonts","Pet body shapes, eye styles, colours and auras","Compact and micro floating timer","Advanced personal study reports"];const future=[];
+const planned=["Plus membership badge","Blue badge while Plus is active","No sponsored pop-up ads","Premium profile covers and avatar rings","Live study card wallpapers and gradients","Daily and weekly leaderboard doodles","Custom studying cards and chat bubbles","Chat bubble colours and 5 extra message fonts","Pet body shapes, eye styles, colours and auras","Compact and micro floating timer","Advanced personal study reports","Missed Study Time Recovery · up to 7h/day and 28h/week, personal progress only"];const future=[];
 function normalize(s){return {enabled:s?.enabled===true,active:s?.active===true&&s?.enabled===true,granted:s?.granted===true,expires_at:s?.expires_at||null,billing_ready:false};}
 function eligible(u){return Boolean(u?.id&&!u.is_anonymous);}
 function demoAllowed(host){return /^deploy-preview-[0-9]+--studylablk\.netlify\.app$/.test(host)||["localhost","127.0.0.1"].includes(host);}

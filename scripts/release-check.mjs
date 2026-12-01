@@ -23,6 +23,7 @@ const syntaxFiles = [
   "assets/js/studylab-announcements.js",
   "assets/js/feed-drawer.js",
   "assets/js/study-room-analytics.js",
+  "assets/js/study-room-manual.js",
   "assets/js/study-room-mini-standalone.js",
   "assets/js/study-room-mini-timer.js",
   "assets/js/study-room-mini-appearance.js",

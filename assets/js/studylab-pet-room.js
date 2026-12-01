@@ -338,7 +338,8 @@
     const loader = document.getElementById("studylabLoader");
     const loading = Boolean(loader && !loader.classList.contains("is-exiting"));
 
-    stage.classList.toggle("is-site-loading-hidden", loading);
+    // Keep the companion visible; only its controls wait for the loader.
+    stage.classList.remove("is-site-loading-hidden");
     launcher.classList.toggle("is-site-loading-hidden", loading);
 
     if (loading) {
@@ -349,6 +350,7 @@
   }
 
   syncLoadingVisibility();
+  window.StudyLabPetLayer?.mount(stage);
 
   let loadingPollTimer = null;
   if (document.getElementById("studylabLoader")) {

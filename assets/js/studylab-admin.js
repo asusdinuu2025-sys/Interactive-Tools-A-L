@@ -1056,6 +1056,7 @@
         : (() => { const id = setTimeout(dismiss, seconds * 1000); return () => clearTimeout(id); })();
     }
   }
+  const popupAudienceLabels={all:"All users",registered:"Registered users only",guests:"Guest users only",free:"Free members (registered)",plus:"All active Plus members",paid:"Paid Plus members",granted:"Admin-granted Plus members",selected:"Manually selected users"};
   function popupEditor(record = null) {
     const dialog = el("dialog", undefined, "sladmin-dialog sladmin-popup-dialog");
     const form = el("form"), header = el("header"),
@@ -1092,6 +1093,58 @@
         data.link_label || "View",
         ["View","Open","Try","Read more","Learn more"],20),
     );
+    const audienceField=field("audience","Target audience",data.audience||"all","text",Object.entries(popupAudienceLabels));
+    audienceField.classList.add("sladmin-wide");
+    const audienceInput=audienceField.querySelector("select");
+    fields.append(audienceField);
+    const selected=new Map();
+    const picker=el("section",undefined,"sladmin-wide sladmin-popup-recipient-picker");
+    const searchLabel=el("label","Search registered users");
+    const query=el("input");query.type="search";query.placeholder="Name or username";query.maxLength=100;searchLabel.append(query);
+    const results=el("div",undefined,"sladmin-popup-recipient-results");
+    const summary=el("div",undefined,"sladmin-popup-recipient-selected");
+    const pickerStatus=el("p","Select up to 100 users.","sladmin-muted");pickerStatus.setAttribute("role","status");
+    const searchButton=button("Search",()=>{void lookup(0)});
+    const moreButton=button("More results",()=>{void lookup(page+1)});moreButton.hidden=true;
+    let page=0,searchGeneration=0,activeQuery="",lastRows=[];
+    function renderSelected(){
+      summary.replaceChildren(el("strong",selected.size+" selected"));
+      for(const [id,label] of selected)summary.append(button(label+" ×",()=>{selected.delete(id);renderSelected();renderResults();}));
+    }
+    function renderResults(){
+      results.replaceChildren();
+      for(const user of lastRows){
+        const label=el("label",undefined,"sladmin-popup-recipient-row"), check=el("input");
+        check.type="checkbox";check.checked=selected.has(user.id);check.dataset.recipientId=user.id;
+        const name=(user.display_name||"Registered account")+(user.username?" (@"+user.username+")":"");
+        check.onchange=()=>{if(check.checked){if(selected.size>=100){check.checked=false;pickerStatus.textContent="Maximum 100 users.";return;}selected.set(user.id,name);}else selected.delete(user.id);renderSelected();};
+        label.append(check,el("span",name));results.append(label);
+      }
+      if(!lastRows.length)results.append(el("p","No matching registered users.","sladmin-muted"));
+    }
+    async function lookup(nextPage){
+      const generation=++searchGeneration;searchButton.disabled=true;moreButton.disabled=true;
+      if(nextPage===0)activeQuery=query.value.trim();
+      pickerStatus.textContent="Searching…";
+      try{
+        const result=await api.popupRecipients(activeQuery,nextPage);
+        if(generation!==searchGeneration||!dialog.isConnected)return;
+        page=nextPage;lastRows=result.rows||[];renderResults();moreButton.hidden=!result.has_more;
+        pickerStatus.textContent="Selections are kept across search pages.";
+      }catch(e){if(generation===searchGeneration){console.warn("StudyLab recipient search:",e?.message||e);pickerStatus.textContent="Could not load registered users. Retry search.";}}
+      finally{if(generation===searchGeneration){searchButton.disabled=false;moreButton.disabled=false;}}
+    }
+    picker.append(searchLabel,searchButton,results,moreButton,summary,pickerStatus);
+    fields.append(picker);
+    audienceInput.disabled=!!record;
+    function updateAudience(){
+      picker.hidden=!!record||audienceInput.value!=="selected";
+      if(!picker.hidden&&!lastRows.length)void lookup(0);
+    }
+    audienceInput.addEventListener("change",updateAudience);
+    query.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();void lookup(0);}});
+    renderSelected();picker.hidden=true;
+    if(record)fields.append(el("p","Audience is locked for an existing message. "+(data.audience==="selected"?Number(data.recipient_count||0)+" selected recipients. ":"")+"Create a new message to change recipients.","sladmin-muted sladmin-wide"));
     fields.querySelector('[name="title"]').maxLength = 120;
     fields.querySelector('[name="message"]').maxLength = 800;
     const duration = fields.querySelector('[name="display_seconds"]');
@@ -1135,7 +1188,10 @@
         link: String(fd.get("link") || "").trim(),
         link_label: String(fd.get("link_label") || "View").trim(),
         starts_at,
+        audience:record?.audience||audienceInput.value,
+        recipient_ids:record?[]:[...selected.keys()],
       };
+      if(!record&&item.audience==="selected"&&!selected.size)throw Error("Select at least one registered recipient.");
       if (!item.title || !item.message || item.title.length>120 ||
           item.message.length>800 || !Number.isInteger(item.display_seconds) ||
           (item.display_seconds !== 0 && (item.display_seconds<3 || item.display_seconds>60)) ||
@@ -1162,7 +1218,7 @@
       try {
         const item = readForm();
         if (!record && !api.preview && !confirm(
-          "Send this pop-up to StudyLab visitors for " +
+          "Send this pop-up to "+popupAudienceLabels[item.audience]+(item.audience==="selected"?" ("+item.recipient_ids.length+")":"")+" for " +
           fields.querySelector('[name="expiry_period"]').selectedOptions[0].text +
           " after its scheduled start?")) return;
         await api.popupSet(record ? "update" : "create", item);
@@ -1184,7 +1240,7 @@
     host.append(el("p",
       api.preview
         ? "PREVIEW ONLY · These messages are saved on this device and never sent to students. Open the production StudyLab Admin Dashboard to publish."
-        : "LIVE PUBLISHING · Choose 24 hours, 7 days, 1, 3, 6, or 9 months, or 1 year of delivery eligibility. Display time is separately 3–60 seconds or until the visitor clicks ×. Each student receives a message once.",
+        : "LIVE PUBLISHING · Choose 24 hours, 7 days, 1, 3, 6, or 9 months, or 1 year of delivery eligibility. Display time is separately 3–60 seconds or until the visitor clicks ×. Each eligible account receives a message once. Audiences are evaluated when delivered; rendered and dismissed counts are recorded for updated clients.",
       "sladmin-preview-explanation"), toolbar, list);
     const rows = await api.popups();
     if (version !== request) return;
@@ -1198,7 +1254,8 @@
         state + " · " + p.variant + " · " + p.placement +
           " · " + (p.display_seconds === 0 ? "Until ×" : p.display_seconds + " sec") + " · Expires " +
           new Date(end).toLocaleString() +
-          " · Seen by " + (p.delivered || 0) + " accounts",
+          " · Audience: "+(popupAudienceLabels[p.audience]||popupAudienceLabels.all)+(p.audience==="selected"?" ("+Number(p.recipient_count||0)+")":"")+
+          " · Delivered (claimed): "+Number(p.delivered||0)+" · Viewed (rendered): "+(p.viewed??"Unavailable")+" · Dismissed: "+(p.dismissed??"Unavailable"),
         [
           button("Preview", () => floatingPreview(p)),
           button("Edit", () => popupEditor(p)),

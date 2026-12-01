@@ -25,6 +25,7 @@ async function makePage(path, gate = true) {
       }};
     },
     async rpc(name) {
+      if(name==="studylab_popup_inbox")return {error:{code:"PGRST202"}};
       assert.equal(name,"studylab_popup_claim");
       counters.claimed++;
       return {data:true,error:null};

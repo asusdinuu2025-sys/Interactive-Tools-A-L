@@ -30,6 +30,7 @@ async function visit(path, startupSucceeded, initiallyHidden) {
       })};
     },
     rpc:async(name)=>{
+      if(name==="studylab_popup_inbox")return {error:{code:"PGRST202"}};
       assert.equal(name,"studylab_popup_claim");claims++;return{data:true,error:null};
     }
   };
