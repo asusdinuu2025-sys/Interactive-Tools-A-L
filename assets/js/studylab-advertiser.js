@@ -431,7 +431,7 @@
     const controlColumn=node("div");controlColumn.className="sl-ad-control-column";controlColumn.append(tabs,controls);
     const workspace=node("div");workspace.className="sl-ad-workspace";workspace.append(controlColumn,previewColumn);
     status.className="sl-ad-editor-status";
-    form.append(workspace,status,summary);
+    form.append(workspace,summary);
     editor.append(editorTop,form);
     const landing=node("div");landing.className="sl-ad-studio-landing";
     const modeHeading=node("h3","Choose your advertisement type");
@@ -439,7 +439,7 @@
     const campaignPanel=node("section");campaignPanel.className="sl-ad-campaign-panel";campaignPanel.append(campaignsHeading,list);
     paymentStatus.className="sl-ad-payment-notice";
     landing.append(modeHeading,modeChooser,paymentStatus,campaignPanel);
-    panel.append(header,landing,editor,help);
+    panel.append(header,landing,editor,status,help);
     changeTab("content");
     previewCreative();
     document.body.append(panel);
