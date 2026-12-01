@@ -7,7 +7,13 @@ let cached;
 
 async function json(url,options) {
   const response = await fetch(url,{...options,signal:AbortSignal.timeout(8000)});
-  if (!response.ok) throw Error("Service unavailable");
+  if (!response.ok) {
+    // Return only the explicitly recognized inventory error, never raw provider/database errors.
+    let data;try{data=await response.json();}catch(_){}
+    const failure=Error("Service unavailable");
+    if(data?.message==="This pop-up placement is currently in use")failure.code="AD_SLOT_BOOKED";
+    throw failure;
+  }
   return response.status === 204 ? null : JSON.parse(await response.text() || "null");
 }
 
@@ -79,6 +85,6 @@ exports.handler = async event => {
       items:product==="plus"?"StudyLab Plus":"StudyLab Ads · 7 days",
       return_url:origin+"/",cancel_url:origin+"/",notify_url:origin+"/.netlify/functions/payhere?notify=1",
       hash:md5(merchant+order.id+amount+"LKR"+secretHash)}});
-  } catch { return reply(400,{error:"Unable to start this checkout. Check account eligibility and billing details."}); }
+  } catch(error) { if(error?.code==="AD_SLOT_BOOKED")return reply(409,{error:"This pop-up placement is currently in use. Close checkout and choose another placement or try again after it becomes available."});return reply(400,{error:"Unable to start this checkout. Check account eligibility and billing details."}); }
 };
 

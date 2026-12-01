@@ -7,22 +7,25 @@ export async function available() {
 }
 
 export async function openCheckout(product,details) {
+  if (["ad","renew"].includes(product) && (!Number.isSafeInteger(details.expected_amount_minor) || details.expected_amount_minor <= 0)) throw Error("Refresh your advertising quote before checkout.");
   const old = document.querySelector("#sl-payment-checkout");
   if (old) return;
   const dialog = document.createElement("dialog");
   dialog.id = "sl-payment-checkout";
-  dialog.className = "sl-advertiser-dialog";
+  dialog.className = "sl-advertiser-dialog sl-plus-dialog";
   dialog.setAttribute("aria-label","PayHere checkout");
   const form = document.createElement("form");
   const title = document.createElement("h2");
   title.textContent = "Billing details";
   const summary = document.createElement("p");
   const price = product === "plus" ? ({1:199,3:499,12:1799})[details.months] :
-    ({banner:499,left:999,right:999,center:1499})[details.placement];
+    Number.isSafeInteger(details.expected_amount_minor) ? details.expected_amount_minor / 100 : undefined;
   summary.textContent = "One-time payment" + (price ? " · Rs. "+price.toLocaleString("en-LK") : "");
   const fields = [["first_name","First name","given-name"],["last_name","Last name","family-name"],
     ["phone","Phone number","tel"],["address","Street address","street-address"],["city","City","address-level2"]];
-  form.append(title,summary);
+  const header=document.createElement("header");header.className="sl-plus-head";
+  const heading=document.createElement("div");heading.append(title,summary);
+  header.append(heading);
   for (const [name,label,autocomplete] of fields) {
     const wrapper = document.createElement("label");
     wrapper.textContent = label;
@@ -40,12 +43,17 @@ export async function openCheckout(product,details) {
   pay.textContent = "Continue to PayHere";
   const close=document.createElement("button");
   close.type="button";
-  close.textContent="Cancel";
+  close.textContent="×";close.className="sl-plus-close";close.setAttribute("aria-label","Close checkout");
   close.onclick=()=>dialog.close();
-  form.append(message,pay,close);
-  dialog.append(form);
+  header.append(close);
+  form.append(message,pay);
+  const help=document.createElement("footer");help.className="sl-ad-studio-help";
+  const support=document.createElement("a");support.href="tel:+94741799958";support.textContent="0741799958";
+  help.append("Contact us if you have trouble ",support);
+  dialog.append(header,form);
+  if(product!=="plus")dialog.append(help);
   document.body.append(dialog);
-  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+  dialog.addEventListener("close",()=>{dialog.remove();if(product!=="plus")window.dispatchEvent(new Event("studylab:ad-checkout-changed"));},{once:true});
   dialog.showModal();
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -59,6 +67,7 @@ export async function openCheckout(product,details) {
       if (!response.ok) throw Error(result.error || "Checkout unavailable.");
       if (!["https://www.payhere.lk/pay/checkout","https://sandbox.payhere.lk/pay/checkout"].includes(result.endpoint))
         throw Error("Payment destination unavailable.");
+      if (["ad","renew"].includes(product) && (result.fields?.currency !== "LKR" || Math.round(Number(result.fields?.amount)*100) !== details.expected_amount_minor)) throw Error("The campaign price changed. Refresh the advertising quote.");
       if (!dialog.open) return;
       const redirect=document.createElement("form");
       redirect.method="post";
@@ -70,7 +79,7 @@ export async function openCheckout(product,details) {
       }
       document.body.append(redirect);
       redirect.submit();
-    } catch(error) { message.textContent=error.message; pay.disabled=false; }
+    } catch(error) { message.textContent=error.message; pay.disabled=false;if(product!=="plus")window.dispatchEvent(new Event("studylab:ad-checkout-changed")); }
   };
 }
 

@@ -64,7 +64,17 @@
     card.style.setProperty("--ann-dp-size",d.dp_size+"%");
     card.style.setProperty("--ann-dp-factor",String(d.dp_size/100));
     dp.style.objectFit=d.dp_fit;
-    const portrait=d.layout==="profile"?(d.dp_url||url):"";
+    const paid=item.kind==="paid-sponsor";
+    const paidCorner=paid&&typeof item.sponsored_corner==="string"&&item.sponsored_corner.startsWith("https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-ad-images/")?item.sponsored_corner:"";
+    const portrait=paid?paidCorner:d.layout==="profile"?(d.dp_url||url):"";
+    if(paid&&item.sponsored_style&&Object.keys(item.sponsored_style).length){
+      card.dataset.adCreative="true";
+      window.StudyLabSponsored?.styleCreative(card,item.sponsored_style);
+    }else{
+      delete card.dataset.adCreative;
+      for(const p of ["--ad-bg","--ad-text","--ad-button","--ad-dark","--ad-blur"])card.style.removeProperty(p);
+      delete card.dataset.imagePosition;delete card.dataset.imageRatio;delete card.dataset.cornerShape;
+    }
     dp.hidden=!portrait;if(portrait)dp.src=portrait;else dp.removeAttribute("src");
     card.classList.toggle("has-ann-dp",Boolean(portrait));
     if(d.badge)els.badge.textContent=d.badge;
@@ -80,7 +90,7 @@
     about:'<svg viewBox="0 0 230 150" fill="none" aria-hidden="true"><path d="M50 111V46l65-23 65 23v65l-65 23-65-23Z" stroke="currentColor" stroke-width="3"/><path d="m50 46 65 25 65-25m-65 25v63" stroke="#8ddfff" stroke-width="3"/><path d="m90 49 25-10 25 10-25 10-25-10ZM102 57v12" stroke="#bd9fff" stroke-width="3" stroke-linejoin="round"/><circle cx="176" cy="32" r="14" fill="#83ddff" fill-opacity=".18" stroke="#83ddff" stroke-width="2"/></svg>'
   };
   let items=[],historyItems=[],current=0,admin=false,loadGeneration=0;
-  let interactionUntil=0,hovered=false,visible=true,rotation=null;
+  let interactionUntil=0,hovered=false,visible=!("IntersectionObserver" in window),rotation=null;
   let slideTimer=null,revealTimer=null;
   let historyDialog=null,managerDialog=null,aboutDialog=null;
   function safeDestination(raw){
@@ -177,7 +187,7 @@
   function explore(item){
     interactionUntil=Date.now()+2000;
     if(item?.ends_at&&Date.parse(item.ends_at)<=Date.now()){void loadAnnouncements();return;}
-    if(item?.target_path)navigate(item.target_path);
+    if(item?.target_path){if(item.kind==="paid-sponsor")window.StudyLabSponsored?.track(item.id,"click");navigate(item.target_path);}
   }
   function render(){
     if(!items.length){
@@ -193,6 +203,7 @@
     els.title.textContent=item.title;
     els.body.textContent=item.body;
     els.action.textContent=item.cta_label||"Explore";
+    if(cta)cta.hidden=item.kind==="paid-sponsor"&&!item.target_path;
     els.main.setAttribute("aria-label",item.title+". "+(item.cta_label||"Explore"));
     els.art.innerHTML=item.art_key==="none"?"":(art[item.art_key]||art.announcement);
     const url=bannerUrl(item);
@@ -204,6 +215,7 @@
     card.classList.toggle("sl-discovery-image-only",(item.display_mode==="image"||item.design?.layout==="clean-image")&&Boolean(url));
     card.classList.toggle("sl-discovery-no-art",item.art_key==="none");
     card.dataset.discoveryKind=item.kind||"announcement";
+    if(item.kind==="paid-sponsor"&&visible&&!document.hidden)window.StudyLabSponsored?.track(item.id,"impression");
     card.dataset.transitionStyle=item.transition_style||"fade";
     const destination=safeDestination(item.target_path);
     els.main.title=destination&&isExternal(destination)?"Opens external website in a new tab":item.title;
@@ -265,7 +277,7 @@
   card.addEventListener("focusout",e=>{if(!card.contains(e.relatedTarget))hovered=false;});
   card.addEventListener("touchstart",()=>{interactionUntil=Date.now()+2000;},{passive:true});
   if("IntersectionObserver" in window){
-    new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;},{threshold:.25}).observe(card);
+    new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;if(visible&&!document.hidden&&items[current]?.kind==="paid-sponsor")window.StudyLabSponsored?.track(items[current].id,"impression");},{threshold:.25}).observe(card);
   }
   let designAvailable=true;
   async function readBanners(){

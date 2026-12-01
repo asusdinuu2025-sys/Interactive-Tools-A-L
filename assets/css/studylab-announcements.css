@@ -674,3 +674,15 @@ html[data-theme="light"] .sl-ann-crop-box{box-shadow:
 }
 
 .sl-ann-crop-result[data-aspect="square"]{aspect-ratio:1;max-width:300px;margin-inline:auto}
+
+/* Paid creatives never alter ordinary announcement styles. */
+.sl-discovery-card[data-ad-creative=true] { background:var(--ad-bg,#172c4e)!important; }
+.sl-discovery-card[data-ad-creative=true] .sl-discovery-custom-image { opacity:1; filter:blur(var(--ad-blur,0px)); }
+.sl-discovery-card[data-ad-creative=true].has-uploaded-banner .sl-discovery-slide-main { background:rgba(0,0,0,var(--ad-dark,.65))!important; }
+.sl-discovery-card[data-ad-creative=true] :is(.sl-discovery-title,.sl-discovery-body) { color:var(--ad-text,#fff)!important; }
+.sl-discovery-card[data-ad-creative=true] .sl-discovery-cta { color:white!important; background:var(--ad-button,#2563eb)!important; }
+.sl-discovery-card[data-ad-creative=true] .sl-discovery-cta[hidden] { display:none!important; }
+.sl-discovery-card[data-ad-creative=true][data-corner-shape=square] .sl-ann-channel-dp { border-radius:0; }
+.sl-discovery-card[data-ad-creative=true][data-corner-shape=round] .sl-ann-channel-dp { border-radius:50%; }
+.sl-discovery-card[data-ad-creative=true][data-image-position=left].has-ann-dp .sl-ann-channel-dp { right:auto; left:clamp(30px,4vw,45px); }
+.sl-discovery-card[data-ad-creative=true][data-image-position=left].has-ann-dp .sl-discovery-copy { margin-inline-start:auto; }

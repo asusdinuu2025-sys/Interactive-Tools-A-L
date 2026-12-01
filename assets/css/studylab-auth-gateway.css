@@ -719,3 +719,5 @@ body:has(#studylab-auth-gateway:not([hidden])) {
   #studylab-auth-gateway .auth-story{min-height:440px}
   #studylab-auth-gateway .auth-panel{min-height:520px}
 }
+
+#studylab-auth-gateway .auth-upgrade-dismiss{position:absolute;right:15px;top:15px;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#8199bf22;border:1px solid #8199bf55;color:inherit;font:1.4rem/1 system-ui;cursor:pointer}#studylab-auth-gateway .auth-upgrade-dismiss[hidden]{display:none!important}

@@ -511,6 +511,11 @@
     more.type = "button";
     more.hidden = true;
     const state = element("p", "Loading sponsored campaigns…");
+    const stats=element("p","Loading advertising analytics…");
+    const trends=element("details");
+    const allow=element("button","Verify adult advertiser");
+    allow.type="button";
+    allow.hidden=true;
     state.setAttribute("role", "status");
     const rows = element("div");
     const readOnly = api.preview || api.connectedPreview;
@@ -518,13 +523,57 @@
     form.append(placement, ...fields, publish);
     panel.append(element("h3", "Sponsored campaigns"),
       element("p", "Announcement banners reach all Home audiences. Sponsored pop-ups reach eligible free accounts."),
-      form, state, rows, more);
+      form, allow, stats, trends, state, rows, more);
     host.append(panel);
+    const settingsForm=element("form",null,"slgrowth-toolbar");
+    settingsForm.hidden=true;
+    const config={};
+    for(const [key,caption,type] of [
+      ["banner_enabled","Enable paid announcement banners","checkbox"],
+      ["popup_enabled","Enable paid pop-ups","checkbox"],
+      ["banner_minor","Banner price (LKR)","number"],
+      ["corner_minor","Corner pop-up price (LKR)","number"],
+      ["center_minor","Centre pop-up price (LKR)","number"],
+      ["min_interval","Minimum minutes between pop-ups","number"],
+      ["daily_limit","Maximum paid pop-ups per day","number"]
+    ]){
+      const field=element("input");field.type=type;
+      if(type==="number"){field.required=true;field.min=key.endsWith("_minor")?"1":key==="min_interval"?"15":"1";field.max=key.endsWith("_minor")?"1000000":key==="min_interval"?"1440":"5";field.step=key.endsWith("_minor")?"0.01":"1";}
+      const wrapper=element("label",caption);wrapper.append(field);config[key]=field;settingsForm.append(wrapper);
+    }
+    const saveSettings=element("button","Save advertising controls");settingsForm.append(saveSettings);
+    panel.insertBefore(settingsForm,allow);
+    async function loadSettings(){
+      if(readOnly)return;
+      try{const values=await api.adSettings();if(!values||typeof values.banner_enabled!=="boolean")throw Error("Advertising settings unavailable.");
+        for(const [key,field] of Object.entries(config)){if(field.type==="checkbox")field.checked=values[key];else field.value=key.endsWith("_minor")?values[key]/100:values[key];}
+        settingsForm.hidden=false;
+      }catch(_){settingsForm.hidden=true;}
+    }
+    settingsForm.onsubmit=async event=>{
+      event.preventDefault();const values={};
+      for(const [key,field] of Object.entries(config))values[key]=field.type==="checkbox"?field.checked:key.endsWith("_minor")?Math.round(Number(field.value)*100):Number(field.value);
+      if(!(values.banner_minor<values.corner_minor&&values.corner_minor<values.center_minor)){state.textContent="Prices must increase from banner to corner to centre.";return;}
+      saveSettings.disabled=true;
+      try{await api.adSettings(values);await loadSettings();state.textContent="Advertising controls saved.";}catch(e){state.textContent=e.message;}finally{saveSettings.disabled=false;}
+    };
+    void loadSettings();
+    allow.hidden=readOnly;
+    allow.onclick=async()=>{
+      const id=window.prompt("Registered advertiser account UUID");
+      if(!id||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return;
+      if(!window.confirm("Confirm you have independently verified this advertiser is an eligible adult and authorized to advertise."))return;
+      allow.disabled=true;
+      try{await api.campaignAction("allow",{p_user:id});state.textContent="Advertiser verified.";}catch(e){state.textContent=e.message;}finally{allow.disabled=false;}
+    };
     let cursor = null;
     async function load(before = null) {
       more.disabled = true;
       try {
         const entries = await api.campaigns(before);
+        try{const report=await api.adStats();stats.textContent="Active: "+report.active+" · Awaiting review: "+report.pending+" · Daily-unique impressions: "+report.impressions+" · Clicks: "+report.clicks+" · CTR: "+(Number(report.impressions)>0?(100*Number(report.clicks)/Number(report.impressions)).toFixed(2):"0")+"%";trends.replaceChildren(element("summary","Last 30 days of advertising engagement"));
+          for(const day of report.daily_stats||[])trends.append(element("p",day.day+" · "+day.impressions+" daily-unique impressions · "+day.clicks+" clicks"));
+        }catch(_){stats.textContent="Advertising engagement metrics unavailable on this deployment.";trends.replaceChildren();}
         if (!panel.isConnected) return;
         form.hidden = readOnly;
         if (before === null) rows.replaceChildren();
@@ -535,9 +584,16 @@
           const expiry = new Date(item.expires_at);
           const expired = expiry.getTime() <= Date.now();
           copy.append(element("strong", item.title), element("p", item.placement + " · " +
-            (item.review_state === "removed" ? "Removed" : expired ? "Expired" : item.paused ? "Paused" : "Active")),
+            (item.review_state === "removed" ? "Removed" : item.review_state==="slot_conflict"?"Paid · placement unavailable — resolve or refund":item.review_state==="pending"?"Awaiting review":expired ? "Expired" : item.paused ? "Paused" : "Active")),
             element("p", item.body),
             element("small", item.label + " · " + item.link));
+          for(const [name,path] of [["Artwork",item.image_path],["Background",item.design?.background_path]]){
+            if(typeof path!=="string"||!(/^[a-f0-9-]+\/[a-z0-9-]+[.](png|jpg|webp)$/).test(path))continue;
+            const image=element("img");image.alt=name;image.loading="lazy";
+            image.style.cssText="max-width:160px;max-height:120px;object-fit:contain;display:block";
+            image.src="https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-ad-images/"+path;
+            copy.append(element("small",name),image);
+          }
           if (item.review_state === "published") {
             copy.append(window.StudyLabCampaignTime.stamp(item.expires_at));
             if (item.renewal_requested_at) copy.append(element("p", "Renewal requested"));
@@ -562,6 +618,7 @@
               });
               actions.append(action);
             };
+            if(item.review_state==="pending"||item.review_state==="slot_conflict")review("Approve & publish","approve",()=>window.confirm("Confirm that all images, text and linked content are age-appropriate and suitable for StudyLab. Approve this campaign?")?{}:null);
             review("Edit", "edit", () => {
               const edited = {};
               for (const [key, label] of [["title", "Title"], ["body", "Description"],
