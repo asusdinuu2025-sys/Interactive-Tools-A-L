@@ -179,7 +179,8 @@ begin
   return coalesce((select jsonb_agg(to_jsonb(c) order by c.id desc)
     from (select id, title, placement, review_state, paused, expires_at, renewal_requested_at, image_path, accent, design, body, link, label, seconds,
           (select coalesce(sum(impressions),0) from studylab_private.ad_daily_stats s where s.campaign_id=sponsored_campaigns.id) impressions,
-          (select coalesce(sum(clicks),0) from studylab_private.ad_daily_stats s where s.campaign_id=sponsored_campaigns.id) clicks
+          (select coalesce(sum(clicks),0) from studylab_private.ad_daily_stats s where s.campaign_id=sponsored_campaigns.id) clicks,
+          (select coalesce(jsonb_agg(jsonb_build_object('day',s.day,'impressions',s.impressions,'clicks',s.clicks) order by s.day),'[]'::jsonb) from studylab_private.ad_daily_stats s where s.campaign_id=sponsored_campaigns.id and s.day>=((now() at time zone 'Asia/Colombo')::date-29)) daily_stats
           from studylab_private.sponsored_campaigns
           where advertiser_id = auth.uid() order by id desc limit 25) c), '[]'::jsonb);
 end;
@@ -214,11 +215,11 @@ begin
       return '[]'::jsonb;
     end;
   end if;
-  return coalesce((select jsonb_agg(to_jsonb(c) order by c.published_at desc, c.id desc)
+  return coalesce((select jsonb_agg(to_jsonb(c) order by case when p_popup then md5(c.id::text || current_date::text || coalesce(auth.uid()::text,'')) else '' end, c.published_at desc, c.id desc)
     from (select id, placement, title, body, link, label, seconds, published_at, expires_at, image_path, accent, design
       from studylab_private.sponsored_campaigns
       where review_state = 'published' and not paused and expires_at > now() and (placement <> 'banner') = p_popup
-      order by case when p_popup then md5(id::text || (current_date::text) || coalesce(auth.uid()::text,'')) else '' end, published_at desc, id desc limit case when p_popup then 1 else 20 end) c), '[]'::jsonb);
+      order by case when p_popup then md5(id::text || (current_date::text) || coalesce(auth.uid()::text,'')) else '' end, published_at desc, id desc limit case when p_popup then 5 else 20 end) c), '[]'::jsonb);
 end;
 $$;
 create or replace function public.studylab_admin_review_campaign(
@@ -292,7 +293,8 @@ create function public.studylab_admin_ad_stats() returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin
  if not coalesce(public.studylab_social_is_admin(),false) then raise exception 'Admin access required'; end if;
- return jsonb_build_object('impressions',(select coalesce(sum(impressions),0) from studylab_private.ad_daily_stats),'clicks',(select coalesce(sum(clicks),0) from studylab_private.ad_daily_stats),'active',(select count(*) from studylab_private.sponsored_campaigns where review_state='published' and not paused and expires_at>now()),'pending',(select count(*) from studylab_private.sponsored_campaigns where review_state='pending'));
+ return jsonb_build_object('impressions',(select coalesce(sum(impressions),0) from studylab_private.ad_daily_stats),'clicks',(select coalesce(sum(clicks),0) from studylab_private.ad_daily_stats),'active',(select count(*) from studylab_private.sponsored_campaigns where review_state='published' and not paused and expires_at>now()),'pending',(select count(*) from studylab_private.sponsored_campaigns where review_state='pending'),
+ 'daily_stats',(select coalesce(jsonb_agg(to_jsonb(t) order by t.day),'[]'::jsonb) from (select day,sum(impressions) impressions,sum(clicks) clicks from studylab_private.ad_daily_stats where day>=((now() at time zone 'Asia/Colombo')::date-29) group by day)t));
 end; $$;
 revoke all on function public.studylab_advertiser_eligible(),public.studylab_advertiser_manage(bigint,text,text,text,text,text),public.studylab_record_ad_event(bigint,text),public.studylab_admin_ad_stats() from public,anon,authenticated;
 grant execute on function public.studylab_advertiser_eligible(),public.studylab_advertiser_manage(bigint,text,text,text,text,text),public.studylab_record_ad_event(bigint,text),public.studylab_admin_ad_stats() to authenticated;
