@@ -139,17 +139,21 @@
     const isGuest = Boolean(window.StudyLabAccount?.getUser?.()?.is_anonymous);
     accountMenu.innerHTML = isGuest ? `
       <div class="account-menu-heading">GUEST SESSION</div>
+      <button type="button" role="menuitem" data-account-action="view">
+        <span class="account-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="9" r="3.2"/><path d="M5.2 19.4c.4-3.6 2.9-5.5 6.8-5.5s6.4 1.9 6.8 5.5"/></svg></span>
+        <span class="account-menu-copy"><strong>View Profile</strong><small>Preview your Guest profile</small></span>
+      </button>
       <button type="button" role="menuitem" data-account-action="profile">
         <span class="account-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m4 20 4.2-.8L19 8.4a2.2 2.2 0 0 0-3.1-3.1L5.1 16.1 4 20Z"/><path d="m13.9 7.3 3.1 3.1"/></svg></span>
         <span class="account-menu-copy"><strong>Edit profile</strong><small>Update your student details</small></span>
       </button>
       <div class="account-menu-divider"></div>
       <button type="button" role="menuitem" data-account-action="signup">
-        <span class="account-menu-icon" aria-hidden="true">＋</span>
+        <span class="account-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="9" cy="7" r="3.5"/><path d="M2.5 20v-1.5a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4V20M19 6v6m-3-3h6"/></svg></span>
         <span class="account-menu-copy"><strong>Create StudyLab account</strong><small>Connect Google and keep this Guest session</small></span>
       </button>
       <button type="button" role="menuitem" data-account-action="login">
-        <span class="account-menu-icon" aria-hidden="true">↗</span>
+        <span class="account-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M14 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5M3 12h12m-4-4 4 4-4 4"/></svg></span>
         <span class="account-menu-copy"><strong>Sign in to existing account</strong><small>Continue with your registered Google account</small></span>
       </button>
       <p class="account-menu-status" role="status" hidden></p>` : `
@@ -168,7 +172,7 @@
         <span class="account-menu-copy"><strong>Sign out</strong><small>Sign out of this StudyLab account</small></span>
       </button>
       <p class="account-menu-status" role="status" hidden></p>`;
-    if(!isGuest)void window.StudyLabPlus?.attachMenu?.(accountMenu,closeAccountMenu,positionAccountMenu);
+    void window.StudyLabPlus?.attachMenu?.(accountMenu,closeAccountMenu,positionAccountMenu);
     const status=accountMenu.querySelector(".account-menu-status");
     if(status){
       const updates=document.createElement("button");
