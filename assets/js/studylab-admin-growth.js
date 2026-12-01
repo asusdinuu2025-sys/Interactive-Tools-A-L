@@ -512,6 +512,7 @@
     more.hidden = true;
     const state = element("p", "Loading sponsored campaigns…");
     const stats=element("p","Loading advertising analytics…");
+    const trends=element("details");
     const allow=element("button","Verify adult advertiser");
     allow.type="button";
     allow.hidden=true;
@@ -522,7 +523,7 @@
     form.append(placement, ...fields, publish);
     panel.append(element("h3", "Sponsored campaigns"),
       element("p", "Announcement banners reach all Home audiences. Sponsored pop-ups reach eligible free accounts."),
-      form, allow, stats, state, rows, more);
+      form, allow, stats, trends, state, rows, more);
     host.append(panel);
     const settingsForm=element("form",null,"slgrowth-toolbar");
     settingsForm.hidden=true;
@@ -570,7 +571,9 @@
       more.disabled = true;
       try {
         const entries = await api.campaigns(before);
-        try{const report=await api.adStats();stats.textContent="Active: "+report.active+" · Awaiting review: "+report.pending+" · Daily-unique impressions: "+report.impressions+" · Clicks: "+report.clicks+" · CTR: "+(Number(report.impressions)>0?(100*Number(report.clicks)/Number(report.impressions)).toFixed(2):"0")+"%";}catch(_){stats.textContent="Advertising engagement metrics unavailable on this deployment.";}
+        try{const report=await api.adStats();stats.textContent="Active: "+report.active+" · Awaiting review: "+report.pending+" · Daily-unique impressions: "+report.impressions+" · Clicks: "+report.clicks+" · CTR: "+(Number(report.impressions)>0?(100*Number(report.clicks)/Number(report.impressions)).toFixed(2):"0")+"%";trends.replaceChildren(element("summary","Last 30 days of advertising engagement"));
+          for(const day of report.daily_stats||[])trends.append(element("p",day.day+" · "+day.impressions+" daily-unique impressions · "+day.clicks+" clicks"));
+        }catch(_){stats.textContent="Advertising engagement metrics unavailable on this deployment.";trends.replaceChildren();}
         if (!panel.isConnected) return;
         form.hidden = readOnly;
         if (before === null) rows.replaceChildren();
