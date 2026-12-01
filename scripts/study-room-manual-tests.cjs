@@ -26,6 +26,8 @@ const assert=require("node:assert/strict");const fs=require("node:fs");const {PG
  await as(free);assert.equal((await history()).sessions.length,0);await assert.rejects(change("delete",{id:entry.id}),/not found/);
  await as(paid);await change("update",{...draft,id:entry.id,minutes:240});assert.equal((await history()).days[0].seconds,21600);
  await db.exec("reset role");await db.query("insert into public.study_room_credit_segments values($1,($2::date+time '15:00') at time zone 'Asia/Colombo',($2::date+time '16:00') at time zone 'Asia/Colombo')",[paid,yesterday]);await as(paid);await assert.rejects(change("create",{...draft,start_time:"15:30",minutes:30}),/tracked study/);
+ // Adjacent nonoverlapping intervals remain valid; rejected submissions change nothing.
+ const adjacent=await change("create",{...draft,start_time:"16:00",minutes:5});assert.equal(adjacent.saved,true);await change("delete",{id:adjacent.id});assert.equal((await history()).sessions.length,2);
  await db.exec("reset role");await db.exec("update studylab_private.test_plus set active=false");await as(paid);assert.equal((await history()).sessions.length,2);await assert.rejects(change("update",{...draft,id:entry.id,minutes:60}),/Active Plus required/);await change("delete",{id:second.id});assert.equal((await history()).sessions.length,1);
  await db.exec("reset role");assert.equal((await db.query("select count(*)::int as n from public.study_room_credit_segments")).rows[0].n,1);
  // Prior entries in the same Monday week may be older than the editable window.

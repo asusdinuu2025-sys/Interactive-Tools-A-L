@@ -9,7 +9,7 @@ const day=n=>{const d=new Date(Date.now()+19800000);d.setUTCDate(d.getUTCDate()-
 const monday=d=>{const v=new Date(d+"T12:00:00Z");v.setUTCDate(v.getUTCDate()-(v.getUTCDay()+6)%7);return v.toISOString().slice(0,10);};
 const nextWeek=d=>{const v=new Date(monday(d)+"T12:00:00Z");v.setUTCDate(v.getUTCDate()+7);return v.toISOString().slice(0,10);};
 const activity={physical:"Physical class",online:"Online class",recorded:"Recorded lesson",school:"School lesson",self:"Self-study",paper:"Past paper practice",other:"Other"};
-let state={days:[],sessions:[]},owner="",loaded=false,request=0,dialog=null,editorOwner="",editId=null,lastTimer=null,writing=false,historyFailed=false;
+let state={days:[],sessions:[]},owner="",loaded=false,request=0,dialog=null,editorOwner="",editId=null,writing=false,historyFailed=false;
 const account=()=>window.StudyLabAccount;
 function current(){return account()?.getUser?.()?.id||"";}
 function safeState(){return owner===current()?state:{days:[],sessions:[]};}
@@ -17,19 +17,7 @@ function sum(predicate){return safeState().days.filter(predicate).reduce((n,s)=>
 function totals(d=day(0)){return {daily:sum(s=>s.local_day===d),weekly:sum(s=>s.local_day>=monday(d)&&s.local_day<nextWeek(d))};}
 window.StudyRoomManual=Object.freeze({getDays:()=>safeState().days.slice(),getSessions:()=>safeState().sessions.slice(),totals,refresh});
 const open=E("button",null,"sl-manual-open");open.id="slManualOpen";open.type="button";open.append(E("span","＋ Add Missed Study Time"),E("small","✦ Plus"));anchor.after(open);
-const progress=E("section",null,"sl-manual-personal");progress.setAttribute("aria-label","Personal study progress");
-const progressTitle=E("strong","Personal study progress"),dailyText=E("p"),weeklyText=E("p"),bar=E("div",null,"sl-manual-bar"),tracked=E("i",null,"sl-manual-tracked"),manual=E("i",null,"sl-manual-added");
-bar.append(tracked,manual);progress.append(progressTitle,dailyText,weeklyText,bar,E("small","Weekly personal focus · solid: tracked · striped: manual. Manual time never earns XP or ranks."));open.after(progress);
-function paintProgress(){
- const own=totals(),t=lastTimer||{};const td=Math.max(0,Number(t.todaySeconds)||0)+Math.max(0,Number(t.pendingTodaySeconds)||0),tw=Math.max(0,Number(t.weekSeconds)||0)+Math.max(0,Number(t.pendingWeekSeconds)||0);
- dailyText.textContent="Today: "+fmt(td+own.daily)+" · "+fmt(own.daily)+" manual";
- weeklyText.textContent="This week: "+fmt(tw+own.weekly)+" · "+fmt(own.weekly)+" manual";
- const max=Math.max(25200,tw+own.weekly);tracked.style.width=(tw/max*100)+"%";manual.style.width=(own.weekly/max*100)+"%";
- progress.hidden=!own.daily&&!own.weekly;
-}
-window.addEventListener("studylab:study-room-timer",e=>{lastTimer=e.detail;paintProgress();});
-lastTimer=window.StudyRoomTimer?.getState?.()||null;paintProgress();
-function publish(){paintProgress();window.dispatchEvent(new Event("studylab:manual-study-updated"));if(dialog?.open){paintAllowance();paintHistory();}}
+function publish(){window.dispatchEvent(new Event("studylab:manual-study-updated"));if(dialog?.open){paintAllowance();paintHistory();}}
 async function refresh(){
  const a=account();await a?.ready;const id=current(),version=++request;
  if(!id){if(dialog?.open&&editorOwner)dialog.close();owner="";state={days:[],sessions:[]};loaded=false;publish();return false;}
@@ -48,7 +36,33 @@ function field(form,name,label,type,values){
  if(values){for(const [v,t] of values){const option=E("option",t);option.value=v;input.append(option);}}else input.type=type;
  wrap.append(input);form.append(wrap);return input;
 }
-function readDraft(){const f=dialog.querySelector("form"),d=new FormData(f);return {id:editId,subject:String(d.get("subject")||""),activity:String(d.get("activity")||""),task_name:String(d.get("task_name")||"").trim(),local_day:String(d.get("local_day")||""),start_time:String(d.get("start_time")||""),minutes:Number(d.get("hours"))*60+Number(d.get("minutes"))};}
+function readDraft(){
+ const f=dialog.querySelector("form"),d=new FormData(f);
+ const hour=String(d.get("start_hour")||""),minute=String(d.get("start_minute")||""),period=String(d.get("start_period")||"");
+ const start=hour&&minute&&["AM","PM"].includes(period)?String(Number(hour)%12+(period==="PM"?12:0)).padStart(2,"0")+":"+minute:"";
+ return {id:editId,subject:String(d.get("subject")||""),activity:String(d.get("activity")||""),task_name:String(d.get("task_name")||"").trim(),local_day:String(d.get("local_day")||""),start_time:start,minutes:Number(d.get("hours"))*60+Number(d.get("minutes"))};
+}
+const timeLabel=value=>new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Colombo",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true}).format(new Date(value));
+function describeInterval(start,end){return timeLabel(start)+" – "+timeLabel(end)+" (Sri Lanka time)";}
+async function explainConflict(error,draft,uid){
+ const message=String(error?.message||"");
+ if(/overlaps an open timer session/i.test(message))return "This period intersects an unfinished timer session. End the timer first, then choose a genuinely untracked interval. No time was added.";
+ if(/overlaps a manual session/i.test(message)){
+  const start=Date.parse(draft.local_day+"T"+draft.start_time+":00+05:30"),end=start+draft.minutes*60000;
+  const row=safeState().sessions.find(s=>s.id!==draft.id&&Date.parse(s.started_at)<end&&Date.parse(s.ended_at)>start);
+  return "This period overlaps a previously added manual session."+(row?" Recorded: "+describeInterval(row.started_at,row.ended_at)+".":"")+" Choose a different interval; no time was added.";
+ }
+ if(!/overlaps tracked study time/i.test(message))return message||"Unable to save study time.";
+ const base="Your selected period includes time already recorded by the normal timer. Choose a genuinely untracked interval; no time was added.";
+ try{
+  const start=new Date(draft.local_day+"T"+draft.start_time+":00+05:30"),end=new Date(start.getTime()+draft.minutes*60000);
+  const result=await account().client.from("study_room_credit_segments").select("credited_from,credited_until").eq("user_id",uid).lt("credited_from",end.toISOString()).gt("credited_until",start.toISOString()).order("credited_from",{ascending:true}).limit(1);
+  if(uid!==current())return base;
+  const row=!result.error&&result.data?.[0];
+  if(row)return base+" A conflicting timer interval: "+describeInterval(row.credited_from,row.credited_until)+".";
+ }catch(_){}
+ return base;
+}
 function paintAllowance(){
  if(!dialog)return;const draft=readDraft(),date=draft.local_day||day(0),base=totals(date),old=safeState().sessions.find(s=>s.id===editId);
  const subtractDay=old?.local_day===date?Number(old.seconds):0,subtractWeek=old&&monday(old.local_day)===monday(date)?Number(old.seconds):0;
@@ -68,7 +82,7 @@ function paintHistory(){
 }
 function loadEdit(row){
  editId=row.id;const f=dialog.querySelector("form");for(const key of ["subject","activity","task_name","local_day"])f.elements[key].value=row[key];
- const local=new Date(new Date(row.started_at).getTime()+19800000).toISOString();f.elements.start_time.value=local.slice(11,16);
+ const local=new Date(new Date(row.started_at).getTime()+19800000).toISOString();const hour=Number(local.slice(11,13));f.elements.start_hour.value=String(hour%12||12);f.elements.start_minute.value=local.slice(14,16);f.elements.start_period.value=hour>=12?"PM":"AM";
  f.elements.hours.value=String(Math.floor(row.seconds/3600));f.elements.minutes.value=String(row.seconds%3600/60);dialog.querySelector("[data-manual-submit]").textContent="Save changes";dialog.querySelector("[data-manual-cancel-edit]").hidden=false;paintAllowance();showError("");
 }
 function clearEdit(){
@@ -87,26 +101,26 @@ async function submit(event){
   const status=await plus.status();if(id!==current())return;
   if(!status.active){await plus.open("Missed Study Time Recovery");return;}
   if(!loaded||historyFailed){if(!(await refresh())){showError("Could not load your study history. Retry before saving.",true);return;}}
-  if(!draft.task_name||!Number.isInteger(draft.minutes)||draft.minutes<5||draft.minutes>420||draft.minutes%5!==0)throw Error("Enter a task and 5 minutes to 7 hours.");
+  if(!draft.task_name||!draft.start_time||!Number.isInteger(draft.minutes)||draft.minutes<5||draft.minutes>420||draft.minutes%5!==0)throw Error("Enter a task, start time and duration from 5 minutes to 7 hours.");
   const result=await account().client.rpc("studylab_manual_study_change",{p_action:editId?"update":"create",p_data:draft});if(id!==current())return;
-  if(result.error){if(/Active Plus required/i.test(result.error.message)){await plus.open("Missed Study Time Recovery");return;}throw Error(result.error.message);}
-  if(result.data?.saved!==true)throw Error("The server did not confirm the save.");clearEdit();await refresh();showError("Manual study time saved to your personal progress.");
+  if(result.error){if(/Active Plus required/i.test(result.error.message)){await plus.open("Missed Study Time Recovery");return;}throw Error(await explainConflict(result.error,draft,id));}
+  if(result.data?.saved!==true)throw Error("The server did not confirm the save.");clearEdit();await refresh();showError("Manual study time saved to your private report.");
  }catch(e){showError(e.message||"Unable to save study time.");}finally{writing=false;button.disabled=false;}
 }
 function editor(){
  if(dialog?.open)return;
  const d=E("dialog",null,"sl-manual-dialog");d.setAttribute("aria-label","Add Missed Study Time");dialog=d;editorOwner=current();editId=null;
  const header=E("header"),title=E("div");title.append(E("small","✦ STUDYLAB PLUS"),E("h2","Add Missed Study Time"));const close=E("button","×");close.type="button";close.setAttribute("aria-label","Close manual study editor");close.onclick=()=>{if(!writing)d.close();};d.addEventListener("cancel",e=>{if(writing)e.preventDefault();});header.append(title,close);
- const form=E("form");const sub=E("p","Record a completed class or study session you missed. Only personal progress is affected.","sl-manual-muted");
+ const form=E("form");const sub=E("p","Record a completed class or study session you missed.","sl-manual-muted");const warning=E("p","Important: Manually added time does not count toward ranks, tracked total study time, live attendance, study cards, XP, levels or task-completion rewards. It only updates your private study report and manual task history.","sl-manual-warning");
  const subjects=[["","Select subject"],...Array.from(subject.options).filter(o=>o.value).map(o=>[o.value,o.text])];
  field(form,"subject","Subject","",subjects);field(form,"activity","Activity type","",Object.entries(activity));const task=field(form,"task_name","Task / lesson name","text");task.maxLength=120;
- const date=field(form,"local_day","Study date (Sri Lanka)","date");date.min=day(6);date.max=day(0);date.value=day(0);field(form,"start_time","Session start time (Sri Lanka)","time");
+ const date=field(form,"local_day","Study date (Sri Lanka)","date");date.min=day(6);date.max=day(0);date.value=day(0);const time=E("fieldset",null,"sl-manual-start-time");time.append(E("legend","Session start time (Sri Lanka)"));field(time,"start_hour","Hour","",[["","Hour"],...Array.from({length:12},(_,i)=>[String(i+1),String(i+1)])]);field(time,"start_minute","Minute","",[["","Minute"],...Array.from({length:60},(_,i)=>[String(i).padStart(2,"0"),String(i).padStart(2,"0")])]);field(time,"start_period","AM / PM","",[["","AM / PM"],["AM","AM"],["PM","PM"]]);form.append(time);
  field(form,"hours","Hours","",Array.from({length:8},(_,i)=>[String(i),String(i)]));field(form,"minutes","Minutes","",Array.from({length:12},(_,i)=>[String(i*5),String(i*5)]));
  for(const [key,label] of [["daily","Daily manual allowance"],["weekly","Weekly manual allowance"]]){const box=E("div",null,"sl-manual-limit");box.dataset.manualLimit=key;const meter=E("div",null,"sl-manual-bar");meter.append(E("i",null,"sl-manual-added"));box.append(E("strong",label),E("span"),meter);form.append(box);}
  const error=E("p",null,"sl-manual-status");error.dataset.manualError="";error.setAttribute("role","status");error.hidden=true;form.append(error);const retry=E("button","Retry loading history","sl-manual-retry");retry.type="button";retry.dataset.manualRetry="";retry.hidden=true;retry.onclick=()=>void refresh();form.append(retry);
  const actions=E("div",null,"sl-manual-actions"),save=E("button","Add Missed Study Time","sl-manual-primary"),cancel=E("button","Cancel edit");save.type="submit";save.dataset.manualSubmit="";cancel.type="button";cancel.dataset.manualCancelEdit="";cancel.hidden=true;cancel.onclick=clearEdit;actions.append(cancel,save);form.append(actions);
  form.addEventListener("input",paintAllowance);form.addEventListener("change",paintAllowance);form.addEventListener("submit",submit);
- const list=E("div",null,"sl-manual-history");list.dataset.manualHistory="";d.append(header,sub,form,E("h3","Recent manual sessions"),list,E("p","Entries can be edited or deleted within the last seven calendar days. Split sessions at midnight.","sl-manual-muted"));document.body.append(d);
+ const list=E("div",null,"sl-manual-history");list.dataset.manualHistory="";d.append(header,sub,warning,form,E("h3","Recent manual sessions"),list,E("p","Entries can be edited or deleted within the last seven calendar days. Split sessions at midnight.","sl-manual-muted"));document.body.append(d);
  d.addEventListener("close",()=>{if(dialog===d)dialog=null;d.remove();},{once:true});d.showModal();clearEdit();paintHistory();void refresh();
 }
 open.onclick=editor;
