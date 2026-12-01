@@ -744,3 +744,15 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
 
 /* Guest previews use the same Plus Studio theme; no payment or account change on preview. */
 .sl-plus-dialog.sl-plus-guest-auth{width:min(470px,calc(100vw - 24px));padding:22px;display:none}.sl-plus-dialog.sl-plus-guest-auth[open]{display:grid;gap:12px}.sl-plus-guest-auth .sl-plus-head h2{font-size:1.35rem;margin:4px 0}.sl-plus-guest-auth>p{margin:0}.sl-plus-guest-choices{display:grid;gap:9px}.sl-plus-guest-choice{display:grid;text-align:left;gap:5px;width:100%;padding:13px;border:1px solid #8299bc65;border-radius:12px;background:#8d9fc411;color:inherit;font:inherit;cursor:pointer}.sl-plus-guest-choice:hover,.sl-plus-guest-choice:focus-visible{border-color:#a28af3;outline:2px solid #a28af355;outline-offset:1px}.sl-plus-guest-choice small{font-size:.8rem;line-height:1.45;opacity:.85}.sl-plus-guest-auth>.sl-plus-profile-entry{margin:0;width:100%}
+
+/* Matched account choice icons; keep both icon columns centered when copy wraps. */
+.sl-plus-guest-auth .sl-plus-guest-choice{grid-template-columns:42px minmax(0,1fr) 20px;align-items:center;gap:11px;padding:12px}
+.sl-plus-guest-icon{display:grid;place-items:center;box-sizing:border-box;width:42px;height:42px;border:1px solid #76aee655;border-radius:12px;background:#6bb8ef1a;color:#a9dfff;flex:none}
+.sl-plus-guest-choice[data-intent=login] .sl-plus-guest-icon{color:#c4b5fd;background:#a78bfa1c;border-color:#a78bfa55}
+.sl-plus-guest-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.sl-plus-guest-arrow{display:grid;place-items:center;color:inherit;opacity:.7}
+.sl-plus-guest-icon svg,.sl-plus-guest-arrow svg,.sl-plus-guest-auth .sl-plus-close svg{display:block;pointer-events:none}
+.sl-plus-guest-arrow svg,.sl-plus-guest-auth .sl-plus-close svg{width:18px;height:18px}
+html[data-theme=light] .sl-plus-guest-icon{color:#245b8f;background:#4279b81a;border-color:#4279b84d}
+html[data-theme=light] .sl-plus-guest-choice[data-intent=login] .sl-plus-guest-icon{color:#6743aa}
+@media(max-width:380px){.sl-plus-guest-auth .sl-plus-guest-choice{grid-template-columns:34px minmax(0,1fr) 16px;gap:8px;padding:10px}.sl-plus-guest-icon{width:34px;height:34px}.sl-plus-guest-icon svg{width:20px;height:20px}}
