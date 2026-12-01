@@ -914,3 +914,6 @@ body.study-room-page[data-room-mode="light"][data-room-theme] .room-person-follo
 @media (prefers-reduced-motion: reduce) {
   .sl-pv-backdrop[id="slProfileViewer"] > .sl-pv-dialog { animation: none!important; }
 }
+
+.sl-pv-backdrop .sl-pv-dialog[data-own=true]{scrollbar-width:none}
+.sl-pv-dialog[data-own=true]::-webkit-scrollbar{display:none}

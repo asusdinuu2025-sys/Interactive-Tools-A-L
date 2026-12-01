@@ -210,25 +210,6 @@ body[data-theme="light"] .slpopup-toast .slpopup-close {
 .sl-advertiser-dialog::backdrop { background: rgb(0 0 0 / .55); }
 .sl-advertiser-dialog form { display: grid; gap: .65rem; }
 .sl-advertiser-dialog :is(input, select, button) { font: inherit; padding: .55rem; }
-.sl-home-advertiser:empty { display: none; }
-.sl-home-advertiser { margin-block-start: .65rem; }
-.sl-home-advertiser-launch {
-  display: inline-flex;
-  align-items: center;
-  gap: .7rem;
-  padding: .55rem .85rem;
-  max-width: 100%;
-  border: 1px solid currentColor;
-  border-radius: .7rem;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.sl-home-advertiser-launch::after { content: "↗"; }
-.sl-home-advertiser-launch:hover { background: rgb(137 180 233 / .18); }
-.sl-home-advertiser-launch:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .sl-advertiser-preview {
   display: grid;
   gap: .35rem;

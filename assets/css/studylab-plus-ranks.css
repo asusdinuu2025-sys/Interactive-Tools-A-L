@@ -15,3 +15,5 @@ body.study-room-page[data-room-theme] #leaderboardList .room-rank[data-plus-rank
 .sl-plus-ranking-preview .room-time{white-space:nowrap;font-weight:750}
 .sl-plus-ranking-preview .room-rank-number{font-weight:800}
 .sl-pet-character[data-plus-shape=teardrop]{border-radius:54% 54% 56% 17%/56% 56% 48% 42%!important}
+
+#leaderboardList .room-rank{flex-shrink:0;min-block-size:3.75rem;box-sizing:border-box}

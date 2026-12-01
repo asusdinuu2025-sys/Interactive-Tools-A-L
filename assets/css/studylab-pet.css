@@ -1250,3 +1250,7 @@ body.study-room-page #studylabPetLauncher { display:none !important; visibility:
 @media (prefers-reduced-motion: reduce) {
   .sl-pet-character.is-theme-reacting .sl-pet-visual { animation:none !important; }
 }
+
+.sl-pet-panel .sl-pet-setting > span,.sl-pet-panel .sl-pet-panel-head strong,.sl-pet-panel .sl-pet-panel-head small{border:0;background:transparent;box-shadow:none}
+.sl-pet-setting input[type=range]{min-width:0;width:40%;margin-left:auto;accent-color:#35b4e8}
+.sl-pet-setting output{min-width:4ch;text-align:right}

@@ -2,15 +2,16 @@
 (function(root){
 "use strict";
 const core=["Live Study Room and standard timer","Social and Chat","Past papers and simulations","Existing profile pictures and themes","Tasks, notes and bookmarks","Guardian safety screening"];
-const planned=["Plus membership badge","Premium profile covers, icon packs and avatar rings","Live study card gradients, doodles and glow","Daily and weekly leaderboard colours and doodles","Custom studying cards and chat bubbles","Chat bubble colours and 5 extra message fonts","Pet body shapes, eye styles, colours and auras","Compact and micro floating timer","Premium Home and Study Room backgrounds","Advanced personal study reports"];const future=[];
+const planned=["Plus membership badge","Premium profile covers, icon packs and avatar rings","Live study card wallpapers and gradients","Daily and weekly leaderboard colours and doodles","Custom studying cards and chat bubbles","Chat bubble colours and 5 extra message fonts","Pet body shapes, eye styles, colours and auras","Compact and micro floating timer","Premium Home and Study Room backgrounds","Advanced personal study reports"];const future=[];
 function normalize(s){return {enabled:s?.enabled===true,active:s?.active===true&&s?.enabled===true,granted:s?.granted===true,expires_at:s?.expires_at||null,billing_ready:false};}
 function eligible(u){return Boolean(u?.id&&!u.is_anonymous);}
 function demoAllowed(host){return /^deploy-preview-[0-9]+--studylablk\.netlify\.app$/.test(host)||["localhost","127.0.0.1"].includes(host);}
+const cardBackgrounds=["space-blue","space-mint","ceramic","maker","space-lime","sunset-sketch","notebook","neon-science","charcoal","paper","cream","cotton-candy","ink","pastel","enchanted","silver-quest","math-night","math-sky","sage-quest","indigo","night-safari","peach-sorbet","sky-lagoon","lilac-light"];
 const covers=[
  "default","mist","galaxy","forest","twilight","golden","prism","ocean","sunset",
  "nebula","sakura","midnight","deep-space","lavender","paris-gold","citrus","starlight",
  "celebration","moonbase","fairy-sunset","chalkboard","violet-fairy","paris-sky","arcade",
- "aurora","crystal","tropical"
+ "aurora","crystal","tropical",...cardBackgrounds
 ],frames=["default","violet","cyan","gold","rose","mint","silver"];
 function profileCover(value){
  if(value==="mountains")return "moonbase";
@@ -21,7 +22,7 @@ function profileFrame(value){
  if(validFrame(value))return value;
  return value==="rainbow"||/^#[0-9a-f]{6}$/i.test(value)?"violet":"default";
 }
-const effects=["default","aurora","galaxy","pulse","sakura","ocean"],bubbles=["default","violet","cyan","rose","mint","gold"],pets=["default","nebula","mint","rose","gold"],timerModes=["standard","compact","micro"];
+const effects=["default","aurora","galaxy","pulse","sakura","ocean",...cardBackgrounds],bubbles=["default","violet","cyan","rose","mint","gold"],pets=["default","nebula","mint","rose","gold"],timerModes=["standard","compact","micro"];
 const plans=Object.freeze([{months:1,price:199,label:"Monthly"},{months:3,price:499,label:"3 months"},{months:12,price:1799,label:"Yearly"}]);
 const petShapes=["default","teardrop","square","orb"],petEyes=["default","round","pixel","arc","visor","softsquare","droplet","focused","sleepy","happy"],petGlows=["default","none","soft","neon","galaxy","spark"],petMouths=["default","smile","dot","none"];
 const petModels={
@@ -97,7 +98,7 @@ function paintMotifs(panel,pack){
  const layer=E("div",null,"sl-plus-floats");layer.setAttribute("aria-hidden","true");
  for(let i=0;i<6;i++){const n=E("span");n.dataset.particle=String(i);n.append(motif(pack,i));layer.append(n);}panel.prepend(layer);
 }
-function paintCard(card,state){card.dataset.plusEffect=state.effect;card.dataset.plusCardGlow=state.cardGlow;paintMotifs(card,state.cardPattern==="default"?"none":state.cardPattern);}
+function paintCard(card,state){card.dataset.plusEffect="default";card.dataset.plusCover=cardBackgrounds.includes(state.effect)?state.effect:({aurora:"sky-lagoon",galaxy:"space-blue",pulse:"peach-sorbet",sakura:"lilac-light",ocean:"space-mint"}[state.effect]||"default");card.dataset.plusCardGlow="none";paintMotifs(card,"none");}
 function paintRank(row,state){
  const period=row.dataset.plusRankPeriod==="weekly"?"weekly":"daily";
  const value=state.active?(period==="weekly"?state.rankWeeklyColor:state.rankDailyColor):"default";
@@ -188,7 +189,7 @@ async function openStudio(initial="cover"){
  const workspaceSample=E("div",null,"sl-plus-workspace-sample");workspaceSample.append(E("small","STUDYLAB"),E("strong","Your study workspace"),E("div","Live Study Room","sl-plus-workspace-sample-card"),E("div","Study resources","sl-plus-workspace-sample-card"));previewPane.append(E("small","LIVE PREVIEW · NOT SAVED","sl-plus-eyebrow"),sample,live,rankBox,chat,petBox,workspaceSample);
  const groupNames={cover:"Profile cover",frame:"Avatar ring",effect:"Study card",rank:"Ranking bars",bubble:"Chat bubble",pet:"Pet studio",workspace:"Workspace"};
  const label=v=>v==="default"?"Original":(v==="orb"?"Egg":v.replaceAll("-"," ").replace(/^./,letter=>letter.toUpperCase()));
- const actionBar=E("footer",null,"sl-plus-studio-actions"),reset=E("button","Reset design","sl-plus-profile-entry"),apply=E("button",saved.active?"Apply style":"🔒 Apply style","sl-plus-profile-entry sl-plus-apply"),message=E("p",null,"sl-plus-studio-message");message.setAttribute("role","status");reset.type=apply.type="button";actionBar.append(reset,apply);
+ const actionBar=E("footer",null,"sl-plus-studio-actions"),reset=E("button","Reset design","sl-plus-profile-entry"),apply=E("button","Apply style","sl-plus-profile-entry sl-plus-apply"),message=E("p",null,"sl-plus-studio-message");message.setAttribute("role","status");reset.type=apply.type="button";apply.dataset.locked=String(!saved.active);actionBar.append(reset,apply);
  function refresh(){
   if(category==="cover"||category==="frame")paintAppearance(sample,sampleAvatar,draft);
   if(category==="effect"){paintFrame(liveAvatar,draft);paintCard(live,draft);}
@@ -238,7 +239,7 @@ async function openStudio(initial="cover"){
   if(category==="workspace")tiles("Workspace backgrounds","details.workspace",workspaces,"workspace");
   if(category==="cover"){tiles("Profile backgrounds","cover",covers,"cover");tiles("Profile icon packs","pattern",patterns,"pattern");}
   if(category==="frame")tiles("Avatar rings","frame",frames,"frame");
-  if(category==="effect"){tiles("Live studying card effects","effect",effects,"effect");tiles("Card watermark","cardPattern",patterns,"pattern");tiles("Card glow","cardGlow",cardGlows,"glow");}
+  if(category==="effect"){tiles("Study card backgrounds","effect",["default",...cardBackgrounds],"cover");}
   if(category==="rank"){tiles("Daily ranking colour","details.rankDailyColor",["default","#a78bfa","#22d3ee","#34d399","#f472b6","#fbbf24"],"color");tiles("Weekly ranking colour","details.rankWeeklyColor",["default","#a78bfa","#22d3ee","#34d399","#f472b6","#fbbf24"],"color");tiles("Ranking bar doodles","details.rankPattern",patterns,"pattern");}
   if(category==="bubble"){tiles("Chat bubble colours","bubble",bubbles,"bubble");tiles("Message typeface","chatFont",chatFonts,"font");}
   if(category==="pet"){
@@ -271,7 +272,7 @@ async function openStudio(initial="cover"){
   await saveAppearance(draft.cover,draft.frame,{effect:draft.effect,bubble:draft.bubble,pet:draft.pet,timer:draft.timer,details:draft.details,pattern:draft.pattern,cardPattern:draft.cardPattern,cardGlow:draft.cardGlow,chatFont:draft.chatFont});editor.close();
  }catch(e){message.textContent=e.message||"Could not save appearance.";}finally{apply.disabled=false;}};
  controls.append(options);layout.append(controls,previewPane);editor.append(note,tabs,layout,message,actionBar);
- updateApply=async()=>{const state=await profileState(user.id);if(studio!==editor||account.getUser()?.id!==user.id)return;apply.textContent=state.active?"Apply style":"🔒 Apply style";apply.dataset.locked=String(!state.active);};
+ updateApply=async()=>{const state=await profileState(user.id);if(studio!==editor||account.getUser()?.id!==user.id)return;apply.textContent="Apply style";apply.dataset.locked=String(!state.active);};
  apply.dataset.locked=String(!saved.active);
  d.addEventListener("studylab:plus-changed",updateApply);
  renderOptions();pending.remove();editor.removeAttribute("aria-busy");

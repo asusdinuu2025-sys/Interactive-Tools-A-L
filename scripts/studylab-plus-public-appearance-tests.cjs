@@ -33,10 +33,10 @@ async function check(viewer,anonymous){
   const card=d.createElement("article");card.className="room-person-card";
   card.innerHTML='<div class="room-avatar"></div><div class="room-person-card-name">Student</div>';
   d.body.append(card);api.decorateName(card.querySelector(".room-person-card-name"),plusId);
-  await wait(()=>card.dataset.plusEffect==="aurora"&&card.querySelector(".room-avatar").dataset.plusFrame==="violet");
+  await wait(()=>card.dataset.plusCover==="sky-lagoon"&&card.querySelector(".room-avatar").dataset.plusFrame==="violet");
   assert.equal(card.querySelector(".room-avatar").dataset.plusActive,"true");
   assert.equal(card.querySelector(".room-avatar").style.getPropertyValue("--sl-plus-ring"),"");
-  assert.equal(card.dataset.plusCardGlow,"halo");assert.equal(card.dataset.plusMotifs,"books");
+  assert.equal(card.dataset.plusCardGlow,"none");assert.equal(card.dataset.plusMotifs,"none");
   assert.ok(card.querySelector(".sl-plus-inline-badge"));
   for(const [period,color] of [["daily","#a78bfa"],["weekly","#22d3ee"]]){
    const rank=d.createElement("article");rank.className="room-rank";rank.dataset.plusRankPeriod=period;

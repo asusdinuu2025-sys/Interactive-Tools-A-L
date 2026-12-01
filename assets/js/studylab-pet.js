@@ -298,6 +298,21 @@
   const thoughtText = stage.querySelector("[data-pet-thought-text]");
   const launcher = document.getElementById("studylabPetLauncher");
   const panel = document.getElementById("studylabPetPanel");
+  const sizeRow = document.createElement("label");
+  sizeRow.className = "sl-pet-setting";
+  sizeRow.innerHTML = '<span>Robot size</span><input type="range" min="60" max="140" step="5" value="100"><output>100%</output>';
+  panel.append(sizeRow);
+  const slider = sizeRow.querySelector("input");
+  try { slider.value = localStorage.getItem("studylab-pet-size") || "100"; } catch (_) {}
+  function applySize() {
+    character.style.setProperty("--pet-size", String(Number(slider.value) / 100));
+    sizeRow.querySelector("output").textContent = slider.value + "%";
+  }
+  slider.addEventListener("input", applySize);
+  slider.addEventListener("change", () => {
+    try { localStorage.setItem("studylab-pet-size", slider.value); } catch (_) {}
+  });
+  applySize();
   // The same Studio handles pet customization on both Home and Study Room.
   const plus=window.StudyLabPlus;
   if(plus){
@@ -353,7 +368,7 @@
   ];
 
   function safeX() {
-    return window.innerWidth <= 720 ? 41 : 45;
+    return (window.innerWidth <= 720 ? 41 : 45) * Number(slider.value) / 100;
   }
 
   function safeY() {
@@ -378,7 +393,7 @@
     state.y = clamp(y, bounds.min, bounds.max);
 
     character.style.transform =
-      "translate3d(" + state.x + "px, " + state.y + "px, 0) translate(-50%, -50%)";
+      "translate3d(" + state.x + "px, " + state.y + "px, 0) translate(-50%, -50%) scale(var(--pet-size, 1))";
 
     if (thought.classList.contains("is-visible")) {
       positionThought();

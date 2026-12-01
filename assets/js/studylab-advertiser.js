@@ -5,13 +5,9 @@
   const client = account.client;
   let generation = 0;
   let checkedUserId;
-  const home = document.querySelector("[data-advertiser-home]");
-  if (!home) return;
-  const launcher = node("button", "My StudyLab ads");
-  launcher.className = "sl-home-advertiser-launch";
-  launcher.type = "button";
+  const launcher = document.querySelector("[data-advertiser-launch]");
+  if (!launcher) return;
   launcher.setAttribute("aria-haspopup", "dialog");
-  home.append(launcher);
   let dialog;
 
   function node(tag, text) {

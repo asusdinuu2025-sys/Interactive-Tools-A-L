@@ -467,3 +467,92 @@ html[data-sl-lite=on] body[data-plus-workspace],html[data-sl-focus=on] body[data
 @media (prefers-reduced-motion: reduce) {
   .sl-plus-dialog[open] { animation: none; }
 }
+
+[data-plus-cover="space-blue"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/space-blue.webp")}
+[data-plus-cover="space-mint"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/space-mint.jpg")}
+[data-plus-cover="ceramic"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/ceramic.jpg")}
+[data-plus-cover="maker"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/maker.jpg")}
+[data-plus-cover="space-lime"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/space-lime.webp")}
+[data-plus-cover="sunset-sketch"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/sunset-sketch.jpg")}
+[data-plus-cover="notebook"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/notebook.jpg")}
+[data-plus-cover="neon-science"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/neon-science.jpg")}
+[data-plus-cover="charcoal"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/charcoal.jpg")}
+[data-plus-cover="paper"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/paper.jpg")}
+[data-plus-cover="cream"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/cream.jpg")}
+[data-plus-cover="cotton-candy"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/cotton-candy.jpg")}
+[data-plus-cover="ink"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/ink.jpg")}
+[data-plus-cover="pastel"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/pastel.jpg")}
+[data-plus-cover="enchanted"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/enchanted.jpg")}
+[data-plus-cover="silver-quest"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/silver-quest.jpg")}
+[data-plus-cover="math-night"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/math-night.jpg")}
+[data-plus-cover="math-sky"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/math-sky.jpg")}
+[data-plus-cover="sage-quest"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/sage-quest.jpg")}
+[data-plus-cover="indigo"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/indigo.jpg")}
+[data-plus-cover="night-safari"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/night-safari.jpg")}
+[data-plus-cover="peach-sorbet"]{--sl-plus-wallpaper:linear-gradient(120deg,#ffe7a7,#ffb7be)}
+[data-plus-cover="sky-lagoon"]{--sl-plus-wallpaper:linear-gradient(125deg,#abf7df,#95cfff)}
+[data-plus-cover="lilac-light"]{--sl-plus-wallpaper:linear-gradient(120deg,#e8c6ff,#ffe1ef)}
+
+:is([data-plus-cover="arcade"],
+    [data-plus-cover="aurora"],
+    [data-plus-cover="celebration"],
+    [data-plus-cover="ceramic"],
+    [data-plus-cover="chalkboard"],
+    [data-plus-cover="citrus"],
+    [data-plus-cover="cotton-candy"],
+    [data-plus-cover="cream"],
+    [data-plus-cover="crystal"],
+    [data-plus-cover="enchanted"],
+    [data-plus-cover="fairy-sunset"],
+    [data-plus-cover="forest"],
+    [data-plus-cover="galaxy"],
+    [data-plus-cover="golden"],
+    [data-plus-cover="lavender"],
+    [data-plus-cover="maker"],
+    [data-plus-cover="math-sky"],
+    [data-plus-cover="mist"],
+    [data-plus-cover="moonbase"],
+    [data-plus-cover="nebula"],
+    [data-plus-cover="notebook"],
+    [data-plus-cover="ocean"],
+    [data-plus-cover="paper"],
+    [data-plus-cover="paris-gold"],
+    [data-plus-cover="paris-sky"],
+    [data-plus-cover="pastel"],
+    [data-plus-cover="prism"],
+    [data-plus-cover="sage-quest"],
+    [data-plus-cover="sakura"],
+    [data-plus-cover="silver-quest"],
+    [data-plus-cover="space-mint"],
+    [data-plus-cover="space-lime"],
+    [data-plus-cover="starlight"],
+    [data-plus-cover="sunset"],
+    [data-plus-cover="tropical"],
+    [data-plus-cover="peach-sorbet"],
+    [data-plus-cover="sky-lagoon"],
+    [data-plus-cover="lilac-light"]){--cover-ink:#101824;--cover-glass:rgb(255 255 255 / .42);--cover-halo:#fff}
+
+.sl-pv-cover[data-plus-cover]:not([data-plus-cover=default]) :is(.sl-pv-name,.sl-pv-username),
+.sl-plus-appearance-sample[data-plus-cover]:not([data-plus-cover=default]) > :is(strong,small) {
+  color:var(--cover-ink,white)!important;background:transparent!important;
+  text-shadow:0 1px 3px var(--cover-halo,#101824);
+}
+.sl-pv-cover[data-plus-cover]:not([data-plus-cover=default]) :is(.sl-pv-bio-summary,.sl-pv-description,.sl-pv-count,.sl-pv-bio-input) {
+  color:var(--cover-ink,white)!important;background:var(--cover-glass,rgb(15 26 44 / .42))!important;
+  backdrop-filter:blur(9px);border-color:rgb(155 172 191 / .5);
+}
+.sl-pv-cover[data-plus-cover]:not([data-plus-cover=default]) :is(.sl-pv-count-label,.sl-pv-count-number,.sl-pv-bio-label){color:var(--cover-ink,white)!important}
+.sl-pv-cover .sl-pv-description {box-shadow:none}
+.room-person-card[data-plus-cover]:not([data-plus-cover=default]) {
+  background:linear-gradient(var(--cover-glass,#111a),var(--cover-glass,#111a)),var(--sl-plus-wallpaper) center/cover!important;
+  color:var(--cover-ink,white)!important;
+}
+.room-person-card[data-plus-cover]:not([data-plus-cover=default]) :is(strong,small,.room-person-card-name,.room-person-card-subject,.room-time){color:inherit!important}
+.sl-pet-character[data-plus-model=orbit] .sl-pet-eye {width:16px}
+.sl-pet-character[data-plus-model=orbit] .sl-pet-eye.left {left:16%}
+.sl-pet-character[data-plus-model=orbit] .sl-pet-eye.right {right:16%}
+.sl-pet-character[data-plus-model=orbit] .sl-pet-eye i {width:14px}
+.sl-plus-apply[data-locked=true]::before {
+  content:"";display:inline-block;width:1em;height:1em;vertical-align:-.12em;margin-right:.45em;
+  background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2'%3E%3Crect x='5' y='10' width='14' height='11' rx='2'/%3E%3Cpath d='M8 10V7a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E");
+}

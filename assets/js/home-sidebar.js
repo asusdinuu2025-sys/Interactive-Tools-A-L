@@ -55,7 +55,7 @@
 
   layout.insertBefore(sidebar, content);
   const quickActions = sidebar.querySelector(".sl-home-quick-actions");
-  const dockItems = [document.getElementById("studylabPetLauncher"), document.querySelector(".studylab-ai-tools-row [data-ai-launcher]"), document.querySelector("[data-study-chat] [data-chat-button]")].filter(Boolean);
+  const dockItems = [document.getElementById("studylabPetLauncher"), document.querySelector(".studylab-ai-tools-row [data-ai-launcher]"), document.querySelector("[data-study-chat] [data-chat-button]"), document.querySelector("[data-sidebar-plus]"), document.querySelector("[data-advertiser-launch]")].filter(Boolean);
   const dockPlaceholders = dockItems.map(element => {
     const marker = document.createComment("StudyLab quick action position");
     element.parentNode.insertBefore(marker, element);
@@ -63,11 +63,36 @@
   });
   const desktopDock = window.matchMedia("(min-width: 1180px)");
   const footer = document.querySelector(".site-footer");
-  function syncQuickActionDock() {
+  function syncQuickActionDock(expanded = false) {
     dockPlaceholders.forEach(({ element, marker }) => {
-      if (desktopDock.matches) quickActions.appendChild(element);
+      if (desktopDock.matches || expanded === true) quickActions.appendChild(element);
       else if (marker.parentNode) marker.parentNode.insertBefore(element, marker);
     });
+  }
+  const plusButton = document.querySelector("[data-sidebar-plus]");
+  if (plusButton) {
+    let generation = 0;
+    async function refreshPlusButton() {
+      const current = ++generation;
+      const state = await window.StudyLabPlus?.ownAppearance();
+      if (current !== generation) return;
+      const label = state?.active ? "Plus Studio" : "Get Plus";
+      plusButton.lastElementChild.textContent = label;
+      plusButton.title = label;
+      plusButton.setAttribute("aria-label", label);
+    }
+    plusButton.onclick = async () => {
+      const account = window.StudyLabAccount;
+      await account?.ready;
+      if (!account?.getUser()?.id || account.getUser().is_anonymous) return account?.signInWithGoogle();
+      const plus = window.StudyLabPlus;
+      if ((await plus.ownAppearance()).active) await plus.openStudio();
+      else await plus.open();
+    };
+    document.addEventListener("studylab:plus-changed", refreshPlusButton);
+    window.StudyLabAccount?.client?.auth?.onAuthStateChange(() => setTimeout(refreshPlusButton, 0));
+    window.addEventListener("load", refreshPlusButton, {once:true});
+    void refreshPlusButton();
   }
   syncQuickActionDock();
   desktopDock.addEventListener?.("change", syncQuickActionDock);
@@ -107,6 +132,7 @@
     layout.dataset.navPresentation=presentation;
     document.documentElement.dataset.slHomeNav=presentation;
     const open=presentation==="drawer"&&drawerOpen;
+    syncQuickActionDock(open || compactExpanded);
     sidebar.classList.toggle("is-mobile-open",open);
     sidebar.classList.toggle("is-compact-expanded",presentation==="rail"&&compactExpanded);
     layout.classList.toggle("is-mobile-nav-open",open);
@@ -134,6 +160,7 @@
     if(presentation==="drawer"&&drawerOpen){drawerOpen=false;applyNavigation();if(restoreFocus)menuButton.focus();}
     if(presentation==="rail"&&compactExpanded){compactExpanded=false;applyNavigation();if(restoreFocus)collapseButton.focus();}
   }
+  quickActions.addEventListener("click",()=>closeResponsiveNavigation(),true);
   menuButton.addEventListener("click",()=>{
     if(presentation!=="drawer")return;
     drawerOpen=!drawerOpen;applyNavigation();
@@ -143,7 +170,7 @@
   document.addEventListener("keydown",event=>{
     if(event.key==="Escape"&&(drawerOpen||compactExpanded)){event.preventDefault();closeResponsiveNavigation(true);return;}
     if(event.key==="Tab"&&drawerOpen){
-      const controls=[collapseButton,...navItems].filter(n=>!n.hidden);
+      const controls=[collapseButton,...navItems,...quickActions.querySelectorAll("button")].filter(n=>!n.hidden);
       const first=controls[0],last=controls[controls.length-1];
       if(!sidebar.contains(document.activeElement)||(event.shiftKey&&document.activeElement===first)){event.preventDefault();(event.shiftKey?last:first)?.focus();}
       else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}

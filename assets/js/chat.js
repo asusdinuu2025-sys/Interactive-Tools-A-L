@@ -59,7 +59,7 @@
               <span data-chat-status>Connecting…</span>
             </div>
           </div>
-          <div class="study-chat-head-actions"><button type="button" class="study-chat-expand sl-chat-mute" data-chat-mute aria-pressed="false" aria-label="Enable chat notifications" title="Enable chat notifications"></button>
+          <div class="study-chat-head-actions"><button type="button" class="study-chat-expand" data-chat-customize aria-label="Customize bubble colour and font" title="Bubble colour and font">Aa</button><button type="button" class="study-chat-expand sl-chat-mute" data-chat-mute aria-pressed="false" aria-label="Enable chat notifications" title="Enable chat notifications"></button>
             <button type="button" class="study-chat-expand" data-chat-expand
               aria-label="Expand chat window" aria-pressed="false" title="Expand chat">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -141,6 +141,7 @@
 
   const button = root.querySelector("[data-chat-button]");
   const panel = root.querySelector("[data-chat-panel]");
+  panel.querySelector("[data-chat-customize]").onclick = () => window.StudyLabPlus?.openStudio("bubble");
   // The fixed Home top bar can wrap on narrow phones. Measure its actual
   // bottom edge so the Chat title never sits behind the header.
   const mobileHomeHeader = isHomePage ? document.querySelector("header.site-header") : null;

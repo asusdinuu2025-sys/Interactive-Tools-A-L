@@ -1440,3 +1440,12 @@ html[data-theme="light"] body header.site-header {
   .sl-home-sidebar .sl-home-nav-item {height:34px !important;min-height:34px !important;}
   .sl-home-sidebar .sl-home-quick-actions {gap:5px !important;padding-top:7px !important;}
 }
+
+.sl-home-membership-tools{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
+.sl-home-membership-tools button{display:inline-flex;align-items:center;gap:.5rem;padding:.55rem .85rem;border-radius:.75rem;color:inherit;background:transparent;border:1px solid currentColor}
+.sl-home-membership-tools:empty{display:none}
+@media(min-width:1180px){
+ .sl-home-sidebar{height:calc(100dvh - 28px)!important}
+ .sl-home-sidebar-nav{min-height:0;overflow-y:auto!important}
+ .sl-home-quick-actions{flex-shrink:0}
+}

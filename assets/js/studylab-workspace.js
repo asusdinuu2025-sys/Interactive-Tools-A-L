@@ -51,7 +51,7 @@ function refreshContinue(){
   host.hidden=!last;if(!last)continue;
   if(last.kind){
    host.replaceChildren();const a=E("a",null,"slws-resource slws-activity-link"),href=url(last.url);if(!href||new URL(href).origin!==location.origin){host.hidden=true;continue;}
-   a.href=href;const copy=E("span",null,"slws-resource-link");copy.append(E("strong",last.title),E("small","Last visited activity","slws-muted"));a.append(copy,E("span","→","slws-activity-arrow"));
+   a.href=href;const copy=E("span",null,"slws-resource-link");copy.append(E("strong",last.title),E("small","Last visited activity","slws-muted"));const arrow=E("span",null,"slws-activity-arrow");arrow.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';a.append(copy,arrow);
    a.addEventListener("click",event=>{
     const target=new URL(href);
     if(target.hash==="#study-social"&&d.querySelector(".sl-feed-toggle")){event.preventDefault();const b=d.querySelector(".sl-feed-toggle");if(b.getAttribute("aria-expanded")!=="true")b.click();}
@@ -74,7 +74,7 @@ function resumePanel(){
 if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",resumePanel,{once:true});else setTimeout(resumePanel,0);
 
 function mountQuick(panel){if(panel.querySelector(".slws-quick-extra"))return;const c=E("section",null,"study-quick-section slws-continue"),list=E("div");list.dataset.slwsContinue="";c.append(E("div","Continue activity","study-quick-section-title"),list);panel.insertBefore(c,panel.querySelector(".study-quick-progress"));const extra=E("section",null,"study-quick-section slws-quick-extra"),s=E("details"),n=E("details");s.append(E("summary","Workspace settings"));settings(s);n.dataset.slwsNotes="";n.append(E("summary","Quick Notes"));notes(n);extra.append(s,n);panel.append(extra);refreshContinue();}
-function mountHome(){const copy=d.querySelector(".sl-home-intro-copy");if(!copy||copy.querySelector("[data-slws-continue]"))return;const h=E("div",null,"slws-home-continue");h.dataset.slwsContinue="";h.hidden=true;copy.insertBefore(h,copy.querySelector("[data-advertiser-home]"));refreshContinue();}
+function mountHome(){const copy=d.querySelector(".sl-home-intro-copy");if(!copy||copy.querySelector("[data-slws-continue]"))return;const h=E("div",null,"slws-home-continue");h.dataset.slwsContinue="";h.hidden=true;copy.append(h);refreshContinue();}
 function mountRoom(panel,tasks){
  if(!panel||!tasks||panel.querySelector("#slStudyWorkspace"))return;
  const w=E("section",null,"sl-card sl-wide slws-room");w.id="slStudyWorkspace";const head=E("div",null,"sl-head");head.append(E("h3","My Study Workspace"),E("small","Tasks, notes and resources"));const nav=E("div",null,"slws-tabs");nav.setAttribute("role","group");nav.setAttribute("aria-label","Workspace sections");w.append(head,nav);tasks.before(w);

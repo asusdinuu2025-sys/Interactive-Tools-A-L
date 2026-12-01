@@ -28,9 +28,9 @@ assert.match(profile,/view\.hidden=false;\s*if\(own&&plusEntry\)void window\.Stu
 console.log("PASS: preset validation, sponsor filtering, SQL guards and profile opening sequence.");
 
 const wallpaperFiles = fs.readdirSync(path.join(__dirname, "../assets/img/profile-wallpapers"));
-assert.equal(wallpaperFiles.length, 26);
+assert.equal(wallpaperFiles.length, 47);
 assert.equal(covers[0], "default");
-assert.deepEqual(covers.slice(1).map(cover => cover + ".jpg").sort(), wallpaperFiles.sort());
+assert.deepEqual(covers.slice(1).filter(cover => !["peach-sorbet","sky-lagoon","lilac-light"].includes(cover)).sort(), wallpaperFiles.map(file=>path.parse(file).name).sort());
 assert.equal(appearance({active:true,cover:"mountains"}).cover,"moonbase");
 assert.equal(frames.length,7);
 assert.equal(validFrame("#00aAFF"),false);assert.equal(validFrame("url(javascript:bad)"),false);
@@ -42,7 +42,9 @@ assert.match(sql,/cardinality\(p_users\),0\)>100/);
 const plusCode=fs.readFileSync(path.join(__dirname,"../assets/js/studylab-plus.js"),"utf8");
 const plusCss=fs.readFileSync(path.join(__dirname,"../assets/css/studylab-plus.css"),"utf8");
 for (const cover of covers.slice(1)) {
-  assert.ok(plusCss.includes(`[data-plus-cover="${cover}"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/${cover}.jpg")}`));
+  const file=wallpaperFiles.find(file=>path.parse(file).name===cover);
+  const source=file ? `url("../img/profile-wallpapers/${file}")` : "linear-gradient(";
+  assert.ok(plusCss.includes(`[data-plus-cover="${cover}"]{--sl-plus-wallpaper:${source}`));
 }
 assert.match(plusCode,/sl-plus-plans/);
 assert.match(plusCode,/picker.type="color"/);

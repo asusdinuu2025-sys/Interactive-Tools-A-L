@@ -890,6 +890,7 @@
     listPanel.hidden=true;
     listBackdrop.hidden=true;
     countButtons.forEach(node=>{node.querySelector(".sl-pv-count-number").textContent="—";});
+    dialog.dataset.own=String(own);
     dialog.querySelector(".sl-pv-eyebrow").textContent=own?"STUDYLAB · MY PROFILE":"STUDYLAB · STUDENT PROFILE";
     bioNode.hidden=false;
     bioNode.textContent="Loading bio…";
