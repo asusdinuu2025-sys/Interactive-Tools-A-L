@@ -530,7 +530,7 @@ html[data-sl-lite=on] body[data-plus-workspace],html[data-sl-focus=on] body[data
     [data-plus-cover="tropical"],
     [data-plus-cover="peach-sorbet"],
     [data-plus-cover="sky-lagoon"],
-    [data-plus-cover="lilac-light"]){--cover-ink:#101824;--cover-glass:rgb(255 255 255 / .42);--cover-halo:#fff}
+    [data-plus-cover="lilac-light"]){--cover-ink:#101824;--cover-glass:rgb(255 255 255 / .42);--cover-halo:#fff;--cover-card-scrim:rgb(255 255 255 / .70);--cover-card-chip:#f4f7fc}
 
 .sl-pv-cover[data-plus-cover]:not([data-plus-cover=default]) :is(.sl-pv-name,.sl-pv-username),
 .sl-plus-appearance-sample[data-plus-cover]:not([data-plus-cover=default]) > :is(strong,small) {
@@ -543,11 +543,6 @@ html[data-sl-lite=on] body[data-plus-workspace],html[data-sl-focus=on] body[data
 }
 .sl-pv-cover[data-plus-cover]:not([data-plus-cover=default]) :is(.sl-pv-count-label,.sl-pv-count-number,.sl-pv-bio-label){color:var(--cover-ink,white)!important}
 .sl-pv-cover .sl-pv-description {box-shadow:none}
-.room-person-card[data-plus-cover]:not([data-plus-cover=default]) {
-  background:linear-gradient(var(--cover-glass,#111a),var(--cover-glass,#111a)),var(--sl-plus-wallpaper) center/cover!important;
-  color:var(--cover-ink,white)!important;
-}
-.room-person-card[data-plus-cover]:not([data-plus-cover=default]) :is(strong,small,.room-person-card-name,.room-person-card-subject,.room-time){color:inherit!important}
 .sl-pet-character[data-plus-model=orbit] .sl-pet-eye {width:16px}
 .sl-pet-character[data-plus-model=orbit] .sl-pet-eye.left {left:16%}
 .sl-pet-character[data-plus-model=orbit] .sl-pet-eye.right {right:16%}
@@ -584,9 +579,27 @@ html[data-sl-lite=on] body[data-plus-workspace],html[data-sl-focus=on] body[data
   mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   mask-composite:exclude;
 }
-body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-card[data-plus-cover]:not([data-plus-cover="default"]){
-  --sl-card-scrim:rgb(8 13 24 / .65);
+/* Use the wallpaper palette in Studio and in every room theme. */
+:is(.sl-plus-studio .sl-plus-live-sample, body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-card)[data-plus-cover]:not([data-plus-cover="default"]) {
+  --sl-card-ink:var(--cover-ink,#f7f9ff);
+  --sl-card-scrim:var(--cover-card-scrim,rgb(8 13 24 / .72));
+  --sl-card-chip:var(--cover-card-chip,#202c42);
   background:linear-gradient(var(--sl-card-scrim),var(--sl-card-scrim)),var(--sl-plus-wallpaper) center/cover!important;
+  color:var(--sl-card-ink)!important;
 }
-body.study-room-page[data-room-mode="light"][data-room-theme] .room-page .room-people-grid .room-person-card[data-plus-cover]:not([data-plus-cover="default"]){--sl-card-scrim:rgb(255 255 255 / .66)}
-body.study-room-page[data-room-theme] .room-page .room-person-card[data-plus-cover]:not([data-plus-cover="default"]) :is(.room-person-card-name,.room-person-card-subject,.room-person-card-time,.room-person-card-time-label){color:var(--room-text)!important}
+:is(.sl-plus-studio .sl-plus-live-sample, body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-card)[data-plus-cover]:not([data-plus-cover="default"])
+ :is(strong,small,.room-person-card-name,.room-person-card-subject,.room-person-card-time,.room-person-card-time-label,.room-person-status,.sl-follow-btn,.room-person-card-rank,.sl-xp-pill,.sl-xp-level,.sl-xp-toggle,.sl-plus-inline-badge) {
+  color:var(--sl-card-ink)!important;
+}
+:is(.sl-plus-studio .sl-plus-live-sample, body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-card)[data-plus-cover]:not([data-plus-cover="default"])
+ :is(.room-person-card-rank,.sl-xp-pill,.sl-xp-level,.sl-xp-toggle,.sl-plus-inline-badge) {
+  background:var(--sl-card-chip)!important;
+  border-color:color-mix(in srgb,var(--sl-card-ink) 36%,transparent)!important;
+}
+body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-card[data-plus-cover]:not([data-plus-cover="default"]) .room-person-follow-slot .sl-follow-btn {
+  background:transparent!important;
+}
+body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-card[data-plus-cover]:not([data-plus-cover="default"]) .room-person-status:not(.paused)::before {
+  background:var(--sl-card-ink)!important;
+  box-shadow:none;
+}
