@@ -376,6 +376,16 @@
         if (ad.review_state==="published" && !expired && window.StudyLabCampaignTime) row.append(window.StudyLabCampaignTime.stamp(ad.expires_at));
         row.append(node("p", "Daily-unique impressions: "+Number(ad.impressions||0).toLocaleString()+" · Clicks: "+Number(ad.clicks||0).toLocaleString()+
           " · CTR: "+(Number(ad.impressions)>0?(100*Number(ad.clicks||0)/Number(ad.impressions)).toFixed(2):"0")+"%"));
+        if(Array.isArray(ad.daily_stats)&&ad.daily_stats.length){
+          const detail=node("details");detail.append(node("summary","Daily performance (last 30 days)"));
+          const max=Math.max(1,...ad.daily_stats.map(d=>Number(d.impressions)||0));
+          for(const day of ad.daily_stats){
+            const line=node("div");line.className="sl-ad-trend-row";
+            const bar=node("span");bar.className="sl-ad-trend-bar";bar.style.width=Math.max(0,Math.min(100,100*Number(day.impressions||0)/max))+"%";
+            line.append(node("small",day.day),bar,node("small",day.impressions+" views · "+day.clicks+" clicks"));detail.append(line);
+          }
+          row.append(detail);
+        }
         if (ad.review_state==="published") {
           const action = (caption, operation, payload=()=>({}))=>{
             const b=node("button",caption);b.type="button";
