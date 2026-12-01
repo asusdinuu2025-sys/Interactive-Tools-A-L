@@ -22,7 +22,7 @@
       return url.href;
     } catch (_) { return null; }
   }
-  function showOne(item) {
+  function showOne(item, track = () => {}) {
     return new Promise((resolve) => {
       const box = document.createElement("aside");
       box.className = "slpopup-toast slpopup-" + item.variant;
@@ -68,8 +68,9 @@
         box.remove();
         resolve();
       };
-      close.addEventListener("click",finish);
+      close.addEventListener("click",()=>{track("dismissed");finish();});
       document.body.append(box);
+      if(!document.hidden)track("viewed");
       // display_seconds=0 means the visitor dismisses it with ×.
       // Do not arm any countdown or hidden fallback for persistent messages.
       if (!persistent) {
@@ -141,7 +142,10 @@
         const auth = await client.auth.getUser();
         const uid = auth?.data?.user?.id;
         if (!uid || auth.error) return;
-        let resp = await client.from("studylab_popups")
+        let resp=await client.rpc("studylab_popup_inbox");
+        // Older servers retain the existing broadcast query; never fall back on auth errors.
+        if(resp.error&&/PGRST202|42883|could not find the function|does not exist|schema cache/i.test(String(resp.error.code||"")+" "+String(resp.error.message||""))) {
+          resp = await client.from("studylab_popups")
           .select("id,title,message,variant,placement,display_seconds,link,link_label,starts_at,expires_at")
           .order("starts_at",{ascending:false}).limit(12);
         // Old schema compatibility when testing a rollback or a stale replica.
@@ -151,10 +155,12 @@
             .select("id,title,message,variant,placement,display_seconds,link,link_label,starts_at")
             .order("starts_at",{ascending:false}).limit(12);
         }
+        }
         if (resp.error) {
           console.warn("StudyLab pop-up retrieval failed:",resp.error.message);
           return;
         }
+        let claimedCount=0;
         for (const item of resp.data || []) {
           if (closed || !homeIsVisible() || window.StudyLabBanned) return;
           const startAt = new Date(item.starts_at).getTime();
@@ -170,10 +176,16 @@
             continue;
           }
           if (claim.data !== true) continue;
-          if (closed || !homeIsVisible()) return;
+          if (closed || !homeIsVisible() || account.getUser?.()?.id!==uid) return;
+          claimedCount++;
           markLocal(key);
-          await showOne(item);
+          const track=event=>{
+            if(item.tracking_version!==1||account.getUser?.()?.id!==uid)return;
+            void Promise.resolve(client.rpc("studylab_popup_event",{p_id:item.id,p_event:event})).catch(()=>{});
+          };
+          await showOne(item,track);
         }
+        if(claimedCount>0&&resp.data?.length===12&&resp.data.every(item=>item.tracking_version===1))pending=true;
       } catch (error) {
         console.warn("StudyLab pop-up delivery failed:",error?.message || error);
       } finally {

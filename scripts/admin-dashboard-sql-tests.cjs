@@ -499,6 +499,61 @@ as $admin_gate$ select auth.uid() in (
     "select count(*)::integer as n from studylab_private.activity")).rows[0].n,
     retainedBefore, "Clear all never changes the underlying audit history");
 
+  // Replay the targeting migration after legacy broadcast regressions.
+  await db.exec("reset role");
+  await db.exec(`alter table public.studylab_profiles add column if not exists deleted_at timestamptz;
+    create table public.studylab_plus_settings(singleton boolean,enabled boolean);
+    create table public.studylab_plus_grants(user_id uuid,expires_at timestamptz);
+    create table public.studylab_plus_billing_orders(id uuid,user_id uuid,environment text);
+    create table public.studylab_plus_billing_subscriptions(order_id uuid,environment text,state text,paid_until timestamptz);
+    create table public.studylab_plus_billing_payments(order_id uuid,environment text,state text,currency text,recorded_at timestamptz);
+    insert into public.studylab_plus_settings values(true,true);
+    insert into auth.users(id,is_anonymous) values
+      ('22222222-2222-4222-8222-222222222222',true),
+      ('33333333-3333-4333-8333-333333333333',false),
+      ('44444444-4444-4444-8444-444444444444',false);
+    insert into public.studylab_profiles(id,display_name,username) values
+      ('33333333-3333-4333-8333-333333333333','Grant Student','grantstudent'),
+      ('44444444-4444-4444-8444-444444444444','Paid Student','paidstudent');
+    insert into public.studylab_plus_grants values
+      ('33333333-3333-4333-8333-333333333333',null),('44444444-4444-4444-8444-444444444444',null);
+    insert into public.studylab_plus_billing_orders values('55555555-5555-4555-8555-555555555555','44444444-4444-4444-8444-444444444444','live');
+    insert into public.studylab_plus_billing_subscriptions values('55555555-5555-4555-8555-555555555555','live','active',now()+interval '1 day');
+    insert into public.studylab_plus_billing_payments values('55555555-5555-4555-8555-555555555555','live','confirmed','LKR',now());`);
+  await db.exec(fs.readFileSync("supabase/migrations/20261201203000_targeted_popup_messages.sql","utf8"));
+  const guestId="22222222-2222-4222-8222-222222222222",grantId="33333333-3333-4333-8333-333333333333",paidId="44444444-4444-4444-8444-444444444444";
+  const make=async(a,ids=[])=>{
+    const input={title:"Target "+a,message:"Private test message",audience:a,recipient_ids:ids,expiry_period:"7d"};
+    return (await db.query("select public.studylab_admin_popup_create_targeted($1) as data",[JSON.stringify(input)])).rows[0].data;
+  };
+  const visible=async id=>(await db.query("select count(*)::int as n from public.studylab_popups where id=$1",[id])).rows[0].n===1;
+  const claim=async id=>(await db.query("select public.studylab_popup_claim($1) as ok",[id])).rows[0].ok;
+  await as(admin);
+  const targeted={};for(const a of ["registered","guests","free","plus","paid","granted"])targeted[a]=await make(a);
+  targeted.selected=await make("selected",[student,grantId]);
+  await assert.rejects(make("selected",[]),/Select/);
+  await assert.rejects(make("selected",[guestId]),/no longer eligible/);
+  const search=(await db.query("select public.studylab_admin_popup_recipients('grantstudent',0) as result")).rows[0].result;
+  assert.equal(search.rows[0].id,grantId);
+  for(const [uid,allowed] of [[student,["registered","free","selected"]],[guestId,["guests"]],[grantId,["registered","plus","granted","selected"]],[paidId,["registered","plus","paid"]]]){
+    await as(uid);
+    for(const [a,item] of Object.entries(targeted))assert.equal(await visible(item.id),allowed.includes(a),a+" visibility");
+    await assert.rejects(make("selected",[uid]),/Admin access required/);
+    await assert.rejects(db.query("select public.studylab_admin_popup_recipients()"),/Admin access required/);
+  }
+  await as(paidId);assert.equal(await claim(targeted.selected.id),false);
+  await as(student);assert.equal(await claim(targeted.selected.id),true);assert.equal(await claim(targeted.selected.id),false);
+  await db.query("select public.studylab_popup_event($1,'viewed')",[targeted.selected.id]);
+  await db.query("select public.studylab_popup_event($1,'dismissed')",[targeted.selected.id]);
+  const inbox=(await db.query("select public.studylab_popup_inbox() as data")).rows[0].data;
+  assert.ok(!inbox.some(p=>p.id===targeted.selected.id));
+  await as(paidId);await db.query("select public.studylab_popup_event($1,'dismissed')",[targeted.selected.id]);
+  await as(admin);const report=(await db.query("select public.studylab_admin_popup_list() as data")).rows[0].data.find(p=>p.id===targeted.selected.id);
+  assert.equal(Number(report.delivered),1);assert.equal(Number(report.viewed),1);assert.equal(Number(report.dismissed),1);assert.equal(report.recipient_count,2);
+  assert.equal(report.recipient_ids,undefined);
+  await db.exec("reset role");
+  await db.query("update public.studylab_popups set starts_at=now()-interval '9 days' where id=$1",[targeted.selected.id]);
+  await as(grantId);assert.equal(await visible(targeted.selected.id),false);assert.equal(await claim(targeted.selected.id),false);
   await db.close();
   console.log(
     "PASS: SQL authorization, grants, private drafts, publication, guarded deletion, selectable popup expiry, 60s/persistent displays, receipt-cascading weekly purge, ban ledger, verified undo snapshots, soft history clearing, editable labels, stale writes, grant/revoke and verification.",

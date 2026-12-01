@@ -144,7 +144,7 @@ assert.match(imageSql,/for insert to authenticated/);
 assert.match(imageSql,/for delete to authenticated/);
 for(const html of [home,room]){
   assert.match(html,/studylab-follow\.css\?v=20261116-follow-colors-v2/);
-  assert.ok(html.includes("assets/js/studylab-popups.js?v="+(html===home?"pr130-guest-ads-fix-v2":"pr109-live-v1-dec1")+'"'),"Current popup delivery script must be loaded on each page");
+  assert.ok(html.includes("assets/js/studylab-popups.js?v="+(html===home?"pr130-guest-ads-fix-v2-targeting-v1":"pr109-live-v1-dec1")+'"'),"Current popup delivery script must be loaded on each page");
 }
 const notices=read("assets/js/studylab-popups.js");
 assert.match(notices,/path\.endsWith\("\/index\.html"\)/);

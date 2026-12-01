@@ -310,6 +310,15 @@
     requireAccess();
     return preview ? clone(state.popups || []) : rpc("studylab_admin_popup_list");
   }
+  async function popupRecipients(query="",page=0) {
+    requireAccess();
+    if (!preview) {
+      const result=await rpc("studylab_admin_popup_recipients",{p_query:query,p_page:page});
+      return {rows:(result?.rows||[]).slice(0,20),has_more:result?.has_more===true};
+    }
+    const matches=(state.users||[]).filter(u=>!u.guest&&String((u.display_name||"")+" "+(u.username||"")).toLowerCase().includes(query.toLowerCase()));
+    return {rows:clone(matches.slice(page*20,page*20+20)),has_more:matches.length>(page+1)*20};
+  }
   // Compute preview expiry using actual calendar months/years and PostgreSQL's
   // end-of-month clamping rather than pretending every month lasts 30 days.
   function popupExpiryAt(starts, period = "24h") {
@@ -331,6 +340,9 @@
     requireAccess();
     if (!["create","update","delete"].includes(action))
       throw Error("Invalid popup action");
+    const audience=String(data.audience||"all");
+    if(action==="create"&&!["all","registered","guests","free","plus","paid","granted","selected"].includes(audience))throw Error("Invalid audience.");
+    if(action==="create"&&audience==="selected"&&(!Array.isArray(data.recipient_ids)||!data.recipient_ids.length||data.recipient_ids.length>100))throw Error("Select 1–100 recipients.");
     const expiry = String(data.expiry_period || "24h");
     if (action !== "delete" &&
         !["24h","7d","1m","3m","6m","9m","1y"].includes(expiry))
@@ -351,7 +363,8 @@
           starts_at: starts,
           expiry_period: expiry,
           expires_at: popupExpiryAt(starts,expiry),
-          delivered: old?.delivered || 0,
+          audience:old?.audience||audience,recipient_count:old?.recipient_count||data.recipient_ids?.length||0,
+          delivered: old?.delivered || 0,viewed:old?.viewed||0,dismissed:old?.dismissed||0,
         };
         state.popups = action === "create"
           ? [item,...current]
@@ -365,9 +378,10 @@
       link_label: String(data.link_label || "View").trim(), expiry_period: expiry };
     // New atomic server RPC ensures the selected expiry is enforced by SQL RLS
     // and the one-time claim, not merely by a browser clock.
-    const v3 = await client.rpc("studylab_admin_popup_action_v3", {
-      p_action: action, p_data: payload
-    });
+    const targeted=action==="create"&&audience!=="all";
+    const v3 = targeted
+      ? await client.rpc("studylab_admin_popup_create_targeted",{p_data:payload})
+      : await client.rpc("studylab_admin_popup_action_v3",{p_action:action,p_data:payload});
     if (!v3.error) {
       // Don't report publication success merely because a browser saved a
       // preview. Verify the server actually exposes the saved entry to admins.
@@ -375,6 +389,8 @@
       const id = String(v3.data?.id || data.id || "");
       const exists = (Array.isArray(current) ? current : [])
         .some(item => String(item.id) === id);
+      if(targeted&&!current.some(item=>String(item.id)===id&&item.audience===audience&&(audience!=="selected"||Number(item.recipient_count)===new Set(data.recipient_ids).size)))
+        throw Error("Targeted popup could not be verified. Check the live message list before retrying.");
       if (action === "delete" ? exists : !exists)
         throw Error("Popup write could not be verified. Check the live message list before retrying.");
       return v3.data;
@@ -385,6 +401,7 @@
     const missingRpc = /function.*(not found|does not exist)|could not find the function|PGRST202|schema cache/i
       .test(String(v3.error.message || "") + " " + String(v3.error.code || ""));
     if (!missingRpc) throw Error(v3.error.message || "Unable to save pop-up.");
+    if(targeted)throw Error("Targeted delivery needs the latest database migration. No broadcast was sent.");
     if (expiry !== "24h" && action !== "delete")
       throw Error("Extended pop-up durations are available after the pending Supabase migration is approved.");
     return rpc("studylab_admin_action_v2", {
@@ -747,6 +764,7 @@
     deleteContent,
     popups,
     popupSet,
+    popupRecipients,
     banUser,
     users,
     setUser,
