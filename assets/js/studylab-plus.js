@@ -32,7 +32,7 @@ const petModels={
  orbit:{name:"Droplet",controls:["bodyColor","eyeColor","glow"]},
  rover:{name:"Rover",controls:["bodyColor","trimColor","eyes","mouth"]},
  cloud:{name:"Cloud Bot",controls:["bodyColor","eyeColor"]},
- ghost:{name:"Ghost",controls:["eyeColor","cap","mouth"],eyeColor:"#fffaf4"},
+ ghost:{name:"Ghost",controls:["bodyColor","eyeColor","cap","sunglasses","mouth"],eyeColor:"#fffaf4"},
  hood:{name:"Hood Sprite",controls:["eyeColor"],eyeColor:"#f1e8ff"},
  tempo:{name:"Tempo Bot",controls:["eyeColor","mouth"],eyeColor:"#8bf5e7"}
 };
@@ -40,7 +40,8 @@ const colorValue=(v)=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v)?v.toLowerCa
 function details(v){
  const clean={shape:petShapes.includes(v?.shape)?v.shape:"default",eyes:petEyes.includes(v?.eyes)?v.eyes:"default",glow:petGlows.includes(v?.glow)?v.glow:"default",mouth:petMouths.includes(v?.mouth)?v.mouth:"default",eyeColor:colorValue(v?.eyeColor),timerAccent:"default",workspace:"default",rankDailyColor:colorValue(v?.rankDailyColor),rankWeeklyColor:colorValue(v?.rankWeeklyColor),rankPattern:[...patterns,...rankPatterns].includes(v?.rankPattern)?v.rankPattern:"default"};
  if(Object.hasOwn(petModels,v?.petModel))clean.petModel=v.petModel;
- if(v?.cap!==undefined)clean.cap=v.cap==="on"?"on":"default";
+ if(v?.cap!==undefined)clean.cap=["on","witch"].includes(v.cap)?v.cap:"default";
+ if(v?.sunglasses!==undefined)clean.sunglasses=v.sunglasses==="on"?"on":"default";
  for(const key of ["bodyColor","trimColor"]){if(v?.[key]!==undefined)clean[key]=key==="bodyColor"&&v[key]==="none"?"none":colorValue(v[key]);}
  return clean;
 }
@@ -170,13 +171,15 @@ function paintPet(node,state){
  node.dataset.plusGlow=setting("glow");
  node.dataset.plusMouth=setting("mouth");
  node.dataset.plusCap=setting("cap");
+ node.dataset.plusSunglasses=setting("sunglasses");
  for(const [key,property] of [["eyeColor","--sl-plus-eye-color"],["bodyColor","--sl-plus-pet-body"],["trimColor","--sl-plus-pet-trim"]]){
   const value=setting(key);
   if(value==="default"||value==="none")node.style.removeProperty(property);
   else node.style.setProperty(property,value);
  }
  const eye=setting("eyeColor");
- const presetEye=defaultEyeColor||{codex:"#bba0ff",desk:"#5de7ff",rover:"#5de7ff",cloud:"#b9edff"}[model];
+ const artEye=setting("bodyColor")==="none"?"#fffaf4":"#151515";
+ const presetEye=defaultEyeColor||{codex:"#bba0ff",desk:"#5de7ff",rover:"#5de7ff",orbit:artEye,cloud:artEye}[model];
  if(eye==="default"&&presetEye)node.style.setProperty("--sl-plus-eye-color",presetEye);
  node.dataset.plusEyeColor=eye==="default"&&!presetEye?"default":"custom";
 }
@@ -276,7 +279,9 @@ async function openStudio(initial="cover"){
   for(const button of options.querySelectorAll("[data-option-key]")){
    const key=button.dataset.optionKey;
    const value=(key.startsWith("details.")?draft.details[key.slice(8)]:draft[key])??"default";
-   const selected=button.dataset.choice==="custom"?/^#[0-9a-f]{6}$/i.test(value):value===button.dataset.choice;
+   const selected=button.dataset.choice==="custom"
+    ? /^#[0-9a-f]{6}$/i.test(value)&&!Array.from(button.parentElement.children).some(tile=>tile.dataset.choice===value)
+    : value===button.dataset.choice;
    button.setAttribute("aria-pressed",String(selected));
   }
  }
@@ -289,7 +294,7 @@ async function openStudio(initial="cover"){
   else draft[k]=v;
   if(k==="details.petModel"){
    draft.pet="default";
-   for(const key of ["shape","eyes","eyeColor","glow","mouth","bodyColor","trimColor","cap"])draft.details[key]="default";
+   for(const key of ["shape","eyes","eyeColor","glow","mouth","bodyColor","trimColor","cap","sunglasses"])draft.details[key]="default";
    renderOptions();
    options.querySelector('[data-option-key="details.petModel"][data-choice="'+v+'"]')?.focus();
   }else refresh();
@@ -305,18 +310,23 @@ async function openStudio(initial="cover"){
    else if(kind==="font"){swatch.dataset.plusChatFont=v;swatch.classList.add("sl-plus-font-swatch");swatch.textContent="Study 123";}
    else if(kind==="glow"){swatch.dataset.plusCardGlow=v;swatch.classList.add("sl-plus-glow-swatch");swatch.textContent="✧";}
    else if(kind==="color"){swatch.style.background=/^#[0-9a-f]{6}$/i.test(v)?v:"";swatch.textContent=v==="default"?"Auto":v==="none"?"×":"";}
-   else if(kind==="pet"||key==="details.cap"){
+   else if(kind==="pet"||kind==="ghost"){
     const mini=E("span",null,"sl-plus-pet-model-thumbnail");
     const robot=petPreview("sl-plus-pet-thumbnail-robot");
-    const modelDetails=kind==="pet"?{petModel:v}:{petModel:"ghost",cap:v};
+    const modelDetails=kind==="pet"?{petModel:v}:{petModel:"ghost",[key.slice(8)]:v};
     paintPet(robot,{active:true,pet:"default",details:modelDetails});
     mini.setAttribute("aria-hidden","true");
     mini.append(robot);swatch.append(mini);
    }
    else if(key==="details.eyes"){const face=E("span",null,"sl-plus-eye-tile");face.dataset.plusEyes=v;for(const side of ["left","right"]){const eye=E("span",null,"sl-plus-eye-tile-"+side);face.append(eye);}swatch.append(face);}
    else{swatch.textContent=key==="details.eyes"?({default:"▮ ▮",round:"● ●",pixel:"■ ■",arc:"⌒ ⌒"}[v]||"✧"):key==="details.shape"?({default:"▢",teardrop:"◕",square:"□",orb:"◯"}[v]||"✧"):key==="timer"?"00:42":key==="details.mouth"?({default:"⌣",smile:"◡",dot:"•",none:"—"}[v]||"✧"):"✧";}
-   const choiceLabel=key==="details.cap"?(v==="on"?"With cap":"No cap"):label(v);
-   button.append(swatch,E("span",kind==="pet"?petModels[v].name:kind==="color"&&v.startsWith("#")?v.toUpperCase():choiceLabel));button.onclick=()=>set(key,v);group.append(button);
+   const choiceLabel=kind==="ghost"?{
+    "details.bodyColor":{default:"Black","#ffffff":"White"},
+    "details.cap":{default:"None",on:"Cap",witch:"Witch hat"},
+    "details.sunglasses":{default:"Off",on:"On"}
+   }[key][v]:label(v);
+   const ghostEyeLabel=key==="details.eyeColor"&&draft.details.petModel==="ghost"?{default:"White","#111111":"Black"}[v]:null;
+   button.append(swatch,E("span",ghostEyeLabel||(kind==="pet"?petModels[v].name:kind==="color"&&v.startsWith("#")?v.toUpperCase():choiceLabel)));button.onclick=()=>set(key,v);group.append(button);
   }if(kind==="color"){const custom=E("button",null,"sl-plus-studio-tile");custom.type="button";custom.dataset.optionKey=key;custom.dataset.choice="custom";const swatch=E("span","◉","sl-plus-tile-swatch sl-plus-custom-swatch");custom.append(swatch,E("span","Custom"));const palette=E("div",null,"sl-plus-custom-palette");palette.hidden=true;const picker=E("input");picker.type="color";picker.setAttribute("aria-label","Custom colour");const value=k=>k.startsWith("details.")?draft.details[k.slice(8)]:draft[k];picker.value=/^#[0-9a-f]{6}$/i.test(value(key))?value(key):"#a78bfa";picker.oninput=()=>set(key,picker.value);for(const hex of ["#60a5fa","#a78bfa","#f9a8d4","#fbbf24","#34d399","#22d3ee","#e2e8f0","#f87171"]){const choice=E("button");choice.type="button";choice.style.background=hex;choice.setAttribute("aria-label",hex);choice.onclick=()=>{picker.value=hex;set(key,hex);};palette.append(choice);}palette.append(picker);custom.onclick=()=>{palette.hidden=!palette.hidden;custom.setAttribute("aria-expanded",String(!palette.hidden));};group.append(custom);options.append(group,palette);}else options.append(group);
  }
  function renderOptions(){
@@ -332,9 +342,14 @@ async function openStudio(initial="cover"){
    const fields={
     shape:["Body shape",petShapes],eyes:["Eye shape",petEyes],eyeColor:["Eye colour",colours,"color"],
     glow:[model==="codex"?"Shadow":"Aura",petGlows],mouth:["Mouth",petMouths],
-    cap:["Cap",["default","on"]],
+    cap:["Hat",["default","on","witch"],"ghost"],
+    sunglasses:["Sunglasses",["default","on"],"ghost"],
     bodyColor:["Shell colour",["default","none",...colours.slice(1)],"color"],trimColor:["Trim colour",colours,"color"]
    };
+   if(model==="ghost"){
+    fields.bodyColor=["Cloth colour",["default","#ffffff"],"ghost"];
+    fields.eyeColor=["Eye colour",["default","#111111",...colours.slice(1)],"color"];
+   }
    tiles("Robot model","details.petModel",Object.keys(petModels),"pet");
    for(const key of petModels[model].controls){
     const [title,values,kind]=fields[key];
@@ -348,7 +363,9 @@ async function openStudio(initial="cover"){
   draftRevision++;
   appliedTabs.clear();
   draft=appearance({active:true,timer:saved.timer});
-  if(saved.details.petModel||saved.details.bodyColor||saved.details.trimColor||saved.details.cap)Object.assign(draft.details,{petModel:"default",bodyColor:"default",trimColor:"default",cap:"default"});
+  for(const key of ["petModel","bodyColor","trimColor","cap","sunglasses"]){
+   if(saved.details[key]!==undefined)draft.details[key]="default";
+  }
   renderOptions();message.textContent="Defaults previewed. Apply to save.";
  };
  apply.onclick=async()=>{apply.disabled=true;try{
