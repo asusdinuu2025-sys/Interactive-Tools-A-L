@@ -41,6 +41,8 @@
   let mandatoryProfile = false;
   let requireFullProfile = false;
   let onboardingAuthIntent = "";
+  let verificationTrigger = null;
+  let onVerificationProfileSave = null;
 
   const profileClose = document.getElementById("profileClose");
 
@@ -295,6 +297,10 @@
     String(p.school || "").trim() && String(p.phone || "").trim() &&
     ["male", "female"].includes(p?.gender));
   const isComplete = isFullComplete;
+  const isVerificationComplete = p => isFullComplete(p) &&
+    /^[a-z0-9_]{3,24}$/.test(p.username || "") &&
+    p.display_name.trim().length >= 2 && !placeholderName(p.display_name.trim()) &&
+    p.school.trim().length >= 2 && /^\d{9,12}$/.test(p.phone.replace(/\D/g, ""));
 
   function updateRequiredFields() {
     profileSchool.required = mandatoryProfile;
@@ -307,9 +313,10 @@
     if (phoneLabel) phoneLabel.innerHTML = mandatoryProfile ? 'Mobile number <span aria-hidden="true">*</span>' : 'Mobile number <span class="profile-optional">Optional</span>';
     if (genderLegend) genderLegend.innerHTML = mandatoryProfile ? 'Profile icon <span aria-hidden="true">*</span>' : 'Profile icon <span class="profile-optional">Optional</span>';
     if (phoneHint) phoneHint.textContent = mandatoryProfile
-      ? "Required to enter the Study Room. Enter 9–12 digits, including country code if used."
-      : "Optional. Required only to enter the Study Room.";
-    if (profileClose) { profileClose.hidden = mandatoryProfile; profileClose.disabled = mandatoryProfile; }
+      ? (verificationTrigger ? "Enter 9 to 12 digits, including the country code if used. Your number stays private."
+        : "Required to enter the Study Room. Enter 9–12 digits, including country code if used.")
+      : "Optional. Required to enter the Study Room or request verification.";
+    if (profileClose) { profileClose.hidden = mandatoryProfile && !verificationTrigger; profileClose.disabled = profileClose.hidden; }
   }
 
   function showStudyRoomGateToast() {
@@ -653,7 +660,9 @@
     const complete = mandatoryProfile ? isFullComplete(p) : isBasicComplete(p);
     profileNameLabel.textContent = complete ? "Your student profile"
       : onboardingAuthIntent === "signup" ? "Finish creating your StudyLab profile" : "Complete your student profile";
-    profileSubtitle.textContent = mandatoryProfile
+    profileSubtitle.textContent = verificationTrigger && mandatoryProfile
+      ? "Complete and save your profile to send your verification request."
+      : mandatoryProfile
       ? "All details are required to enter the Study Room."
       : complete
         ? "Keep your details up to date. Your information stays linked to your StudyLab account."
@@ -665,20 +674,22 @@
   }
   async function openModal() {
     closeAccountMenu();
+    if (closeTimer) { window.clearTimeout(closeTimer); closeTimer = null; }
     profileStatus.hidden = true;
     profileStatus.textContent = "";
     profileStatus.dataset.state = "success";
     profileButton.disabled = true;
-    mandatoryProfile = requireFullProfile;
+    mandatoryProfile = requireFullProfile || !!verificationTrigger;
     updateRequiredFields();
     try {
       const p = await getCloudProfile(true);
-      mandatoryProfile = requireFullProfile && !isFullComplete(p);
+      mandatoryProfile = verificationTrigger ? !isVerificationComplete(p)
+        : requireFullProfile && !isFullComplete(p);
       updateRequiredFields();
       fillForm(p);
       updateCopy(p);
       updateStudyRoomValidation();
-      if (mandatoryProfile) {
+      if (mandatoryProfile && !verificationTrigger) {
         showStatus("To enter the Study Room, you must fill in all fields, including your profile icon.", true);
       }
       setButtonProfile(p);
@@ -697,24 +708,41 @@
     window.requestAnimationFrame(() => profileInput.focus());
     window.setTimeout(() => profileModal.classList.remove("is-opening"), 460);
   }
+  function finishClose() {
+    profileModal.hidden = true;
+    profileModal.classList.remove("is-opening", "is-closing");
+    document.body.classList.remove("profile-modal-open");
+    closeTimer = null;
+    if (verificationTrigger) {
+      const trigger = verificationTrigger;
+      verificationTrigger = null;
+      onVerificationProfileSave = null;
+      mandatoryProfile = false;
+      updateRequiredFields();
+      const focusTarget = trigger.disabled ? document.getElementById("sl-social-verification-status") : trigger;
+      focusTarget?.focus({ preventScroll: true });
+    }
+  }
   function closeModal(animate = true) {
-    if (mandatoryProfile) return;
+    if (mandatoryProfile && !verificationTrigger) return;
     if (closeTimer) window.clearTimeout(closeTimer);
     if (animate && !profileModal.hidden && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       profileModal.classList.remove("is-opening");
       profileModal.classList.add("is-closing");
-      closeTimer = window.setTimeout(() => {
-        profileModal.hidden = true;
-        profileModal.classList.remove("is-closing");
-        document.body.classList.remove("profile-modal-open");
-        closeTimer = null;
-      }, 340);
+      closeTimer = window.setTimeout(finishClose, 340);
       return;
     }
-    profileModal.hidden = true;
-    profileModal.classList.remove("is-opening", "is-closing");
-    document.body.classList.remove("profile-modal-open");
+    finishClose();
   }
+  window.StudyLabStudentProfile = Object.freeze({
+    isVerificationComplete,
+    openForVerification(trigger, onSave) {
+      if (!profileModal.hidden) return;
+      verificationTrigger = trigger;
+      onVerificationProfileSave = onSave;
+      return openModal();
+    },
+  });
   function signalPetField(field) {
     const fieldName = field === profileInput ? "name"
       : field === profileSchool ? "school"
@@ -782,7 +810,10 @@
     if (event.target === profileModal) closeModal();
   });
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && !profileModal.hidden) closeModal();
+    if (event.key === "Escape" && !profileModal.hidden) {
+      if (verificationTrigger) event.preventDefault();
+      closeModal();
+    }
   });
 
   profileForm.addEventListener("submit", async event => {
@@ -803,7 +834,7 @@
         return;
       }
     }
-    if (name.length < 2) {
+    if (name.length < 2 || (verificationTrigger && placeholderName(name))) {
       showStatus("Please enter your full name.", true);
       profileInput.focus();
       return;
@@ -876,6 +907,11 @@
       profileStatus.hidden = true;
       profileStatus.textContent = "";
       window.dispatchEvent(new CustomEvent("studylab-profile-updated", { detail: p }));
+      if (onVerificationProfileSave && isVerificationComplete(p)) {
+        const onSave = onVerificationProfileSave;
+        onVerificationProfileSave = null;
+        onSave();
+      }
       window.setTimeout(() => {
         closeModal(true);
         const params = new URLSearchParams(window.location.search);
