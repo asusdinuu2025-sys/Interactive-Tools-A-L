@@ -524,6 +524,39 @@
       element("p", "Announcement banners reach all Home audiences. Sponsored pop-ups reach eligible free accounts."),
       form, allow, stats, state, rows, more);
     host.append(panel);
+    const settingsForm=element("form",null,"slgrowth-toolbar");
+    settingsForm.hidden=true;
+    const config={};
+    for(const [key,caption,type] of [
+      ["banner_enabled","Enable paid announcement banners","checkbox"],
+      ["popup_enabled","Enable paid pop-ups","checkbox"],
+      ["banner_minor","Banner price (LKR)","number"],
+      ["corner_minor","Corner pop-up price (LKR)","number"],
+      ["center_minor","Centre pop-up price (LKR)","number"],
+      ["min_interval","Minimum minutes between pop-ups","number"],
+      ["daily_limit","Maximum paid pop-ups per day","number"]
+    ]){
+      const field=element("input");field.type=type;
+      if(type==="number"){field.required=true;field.min=key.endsWith("_minor")?"1":key==="min_interval"?"15":"1";field.max=key.endsWith("_minor")?"1000000":key==="min_interval"?"1440":"5";field.step=key.endsWith("_minor")?"0.01":"1";}
+      const wrapper=element("label",caption);wrapper.append(field);config[key]=field;settingsForm.append(wrapper);
+    }
+    const saveSettings=element("button","Save advertising controls");settingsForm.append(saveSettings);
+    panel.insertBefore(settingsForm,allow);
+    async function loadSettings(){
+      if(readOnly)return;
+      try{const values=await api.adSettings();if(!values||typeof values.banner_enabled!=="boolean")throw Error("Advertising settings unavailable.");
+        for(const [key,field] of Object.entries(config)){if(field.type==="checkbox")field.checked=values[key];else field.value=key.endsWith("_minor")?values[key]/100:values[key];}
+        settingsForm.hidden=false;
+      }catch(_){settingsForm.hidden=true;}
+    }
+    settingsForm.onsubmit=async event=>{
+      event.preventDefault();const values={};
+      for(const [key,field] of Object.entries(config))values[key]=field.type==="checkbox"?field.checked:key.endsWith("_minor")?Math.round(Number(field.value)*100):Number(field.value);
+      if(!(values.banner_minor<values.corner_minor&&values.corner_minor<values.center_minor)){state.textContent="Prices must increase from banner to corner to centre.";return;}
+      saveSettings.disabled=true;
+      try{await api.adSettings(values);await loadSettings();state.textContent="Advertising controls saved.";}catch(e){state.textContent=e.message;}finally{saveSettings.disabled=false;}
+    };
+    void loadSettings();
     allow.hidden=readOnly;
     allow.onclick=async()=>{
       const id=window.prompt("Registered advertiser account UUID");
