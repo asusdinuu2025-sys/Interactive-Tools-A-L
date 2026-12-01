@@ -474,12 +474,11 @@
       if (api.connectedPreview) feedback.textContent += " · Use the live dashboard to make changes";
       rows.replaceChildren();
       for (const setting of settings) {
-        const name = setting.feature === "chat" ? "Live Chat" : "StudyLab Social";
-        const description = setting.feature === "chat"
-          ? "Control platform messaging" : "Control community posts and interactions";
+        const labels={chat:["Live Chat","Control platform messaging"],social:["StudyLab Social","Control community posts and interactions"],manual_study:["Add Missed Study Time","Pause new manual study entries and edits for all users. Existing reports and the live timer are unaffected."]};
+        const [name,description]=labels[setting.feature]||[setting.feature,"Platform service"];
         const row = element("section", null, "slgrowth-control");
         const label = element("div");
-        const state = element("strong", setting.enabled ? "Enabled" : "Disabled",
+        const state = element("strong", setting.unavailable ? "Unavailable" : setting.enabled ? "Enabled" : "Disabled",
           setting.enabled ? "slgrowth-enabled" : "");
         label.append(element("h4", name), element("p", description), state);
         if (setting.message) label.append(element("p", setting.message));
@@ -490,11 +489,12 @@
         const action = element("button", setting.enabled ? "Disable" : "Enable",
           setting.enabled ? "sladmin-danger" : "");
         action.type = "button";
-        action.disabled = api.connectedPreview;
+        action.disabled = !!api.connectedPreview || !!setting.unavailable;
+        action.setAttribute("aria-label",(setting.enabled?"Disable ":"Enable ")+name);
         action.addEventListener("click", async () => {
           let message = "";
           if (setting.enabled) {
-            message = window.prompt("Disable " + name + "? Enter an optional maintenance message, then select OK.");
+            message = window.prompt("Disable " + name + "? Enter an optional maintenance message, then select OK.",setting.feature==="manual_study"?"This service is temporarily disabled.":"");
             if (message === null) return;
             if (message.length > 300) {
               feedback.textContent = "Use a maintenance message of 300 characters or fewer.";

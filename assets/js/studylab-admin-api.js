@@ -12,6 +12,7 @@
   const defaultPlatformFeatures = [
     {feature: "chat", enabled: true, message: ""},
     {feature: "social", enabled: true, message: ""},
+    {feature: "manual_study", enabled: true, message: ""},
   ];
   let state, user, seed, livePreviewStats = null, livePreviewError = null;
   const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -713,17 +714,20 @@
         data.some(setting => setting.feature === name && typeof setting.enabled === "boolean"))) {
         throw Error("The server did not return both Chat and Social settings.");
       }
-      return data.filter(setting => setting.feature === "chat" || setting.feature === "social");
+      const settings=data.filter(setting => ["chat","social","manual_study"].includes(setting.feature));
+      if(!settings.some(s=>s.feature==="manual_study"&&typeof s.enabled==="boolean")){return [...settings.filter(s=>s.feature!=="manual_study"),{feature:"manual_study",enabled:false,message:"Manual study control requires the latest database migration.",unavailable:true}];}
+      return settings;
     },
     setPlatformFeature: async (feature, enabled, message) => {
       requireAccess();
-      if (!["chat", "social"].includes(feature) || typeof enabled !== "boolean") throw Error("Invalid feature setting.");
+      if (!["chat", "social", "manual_study"].includes(feature) || typeof enabled !== "boolean") throw Error("Invalid feature setting.");
       const maintenanceMessage = enabled ? "" : String(message || "").trim();
       if (maintenanceMessage.length > 300) throw Error("Use a maintenance message of 300 characters or fewer.");
       if (connectedPreview) throw Error("Feature controls require the live dashboard.");
       if (preview) {
         state.platformFeatures = (state.platformFeatures || defaultPlatformFeatures).map(setting =>
           setting.feature === feature ? {feature, enabled, message: maintenanceMessage} : setting);
+        audit(enabled ? "Enable feature" : "Disable feature",feature);
         persist();
         return;
       }
