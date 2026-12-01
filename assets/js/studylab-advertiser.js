@@ -523,6 +523,7 @@
     }
 
     let reviewed=false;
+    let acceptedTerms=null;
     function reviewCampaign(){
       const review=node("dialog");review.className="sl-advertiser-dialog sl-plus-dialog sl-ad-review";review.setAttribute("aria-label","Review campaign");
       const header=node("header");header.className="sl-plus-head";const close=node("button","×");close.type="button";close.className="sl-plus-close";close.setAttribute("aria-label","Close review");close.onclick=()=>review.close();header.append(node("h2","StudyLab Ads"),close);
@@ -543,7 +544,7 @@
       else notice.textContent+=" Advertising and refund terms are not configured.";
       const enabled=Boolean(safeTerms&&paymentsAvailable&&eligible&&formatEnabled(options.value)&&slotAvailable(options.value));
       accepted.onchange=()=>{pay.disabled=!accepted.checked||!enabled;};
-      pay.onclick=()=>{if(pay.disabled)return;reviewed=true;review.close();form.requestSubmit();};
+      pay.onclick=()=>{if(pay.disabled)return;reviewed=true;acceptedTerms=termsUrl;review.close();form.requestSubmit();};
       review.append(header,steps,node("h3","Review your campaign"),previewBox,details,total,notice,terms,pay,node("small","Secure checkout powered by PayHere · No payment is taken on this screen."));
       document.body.append(review);review.addEventListener("close",()=>review.remove(),{once:true});review.showModal();
     }
@@ -588,7 +589,7 @@
         if(image.files[0]&&!uploaded)uploaded=await cropAndUpload(image.files[0],banner?600:ratio.value==="square"?1080:900,banner?600:ratio.value==="square"?1080:1200,cropX.value,cropY.value);
         if(background.files[0]&&!bgUploaded)bgUploaded=await cropAndUpload(background.files[0],banner?1200:900,banner?480:1200,bgX.value,bgY.value);
         if (!panel.open || account.getUser()?.id !== userId) return;
-        const details={placement:options.value,expected_amount_minor:Math.round(prices[options.value]*100),title:headline.value.trim(),body:description.value.trim(),
+        const details={accepted_terms_url:acceptedTerms,placement:options.value,expected_amount_minor:Math.round(prices[options.value]*100),title:headline.value.trim(),body:description.value.trim(),
           link:destination,label:label.value.trim(),seconds:banner?15:Number(seconds.value),image_path:uploaded||retainedArt,accent:accent.value,
           background_path:bgUploaded||retainedBackground,bg_color:bgColor.value,text_color:textColor.value,button_color:buttonColor.value,darkness:Number(darkness.value),blur:Number(blur.value),
           image_position:imagePosition.value,image_ratio:banner?"square":ratio.value,corner_shape:shape.value};
