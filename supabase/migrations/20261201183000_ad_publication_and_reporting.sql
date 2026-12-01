@@ -1,12 +1,14 @@
 begin;
 -- A sales switch independent of public banner/pop-up delivery. Existing receipts and campaigns are unaffected.
-alter table studylab_private.ad_settings add column if not exists publication_enabled boolean not null default true;
+alter table studylab_private.ad_settings add column if not exists publication_enabled boolean not null default true,
+ add column if not exists terms_url text check(terms_url is null or (char_length(terms_url)<=200 and terms_url ~ '^/[A-Za-z0-9][A-Za-z0-9/_-]*[.]html$'));
 create or replace function public.studylab_admin_ad_settings(p_settings jsonb) returns void
 language plpgsql security definer set search_path='' as $$
 begin
  if auth.uid() is null or not coalesce(public.studylab_social_is_admin(),false) then raise exception 'Admin access required'; end if;
  update studylab_private.ad_settings set
  publication_enabled=coalesce((p_settings->>'publication_enabled')::boolean,publication_enabled),
+ terms_url=case when p_settings ? 'terms_url' then nullif(btrim(p_settings->>'terms_url'),'') else terms_url end,
  banner_enabled=(p_settings->>'banner_enabled')::boolean,popup_enabled=(p_settings->>'popup_enabled')::boolean,
  banner_minor=(p_settings->>'banner_minor')::int,corner_minor=(p_settings->>'corner_minor')::int,center_minor=(p_settings->>'center_minor')::int,
  min_interval=(p_settings->>'min_interval')::int,daily_limit=(p_settings->>'daily_limit')::int where singleton;
@@ -37,6 +39,7 @@ begin
       select id,c.placement into strict item.campaign_id,placement from studylab_private.sponsored_campaigns c
       where id=(p_details->>'campaign')::bigint and advertiser_id=p_buyer and review_state='published';
     elsif p_product='ad' then
+      if not exists(select 1 from studylab_private.ad_settings where singleton and terms_url is not null and terms_url=p_details->>'accepted_terms_url') then raise exception 'Current advertising terms must be accepted'; end if;
       if coalesce(p_details->>'image_path','') <> '' and (
         p_details->>'image_path' !~ ('^' || p_buyer::text || '/[a-z0-9-]+[.](png|jpg|webp)$')
         or not exists (select 1 from storage.objects where bucket_id='studylab-ad-images' and name=p_details->>'image_path')
