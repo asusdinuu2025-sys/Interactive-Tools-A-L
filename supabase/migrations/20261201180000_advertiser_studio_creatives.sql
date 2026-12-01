@@ -2,7 +2,7 @@ begin;
 alter table studylab_private.sponsored_campaigns
   add column design jsonb not null default '{}'::jsonb,
   drop constraint sponsored_campaigns_review_state_check,
-  add constraint sponsored_campaigns_review_state_check check (review_state in ('published','pending','removed')),
+  add constraint sponsored_campaigns_review_state_check check (review_state in ('published','pending','slot_conflict','removed')),
   drop constraint sponsored_campaigns_title_check,
   add constraint sponsored_campaigns_title_check check (char_length(btrim(title)) <= 100),
   drop constraint sponsored_campaigns_body_check,
@@ -81,6 +81,82 @@ select jsonb_strip_nulls(jsonb_build_object(
  'button_color',d->>'button_color','darkness',d->>'darkness','blur',d->>'blur',
  'image_position',d->>'image_position','image_ratio',d->>'image_ratio','corner_shape',d->>'corner_shape'));
 $$;
+
+-- A separate exclusive inventory slot for each paid/sponsored pop-up placement.
+-- Official administrative messages use their original unrelated system.
+alter table studylab_private.checkout_orders
+ add column reservation_placement text check(reservation_placement in ('left','center','right')),
+ add column reservation_until timestamptz;
+create index sponsored_slot_lookup on studylab_private.sponsored_campaigns(placement,review_state,expires_at);
+create index sponsored_checkout_hold_lookup on studylab_private.checkout_orders(reservation_placement,reservation_until)
+ where environment='live' and paid_at is null and reservation_placement is not null;
+
+create function studylab_private.lock_popup_slot(p_placement text) returns void
+language plpgsql set search_path='' as $$
+begin
+ if p_placement in ('left','center','right') then
+  perform pg_catalog.pg_advisory_xact_lock(617203,case p_placement when 'left' then 1 when 'center' then 2 else 3 end);
+ end if;
+end; $$;
+
+create function studylab_private.popup_slot_busy(p_placement text,p_exclude bigint default null,p_waiting boolean default false)
+returns boolean language sql volatile set search_path='' as $$
+select exists(
+ select 1 from studylab_private.sponsored_campaigns c
+ where c.placement=p_placement and c.id is distinct from p_exclude and (
+  (c.review_state='published' and c.expires_at>clock_timestamp())
+  or (c.review_state='pending' and (not (c.design ? 'previous_expiry') or c.expires_at>clock_timestamp()))
+  or (p_waiting and c.review_state='slot_conflict')
+ ))
+ or exists(select 1 from studylab_private.checkout_orders o
+ where o.environment='live' and o.paid_at is null and o.reservation_placement=p_placement and o.reservation_until>clock_timestamp());
+$$;
+
+create function studylab_private.guard_popup_slot() returns trigger
+language plpgsql set search_path='' as $$
+begin
+ if new.placement not in ('left','center','right') then return new; end if;
+ -- Updates that release a slot, or merely pause/edit an existing term, do not acquire inventory.
+ if new.review_state not in ('published','pending') then return new; end if;
+ if new.review_state='published' and new.expires_at<=clock_timestamp() then return new; end if;
+ if new.review_state='pending' and new.design ? 'previous_expiry' and new.expires_at<=clock_timestamp() then return new; end if;
+ if tg_op='UPDATE' then
+  if new.placement=old.placement and new.expires_at<=old.expires_at and
+    ((old.review_state='published' and new.review_state in ('published','pending')) or
+     (old.review_state='pending' and new.review_state='pending')) then return new; end if;
+ end if;
+ perform studylab_private.lock_popup_slot(new.placement);
+ if studylab_private.popup_slot_busy(new.placement,new.id,false) then
+  raise exception 'This pop-up placement is currently in use' using errcode='P0001';
+ end if;
+ return new;
+end; $$;
+create trigger enforce_exclusive_popup_slot before insert or update on studylab_private.sponsored_campaigns
+for each row execute function studylab_private.guard_popup_slot();
+
+create function public.studylab_popup_availability() returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare result jsonb:='{}'::jsonb; p text; until_at timestamptz; held_until timestamptz; own_id bigint; state text;
+begin
+ foreach p in array array['left','center','right'] loop
+  select max(c.expires_at) into until_at from studylab_private.sponsored_campaigns c where c.placement=p and c.expires_at>clock_timestamp()
+   and (c.review_state='published' or (c.review_state='pending' and c.design ? 'previous_expiry'));
+  select max(c.id) into own_id from studylab_private.sponsored_campaigns c where c.placement=p and c.advertiser_id=auth.uid() and c.review_state='published' and c.expires_at>clock_timestamp();
+  select max(o.reservation_until) into held_until from studylab_private.checkout_orders o where o.environment='live' and o.paid_at is null and o.reservation_placement=p and o.reservation_until>clock_timestamp();
+  if exists(select 1 from studylab_private.sponsored_campaigns c where c.placement=p and c.review_state='pending' and not(c.design ? 'previous_expiry')) then
+   state:='review'; until_at:=null;
+  elsif until_at is not null then state:='booked'; until_at:=greatest(until_at,held_until);
+  elsif held_until is not null then state:='checkout'; until_at:=held_until;
+  elsif exists(select 1 from studylab_private.sponsored_campaigns c where c.placement=p and c.review_state='slot_conflict') then state:='waiting'; until_at:=null;
+  else state:='available'; until_at:=null;
+  end if;
+  result:=result||jsonb_build_object(p,jsonb_build_object('state',state,'available_at',until_at,'own_campaign_id',own_id));
+ end loop;
+ return result;
+end; $$;
+revoke all on function public.studylab_popup_availability() from public,anon,authenticated;
+grant execute on function public.studylab_popup_availability() to authenticated;
+
 create or replace function public.studylab_create_checkout(p_buyer uuid,p_environment text,p_product text,p_details jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
@@ -126,9 +202,15 @@ begin
       ((placement='banner' and s.banner_enabled) or (placement in ('left','right','center') and s.popup_enabled));
     if item.amount_minor is null then raise exception 'Advertising format unavailable'; end if;
     if p_details->>'expected_amount_minor' is null or (p_details->>'expected_amount_minor')::int is distinct from item.amount_minor then raise exception 'Advertising price changed; refresh your quote'; end if;
+    if p_environment='live' and placement in ('left','center','right') then
+      perform studylab_private.lock_popup_slot(placement);
+      if studylab_private.popup_slot_busy(placement,item.campaign_id,true) then raise exception 'This pop-up placement is currently in use'; end if;
+      item.reservation_placement:=placement;
+      item.reservation_until:=clock_timestamp()+interval '20 minutes';
+    end if;
   end if;
-  insert into studylab_private.checkout_orders(buyer,environment,product,amount_minor,months,creative,campaign_id)
-  values(item.buyer,item.environment,item.product,item.amount_minor,item.months,item.creative,item.campaign_id)
+  insert into studylab_private.checkout_orders(buyer,environment,product,amount_minor,months,creative,campaign_id,reservation_placement,reservation_until)
+  values(item.buyer,item.environment,item.product,item.amount_minor,item.months,item.creative,item.campaign_id,item.reservation_placement,item.reservation_until)
   returning * into item;
   return jsonb_build_object('id',item.id,'amount_minor',item.amount_minor,'product',item.product);
 end; $$;
@@ -137,6 +219,9 @@ returns void language plpgsql security definer set search_path='' as $$
 declare
   o studylab_private.checkout_orders%rowtype;
   ends timestamptz;
+  slot text;
+  campaign_state text;
+  original studylab_private.sponsored_campaigns%rowtype;
 begin
   select * into strict o from studylab_private.checkout_orders where id=p_order and environment=p_environment for update;
   if p_amount is distinct from o.amount_minor or coalesce(length(p_payment),0) not between 1 and 128 then
@@ -144,6 +229,10 @@ begin
   end if;
   if o.payment_id=p_payment then return; end if;
   if o.paid_at is not null then raise exception 'Order already paid'; end if;
+  if o.environment='live' and o.product='ad' then slot:=o.creative->>'placement';
+  elsif o.environment='live' and o.product='renew' then select c.placement into slot from studylab_private.sponsored_campaigns c where c.id=o.campaign_id;
+  end if;
+  perform studylab_private.lock_popup_slot(slot);
   update studylab_private.checkout_orders set payment_id=p_payment,paid_at=now() where id=o.id;
   if o.environment='sandbox' then return; end if;
   perform 1 from auth.users where id=o.buyer for update;
@@ -159,14 +248,26 @@ begin
     insert into public.studylab_plus_billing_subscriptions(order_id,environment,provider_subscription_id,state,paid_until)
     values(o.id,'live','one-time-'||o.id,'active',ends);
   elsif o.product='ad' then
+    campaign_state:='pending';
+    if slot in ('left','center','right') and studylab_private.popup_slot_busy(slot,null,false) then campaign_state:='slot_conflict'; end if;
     insert into studylab_private.sponsored_campaigns(placement,title,body,link,label,seconds,advertiser_id,image_path,accent,design,review_state,paused)
     values(o.creative->>'placement',coalesce(o.creative->>'title',''),coalesce(o.creative->>'body',''),coalesce(o.creative->>'link',''),
-      coalesce(o.creative->>'label',''),(o.creative->>'seconds')::int,o.buyer,nullif(o.creative->>'image_path',''),coalesce(o.creative->>'accent','blue'),studylab_private.ad_design(o.creative),'pending',true) returning id into o.campaign_id;
+      coalesce(o.creative->>'label',''),(o.creative->>'seconds')::int,o.buyer,nullif(o.creative->>'image_path',''),coalesce(o.creative->>'accent','blue'),studylab_private.ad_design(o.creative),campaign_state,true) returning id into o.campaign_id;
     update studylab_private.checkout_orders set campaign_id=o.campaign_id where id=o.id;
   else
-    update studylab_private.sponsored_campaigns set expires_at=greatest(now(),expires_at)+interval '168 hours',
-      renewal_requested_at=null where id=o.campaign_id and advertiser_id=o.buyer and review_state='published';
-    if not found then raise exception 'Campaign removed during checkout'; end if;
+    select * into strict original from studylab_private.sponsored_campaigns where id=o.campaign_id and advertiser_id=o.buyer;
+    if slot in ('left','center','right') and (original.review_state<>'published' or studylab_private.popup_slot_busy(slot,original.id,false)) then
+      -- An expired checkout may still be paid at the provider. Record the verified receipt,
+      -- but never overlap a booked placement. Admin can resolve or refund this campaign.
+      insert into studylab_private.sponsored_campaigns(placement,title,body,link,label,seconds,advertiser_id,image_path,accent,design,review_state,paused)
+      values(original.placement,original.title,original.body,original.link,original.label,original.seconds,original.advertiser_id,
+       original.image_path,original.accent,original.design-'previous_expiry','slot_conflict',true) returning id into o.campaign_id;
+      update studylab_private.checkout_orders set campaign_id=o.campaign_id where id=o.id;
+    else
+      update studylab_private.sponsored_campaigns set expires_at=greatest(now(),expires_at)+interval '168 hours',
+        renewal_requested_at=null where id=o.campaign_id and advertiser_id=o.buyer and review_state='published';
+      if not found then raise exception 'Campaign removed during checkout'; end if;
+    end if;
   end if;
 end; $$;
 create or replace function public.studylab_advertiser_campaigns()
@@ -239,7 +340,7 @@ begin
     update studylab_private.sponsored_campaigns set review_state='published',paused=false,
       published_at=now(),expires_at=case when design->>'previous_expiry' is not null then (design->>'previous_expiry')::timestamptz else now()+interval '168 hours' end,
       design=design-'previous_expiry'
-    where id=p_id and review_state='pending' and exists(select 1 from studylab_private.approved_advertisers where user_id=advertiser_id);
+    where id=p_id and review_state in ('pending','slot_conflict') and exists(select 1 from studylab_private.approved_advertisers where user_id=advertiser_id);
   elsif p_action = 'remove' then
     update studylab_private.sponsored_campaigns
     set review_state = 'removed', paused = true, renewal_requested_at = null where id = p_id and review_state <> 'removed';
@@ -293,7 +394,7 @@ create function public.studylab_admin_ad_stats() returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin
  if not coalesce(public.studylab_social_is_admin(),false) then raise exception 'Admin access required'; end if;
- return jsonb_build_object('impressions',(select coalesce(sum(impressions),0) from studylab_private.ad_daily_stats),'clicks',(select coalesce(sum(clicks),0) from studylab_private.ad_daily_stats),'active',(select count(*) from studylab_private.sponsored_campaigns where review_state='published' and not paused and expires_at>now()),'pending',(select count(*) from studylab_private.sponsored_campaigns where review_state='pending'),
+ return jsonb_build_object('impressions',(select coalesce(sum(impressions),0) from studylab_private.ad_daily_stats),'clicks',(select coalesce(sum(clicks),0) from studylab_private.ad_daily_stats),'active',(select count(*) from studylab_private.sponsored_campaigns where review_state='published' and not paused and expires_at>now()),'pending',(select count(*) from studylab_private.sponsored_campaigns where review_state in ('pending','slot_conflict')),
  'daily_stats',(select coalesce(jsonb_agg(to_jsonb(t) order by t.day),'[]'::jsonb) from (select day,sum(impressions) impressions,sum(clicks) clicks from studylab_private.ad_daily_stats where day>=((now() at time zone 'Asia/Colombo')::date-29) group by day)t));
 end; $$;
 revoke all on function public.studylab_advertiser_eligible(),public.studylab_advertiser_manage(bigint,text,text,text,text,text),public.studylab_record_ad_event(bigint,text),public.studylab_admin_ad_stats() from public,anon,authenticated;
