@@ -15,7 +15,17 @@
     return node;
   }
 
+  function metricGrid(items){
+    const grid=element("div",null,"slgrowth-revenue-grid slgrowth-polish-metrics");
+    for(const [label,value] of items){const card=element("div");card.append(element("span",label),element("strong",String(value),"slgrowth-total"));grid.append(card);}return grid;
+  }
+  function bars(host,items,formatter){
+    const graph=element("div",null,"slgrowth-package-chart");
+    const max=Math.max(1,...items.map(x=>Number(x[1])));
+    for(const [label,value] of items){const col=element("div",null,"slgrowth-package-column");const track=element("div",null,"slgrowth-package-track");const bar=element("div",null,"slgrowth-package-bar");bar.style.height=Math.max(0,100*Number(value)/max)+"%";const title=label+" · "+formatter(value);track.title=title;track.tabIndex=0;track.setAttribute("aria-label",title);track.append(bar);col.append(element("strong",formatter(value)),track,element("small",label));graph.append(col);}host.append(graph);
+  }
   function chart(host, periods, financial = false) {
+    if(!Array.isArray(periods)||!periods.length){host.append(element("p","No recorded data for this period.","sladmin-empty"));return;}
     const chart = element("div", null, financial ? "slgrowth-chart slgrowth-chart-revenue" : "slgrowth-chart");
     const detail = element("p", "Focus or select a point for details.", "slgrowth-detail");
     detail.setAttribute("aria-live", "polite");
@@ -82,12 +92,15 @@
     apply.type = "submit";
     toolbar.append(range, dates, apply);
     const results = element("div");
-    panel.append(element("h3", "Platform growth"), element("p", "Registered accounts · Sri Lanka time"), toolbar, results);
+    const quick=element("div",null,"slgrowth-quick-ranges");
+    for(const [key,label] of [["7","7D"],["30","30D"],["90","90D"],["year","This year"]]){const b=element("button",label);b.type="button";b.dataset.range=key;b.onclick=()=>{range.value=key;range.dispatchEvent(new Event("change"));};quick.append(b);}
+    panel.append(element("h3", "Platform growth"), element("p", "Registered accounts · Sri Lanka time"), quick, toolbar, results);
     host.append(panel);
     let revision = 0;
 
     async function load() {
       const current = ++revision;
+      for(const b of quick.children)b.setAttribute("aria-pressed",String(b.dataset.range===range.value));
       results.setAttribute("aria-busy", "true");
       results.replaceChildren(element("p", "Loading registrations…", "sladmin-loading"));
       try {
@@ -112,6 +125,7 @@
           try {
             const stats = await api.studyMetrics();
             if (current !== revision || !panel.isConnected) return;
+            metrics.append(metricGrid([["Studied today",number.format(stats.today_students)],["New registered accounts in selected period",number.format(data.added)],["Studied in last 7 days",number.format(stats.week_students)],["Studied in last 30 days",number.format(stats.month_students)]]));
             const change = stats.month_students - stats.prior_students;
             const growth = stats.prior_students ? " (" + (100 * change / stats.prior_students).toFixed(1) + "%)" : "";
             const money = value => "Rs. " + number.format(value / 100);
@@ -348,7 +362,15 @@
         stats.append(card);
       }
       panel.append(stats);
-      if (summary.plus_minor != null) panel.append(element("p", "StudyLab Plus " + money(summary.plus_minor) + " · StudyLab Ads " + money(summary.ads_minor)));
+      if(summary.plus_minor!=null){
+        const split=element("section",null,"slgrowth-revenue-split");split.append(element("h4","Revenue breakdown · lifetime"),element("strong",money(summary.lifetime),"slgrowth-total"));
+        const plus=Number(summary.plus_minor),ads=Number(summary.ads_minor),total=plus+ads;
+        const meter=element("div",null,"slgrowth-split-meter");
+        for(const [name,value] of [["Plus",plus],["Ads",ads]]){const segment=element("span");segment.dataset.source=name;segment.style.width=(total>0?100*value/total:0)+"%";meter.append(segment);}
+        split.append(meter);
+        for(const [name,value] of [["StudyLab Plus",summary.plus_minor],["StudyLab Ads",summary.ads_minor]]){const row=element("div",null,"slgrowth-control");row.append(element("span",name),element("strong",money(value)));split.append(row);}
+        panel.append(split);
+      }
       if (summary.confirmed_count && summary.monthly.some((period) => BigInt(period.total) > 0n)) {
         panel.append(element("h4", "Monthly confirmed revenue"));
         chart(panel, summary.monthly, true);
@@ -511,7 +533,7 @@
     more.type = "button";
     more.hidden = true;
     const state = element("p", "Loading sponsored campaigns…");
-    const stats=element("p","Loading advertising analytics…");
+    const stats=element("div","Loading advertising analytics…");
     const trends=element("details");
     const allow=element("button","Verify adult advertiser");
     allow.type="button";
@@ -529,6 +551,7 @@
     settingsForm.hidden=true;
     const config={};
     for(const [key,caption,type] of [
+      ["publication_enabled","Allow new advertiser publications","checkbox"],
       ["banner_enabled","Enable paid announcement banners","checkbox"],
       ["popup_enabled","Enable paid pop-ups","checkbox"],
       ["banner_minor","Banner price (LKR)","number"],
@@ -539,13 +562,14 @@
     ]){
       const field=element("input");field.type=type;
       if(type==="number"){field.required=true;field.min=key.endsWith("_minor")?"1":key==="min_interval"?"15":"1";field.max=key.endsWith("_minor")?"1000000":key==="min_interval"?"1440":"5";field.step=key.endsWith("_minor")?"0.01":"1";}
-      const wrapper=element("label",caption);wrapper.append(field);config[key]=field;settingsForm.append(wrapper);
+      const wrapper=element("label",caption);wrapper.append(field);if(type==="checkbox"){wrapper.classList.add("slgrowth-switch-row");field.setAttribute("role","switch");}config[key]=field;settingsForm.append(wrapper);
     }
+    settingsForm.append(element("p","Disabling publication prevents new purchases and renewals. Existing ads, official notices and payment settlement remain unaffected.","slgrowth-detail"));
     const saveSettings=element("button","Save advertising controls");settingsForm.append(saveSettings);
     panel.insertBefore(settingsForm,allow);
     async function loadSettings(){
       if(readOnly)return;
-      try{const values=await api.adSettings();if(!values||typeof values.banner_enabled!=="boolean")throw Error("Advertising settings unavailable.");
+      try{const values=await api.adSettings();if(!values||typeof values.publication_enabled!=="boolean"||typeof values.banner_enabled!=="boolean")throw Error("Advertising settings unavailable.");
         for(const [key,field] of Object.entries(config)){if(field.type==="checkbox")field.checked=values[key];else field.value=key.endsWith("_minor")?values[key]/100:values[key];}
         settingsForm.hidden=false;
       }catch(_){settingsForm.hidden=true;}
@@ -571,8 +595,12 @@
       more.disabled = true;
       try {
         const entries = await api.campaigns(before);
-        try{const report=await api.adStats();stats.textContent="Active: "+report.active+" · Awaiting review: "+report.pending+" · Daily-unique impressions: "+report.impressions+" · Clicks: "+report.clicks+" · CTR: "+(Number(report.impressions)>0?(100*Number(report.clicks)/Number(report.impressions)).toFixed(2):"0")+"%";trends.replaceChildren(element("summary","Last 30 days of advertising engagement"));
+        try{
+          const report=await api.adStats();
+          stats.replaceChildren(metricGrid([["Active advertisements",number.format(report.active)],["Awaiting review",number.format(report.pending)],["Daily-unique impressions",number.format(report.impressions)],["Daily-unique clicks",number.format(report.clicks)],["Active advertisers",report.active_advertisers==null?"Unavailable":number.format(report.active_advertisers)],["Daily-unique CTR",Number(report.impressions)>0?(100*Number(report.clicks)/Number(report.impressions)).toFixed(2)+"%":"—"]]));
+          trends.replaceChildren(element("summary","Last 30 days of advertising engagement"));
           for(const day of report.daily_stats||[])trends.append(element("p",day.day+" · "+day.impressions+" daily-unique impressions · "+day.clicks+" clicks"));
+          if(report.package_revenue){stats.append(element("h4","Advertising revenue by package · lifetime"));bars(stats,[["Banner",report.package_revenue.banner||0],["Corner",report.package_revenue.corner||0],["Centre",report.package_revenue.center||0]],money);}
         }catch(_){stats.textContent="Advertising engagement metrics unavailable on this deployment.";trends.replaceChildren();}
         if (!panel.isConnected) return;
         form.hidden = readOnly;
