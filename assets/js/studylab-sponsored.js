@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const seenKey = "studylab-sponsored-popup-day";
+  const seenKey = "studylab-sponsored-popup-v2";
   let pending = false;
   let current;
 
@@ -59,7 +59,7 @@
 
   function homeVisible() {
     const gateway = document.getElementById("studylab-auth-gateway");
-    return !document.hidden && !window.StudyLabBanned && (!gateway || gateway.hidden);
+    return !document.hidden && !window.StudyLabBanned && (!gateway || gateway.hidden) && !document.querySelector("dialog[open],.study-room-page") && !/study-room/i.test(location.pathname);
   }
 
   function hasOfficialMessage() {
@@ -71,13 +71,20 @@
     pending = true;
     try {
       const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
-      if (localStorage.getItem(seenKey) === day) return;
       const account = window.StudyLabAccount;
       await account?.ready;
       const user = account?.getUser?.();
       if (!user || user.is_anonymous || !account.client) return;
+      const {data:settings,error:settingsError}=await account.client.rpc("studylab_ad_settings");
+      if(settingsError||!settings?.popup_enabled)return;
+      const key=seenKey+":"+user.id;
+      let record;
+      try{record=JSON.parse(localStorage.getItem(key)||"null");}catch(_){}
+      if(record?.day!==day)record={day,count:0,last:0,ads:{}};
+      const interval=Math.max(15,Number(settings.min_interval)||15)*60000;
+      if(record.count>=Math.min(5,Math.max(1,Number(settings.daily_limit)||2))||Date.now()-record.last<interval)return;
       const { data, error } = await account.client.rpc("studylab_sponsored_campaigns", { p_popup: true });
-      const item = data?.[0];
+      const item = data?.find?.(ad=>(record.ads?.[ad.id]||0)<2);
       if (error || !item || !homeVisible() || hasOfficialMessage() || account.getUser()?.id !== user.id) return;
       const url=item.link?new URL(item.link):null;
       if ((url&&(url.protocol !== "https:" || url.username || url.password)) || Date.parse(item.expires_at) <= Date.now()) return;
@@ -111,7 +118,8 @@
       link.rel = "noopener noreferrer sponsored";
       const duration = Math.min(30000, Math.max(5000, Number(item.seconds) * 1000 || 15000),
         Date.parse(item.expires_at) - Date.now());
-      localStorage.setItem(seenKey, day);
+      record.last=Date.now();record.count++;record.ads[item.id]=(record.ads[item.id]||0)+1;
+      localStorage.setItem(key,JSON.stringify(record));
       box.style.setProperty("--slpopup-seconds", duration / 1000 + "s");
       const bg=adImage(account.client,item.design?.background_path);
       if(bg){const image=document.createElement("img");image.className="sl-ad-creative-background";image.alt="";image.src=bg;box.append(image);}
@@ -140,10 +148,12 @@
   window.StudyLabSponsored = Object.freeze({ banners,styleCreative,track });
   const schedule = () => setTimeout(openPopup, 1500);
   window.addEventListener("studylab-home-entered", schedule);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedule();else close();});
+  setInterval(openPopup,60000);
   document.addEventListener("studylab:plus-changed", close);
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
   new MutationObserver(() => {
     if (current && (hasOfficialMessage() || !homeVisible())) close();
-  }).observe(document.body, { childList: true });
+  }).observe(document.body, { childList: true, subtree:true, attributes:true, attributeFilter:["open"] });
   Promise.resolve(window.StudyLabAccount?.startup).then(schedule).catch(() => {});
 })();
