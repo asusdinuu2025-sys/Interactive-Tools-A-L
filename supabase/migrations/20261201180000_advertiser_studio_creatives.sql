@@ -40,11 +40,11 @@ alter table studylab_private.ad_settings enable row level security;
 revoke all on studylab_private.ad_settings from public,anon,authenticated;
 insert into studylab_private.ad_settings(singleton) values(true);
 create function public.studylab_ad_settings() returns jsonb
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
  select to_jsonb(s)-'singleton' from studylab_private.ad_settings s where singleton;
-$;
+$$;
 create function public.studylab_admin_ad_settings(p_settings jsonb) returns void
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 begin
  if auth.uid() is null or not coalesce(public.studylab_social_is_admin(),false) then raise exception 'Admin access required'; end if;
  update studylab_private.ad_settings set
@@ -52,7 +52,7 @@ begin
  banner_minor=(p_settings->>'banner_minor')::int,corner_minor=(p_settings->>'corner_minor')::int,center_minor=(p_settings->>'center_minor')::int,
  min_interval=(p_settings->>'min_interval')::int,daily_limit=(p_settings->>'daily_limit')::int where singleton;
  insert into studylab_private.activity(actor,action,target) values(auth.uid(),'Update advertising settings','advertising');
-end; $;
+end; $$;
 revoke all on function public.studylab_ad_settings(),public.studylab_admin_ad_settings(jsonb) from public,anon,authenticated;
 grant execute on function public.studylab_ad_settings() to anon,authenticated;
 grant execute on function public.studylab_admin_ad_settings(jsonb) to authenticated;
@@ -299,16 +299,14 @@ end; $$;
 revoke all on function public.studylab_advertiser_eligible(),public.studylab_advertiser_manage(bigint,text,text,text,text,text),public.studylab_record_ad_event(bigint,text),public.studylab_admin_ad_stats() from public,anon,authenticated;
 grant execute on function public.studylab_advertiser_eligible(),public.studylab_advertiser_manage(bigint,text,text,text,text,text),public.studylab_record_ad_event(bigint,text),public.studylab_admin_ad_stats() to authenticated;
 create function public.studylab_advertiser_edit_creative(p_id bigint,p_details jsonb) returns void
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare old studylab_private.sponsored_campaigns%rowtype;
 begin
  if auth.uid() is null or not exists(select 1 from studylab_private.approved_advertisers where user_id=auth.uid()) then raise exception 'Verified adult advertiser required'; end if;
  select * into strict old from studylab_private.sponsored_campaigns where id=p_id and advertiser_id=auth.uid() and review_state='published' and expires_at>now() for update;
  if p_details->>'placement' is distinct from old.placement then raise exception 'Placement cannot change during a paid campaign'; end if;
  perform studylab_private.validate_ad_design(auth.uid(),p_details);
- if coalesce(p_details->>'image_path','')<>'' and (p_details->>'image_path' !~ ('^'||auth.uid()::text||'/[a-z0-9-]+[.](png|jpg|webp)
-commit;
-) or not exists(select 1 from storage.objects where bucket_id='studylab-ad-images' and name=p_details->>'image_path')) then raise exception 'Invalid campaign image'; end if;
+ if coalesce(p_details->>'image_path','')<>'' and (p_details->>'image_path' !~ ('^'||auth.uid()::text||'/[a-z0-9-]+[.](png|jpg|webp)$') or not exists(select 1 from storage.objects where bucket_id='studylab-ad-images' and name=p_details->>'image_path')) then raise exception 'Invalid campaign image'; end if;
  if coalesce(p_details->>'accent','blue') not in ('blue','violet','green','orange') or not coalesce((p_details->>'seconds')::int between 5 and 30,false) then raise exception 'Invalid campaign design'; end if;
  if char_length(coalesce(p_details->>'title',''))>100 or char_length(coalesce(p_details->>'body',''))>250 or char_length(coalesce(p_details->>'label',''))>24 or char_length(coalesce(p_details->>'link',''))>1500 then raise exception 'Creative text too long'; end if;
  if coalesce(p_details->>'link','')<>'' and (p_details->>'link' !~ '^https://[A-Za-z0-9]' or coalesce(p_details->>'label','')='') then raise exception 'Invalid destination'; end if;
@@ -317,7 +315,7 @@ commit;
  link=coalesce(p_details->>'link',''),label=coalesce(p_details->>'label',''),seconds=(p_details->>'seconds')::int,
  image_path=nullif(p_details->>'image_path',''),accent=coalesce(p_details->>'accent','blue'),
  design=studylab_private.ad_design(p_details)||jsonb_build_object('previous_expiry',old.expires_at),review_state='pending',paused=true where id=p_id;
-end; $;
+end; $$;
 revoke all on function public.studylab_advertiser_edit_creative(bigint,jsonb) from public,anon,authenticated;
 grant execute on function public.studylab_advertiser_edit_creative(bigint,jsonb) to authenticated;
 
