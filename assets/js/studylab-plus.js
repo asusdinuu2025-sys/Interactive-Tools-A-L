@@ -202,7 +202,13 @@ async function openStudio(initial="cover"){
  const groupNames={cover:"Profile cover",frame:"Avatar ring",effect:"Study card",rank:"Ranking bars",bubble:"Chat bubble",pet:"Pet studio",workspace:"Workspace"};
  const label=v=>v==="default"?"Original":(v==="orb"?"Egg":v.replaceAll("-"," ").replace(/^./,letter=>letter.toUpperCase()));
  const actionBar=E("footer",null,"sl-plus-studio-actions"),reset=E("button","Reset design","sl-plus-profile-entry"),apply=E("button","Apply style","sl-plus-profile-entry sl-plus-apply"),message=E("p",null,"sl-plus-studio-message");message.setAttribute("role","status");reset.type=apply.type="button";apply.dataset.locked=String(!saved.active);actionBar.append(reset,apply);
+ const appliedTabs=new Set();
+ let draftRevision=0;
+ function updateApplyLabel(){
+  apply.textContent=apply.dataset.locked!=="true"&&appliedTabs.has(category)?"Applied":"Apply style";
+ }
  function refresh(){
+  updateApplyLabel();
   if(category==="cover"||category==="frame")paintAppearance(sample,sampleAvatar,draft);
   if(category==="effect"){paintFrame(liveAvatar,draft);paintCard(live,draft);}
   if(category==="rank"){
@@ -221,6 +227,9 @@ async function openStudio(initial="cover"){
   }
  }
  function set(k,v){
+  draftRevision++;
+  appliedTabs.delete(category);
+  message.textContent="";
   if(k.startsWith("details."))draft.details[k.slice(8)]=v;
   else draft[k]=v;
   if(k==="details.petModel"){
@@ -272,16 +281,19 @@ async function openStudio(initial="cover"){
  }
  for(const [key,title] of Object.entries(groupNames)){const button=E("button",title);button.type="button";button.dataset.category=key;button.onclick=()=>{category=key;renderOptions();layout.scrollTop=0;};tabs.append(button);}
  reset.onclick=()=>{
+  draftRevision++;
+  appliedTabs.clear();
   draft=appearance({active:true,timer:saved.timer});
   if(saved.details.petModel||saved.details.bodyColor||saved.details.trimColor)Object.assign(draft.details,{petModel:"default",bodyColor:"default",trimColor:"default"});
   renderOptions();message.textContent="Defaults previewed. Apply to save.";
  };
  apply.onclick=async()=>{apply.disabled=true;try{
   if(account.getUser()?.id!==user.id)throw Error("Session changed. Reopen the studio.");
+  const tab=category;
+  const revision=draftRevision;
   const latest=await profileState(user.id);if(account.getUser()?.id!==user.id)throw Error("Session changed.");
   
   if(!latest.active){message.textContent="Your preview is unchanged. Choose Plus to apply.";await open("your selected designs");return;}
-  const tab = category;
   const changes = {
     cover: {cover:draft.cover}, frame:{frame:draft.frame}, effect:{effect:draft.effect},
     rank:{details:{...latest.details,rankPattern:draft.details.rankPattern}},
@@ -290,10 +302,12 @@ async function openStudio(initial="cover"){
     workspace:{details:{...latest.details,workspace:draft.details.workspace}}
   }[tab];
   await saveAppearance(changes.cover ?? latest.cover,changes.frame ?? latest.frame,changes);
+  if(revision===draftRevision)appliedTabs.add(tab);
+  updateApplyLabel();
   message.textContent=groupNames[tab]+" applied successfully.";
  }catch(e){message.textContent=e.message||"Could not save appearance.";}finally{apply.disabled=false;}};
  controls.append(options);layout.append(controls,previewPane);editor.append(note,tabs,layout,message,actionBar);
- updateApply=async()=>{const state=await profileState(user.id);if(studio!==editor||account.getUser()?.id!==user.id)return;apply.textContent="Apply style";apply.dataset.locked=String(!state.active);};
+ updateApply=async()=>{const state=await profileState(user.id);if(studio!==editor||account.getUser()?.id!==user.id)return;apply.dataset.locked=String(!state.active);updateApplyLabel();};
  apply.dataset.locked=String(!saved.active);
  d.addEventListener("studylab:plus-changed",updateApply);
  renderOptions();pending.remove();editor.removeAttribute("aria-busy");

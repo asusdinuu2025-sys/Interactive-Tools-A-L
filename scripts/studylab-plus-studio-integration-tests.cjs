@@ -106,8 +106,13 @@ async function domTest(){
   studio.querySelector(".sl-plus-apply").click();
   await wait(()=>!studio.querySelector(".sl-plus-apply").disabled);
   assert.ok(studio.open);
+  assert.equal(studio.querySelector(".sl-plus-apply").textContent,"Applied");
   assert.match(studio.querySelector(".sl-plus-studio-message").textContent,/applied successfully/);
  }
+ studio.querySelector('[data-category="cover"]').click();
+ assert.equal(studio.querySelector(".sl-plus-apply").textContent,"Applied");
+ studio.querySelector('[data-option-key="cover"][data-choice="mist"]').click();
+ assert.equal(studio.querySelector(".sl-plus-apply").textContent,"Apply style");
  studio.querySelector(".sl-plus-close").click();
  await wait(()=>!d.querySelector(".sl-plus-studio"));
  assert.equal((await api.ownAppearance()).cover,"galaxy");assert.equal((await api.ownAppearance()).pattern,"default");assert.equal((await api.ownAppearance()).effect,"space-blue");assert.equal((await api.ownAppearance()).chatFont,"italic");assert.equal((await api.ownAppearance()).details.workspace,"aurora");assert.equal((await api.ownAppearance()).details.rankPattern,"science");await wait(()=>d.body.dataset.plusWorkspace==="aurora");const card=d.createElement("article");card.className="room-person-card";card.innerHTML='<div class="room-person-card-name">Student</div>';d.body.append(card);api.decorateName(card.querySelector(".room-person-card-name"),member);assert.equal(card.dataset.plusCover,"space-blue");assert.equal(card.querySelector(".sl-plus-floats"),null);
