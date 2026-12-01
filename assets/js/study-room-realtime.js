@@ -342,14 +342,8 @@
             showRoomProfile();
           }
         });
-        const neonPalette = [['#45ddff','#087da0'],['#b79aff','#7040c7'],['#55edb0','#08794e'],['#ffd166','#9a5b00'],['#ff83c8','#b21b70'],['#ff8b6b','#b83b22']];
-        let hash = 0;
-        for (let i=0; i<id.length; i++) hash = (hash*31 + id.charCodeAt(i)) | 0;
-        const neon = neonPalette[Math.abs(hash) % neonPalette.length];
         const avatar = card.querySelector('.room-avatar');
         avatar.classList.add('slr-neon-avatar');
-        avatar.style.setProperty('--slr-neon-dark', neon[0]);
-        avatar.style.setProperty('--slr-neon-light', neon[1]);
       }
       // Small translucent follow button is independent of timer/ranking UI.
       // Never add one to your own card or create duplicates on live refresh.

@@ -41,8 +41,8 @@ assert.ok(viewer.includes('followAction.hidden=own') && viewer.includes('dialog.
   "Owner Edit/Delete and visitor Follow buttons must be mutually exclusive");
 assert.ok(viewer.includes("follow.list(type,id)") && viewer.includes("follow.stats(id)"),
   "Profile follower counts and lists must be backed by Supabase");
-assert.ok(viewer.includes("account.getProfile(true)"),
-  "Current account must continue to use the original private profile getter");
+assert.match(viewer,/own\s*\?await account\.getProfile\(\)/,
+  "Current account must use the private profile getter without forcing a duplicate read");
 assert.ok(css.includes(".sl-pv-actions[hidden]") && css.includes(".sl-pv-follow-action[hidden]"),
   "Visitor cards must not expose hidden owner action controls");
 assert.ok(drawer.includes('if (document.querySelector("#slProfileViewer:not([hidden])'),

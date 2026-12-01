@@ -901,3 +901,16 @@ body.study-room-page[data-room-mode="light"][data-room-theme] .sl-pv-follow-acti
 body.study-room-page[data-room-mode="light"][data-room-theme] .room-person-follow-slot .sl-follow-btn.is-following{
   color:color-mix(in srgb,var(--room-accent,#2680c4) 62%,#153e67)!important;
 }
+.sl-pv-backdrop[id="slProfileViewer"] {
+  backdrop-filter: none!important;
+  -webkit-backdrop-filter: none!important;
+}
+.sl-pv-backdrop[id="slProfileViewer"] > .sl-pv-dialog:not(.sl-pv-confirm-dialog) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: sl-pv-profile-enter .16s ease-out both;
+}
+@keyframes sl-pv-profile-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sl-pv-backdrop[id="slProfileViewer"] > .sl-pv-dialog { animation: none!important; }
+}

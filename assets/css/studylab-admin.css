@@ -1126,28 +1126,35 @@ html[data-theme="light"] .sladmin-publish {
 .sladmin-verification-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .sladmin-workspace-layout {
   display: grid;
-  grid-template-columns: minmax(11.75rem, 14rem) minmax(0, 1fr);
-  gap: clamp(.9rem, 2vw, 1.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 2.2vw, 1.65rem);
   align-items: start;
 }
 .sladmin-section-body { min-width: 0; }
-.sladmin-section-nav { position: sticky; top: 1rem; min-width: 0; }
+.sladmin-section-nav { min-width: 0; }
 .sl-admin-page .sladmin-section-nav #sladmin-tabs {
   display: grid;
-  align-content: start;
-  gap: .15rem;
+  grid-template-columns: repeat(8, minmax(0,1fr));
+  gap: .55rem;
+  padding: .7rem;
   margin: 0;
-  max-height: calc(100dvh - 2rem);
-  overflow: auto;
+  overflow: visible;
 }
 .sl-admin-page .sladmin-section-nav #sladmin-tabs button {
   width: 100%;
   min-width: 0;
-  text-align: start;
-  padding: .52rem .7rem;
+  text-align: center;
+  padding: .55rem .45rem;
   white-space: normal;
 }
 .sladmin-section-nav #sladmin-section-toggle { display: none; }
+.sl-admin-page :is(.sladmin-toolbar,.sladmin-row-actions,.slgrowth-toolbar,.sladmin-card-actions) { gap: .7rem; }
+.sl-admin-page .sladmin-card { padding: clamp(1rem, 2.1vw, 1.55rem); }
+.sl-admin-page .sladmin-card > :is(button,select,input) { margin: .3rem .45rem .3rem 0; }
+.sl-admin-page .sladmin-row { gap: .85rem; }
+@media (max-width: 1090px) {
+  .sl-admin-page .sladmin-section-nav #sladmin-tabs { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
 @media (max-width: 850px) {
   .sladmin-workspace-layout { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
   .sladmin-section-nav { position: static; }

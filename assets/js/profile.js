@@ -164,7 +164,7 @@
       </button>
       <div class="account-menu-divider"></div>
       <button type="button" role="menuitem" data-account-action="signout">
-        <span class="account-menu-icon" aria-hidden="true">⇥</span>
+        <span class="account-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M11 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6M9 12h12m-4-4 4 4-4 4"/></svg></span>
         <span class="account-menu-copy"><strong>Sign out</strong><small>Sign out of this StudyLab account</small></span>
       </button>
       <p class="account-menu-status" role="status" hidden></p>`;

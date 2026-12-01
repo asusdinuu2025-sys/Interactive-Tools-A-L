@@ -4,7 +4,14 @@
   if (!account?.client) return;
   const client = account.client;
   let generation = 0;
-  let launcher;
+  let checkedUserId;
+  const home = document.querySelector("[data-advertiser-home]");
+  if (!home) return;
+  const launcher = node("button", "My StudyLab ads");
+  launcher.className = "sl-home-advertiser-launch";
+  launcher.type = "button";
+  launcher.setAttribute("aria-haspopup", "dialog");
+  home.append(launcher);
   let dialog;
 
   function node(tag, text) {
@@ -13,13 +20,28 @@
     return item;
   }
 
-  function open(userId) {
+  function open(userId, campaigns, accessMessage = "") {
     if (dialog) return;
     dialog = node("dialog");
     dialog.className = "sl-advertiser-dialog";
     dialog.setAttribute("aria-labelledby", "sl-advertiser-title");
     const title = node("h2", "My StudyLab ads");
     title.id = "sl-advertiser-title";
+    const close = node("button", "Close");
+    close.type = "button";
+    close.addEventListener("click", () => dialog?.close());
+    const panel = dialog;
+    panel.addEventListener("close", () => {
+      panel.remove();
+      if (dialog === panel) dialog = null;
+      launcher.focus({preventScroll:true});
+    });
+    if (accessMessage) {
+      panel.append(title, node("p", accessMessage), close);
+      document.body.append(panel);
+      panel.showModal();
+      return;
+    }
     const form = node("form");
     const options = node("select");
     for (const [key, text] of [["banner", "Announcement banner"], ["left", "Left pop-up"], ["right", "Right pop-up"], ["center", "Centre pop-up"]]) {
@@ -45,9 +67,6 @@
     seconds.defaultValue = 15;
     const submit = node("button", "Purchase 7 days");
     submit.disabled = true;
-    const close = node("button", "Close");
-    close.type = "button";
-    close.addEventListener("click", () => dialog?.close());
     const status = node("p");
     status.setAttribute("role", "status");
     const paymentStatus = node("p", "Checking checkout availability…");
@@ -71,29 +90,17 @@
     form.addEventListener("change", previewCreative);
     previewCreative();
     const list = node("ul");
-    const panel = dialog;
     let checkout;
     let paymentsAvailable = false;
-    panel.addEventListener("close", () => {
-      panel.remove();
-      if (dialog === panel) dialog = null;
-      launcher?.focus();
-    });
     form.append(options, ...fields, submit);
-    panel.append(title, paymentStatus, form, placementLabel, preview, status,
+    panel.append(title, node("h3", "Create a campaign"), paymentStatus, form, placementLabel, preview, status,
       node("h3", "Your campaigns"), list, close);
     document.body.append(panel);
     panel.showModal();
 
-    async function load() {
-      const { data, error } = await client.rpc("studylab_advertiser_campaigns");
-      if (!panel.isConnected || account.getUser()?.id !== userId) return;
-      if (error) {
-        status.textContent = error.message;
-        return;
-      }
-      list.replaceChildren();
-      for (const ad of data || []) {
+    function renderCampaigns() {
+      if (!campaigns.length) list.append(node("li", "No campaigns yet."));
+      for (const ad of campaigns) {
         const removed = ad.review_state === "removed";
         const expired = Date.parse(ad.expires_at) <= Date.now();
         const state = removed ? "Removed" : expired ? "Expired" : ad.paused ? "Paused" : "Published";
@@ -146,35 +153,45 @@
         : "Checkout is unavailable. You can preview a campaign and view existing ads.";
       submit.disabled = !paymentsAvailable;
     }
-    void load().catch(() => { status.textContent = "Could not load your ads."; });
+    renderCampaigns();
     void loadWorkspace().then(() => {
       if (paymentsAvailable) list.querySelectorAll("button").forEach(button => { button.disabled = false; });
     });
   }
 
-  async function refreshAccess() {
+  async function checkAccess() {
     const version = ++generation;
-    launcher?.remove();
-    dialog?.close();
-    await account.ready;
-    const user = account.getUser?.();
-    if (!user || user.is_anonymous) return;
-    const { error } = await client.rpc("studylab_advertiser_campaigns");
-    if (version !== generation || error || account.getUser()?.id !== user.id) return;
-    const home = document.querySelector("[data-advertiser-home]");
-    if (!home) return;
-    launcher = node("button", "My StudyLab ads");
-    launcher.className = "sl-home-advertiser-launch";
-    launcher.type = "button";
-    launcher.setAttribute("aria-haspopup", "dialog");
-    launcher.addEventListener("click", () => open(user.id));
-    home.append(launcher);
+    launcher.disabled = true;
+    try {
+      await account.ready;
+      if (version !== generation) return;
+      const user = account.getUser?.();
+      checkedUserId = user?.id || null;
+      if (!user || user.is_anonymous) {
+        open(null, [], "Sign in with your approved advertiser account to manage campaigns.");
+        return;
+      }
+      const { data, error } = await client.rpc("studylab_advertiser_campaigns");
+      if (version !== generation || account.getUser()?.id !== user.id) return;
+      let message = "";
+      if (error?.code === "42501") message = "An administrator must approve your advertiser account before you can create a campaign.";
+      else if (error?.code === "PGRST202" || error?.code === "42883") message = "Campaign publishing is awaiting database setup on this deployment.";
+      else if (error || !Array.isArray(data)) message = "The advertiser workspace is unavailable right now.";
+      open(user.id, data || [], message);
+    } catch (_) {
+      if (version === generation) open(null, [], "The advertiser workspace is unavailable right now.");
+    } finally {
+      if (version === generation) launcher.disabled = false;
+    }
   }
 
-  const refresh = () => { void refreshAccess().catch(() => {}); };
-  window.addEventListener("studylab-home-entered", refresh);
-  client.auth?.onAuthStateChange(event => {
-    if (event !== "TOKEN_REFRESHED") setTimeout(refresh, 0);
+  launcher.addEventListener("click", () => { if (!dialog) void checkAccess(); });
+  client.auth?.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT" || (event === "SIGNED_IN" && checkedUserId !== undefined && session?.user?.id !== checkedUserId)) {
+      generation++;
+      checkedUserId = undefined;
+      launcher.disabled = false;
+      dialog?.close();
+    }
   });
-  refresh();
 })();

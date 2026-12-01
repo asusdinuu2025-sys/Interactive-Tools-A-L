@@ -22,9 +22,6 @@ html[data-theme=light] .sl-plus-eyebrow{color:#566587}html[data-theme=light] .sl
 html[data-sl-lite=on] .sl-plus-dialog::backdrop{backdrop-filter:none}
 
 .sl-plus-member-badge{display:inline-flex;align-items:center;margin:4px auto 6px;padding:3px 10px;border:1px solid #ac9aff88;border-radius:99px;background:#8266cf28;color:inherit;font-size:.73rem;font-weight:800;letter-spacing:.04em}
-[data-plus-frame="violet"]{outline:2px solid #b29bff;outline-offset:3px}
-[data-plus-frame="cyan"]{outline:2px solid #62e2ec;outline-offset:3px}
-[data-plus-frame="gold"]{outline:2px solid #e2b96b;outline-offset:3px}
 .sl-plus-choice{display:grid;gap:6px;margin:14px 0;font-size:.9rem;font-weight:700}
 .sl-plus-choice select{padding:10px;border:1px solid #8299bc80;border-radius:10px;font:inherit;background:transparent;color:inherit}
 .sl-plus-choice option{background:#20344d;color:white}
@@ -89,15 +86,10 @@ html[data-theme=light] .sl-plus-dialog{color-scheme:light;scrollbar-color:#7487a
 [data-plus-cover="tropical"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/tropical.jpg")}
 [data-plus-cover="twilight"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/twilight.jpg")}
 [data-plus-cover="violet-fairy"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/violet-fairy.jpg")}
-[data-plus-cover]:not([data-plus-cover="default"]){background-color:#14223e;background-image:var(--sl-plus-wallpaper)!important;background-size:cover;background-position:center}
-.sl-pv-dialog[data-plus-cover]:not([data-plus-cover="default"]),.sl-plus-appearance-sample[data-plus-cover]:not([data-plus-cover="default"]){background-image:linear-gradient(#10182c99,#10182cdd),var(--sl-plus-wallpaper)!important;color:#f5f8ff}
+:is(.sl-pv-cover,.sl-plus-appearance-sample,.sl-plus-tile-swatch)[data-plus-cover]:not([data-plus-cover="default"]){background:var(--sl-plus-wallpaper) center/cover no-repeat!important}
 .sl-pv-study-time:not([hidden]){display:inline-block;margin-top:4px;font-size:.82rem;font-weight:650;font-variant-numeric:tabular-nums}
-.sl-pv-dialog[data-plus-cover]:not([data-plus-cover="default"]){color:#f5f8ff;background-color:#14223e}
-html[data-theme=light] .sl-pv-dialog[data-plus-cover]:not([data-plus-cover="default"]){color:#f5f8ff}
-.sl-pv-dialog[data-plus-cover]:not([data-plus-cover="default"]) .sl-pv-eyebrow{color:#d2e8ff}
-.sl-pv-dialog[data-plus-cover]:not([data-plus-cover="default"]) .sl-pv-description{color:#e0ebfb}
 .sl-plus-floats{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:-1;color:#d7dbff}
-.sl-plus-floats span{position:absolute;display:block;opacity:.32;font-size:22px;animation:sl-plus-float 11s ease-in-out infinite alternate}
+.sl-plus-floats span{position:absolute;display:block;inline-size:1em;block-size:1em;line-height:1;opacity:.32;font-size:22px;animation:sl-plus-float 11s ease-in-out infinite alternate}
 .sl-plus-floats [data-particle="0"]{left:8%;top:10%;animation-delay:-2s;font-size:20px}
 .sl-plus-floats [data-particle="1"]{right:10%;top:19%;animation-delay:-7s;font-size:34px}
 .sl-plus-floats [data-particle="2"]{left:17%;top:39%;animation-delay:-4s;font-size:18px}
@@ -107,11 +99,6 @@ html[data-theme=light] .sl-pv-dialog[data-plus-cover]:not([data-plus-cover="defa
 @keyframes sl-plus-float{from{transform:translate3d(0,-5px,0) rotate(-8deg)}to{transform:translate3d(9px,14px,0) rotate(14deg)}}
 @media(prefers-reduced-motion:reduce){.sl-plus-floats span{animation:none}}
 html[data-sl-lite=on] .sl-plus-floats span{animation:none}
-[data-plus-frame="rose"]{outline:2px solid #f2a3c8;outline-offset:3px}
-[data-plus-frame="mint"]{outline:2px solid #79e5ad;outline-offset:3px}
-[data-plus-frame="silver"]{outline:2px solid #c9d7eb;outline-offset:3px}
-[data-plus-frame="rainbow"]{outline:2px solid #ae9bf9;outline-offset:3px;box-shadow:0 0 0 5px #6ce3d74d,0 0 15px #d79cff88}
-[data-plus-frame="custom"]{outline:2px solid var(--sl-plus-ring,#b29bff);outline-offset:3px}
 .sl-plus-editor{width:min(680px,calc(100vw - 20px))}
 .sl-plus-editor h3{font-size:.92rem;margin:12px 0 7px}
 .sl-plus-appearance-sample{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:12px;min-height:112px;padding:18px;border-radius:15px;border:1px solid #93add755;background:#23364f;color:#fff}
@@ -168,7 +155,7 @@ html[data-lite-mode="true"] .room-person-card[data-plus-effect]::after{animation
 }
 :is(.sl-pet-character,.sl-plus-pet-tile)[data-plus-model=orbit]{
  --sl-model-shell:#1e7580;--sl-model-trim:#a8f3df;
- aspect-ratio:1;height:auto;border-radius:50%!important;
+ height:80px;width:70px;border-radius:58% 46% 49% 52% / 76% 65% 38% 33%!important;
 }
 :is(.sl-pet-character,.sl-plus-pet-tile)[data-plus-model=rover]{
  --sl-model-shell:#9b5444;--sl-model-trim:#ffdb99;
@@ -226,7 +213,7 @@ html[data-sl-lite="on"] .room-person-card[data-plus-effect]::after{animation:non
 .sl-plus-tile-swatch.study-chat-message,.sl-plus-tile-swatch.room-person-card{min-height:0;max-width:100%;margin:0;padding:0;aspect-ratio:auto}
 .sl-plus-ring-swatch{width:30px;height:30px;border-radius:50%;background:#1e304b;display:grid;place-items:center}
 .sl-plus-pet-tile{box-sizing:border-box;border:1px solid #708dad;border-radius:12px;background:#141d2a;color:#b5f2ff;width:44px;height:29px;display:grid;place-items:center;letter-spacing:.15em}
-.sl-plus-pet-tile[data-plus-model=orbit]{width:32px}
+.sl-plus-pet-tile[data-plus-model=orbit]{width:29px;height:34px}
 .sl-plus-studio-color{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:.8rem;font-weight:700}.sl-plus-studio-color input{margin-inline-start:auto;width:40px;height:30px;border:0;background:transparent;cursor:pointer}.sl-plus-studio-color button{padding:5px 10px}
 .sl-plus-studio-actions{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:10px}.sl-plus-studio-actions .sl-plus-profile-entry{grid-column:auto}.sl-plus-apply{background:linear-gradient(120deg,#6853ad,#3f6f9e);color:white;border-color:#b5a5f7}.sl-plus-studio-message{min-height:1.25em;margin:8px 0 0;color:inherit}
 .sl-plus-live-sample{position:relative;display:grid;gap:12px;padding:24px;min-height:220px;border:1px solid #8094c055;border-radius:17px;background:#26375144;isolation:isolate}.sl-plus-live-sample strong:last-child{font-size:1.7rem;font-variant-numeric:tabular-nums}
@@ -243,7 +230,6 @@ html[data-theme=light] .sl-plus-tile-swatch{color:#405589}
 .study-chat-message .study-chat-message-name-text{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .study-chat-message .sl-plus-inline-badge{margin-inline-start:0;flex:0 0 auto}
 .study-chat-message .study-chat-message-menu-wrap{flex:0 0 auto}
-.study-chat-message-avatar[data-plus-frame]:not([data-plus-frame=default]){outline-offset:1px;outline-width:1.5px}
 /* Keep the premium surface in the actual room theme cascade. Geometry stays independent of effects. */
 body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-card{display:flex;flex-direction:column;aspect-ratio:auto;min-height:210px;min-width:0;overflow:visible}
 body.study-room-page[data-room-theme] .room-people-grid .room-person-card-name-row{display:flex!important;align-items:center!important;gap:5px!important;min-height:30px!important;margin:12px 0 0!important;overflow:visible!important;flex-shrink:0!important}
@@ -261,7 +247,7 @@ html[data-sl-lite=on] .room-person-card[data-plus-effect]::after{animation:none!
 /* Premium pet body, eyes, aura and mouth preserve the original behaviour engine. */
 .sl-pet-character[data-plus-shape=capsule]{border-radius:40px!important}
 .sl-pet-character[data-plus-shape=square]{border-radius:8px!important}
-.sl-pet-character[data-plus-shape=orb]{width:76px;height:76px;border-radius:50%!important}
+.sl-pet-character[data-plus-shape=orb]{width:72px;height:82px;border-radius:48% 48% 45% 45% / 61% 61% 38% 38%!important}
 .sl-pet-character[data-plus-shape=orb] .sl-pet-eye.left{left:12px}.sl-pet-character[data-plus-shape=orb] .sl-pet-eye.right{right:12px}
 .sl-pet-character[data-plus-eyes=round] .sl-pet-eye>i{border-radius:50%!important}
 .sl-pet-character[data-plus-eyes=pixel] .sl-pet-eye>i{border-radius:1px!important}
@@ -312,8 +298,6 @@ body.study-room-page[data-room-theme] .room-people-grid .room-person-card-name-r
 .sl-plus-appearance-sample .sl-plus-inline-badge{font-size:.65rem}
 .sl-plus-sample-avatar{width:78px;height:78px;font-size:1.65rem;border-radius:50%;box-sizing:border-box}
 .sl-plus-sample-avatar .sl-avatar-photo{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-.sl-plus-sample-avatar[data-plus-frame]:not([data-plus-frame=default]),.sl-plus-ring-swatch[data-plus-frame]:not([data-plus-frame=default]),.sl-pv-avatar[data-plus-frame]:not([data-plus-frame=default]){outline-width:2px;outline-offset:3px}
-.sl-plus-sample-avatar[data-plus-frame=rainbow],.sl-plus-ring-swatch[data-plus-frame=rainbow],.sl-pv-avatar[data-plus-frame=rainbow]{outline:2px solid #a99cf2;box-shadow:0 0 0 3px #56c6d066,0 0 12px #a58ae944}
 .sl-pv-name .sl-plus-member-badge{display:inline-flex;vertical-align:middle;font-size:.5em;white-space:nowrap;max-width:max-content;margin:0 0 0 5px;padding:2px 7px}
 .sl-plus-floats span svg{width:1em;height:1em;display:block}
 .sl-plus-floats span{opacity:.22}
@@ -333,16 +317,14 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
 .profile-account-menu .sl-plus-menu-entry .account-menu-icon{color:#a28af3;background:#a28af320;border-color:#a28af355}
 @media(max-width:680px){.sl-plus-studio[open]{padding:12px;max-height:calc(100dvh - 20px)}.sl-plus-studio-layout{grid-template-columns:minmax(0,1fr);gap:10px}.sl-plus-studio-preview{position:static;grid-row:2;min-height:0}.sl-plus-studio-tabs button{padding:7px 10px}.sl-plus-tile-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.sl-plus-studio-tile{min-height:66px}.sl-plus-tile-swatch{height:40px}.sl-plus-appearance-sample{min-height:180px!important}}
 
-.sl-plus-live-avatar{width:52px;height:52px;justify-self:start}.sl-plus-live-sample .sl-plus-live-avatar[data-plus-frame]:not([data-plus-frame=default]){outline-width:2px;outline-offset:2px}
+.sl-plus-live-avatar{width:52px;height:52px;justify-self:start}
 
 /* Concentric frames: no oversized shadow rings or shifted glyphs. */
 .sl-plus-ring-swatch{width:34px;height:34px;box-sizing:border-box;display:grid;place-items:center;flex:none;position:relative;outline-offset:0!important;box-shadow:none!important;border:0!important;background:transparent}
 .sl-plus-ring-center{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1e304b;color:#cdd8ec}
 .sl-plus-ring-center>span{display:grid;place-items:center;font-size:13px;line-height:1;width:100%;height:100%}
-.sl-plus-ring-swatch[data-plus-frame=rainbow]{outline:0!important;background:conic-gradient(#76e5c8,#61c4fc,#b29aff,#f3adcf,#e3ca8b,#76e5c8);padding:3px}
 .sl-plus-sample-avatar,.sl-plus-live-avatar{position:relative;aspect-ratio:1;flex:none;padding:0!important;display:grid!important;place-items:center;box-sizing:border-box;border-radius:50%!important}
 .sl-plus-sample-avatar>.sl-avatar-photo{width:100%!important;height:100%!important;max-width:100%;max-height:100%;margin:0!important;object-fit:cover;border-radius:50%!important;border:0!important;transform:none!important;box-shadow:none!important}
-.sl-plus-sample-avatar[data-plus-frame]:not([data-plus-frame=default]),.sl-pv-avatar[data-plus-frame]:not([data-plus-frame=default]){outline-offset:2px!important;outline-width:2px!important;box-shadow:none!important}
 .sl-plus-sample-avatar[data-plus-frame=rainbow],.sl-pv-avatar[data-plus-frame=rainbow]{outline:2px solid #a99cf2!important;box-shadow:0 0 0 4px #69cdd388!important}
 .sl-plus-custom-swatch{display:grid;place-items:center;font-size:1.15rem;line-height:1}
 .sl-plus-custom-swatch::before{content:"";width:18px;height:18px;border:2px solid #fff;border-radius:50%;position:absolute;inset:0;margin:auto;box-shadow:0 1px 4px #0004}
@@ -351,11 +333,11 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
 /* Watermarks above the card's opaque background, below all interactive content. */
 .room-person-card[data-plus-motifs]:not([data-plus-motifs=none]){isolation:isolate;position:relative}
 .room-person-card>.sl-plus-floats{z-index:0!important;display:block!important;inset:0!important;position:absolute!important;opacity:1!important;pointer-events:none!important;color:#c1d3f4}
-.room-person-card>.sl-plus-floats span{opacity:.27!important;font-size:22px!important;animation:none!important}
-.room-person-card>.sl-plus-floats span svg{display:block!important;width:100%!important;height:100%!important;overflow:visible}
+.room-person-card>.sl-plus-floats span{opacity:.23!important;font-size:clamp(15px,1.8vw,24px)!important;animation:none!important}
+.room-person-card>.sl-plus-floats span svg{display:block!important;width:1em!important;height:1em!important;overflow:hidden}
 .room-person-card[data-plus-motifs]:not([data-plus-motifs=none])>:not(.sl-plus-floats){position:relative;z-index:1}
-.room-person-card>.sl-plus-floats [data-particle="1"]{top:26%;right:8%;font-size:27px!important}
-.room-person-card>.sl-plus-floats [data-particle="3"]{top:51%;right:8%;font-size:26px!important}
+.room-person-card>.sl-plus-floats [data-particle="1"]{top:26%;right:8%}
+.room-person-card>.sl-plus-floats [data-particle="3"]{top:51%;right:8%}
 body[data-room-mode=light] .room-person-card>.sl-plus-floats{color:#335b92}
 /* Distinct message-only fonts, preserving message size and line height. */
 .study-chat-message[data-plus-chat-font=clean] .study-chat-message-text,.sl-plus-font-swatch[data-plus-chat-font=clean]{font-family:Verdana,"Nirmala UI",sans-serif!important;font-weight:400!important}
@@ -381,8 +363,6 @@ body[data-room-mode=light] .room-person-card>.sl-plus-floats{color:#335b92}
 .sl-pet-character[data-state=sleeping][data-plus-eyes] .sl-pet-eye>i{clip-path:none!important;border-radius:5px!important}
 
 /* Keep the original neon ring only when no premium ring has been selected. */
-.room-avatar.slr-neon-avatar[data-plus-frame]:not([data-plus-frame=default])::after{border:0!important;filter:none!important;box-shadow:none!important;background:none!important}
-.room-avatar[data-plus-frame]:not([data-plus-frame=default]),.study-chat-message-avatar[data-plus-frame]:not([data-plus-frame=default]){outline-offset:2px!important;outline-width:2px!important;box-shadow:none!important}
 
 /* Private workspace wallpaper: existing theme still owns panel and text colours. */
 [data-plus-workspace=aurora]{--sl-wall-a:#31c9ac;--sl-wall-b:#8373d7}
@@ -397,3 +377,93 @@ html[data-theme] body[data-plus-workspace]:not(.study-room-page){background-imag
 body.study-room-page[data-room-theme][data-plus-workspace]{background-image:radial-gradient(ellipse at 8% 5%,color-mix(in srgb,var(--sl-wall-a) 40%,transparent),transparent 72%),radial-gradient(ellipse at 90% 90%,color-mix(in srgb,var(--sl-wall-b) 45%,transparent),transparent 70%)!important}
 html[data-theme=light] body[data-plus-workspace]:not(.study-room-page),body.study-room-page[data-room-mode=light][data-plus-workspace]{background-image:radial-gradient(ellipse at 8% 5%,color-mix(in srgb,var(--sl-wall-a) 25%,transparent),transparent 72%),radial-gradient(ellipse at 90% 90%,color-mix(in srgb,var(--sl-wall-b) 23%,transparent),transparent 70%)!important}
 html[data-sl-lite=on] body[data-plus-workspace],html[data-sl-focus=on] body[data-plus-workspace]{background-image:none!important}
+.sl-pv-cover {
+  position: relative;
+  isolation: isolate;
+  display: flow-root;
+}
+.sl-pv-cover[data-plus-cover]:not([data-plus-cover=default]) {
+  border-radius: 18px;
+  padding: clamp(12px, 3vw, 17px);
+  margin-bottom: 14px;
+  color: #f4f8ff;
+}
+:is(.sl-pv-cover,.sl-plus-appearance-sample)[data-plus-cover]:not([data-plus-cover=default])
+ :is(.sl-pv-eyebrow,.sl-pv-name,.sl-pv-username,.sl-pv-study-time,.sl-xp-level,.sl-xp-pill,.sl-pv-close) {
+  width: fit-content;
+  max-width: 100%;
+  padding: .25rem .55rem;
+  border-radius: .55rem;
+  background: #17253e;
+  color: #f4f8ff;
+  overflow-wrap: anywhere;
+}
+.sl-pv-cover[data-plus-cover]:not([data-plus-cover=default]) :is(.sl-pv-name,.sl-pv-username) { margin-inline: auto; }
+.sl-pv-cover[data-plus-cover]:not([data-plus-cover=default]) .sl-pv-close { width: 2rem; padding: 0; }
+.sl-pv-cover[data-plus-cover]:not([data-plus-cover=default]) :is(.sl-pv-bio-summary,.sl-pv-description,.sl-pv-bio-input,.sl-pv-bio-edit-toggle,.sl-pv-count) {
+  background: #1c2c46;
+  color: #f4f8ff;
+  border-color: #7385a4;
+}
+.sl-plus-appearance-sample[data-plus-cover]:not([data-plus-cover=default]) > :is(strong,small) {
+  padding: .3rem .65rem;
+  border-radius: .55rem;
+  background: #17253e;
+  color: #f4f8ff;
+}
+.sl-pv-dialog > .sl-pv-avatar-editor:not([hidden]) {
+  margin: .85rem 0 1.1rem!important;
+  padding: .85rem;
+  gap: .65rem!important;
+  box-sizing: border-box;
+  border: 1px solid rgb(137 178 218 / .3);
+  border-radius: .85rem;
+}
+.sl-pv-dialog > .sl-pv-avatar-editor .sl-pv-avatar-actions { gap: .65rem; }
+
+/* One centered stroke for a profile picture and its Studio swatch. */
+:is(.room-avatar,.study-chat-message-avatar,.sl-pv-avatar,.sl-plus-sample-avatar,.sl-plus-ring-swatch,.sl-feed-avatar,.sl-feed-member-avatar) {
+  --sl-profile-free-ring: #42b7ff;
+  --sl-avatar-ring: var(--sl-profile-ring,var(--sl-profile-free-ring));
+  border: 0!important;
+  border-radius: 50%!important;
+  outline: 0!important;
+  box-shadow: 0 0 0 2px var(--sl-avatar-ring), 0 0 9px color-mix(in srgb,var(--sl-avatar-ring) 42%,transparent)!important;
+}
+:is(.room-avatar-female,.study-chat-message-avatar.female,.sl-pv-avatar-female,.sl-feed-avatar-female,[data-gender=female]) {
+  --sl-profile-free-ring: #fa72c7;
+}
+.sl-plus-ring-swatch[data-plus-frame=default] { --sl-profile-ring: #879db9; }
+[data-plus-frame=violet] { --sl-profile-ring: #ad92ff; }
+[data-plus-frame=cyan] { --sl-profile-ring: #58e4e9; }
+[data-plus-frame=gold] { --sl-profile-ring: #f1c370; }
+[data-plus-frame=rose] { --sl-profile-ring: #f390bc; }
+[data-plus-frame=mint] { --sl-profile-ring: #73e6ad; }
+[data-plus-frame=silver] { --sl-profile-ring: #c8d9f0; }
+.room-avatar.slr-neon-avatar::after { content: none!important; }
+:is(.room-avatar,.study-chat-message-avatar,.sl-pv-avatar,.sl-plus-sample-avatar,.sl-feed-avatar,.sl-feed-member-avatar) > .sl-avatar-photo {
+  inset: 0!important;
+  width: 100%!important;
+  height: 100%!important;
+  border-radius: 50%;
+}
+
+.sl-plus-dialog[open] { animation: sl-plus-enter .16s ease-out both; }
+.sl-plus-dialog::backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.sl-plus-loading { margin: 1.25rem 0; }
+.sl-plus-plans {
+  width: min(1040px,calc(100vw - 28px));
+  padding: clamp(18px, 3vw, 30px);
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.sl-plus-plans .sl-plus-grid { gap: clamp(12px, 2vw, 21px); }
+.sl-plus-plans .sl-plus-plan { padding: clamp(15px, 2vw, 23px); }
+.sl-plus-plans .sl-plus-plan li { margin: 7px 0; line-height: 1.4; }
+.sl-plus-plans .sl-plus-action { margin-top: .65rem; padding: .7rem; }
+.sl-plus-plans .sl-plus-notice { margin-block: .85rem; padding: .7rem .85rem; }
+.sl-plus-plans .sl-plus-foot { margin-top: .85rem; line-height: 1.5; }
+@keyframes sl-plus-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sl-plus-dialog[open] { animation: none; }
+}
