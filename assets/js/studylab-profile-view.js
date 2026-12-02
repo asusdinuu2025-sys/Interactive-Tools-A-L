@@ -934,7 +934,7 @@
     followAction.hidden=own;
     followAction.replaceChildren();
     if(!own){
-      const followButton=window.StudyLabFollow?.makeButton(id);
+      const followButton=window.StudyLabFollow?.makeButton(id,{refresh:true});
       if(followButton)followAction.append(followButton);
       else followAction.append(element("p","sl-pv-status","Follow is temporarily unavailable."));
     }

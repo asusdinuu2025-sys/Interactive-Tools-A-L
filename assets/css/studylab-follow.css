@@ -1,6 +1,8 @@
-/* StudyLab Followers & Following, shared between Social and Study Room.
-   Intentionally visual-only additions around existing cards and controls. */
+/* StudyLab Followers & Following, shared between Social and Study Room. */
 .sl-follow-btn {
+  --follow-background:#194469;
+  --following-background:#76bce8;
+  --follow-back-background:#cef0ff;
   display:inline-flex;
   align-items:center;
   justify-content:center;
@@ -10,10 +12,10 @@
   min-width:77px;
   min-height:34px;
   padding:6px 12px;
-  border:1px solid rgba(96,198,249,.36);
+  border:1px solid rgb(28 74 112 / .45);
   border-radius:11px;
-  background:rgba(73,162,238,.16);
-  color:#b5ecff;
+  background:var(--follow-background);
+  color:#fff;
   font:730 12px/1.2 "Nirmala UI","Segoe UI",sans-serif;
   white-space:nowrap;
   cursor:pointer;
@@ -21,11 +23,20 @@
   backdrop-filter:blur(16px) saturate(130%);
   transition:background .17s ease,border-color .17s ease;
 }
-.sl-follow-btn:hover:not(:disabled){background:rgba(70,181,244,.29);border-color:rgba(110,218,255,.56)}
+body.study-room-page[data-room-theme] .sl-follow-btn{
+  --follow-background:color-mix(in srgb,#194469 83%,var(--room-accent,#76bce8));
+  --following-background:color-mix(in srgb,#76bce8 83%,var(--room-accent,#76bce8));
+  --follow-back-background:color-mix(in srgb,#cef0ff 87%,var(--room-accent,#76bce8));
+}
+.sl-follow-btn:hover:not(:disabled){box-shadow:inset 0 0 0 1px currentColor}
+.sl-follow-btn:focus-visible{outline:2px solid #3885ba;outline-offset:3px}
 .sl-follow-btn.is-following{
-  background:rgba(190,222,238,.09);
-  color:#cfdeec;
-  border-color:rgba(187,213,230,.22);
+  background:var(--following-background);
+  color:#102e49;
+}
+.sl-follow-btn.is-follow-back{
+  background:var(--follow-back-background);
+  color:#102e49;
 }
 .sl-follow-btn:disabled{opacity:.63;cursor:default}
 .sl-follow-btn.is-compact{
@@ -34,16 +45,6 @@
   padding:5px 8px;
   font-size:10px;
   border-radius:9px;
-}
-html[data-theme="light"] .sl-follow-btn {
-  background:rgba(52,148,226,.12);
-  color:#1466a2;
-  border-color:rgba(45,139,206,.33);
-}
-html[data-theme="light"] .sl-follow-btn.is-following{
-  background:rgba(85,127,169,.08);
-  color:#4b6b83;
-  border-color:rgba(90,139,181,.2);
 }
 /* Keep the original post layout and three-dot menu. */
 .sl-feed-post-top .sl-follow-btn {align-self:center;margin-left:0}
@@ -481,15 +482,10 @@ body.study-room-page[data-room-theme] .sl-pv-bio-input{
   color:var(--room-text)!important;
   border-color:color-mix(in srgb,var(--room-text) 22%,transparent)!important;
 }
-body.study-room-page[data-room-theme] :is(.sl-pv-edit,.sl-pv-bio-save,.sl-pv-follow-action .sl-follow-btn){
+body.study-room-page[data-room-theme] :is(.sl-pv-edit,.sl-pv-bio-save){
   background:color-mix(in srgb,var(--room-accent) 16%,var(--room-card))!important;
   color:var(--room-text)!important;
   border-color:color-mix(in srgb,var(--room-accent) 45%,transparent)!important;
-}
-body.study-room-page[data-room-theme] .sl-pv-follow-action .sl-follow-btn.is-following{
-  color:var(--room-text)!important;
-  background:color-mix(in srgb,var(--room-text) 9%,var(--room-card))!important;
-  border-color:color-mix(in srgb,var(--room-text) 26%,transparent)!important;
 }
 body.study-room-page[data-room-theme] .sl-pv-bio-status[data-state="success"]{color:var(--room-accent)!important}
 body.study-room-page[data-room-theme] .sl-pv-bio-label{color:var(--room-text)!important}
@@ -497,21 +493,6 @@ body.study-room-page[data-room-theme] .sl-pv-list-user{color:var(--room-text)!im
 body.study-room-page[data-room-theme] .sl-pv-list-user:hover{background:var(--room-chip)!important}
 body.study-room-page[data-room-theme] .sl-pv-count:hover{background:var(--room-chip)!important}
 
-/* Study Room follow actions match active palette and effective light/dark mode. */
-body.study-room-page[data-room-theme] .room-person-follow-slot .sl-follow-btn{
-  background:color-mix(in srgb,var(--room-accent) 17%,var(--room-card))!important;
-  color:var(--room-accent)!important;
-  border-color:color-mix(in srgb,var(--room-accent) 42%,transparent)!important;
-  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--room-text) 12%,transparent);
-}
-body.study-room-page[data-room-theme] .room-person-follow-slot .sl-follow-btn.is-following{
-  background:color-mix(in srgb,var(--room-text) 10%,var(--room-card))!important;
-  color:var(--room-text)!important;
-  border-color:color-mix(in srgb,var(--room-text) 24%,transparent)!important;
-}
-body.study-room-page[data-room-theme] .room-person-follow-slot .sl-follow-btn:not(:disabled):hover{
-  background:color-mix(in srgb,var(--room-accent) 27%,var(--room-card))!important;
-}
 body.study-room-page[data-room-theme] .slr-profile-name-trigger{
   cursor:pointer;
   border-radius:5px;
@@ -880,27 +861,6 @@ body.study-room-page[data-room-mode="light"] .sl-pv-backdrop .sl-pv-avatar-toggl
  .sl-pv-dialog .sl-pv-bio-summary .sl-pv-bio-input{transition:none}
 }
 
-/* PR #102 Chat Polish: preserve the existing glass Follow button.
-   Following changes its TEXT ONLY; background, dimensions and borders
-   remain exactly as the active theme defines them. */
-.sl-follow-btn.is-following,
-.sl-pv-follow-action .sl-follow-btn.is-following{
-  color:#57d8f9!important;
-}
-html[data-theme="light"] .sl-follow-btn.is-following,
-html[data-theme="light"] .sl-pv-follow-action .sl-follow-btn.is-following{
-  color:#164f88!important;
-}
-body.study-room-page[data-room-theme] .sl-follow-btn.is-following,
-body.study-room-page[data-room-theme] .sl-pv-follow-action .sl-follow-btn.is-following,
-body.study-room-page[data-room-theme] .room-person-follow-slot .sl-follow-btn.is-following{
-  color:var(--room-accent,#6ad2ee)!important;
-}
-body.study-room-page[data-room-mode="light"][data-room-theme] .sl-follow-btn.is-following,
-body.study-room-page[data-room-mode="light"][data-room-theme] .sl-pv-follow-action .sl-follow-btn.is-following,
-body.study-room-page[data-room-mode="light"][data-room-theme] .room-person-follow-slot .sl-follow-btn.is-following{
-  color:color-mix(in srgb,var(--room-accent,#2680c4) 62%,#153e67)!important;
-}
 .sl-pv-backdrop[id="slProfileViewer"] {
   backdrop-filter: none!important;
   -webkit-backdrop-filter: none!important;
@@ -925,13 +885,5 @@ html[data-theme="light"] body:not([data-room-mode]) #slProfileViewer > .sl-pv-di
 body[data-room-mode="light"] #slProfileViewer > .sl-pv-dialog{background:linear-gradient(145deg,#f5f9ff,#dfebfa)!important;color:#1b2d41;--profile-glass:rgb(255 255 255 / .60);--profile-control-ink:#17314b}
 #slProfileViewer .sl-pv-cover :is(.sl-pv-eyebrow,.sl-pv-study-time){background:none!important;color:var(--cover-ink,inherit);padding-inline:0;box-shadow:none}
 #slProfileViewer :is(.sl-xp-level,.sl-xp-pill,.sl-pv-close,.sl-pv-bio-edit-toggle){border-radius:999px!important;background:var(--profile-glass)!important;color:var(--profile-control-ink)!important;backdrop-filter:blur(8px)}
-body.study-room-page[data-room-theme] .room-person-follow-slot .sl-follow-btn{
-  background:none!important;border:0!important;box-shadow:none!important;padding:0!important;
-  min-height:0!important;text-decoration:underline;text-underline-offset:.2em;cursor:pointer;
-}
-.room-person-follow-slot .sl-follow-btn:focus-visible{outline:2px solid currentColor;outline-offset:4px}
-
-
-
 #slProfileViewer > .sl-pv-dialog[inert]{visibility:hidden}
 body:has(.sl-pv-list-backdrop:not([hidden]),#slProfileDeleteConfirmation:not([hidden])) #slProfileViewer{background:transparent;backdrop-filter:none}

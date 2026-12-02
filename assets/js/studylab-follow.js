@@ -3,13 +3,14 @@
 (function () {
   "use strict";
   if (window.StudyLabFollow) return;
-  const followingCache = new Map();
+  const relationships = new Map();
   const pendingReads = new Map();
   const busyIds = new Set();
   const buttons = new Set();
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   let toastTimer = null;
   let toastHideTimer = null;
+  let viewerId = "";
   function showCompleteProfileToast() {
     let toast=document.getElementById("slFollowProfileToast");
     if(!toast){
@@ -40,6 +41,16 @@
   }
   function currentId() { return account().getUser()?.id || ""; }
   function valid(id) { return typeof id === "string" && UUID.test(id); }
+  function syncViewer() {
+    const id = currentId();
+    if (id !== viewerId) {
+      viewerId = id;
+      relationships.clear();
+      pendingReads.clear();
+      busyIds.clear();
+    }
+    return id;
+  }
   async function client() {
     const value=account();
     if(value.ready)await value.ready;
@@ -56,42 +67,70 @@
         buttons.delete(button);continue;
       }
       if(button.dataset.followTarget !== id)continue;
-      const following=followingCache.get(id)===true;
+      const relationship = relationships.get(id);
+      const following = relationship?.following === true;
+      const followBack = !following && relationship?.followsYou === true;
       const working=busyIds.has(id);
-      button.textContent=working?"Updating…":following?"Following":"Follow";
+      const label = following ? "Following" : followBack ? "Follow Back" : "Follow";
+      button.textContent = working ? "Updating…" : label;
       button.classList.toggle("is-following",following);
+      button.classList.toggle("is-follow-back",followBack);
       button.setAttribute("aria-pressed",String(following));
       button.disabled=working;
-      button.setAttribute("aria-label",working?"Updating following":following?"Unfollow student":"Follow student");
+      button.setAttribute("aria-label",working?"Updating following":label);
     }
   }
-  async function prefetch(ids) {
-    const uid=currentId();
-    const unique=[...new Set((ids||[]).filter(id=>valid(id)&&id!==uid))].filter(id=>!followingCache.has(id));
-    if(!unique.length)return;
-    const db=await client();
+  async function prefetch(ids, { refresh = false } = {}) {
+    await account().ready;
+    const uid = syncViewer();
+    if (!valid(uid)) return;
+    const targets = [...new Set((ids || []).filter(id => valid(id) && id !== uid))];
+    const pending = new Set(targets.map(id => pendingReads.get(id)).filter(Boolean));
+    const missing = targets.filter(id =>
+      !pendingReads.has(id) && (refresh || relationships.get(id)?.followsYou === undefined));
     // Batch to avoid a network request per feed card.
-    for(let i=0;i<unique.length;i+=40){
-      const block=unique.slice(i,i+40);
-      const {data,error}=await db.from("studylab_follows")
-        .select("following_id").eq("follower_id",uid).in("following_id",block);
-      if(error)throw error;
-      const found=new Set((data||[]).map(row=>row.following_id));
-      for(const id of block){followingCache.set(id,found.has(id));updateButtons(id);}
+    for (let i = 0; i < missing.length; i += 40) {
+      const block = missing.slice(i, i + 40);
+      const previous = block.map(id => relationships.get(id));
+      const request = (async () => {
+        const db = await client();
+        if (currentId() !== uid) return;
+        const [outgoing, incoming] = await Promise.all([
+          db.from("studylab_follows").select("following_id").eq("follower_id", uid).in("following_id", block),
+          db.from("studylab_follows").select("follower_id").eq("following_id", uid).in("follower_id", block),
+        ]);
+        if (outgoing.error || incoming.error) throw outgoing.error || incoming.error;
+        if (syncViewer() !== uid) return;
+        const following = new Set((outgoing.data || []).map(row => row.following_id));
+        const followers = new Set((incoming.data || []).map(row => row.follower_id));
+        block.forEach((id, index) => {
+          if (pendingReads.get(id) !== request) return;
+          const latest = relationships.get(id);
+          relationships.set(id, {
+            // A successful local write can complete while this read is in flight.
+            following: latest && latest !== previous[index] ? latest.following : following.has(id),
+            followsYou: followers.has(id),
+          });
+          updateButtons(id);
+        });
+      })().finally(() => {
+        for (const id of block) if (pendingReads.get(id) === request) pendingReads.delete(id);
+      });
+      for (const id of block) pendingReads.set(id, request);
+      pending.add(request);
     }
+    await Promise.all(pending);
   }
   async function isFollowing(id) {
-    if(!valid(id)||id===currentId())return false;
-    if(followingCache.has(id))return followingCache.get(id);
-    if(pendingReads.has(id))return pendingReads.get(id);
-    const request=prefetch([id]).then(()=>followingCache.get(id)===true);
-    pendingReads.set(id,request);
-    try{return await request;}finally{pendingReads.delete(id);}
+    const uid = syncViewer();
+    if (!valid(id) || id === uid) return false;
+    if (!relationships.has(id)) await prefetch([id]);
+    return syncViewer() === uid && relationships.get(id)?.following === true;
   }
   async function setFollowing(id,shouldFollow) {
-    const uid=currentId();
+    const uid=syncViewer();
     if(!valid(id)||!uid||id===uid)throw new Error("Choose another student.");
-    if(busyIds.has(id))return followingCache.get(id)===true;
+    if(busyIds.has(id))return relationships.get(id)?.following===true;
     busyIds.add(id);updateButtons(id);
     try {
       const db=await client();
@@ -102,7 +141,7 @@
         const myProfile=await account().getProfile(true);
         if(own?.is_anonymous || !hasBasicProfile(myProfile)){
           showCompleteProfileToast();
-          return followingCache.get(id)===true;
+          return relationships.get(id)?.following===true;
         }
         const {error}=await db.from("studylab_follows").insert({follower_id:uid,following_id:id});
         if(error&&error.code!=="23505")throw error;
@@ -110,30 +149,33 @@
         const {error}=await db.from("studylab_follows").delete().eq("follower_id",uid).eq("following_id",id);
         if(error)throw error;
       }
-      followingCache.set(id,shouldFollow);
+      if (syncViewer() !== uid) return false;
+      relationships.set(id, {...relationships.get(id), following:shouldFollow});
       window.dispatchEvent(new CustomEvent("studylab:follow-changed",{
         detail:{targetId:id,following:shouldFollow}
       }));
       return shouldFollow;
-    }finally{busyIds.delete(id);updateButtons(id);}
+    }finally{
+      if (syncViewer() === uid) busyIds.delete(id);
+      updateButtons(id);
+    }
   }
   async function toggle(id){
     const state=await isFollowing(id);
     return setFollowing(id,!state);
   }
   function makeButton(id,options={}) {
-    if(!valid(id)||id===currentId())return null;
+    if(!valid(id)||id===syncViewer())return null;
     const button=document.createElement("button");
     button.type="button";
     button.className="sl-follow-btn"+(options.compact?" is-compact":"");
     button.dataset.followTarget=id;
     button.textContent="Follow";
     button.setAttribute("aria-pressed","false");
-    button.setAttribute("aria-label","Follow student");
     buttons.add(button);
     updateButtons(id);
-    if(!followingCache.has(id)){
-      isFollowing(id).catch(err=>{
+    if (options.refresh || relationships.get(id)?.followsYou === undefined) {
+      prefetch([id], { refresh: options.refresh }).catch(err=>{
         console.warn("StudyLab following state:",err);
         button.title="Following status unavailable";
       });
@@ -153,6 +195,21 @@
     });
     return button;
   }
+  function refreshMountedButtons() {
+    if (document.hidden) return;
+    const targets = [];
+    for (const button of buttons) {
+      if (button.isConnected) {
+        if (!button.closest("[hidden], [inert], [aria-hidden='true']")) targets.push(button.dataset.followTarget);
+      } else if (button.dataset.followWasMounted) {
+        buttons.delete(button);
+      }
+    }
+    if (targets.length) void prefetch(targets, {refresh:true}).catch(() => {});
+  }
+  window.addEventListener("focus", refreshMountedButtons);
+  document.addEventListener("visibilitychange", refreshMountedButtons);
+  window.setInterval(refreshMountedButtons, 35000);
   async function lookup(ids) {
     const selected=[...new Set((ids||[]).filter(valid))].slice(0,40);
     if(!selected.length)return [];
