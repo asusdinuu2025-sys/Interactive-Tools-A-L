@@ -116,6 +116,10 @@
   --sl-scroll-thumb:rgba(154,213,248,.78);
   --sl-scroll-track:rgba(140,185,225,.14);
   --sl-scroll-fade:rgba(22,39,64,.90);
+  --sl-scroll-edge-offset:6px;
+}
+#studyLabHomeLayout.sl-home-layout .sl-home-sidebar.has-scroll-region.is-collapsed{
+  --sl-scroll-edge-offset:3px;
 }
 html[data-theme="light"] #studyLabHomeLayout.sl-home-layout .sl-home-sidebar.has-scroll-region{
   --sl-scroll-thumb:rgba(53,108,155,.72);
@@ -127,6 +131,7 @@ html[data-theme="light"] #studyLabHomeLayout.sl-home-layout .sl-home-sidebar.has
 }
 #studyLabHomeLayout .has-scroll-region .sl-home-sidebar-scroll{
   position:relative;z-index:1;flex:1 1 auto;min-height:0;min-width:0;
+  margin-left:calc(-1 * var(--sl-scroll-edge-offset));
   overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;
   /* RTL places the native scrollbar at the left; all actual content stays LTR. */
   direction:rtl;scrollbar-width:thin;scrollbar-color:var(--sl-scroll-thumb) var(--sl-scroll-track);
@@ -136,7 +141,7 @@ html[data-theme="light"] #studyLabHomeLayout.sl-home-layout .sl-home-sidebar.has
 }
 #studyLabHomeLayout .has-scroll-region .sl-home-sidebar-scroll-body{
   direction:ltr;display:flex;flex-direction:column;
-  gap:10px;min-width:0;
+  gap:10px;min-width:0;padding-left:calc(var(--sl-scroll-edge-offset) + 2px);
 }
 #studyLabHomeLayout .has-scroll-region .sl-home-sidebar-scroll-body>*{flex:0 0 auto!important}
 #studyLabHomeLayout .has-scroll-region .sl-home-sidebar-nav{
@@ -167,12 +172,15 @@ html[data-theme="light"] #studyLabHomeLayout.sl-home-layout .sl-home-sidebar.has
 }
 #studyLabHomeLayout .has-scroll-region .sl-home-sidebar-scroll-more{
   position:relative;display:flex;align-items:center;justify-content:center;gap:5px;
-  min-height:28px;width:100%;padding:2px 4px;border:1px solid var(--sl-scroll-thumb);
-  border-radius:9px;background:var(--sl-scroll-track);color:inherit;
+  min-height:28px;width:88%;padding:2px 4px;border:1px solid var(--sl-scroll-thumb);
+  border-radius:999px;background:var(--sl-scroll-track);color:inherit;
   font:inherit;font-size:.72rem;font-weight:700;cursor:pointer;
 }
 #studyLabHomeLayout .has-scroll-region .sl-home-sidebar-scroll-more:focus-visible{
   outline:2px solid currentColor;outline-offset:2px;
+}
+#studyLabHomeLayout .has-scroll-region.is-collapsed .sl-home-sidebar-scroll-more{
+  width:100%;
 }
 #studyLabHomeLayout .has-scroll-region.is-collapsed .sl-home-sidebar-scroll-label{
   display:none;
