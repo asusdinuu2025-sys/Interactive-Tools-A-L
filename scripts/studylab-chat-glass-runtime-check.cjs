@@ -82,7 +82,13 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  await wait(70);
  const panel=w.document.querySelector(".study-chat-panel");
  const toggle=w.document.querySelector(".study-chat-button");
+ const mute=w.document.querySelector("[data-chat-mute]"),badge=w.document.querySelector("[data-chat-unread]");
+ const oldNotificationKey="studylab-chat-notifications-v1:"+me;
+ const notificationKey="studylab-chat-notifications-v2:"+me;
  assert.ok(panel&&toggle,"Chat panel initializes");
+ assert.equal(mute.getAttribute("aria-pressed"),"true","New users start unmuted");
+ assert.equal(mute.title,"Mute chat notifications");
+ assert.equal(badge.hidden,true,"Existing messages do not become unread when notifications start");
  const bubble=w.document.querySelector(".study-chat-message");
  assert.ok(bubble,"Existing messages remain visible");
  const react=bubble.querySelector(".study-chat-react-toggle");
@@ -194,18 +200,25 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  firstChannel.statusCallback("CLOSED");
  assert.match(w.document.querySelector("[data-chat-status]").textContent,/Live • newest 100 messages/,
    "Late callbacks from a retired channel must not re-disable live status");
- const mute=w.document.querySelector("[data-chat-mute]"),badge=w.document.querySelector("[data-chat-unread]");
- assert.equal(mute.getAttribute("aria-pressed"),"false","Muted by default");
+ toggle.click();
+ await wait(25);
+ toggle.click();
  let seq=10;
  function incoming(sender=other){const row={...original,id:"55555555-5555-4555-8555-"+String(seq++).padStart(12,"0"),user_id:sender,created_at:new Date(Date.now()+20000+seq).toISOString(),message:"Study update "+seq};storedMessages.push(row);messageCallback({eventType:"INSERT",new:row});return row;}
- incoming();assert.equal(badge.hidden,true);assert.equal(w.document.querySelectorAll(".sl-chat-toast").length,0);
- mute.click();assert.equal(mute.getAttribute("aria-pressed"),"true");
- const newest=incoming();incoming();incoming();assert.equal(badge.textContent,"3");await wait(35);assert.equal(w.document.querySelectorAll(".sl-chat-toast").length,2);assert.match(w.document.querySelector(".sl-chat-toast").textContent,/Study update/);
+ const newest=incoming();
+ assert.equal(badge.textContent,"1","The bell works before the student changes any setting");
+ incoming();incoming();assert.equal(badge.textContent,"3");await wait(35);assert.equal(w.document.querySelectorAll(".sl-chat-toast").length,2);assert.match(w.document.querySelector(".sl-chat-toast").textContent,/Study update/);
  incoming(me);assert.equal(badge.textContent,"3");
  messageCallback({eventType:"DELETE",old:{id:newest.id}});assert.equal(w.document.querySelectorAll(".sl-chat-toast").length,2);
  toggle.click();assert.equal(badge.hidden,true);assert.equal(w.document.querySelectorAll(".sl-chat-toast").length,0);
  mute.click();assert.equal(mute.getAttribute("aria-pressed"),"false");
- assert.equal(JSON.parse(w.localStorage.getItem("studylab-chat-notifications-v1:"+me)).enabled,false);
+ assert.equal(mute.title,"Enable chat notifications");
+ const savedMute=w.localStorage.getItem(notificationKey);
+ assert.equal(JSON.parse(savedMute).enabled,false);
+ toggle.click();
+ incoming();await wait(35);
+ assert.equal(badge.hidden,true);
+ assert.equal(w.document.querySelectorAll(".sl-chat-toast").length,0);
  dom.window.close();
 
  // Before the additive migration is applied, text Chat must remain usable.
@@ -247,9 +260,15 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    getProfile:async()=>({display_name:"Student A"}),client:legacyClient
  };
  old.supabase={createClient:()=>legacyClient};
+ const previouslySeen=Date.parse("2026-11-16T10:00:00Z");
+ old.localStorage.setItem(oldNotificationKey,JSON.stringify({enabled:false,seen:previouslySeen}));
  old.eval(readFileSync("assets/js/studylab-guardian-check.js","utf8"));
  old.eval(readFileSync("assets/js/chat.js","utf8"));
  await wait(90);
+ assert.equal(old.document.querySelector("[data-chat-mute]").getAttribute("aria-pressed"),"true",
+   "The old default mute becomes unmuted");
+ assert.ok(JSON.parse(old.localStorage.getItem(notificationKey)).seen>previouslySeen,
+   "Migration starts a fresh unread checkpoint for a previously muted student");
  assert.equal(old.document.querySelector("[data-chat-file-attach]").disabled,true,
    "Paperclip stays disabled until the document migration exists");
  const legacyInput=old.document.querySelector("[data-chat-input]");
@@ -262,5 +281,30 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  assert.equal(Object.hasOwn(legacyWrites[0],"file_attachments"),false);
  oldDom.window.close();
 
- console.log("PASS: Chat reactions, images, PDF uploads, recovery and safe pre-migration fallback.");
+ for (const explicitMute of [false,true]) {
+   const reload=new JSDOM("<!doctype html><html><body></body></html>",{
+     url:"https://studylablk.netlify.app/study-room.html",runScripts:"outside-only",pretendToBeVisual:true
+   });
+   const reloaded=reload.window;
+   reloaded.StudyLabAccount=old.StudyLabAccount;
+   reloaded.supabase={createClient:()=>legacyClient};
+   reloaded.matchMedia=()=>({matches:false,addListener(){},removeListener(){}});
+   const oldValue=JSON.stringify({enabled:!explicitMute,seen:previouslySeen});
+   reloaded.localStorage.setItem(oldNotificationKey,oldValue);
+   if (explicitMute) reloaded.localStorage.setItem(notificationKey,savedMute);
+   reloaded.eval(readFileSync("assets/js/chat.js","utf8"));
+   await wait(40);
+   const bell=reloaded.document.querySelector("[data-chat-mute]");
+   assert.equal(bell.getAttribute("aria-pressed"),String(!explicitMute),
+     explicitMute?"A new manual mute survives reload":"Previously unmuted users stay unmuted");
+   if (!explicitMute) assert.equal(JSON.parse(reloaded.localStorage.getItem(notificationKey)).seen,previouslySeen);
+   reloaded.localStorage.setItem(oldNotificationKey,JSON.stringify({enabled:true,seen:previouslySeen}));
+   reloaded.dispatchEvent(new reloaded.StorageEvent("storage",{key:oldNotificationKey}));
+   assert.equal(bell.getAttribute("aria-pressed"),String(!explicitMute),"An old tab cannot override the current preference");
+   reloaded.localStorage.setItem(notificationKey,JSON.stringify({enabled:explicitMute,seen:previouslySeen}));
+   reloaded.dispatchEvent(new reloaded.StorageEvent("storage",{key:notificationKey}));
+   assert.equal(bell.getAttribute("aria-pressed"),String(explicitMute),"The current preference syncs between tabs");
+   reload.window.close();
+ }
+ console.log("PASS: Chat notifications default on, legacy upgrade, manual preference, cross-tab sync, reactions, attachments and reconnect.");
 })().catch(e=>{console.error(e);process.exitCode=1});
