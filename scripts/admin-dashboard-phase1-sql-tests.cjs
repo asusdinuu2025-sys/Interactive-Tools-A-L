@@ -76,7 +76,7 @@ async function main() {
   assert.equal((await db.query("SELECT * FROM studylab_private.activity")).rows.length, 4);
 
   const visibilityMigration = fs.readFileSync(
-    "supabase/migrations/20261202161044_home_dashboard_visibility.sql", "utf8");
+    "supabase/migrations/20261202214608_home_dashboard_visibility.sql", "utf8");
   const features = ["home_countdown", "home_live_now", "home_student_growth", "home_study_room"];
   const readStatus = async () => (await db.query("SELECT public.studylab_platform_status() AS data")).rows[0].data;
   const readVisibility = async () => (await readStatus()).filter(setting => features.includes(setting.feature));
