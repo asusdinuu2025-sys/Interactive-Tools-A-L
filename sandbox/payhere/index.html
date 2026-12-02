@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101e31">
+  <meta name="robots" content="noindex,nofollow">
+  <title>StudyLab PayHere Sandbox</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/shared/icon-192.png">
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.2/dist/umd/supabase.js" defer></script>
+  <script src="/sandbox.mjs" type="module"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand"><img src="/shared/icon-192.png" alt="" width="36" height="36"> StudyLab</p>
+      <h1>PayHere Sandbox</h1>
+      <p>Test a StudyLab Plus checkout with a sandbox account and PayHere test card details.</p>
+    </header>
+    <section aria-labelledby="account-heading">
+      <h2 id="account-heading">Sandbox account</h2>
+      <form id="sign-in">
+        <label>Email <input name="email" type="email" autocomplete="username" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Sign in</button>
+      </form>
+      <button id="sign-out" type="button" hidden>Sign out</button>
+      <p id="account-status" role="status"></p>
+    </section>
+    <section aria-labelledby="checkout-heading">
+      <h2 id="checkout-heading">One-month Plus test</h2>
+      <p>Rs. 199 in PayHere Sandbox. Use sample billing details and the official sandbox test card.</p>
+      <p id="gateway-status" role="status">Checking sandbox checkout…</p>
+      <div class="actions">
+        <button id="checkout" type="button" disabled>Open sandbox checkout</button>
+        <button id="receipt" type="button" disabled>Check latest test payment</button>
+      </div>
+      <p id="receipt-status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
