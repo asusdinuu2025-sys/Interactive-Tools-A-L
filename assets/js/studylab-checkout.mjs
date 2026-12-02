@@ -1,4 +1,9 @@
 const service = "/.netlify/functions/payhere";
+const testService = "/.netlify/functions/payhere-test";
+
+async function sessionToken() {
+  return (await window.StudyLabAccount.client.auth.getSession()).data?.session?.access_token;
+}
 export async function available() {
   try {
     const response = await fetch(service,{cache:"no-store"});
@@ -6,7 +11,16 @@ export async function available() {
   } catch { return false; }
 }
 
-export async function openCheckout(product,details) {
+export async function testAvailable() {
+  try {
+    const token = await sessionToken();
+    if (!token) return false;
+    const response = await fetch(testService,{cache:"no-store",headers:{Authorization:"Bearer "+token}});
+    return response.ok && (await response.json()).enabled === true;
+  } catch { return false; }
+}
+
+export async function openCheckout(product,details,{test = false} = {}) {
   if (["ad","renew"].includes(product) && (!Number.isSafeInteger(details.expected_amount_minor) || details.expected_amount_minor <= 0)) throw Error("Refresh your advertising quote before checkout.");
   const old = document.querySelector("#sl-payment-checkout");
   if (old) return;
@@ -16,13 +30,14 @@ export async function openCheckout(product,details) {
   dialog.setAttribute("aria-label","PayHere checkout");
   const form = document.createElement("form");
   const title = document.createElement("h2");
-  title.textContent = "Billing details";
+  title.textContent = test ? "Test billing details" : "Billing details";
   const summary = document.createElement("p");
   const price = product === "plus" ? ({1:199,3:499,12:1799})[details.months] :
     Number.isSafeInteger(details.expected_amount_minor) ? details.expected_amount_minor / 100 : undefined;
-  summary.textContent = "One-time payment" + (price ? " · Rs. "+price.toLocaleString("en-LK") : "");
+  summary.textContent = (test ? "Simulated payment · No charge" : "One-time payment") + (price ? " · Rs. "+price.toLocaleString("en-LK") : "");
   const fields = [["first_name","First name","given-name"],["last_name","Last name","family-name"],
     ["phone","Phone number","tel"],["address","Street address","street-address"],["city","City","address-level2"]];
+  const sampleDetails = {first_name:"StudyLab",last_name:"Test",phone:"0771234567",address:"1 Test Street",city:"Colombo"};
   const header=document.createElement("header");header.className="sl-plus-head";
   const heading=document.createElement("div");heading.append(title,summary);
   header.append(heading);
@@ -33,14 +48,18 @@ export async function openCheckout(product,details) {
     field.required = true;
     field.name = name;
     field.maxLength = 200;
-    field.autocomplete = autocomplete;
+    field.autocomplete = test ? "off" : autocomplete;
+    if (test) {
+      field.value = sampleDetails[name];
+      field.readOnly = true;
+    }
     wrapper.append(field);
     form.append(wrapper);
   }
   const message=document.createElement("p");
   message.setAttribute("role","status");
   const pay = document.createElement("button");
-  pay.textContent = "Continue to PayHere";
+  pay.textContent = test ? "Continue to PayHere Sandbox" : "Continue to PayHere";
   const close=document.createElement("button");
   close.type="button";
   close.textContent="×";close.className="sl-plus-close";close.setAttribute("aria-label","Close checkout");
@@ -59,13 +78,14 @@ export async function openCheckout(product,details) {
     event.preventDefault();
     pay.disabled=true;
     try {
-      const token=(await window.StudyLabAccount.client.auth.getSession()).data?.session?.access_token;
+      const token=await sessionToken();
       if (!token) throw Error("Sign in to continue.");
-      const response=await fetch(service,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+      const response=await fetch(test ? testService : service,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
         body:JSON.stringify({product,details,customer:Object.fromEntries(new FormData(form))})});
       const result=await response.json();
       if (!response.ok) throw Error(result.error || "Checkout unavailable.");
-      if (!["https://www.payhere.lk/pay/checkout","https://sandbox.payhere.lk/pay/checkout"].includes(result.endpoint))
+      const endpoints = test ? ["https://sandbox.payhere.lk/pay/checkout"] : ["https://www.payhere.lk/pay/checkout","https://sandbox.payhere.lk/pay/checkout"];
+      if (!endpoints.includes(result.endpoint))
         throw Error("Payment destination unavailable.");
       if (["ad","renew"].includes(product) && (result.fields?.currency !== "LKR" || Math.round(Number(result.fields?.amount)*100) !== details.expected_amount_minor)) throw Error("The campaign price changed. Refresh the advertising quote.");
       if (!dialog.open) return;

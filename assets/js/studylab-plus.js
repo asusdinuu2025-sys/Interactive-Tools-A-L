@@ -536,11 +536,20 @@ async function open(feature){
   const action=E("button",plus?(currentDemo()?"Plus demo active":state.active?"Membership active":"Checkout not available yet"):(currentDemo()?"Free plan (demo)":state.active?"Free plan":"Your current plan"),"sl-plus-action");action.type="button";action.disabled=true;if(guest&&plus){action.disabled=false;action.textContent="Sign in or create account";action.onclick=guestAccountPrompt;}else if(preview&&plus){action.disabled=false;action.textContent=currentDemo()?"Switch to Free demo":"Try Plus demo";action.onclick=()=>{if(root.StudyLabAccount?.getUser?.()?.id!==session){close();return;}setDemo(!currentDemo());close();};}card.append(action);
   if (plus && !preview && state.enabled && eligible(root.StudyLabAccount?.getUser?.())) {
     import("./studylab-checkout.mjs").then(async checkout => {
-      if (!await checkout.available()) return;
-      banner.textContent = "Choose a one-time membership period.";
-      action.disabled = false;
-      action.textContent = state.active ? "Extend Plus" : "Purchase Plus";
-      action.onclick = () => checkout.openCheckout("plus", {months:Number(card.dataset.planMonths)});
+      const [canPurchase, canTest] = await Promise.all([checkout.available(), checkout.testAvailable()]);
+      if (root.StudyLabAccount?.getUser?.()?.id !== u.id) return;
+      if (canPurchase) {
+        banner.textContent = "Choose a one-time membership period.";
+        action.disabled = false;
+        action.textContent = state.active ? "Extend Plus" : "Purchase Plus";
+        action.onclick = () => checkout.openCheckout("plus", {months:Number(card.dataset.planMonths)});
+      }
+      if (canTest) {
+        const test = E("button", "Test Plus checkout", "sl-plus-action");
+        test.type = "button";
+        test.onclick = () => checkout.openCheckout("plus", {months:Number(card.dataset.planMonths)}, {test:true});
+        action.after(test);
+      }
     }).catch(() => {});
   }
   const list=E("ul");for(const f of (plus?["Everything in Free",...planned]:core))list.append(E("li",f));card.append(list);

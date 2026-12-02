@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const {createHash}=require("node:crypto");
 const {handler}=require("../netlify/functions/payhere.js");
+const {handler:testHandler}=require("../netlify/functions/payhere-test.js");
 const md5=x=>createHash("md5").update(x).digest("hex").toUpperCase();
 (async()=>{
   Object.assign(process.env,{PAYHERE_ENVIRONMENT:"sandbox",PAYHERE_MERCHANT_ID:"merchant",PAYHERE_MERCHANT_SECRET:"test",
@@ -9,12 +10,21 @@ const md5=x=>createHash("md5").update(x).digest("hex").toUpperCase();
   const captures=[];
   let status="RECEIVED";
   let anonymous=false;
+  let buyer="buyer";
+  let admin=false;
+  let lastOrder;
   let checkoutError;
   global.fetch=async(url,options)=>{
-    if(url.endsWith("/auth/v1/user")) return Response.json({id:"buyer",email:"test@example.com",is_anonymous:anonymous});
-    if(url.endsWith("/studylab_create_checkout"))return checkoutError
-      ?Response.json({message:checkoutError},{status:400})
-      :Response.json({id,product:"ad",amount_minor:99900});
+    if(url.endsWith("/auth/v1/user")) return Response.json({id:buyer,email:"test@example.com",is_anonymous:anonymous});
+    if(url.endsWith("/studylab_social_is_admin")){
+      assert.equal(options.headers.Authorization,"Bearer fixture");
+      return Response.json(admin);
+    }
+    if(url.endsWith("/studylab_create_checkout")){
+      lastOrder=JSON.parse(options.body);
+      if(checkoutError) return Response.json({message:checkoutError},{status:400});
+      return Response.json({id,product:lastOrder.p_product,amount_minor:lastOrder.p_product === "plus" ? 19900 : 99900});
+    }
     if(url.endsWith("/oauth/token"))return Response.json({access_token:"fixture",expires_in:599});
     if(url.includes("/payment/search"))return Response.json({status:1,data:[{order_id:id,payment_id:1234,amount:999,currency:"LKR",status}]});
     if(url.endsWith("/studylab_capture_checkout")){captures.push(JSON.parse(options.body));return new Response(null,{status:204});}
@@ -60,6 +70,35 @@ const md5=x=>createHash("md5").update(x).digest("hex").toUpperCase();
   process.env.PAYHERE_LIVE_ENABLED="true";process.env.CONTEXT="deploy-preview";
   assert.equal(JSON.parse((await handler({httpMethod:"GET"})).body).enabled,false);
   assert.equal((await start()).statusCode,503);
+
+  const testBuyer="00000000-0000-0000-0000-000000000011";
+  Object.assign(process.env,{URL:"https://studylablk.netlify.app",STUDYLAB_PAYHERE_TEST_ENABLED:"true",
+    STUDYLAB_PAYHERE_TEST_BUYER:testBuyer,STUDYLAB_PAYHERE_TEST_MERCHANT_ID:"test-merchant",
+    STUDYLAB_PAYHERE_TEST_MERCHANT_SECRET:"test-secret",STUDYLAB_PAYHERE_TEST_APP_ID:"test-app",
+    STUDYLAB_PAYHERE_TEST_APP_SECRET:"test-app-secret"});
+  const auth={authorization:"Bearer fixture"};
+  const check=()=>testHandler({httpMethod:"GET",headers:auth});
+  assert.equal(JSON.parse((await check()).body).enabled,false);
+  process.env.CONTEXT="production";
+  assert.equal((await testHandler({httpMethod:"GET",headers:{}})).statusCode,401);
+  assert.equal((await check()).statusCode,403);
+  buyer=testBuyer;
+  assert.equal((await check()).statusCode,403);
+  admin=true;
+  assert.deepEqual(JSON.parse((await check()).body),{enabled:true,environment:"sandbox"});
+  checkoutError=undefined;
+  const startTest=product=>testHandler({httpMethod:"POST",headers:auth,
+    body:JSON.stringify({product,details:{months:1},customer})});
+  assert.equal((await startTest("ad")).statusCode,400);
+  const testCheckout=await startTest("plus");
+  assert.equal(testCheckout.statusCode,200);
+  const testPayment=JSON.parse(testCheckout.body);
+  assert.equal(testPayment.endpoint,"https://sandbox.payhere.lk/pay/checkout");
+  assert.equal(testPayment.fields.email,"checkout-test@example.com");
+  assert.equal(testPayment.fields.amount,"199.00");
+  assert.equal(testPayment.fields.notify_url,"https://studylablk.netlify.app/.netlify/functions/payhere-test?notify=1");
+  assert.deepEqual(lastOrder,{p_buyer:testBuyer,p_environment:"sandbox",p_product:"plus",p_details:{months:1}});
+  console.log("PASS: in-app checkout only accepts the configured administrator and always uses sandbox payment settings.");
   console.log("PASS: signed sandbox checkout, guest denial, publication and quote errors, receipt verification, live opt-in and preview isolation.");
 })().catch(error=>{console.error(error);process.exitCode=1;});
 

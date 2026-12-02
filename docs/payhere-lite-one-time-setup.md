@@ -22,6 +22,19 @@ The server sets prices in LKR. Default ad prices are 499 for banners, 999 for co
 
 The provider calls `/.netlify/functions/payhere?notify=1`. The server authenticates the callback, retrieves the payment independently, and passes the order ID, payment ID, environment, and exact amount to a service-role-only database transaction. Repeated callbacks for the same receipt have no additional effect. Check the actual hosted callback, retrieval permissions, sandbox purchase and return flow before enabling the live environment. Refund and chargeback operations require separate reconciliation.
 
+## Testing from a signed-in StudyLab account
+
+The **Test Plus checkout** button uses `/.netlify/functions/payhere-test` and is available to one configured StudyLab administrator on `https://studylablk.netlify.app`. It uses the existing session and Plus plan selector, submits sample billing details, and records sandbox orders in the private checkout ledger. Sandbox captures stop before writing Plus entitlements or revenue. The normal checkout has its own endpoint and settings.
+
+On the live StudyLab Netlify project, add these variables to the Production deploy context for the test function:
+
+- `STUDYLAB_PAYHERE_TEST_BUYER` — the authorized administrator’s StudyLab user ID.
+- `STUDYLAB_PAYHERE_TEST_MERCHANT_ID` and `STUDYLAB_PAYHERE_TEST_MERCHANT_SECRET` — PayHere Sandbox credentials. Use the Merchant Secret PayHere issues for `studylablk.netlify.app`.
+- `STUDYLAB_PAYHERE_TEST_APP_ID` and `STUDYLAB_PAYHERE_TEST_APP_SECRET` — PayHere Sandbox Retrieval API credentials.
+- `STUDYLAB_PAYHERE_TEST_ENABLED` — `true` once the credentials are ready. Leave this variable unset to keep the button hidden.
+
+The function also uses the existing `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` for StudyLab. Redeploy after making changes. Use the official sample card to complete a test and verify the notification at `/.netlify/functions/payhere-test?notify=1` plus its sandbox order status. Leave live PayHere activation off during this test.
+
 ## Upgrade the hosted ad schema
 
 The inspected hosted project already has the checkout ledger, campaign and renewal tables, advertiser approvals, reporting RPCs, and the ad image bucket and policy. The stored prerequisite SQL matched the repository after normalizing whitespace and transaction wrappers. These version differences explain why a blanket migration push can attempt to replay installed SQL.
