@@ -241,7 +241,9 @@ async function openStudio(initial="cover"){
  const header=E("header",null,"sl-plus-head"),heading=E("div"),closeButton=E("button","×","sl-plus-close");
  heading.append(E("span","STUDYLAB · CUSTOMIZATION","sl-plus-eyebrow"),E("h2","Plus Studio"));closeButton.type="button";closeButton.setAttribute("aria-label","Close Plus Studio");closeButton.onclick=()=>editor.close();header.append(heading,closeButton);
  let updateApply;
+ let petReactionTimer;
  const pending=showPlusDialog(editor,header,"Loading your designs…",()=>{
+  clearTimeout(petReactionTimer);
   if(updateApply)d.removeEventListener("studylab:plus-changed",updateApply);
   if(studio===editor)studio=null;
  });
@@ -259,16 +261,31 @@ async function openStudio(initial="cover"){
  const chat=E("article",null,"study-chat-message sl-plus-chat-sample"),chatName=E("strong","You");chat.append(chatName,E("p","Ready for another study session.","study-chat-message-text"));
  function petPreview(className){
   const character=E("span",null,"sl-pet-character "+className);
-  const face=E("span",null,"sl-pet-visual");
+  const visual=E("span",null,"sl-pet-visual");
+  const face=E("span",null,"sl-pet-face");
   for(const side of ["left","right"]){
    const eye=E("span",null,"sl-pet-eye "+side);
    eye.append(E("i"));face.append(eye);
   }
-  face.append(E("span",null,"sl-pet-mouth"));character.append(face);
+  face.append(E("span",null,"sl-pet-mouth"));visual.append(face);character.append(visual);
   return character;
  }
  const petBox=E("div",null,"sl-plus-pet-preview"),pet=petPreview("sl-plus-pet-sample");
- petBox.append(pet,E("small","Your study companion"));
+ const petBubble=E("p",null,"sl-plus-pet-bubble");
+ petBubble.setAttribute("role","status");
+ petBubble.hidden=true;
+ petBox.append(pet,petBubble);
+ function petPreviewReaction(message, expression="delighted") {
+  if(category!=="pet")return;
+  pet.dataset.state=expression;
+  petBubble.textContent=message;
+  petBubble.hidden=false;
+  clearTimeout(petReactionTimer);
+  petReactionTimer=setTimeout(()=>{
+   pet.dataset.state="neutral";
+   petBubble.hidden=true;
+  },2400);
+ }
  
  function studioAvatarIcon(){
   const icon=motif("messages",0);
@@ -332,6 +349,21 @@ async function openStudio(initial="cover"){
    renderOptions();
    options.querySelector('[data-option-key="details.petModel"][data-choice="'+v+'"]')?.focus();
   }else refresh();
+  if(category==="pet"){
+   const replies={
+    "details.petModel":"Oh, is this my new body??",
+    "details.shape":"Look at my new shape!",
+    "details.eyes":"How do my new eyes look?",
+    "details.eyeColor":"Ooh, I like it.",
+    "details.mouth":v==="none" ? "I want a mouth… good thing I have this bubble." : "Let me try my new smile!",
+    "details.glow":"Ooh, look at that glow.",
+    "details.cap":"My new hat fits!",
+    "details.sunglasses":"Looking cool, buddy.",
+    "details.bodyColor":"Fresh colours! I like it.",
+    "details.trimColor":"That colour looks good on me."
+   };
+   if(replies[k])petPreviewReaction(replies[k],k==="details.mouth"&&v==="none"?"worried":"delighted");
+  }
  }
  function tiles(title,key,values,kind){
   options.append(E("h3",title));const group=E("div",null,"sl-plus-tile-grid");for(const v of values){
@@ -422,6 +454,7 @@ async function openStudio(initial="cover"){
   if(revision===draftRevision)appliedTabs.add(tab);
   updateApplyLabel();
   message.textContent=groupNames[tab]+" applied successfully.";
+  if(tab==="pet" && revision===draftRevision)petPreviewReaction("It’s official! I like my new look.");
  }catch(e){message.textContent=e.message||"Could not save appearance.";}finally{apply.disabled=false;}};
  controls.append(options);layout.append(controls,previewPane);editor.append(note,tabs,layout,message,actionBar);
  const stillOpen=()=>studio===editor&&editor.open&&account.getUser()?.id===user.id;

@@ -639,20 +639,20 @@
 }
 
 .sl-pet-character[data-state="sleeping"] .sl-pet-visual {
-  animation: slPetSleep .48s ease-in-out infinite alternate;
+  animation: slPetSleep var(--pet-sleep-period,1.65s) ease-in-out infinite alternate;
 }
 
 @keyframes slPetSleep {
   from { transform: translateY(0) scale(1); }
-  to { transform: translateY(1px) scale(.995); }
+  to { transform: translateY(var(--pet-sleep-drift,2px)) rotate(var(--pet-sleep-lean,0deg)) scale(.985); }
 }
 
 /* ---------- Angry crack ---------- */
 
 .sl-pet-crack {
   position: absolute;
-  right: 7px;
-  top: 5px;
+  right: var(--pet-crack-right,7px);
+  top: var(--pet-crack-top,5px);
   width: 18px;
   height: 16px;
   opacity: 0;
@@ -699,6 +699,59 @@
 .sl-pet-character .sl-pet-zzz span {
   color: #111!important;
   text-shadow: 0 0 3px rgba(255,255,255,.85);
+}
+
+.sl-pet-hem { display:none; }
+#studylabPetPanel .sl-pet-reset-memory {
+  align-self:flex-start;
+  margin-top:6px;
+  border:1px solid currentColor;
+  border-radius:999px;
+  padding:5px 10px;
+  color:inherit;
+  background:transparent;
+  font:inherit;
+  cursor:pointer;
+}
+
+.sl-pet-character[data-state="hit"] .sl-pet-eye > i {
+  translate:0 -3px;
+}
+.sl-pet-character[data-state="dizzy"] .sl-pet-eye > i {
+  mask:none;
+  clip-path:none;
+  background:transparent!important;
+  border:2px solid currentColor;
+  border-left-color:transparent;
+  border-radius:50%!important;
+}
+.sl-pet-character:is([data-state="hit"],[data-state="dizzy"]):not([data-plus-mouth="none"]) .sl-pet-mouth {
+  width:6px;
+  height:7px;
+  border:2px solid currentColor;
+  border-radius:50%;
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  .sl-pet-character.is-head-tapped:not([data-danger="true"]) .sl-pet-visual {
+    animation:slPetHeadTap .4s ease-out!important;
+  }
+  .sl-pet-character[data-danger="true"] .sl-pet-visual {
+    animation:slPetAngryJitter .19s linear infinite!important;
+  }
+  .sl-pet-character[data-state="dizzy"] .sl-pet-eye > i {
+    animation:slPetDizzyEye .55s linear infinite;
+  }
+}
+@keyframes slPetHeadTap {
+  0%,100% { transform:translateY(0); }
+  22% { transform:translateY(3px) scaleY(.94); }
+  50% { transform:translateY(-8px); }
+}
+@keyframes slPetDizzyEye { to { rotate:360deg; } }
+
+@media(prefers-reduced-motion:reduce) {
+  .sl-pet-character[data-state="sleeping"] .sl-pet-zzz { animation:none!important; opacity:.9; }
 }
 
 .sl-pet-character[data-state="sleeping"] .sl-pet-zzz {
@@ -1067,10 +1120,6 @@ html[data-theme="light"] .sl-pet-setting-buttons button {
 .sl-pet-character[data-moving="true"] .sl-pet-face {
   animation: none !important;
   transition: none !important;
-}
-
-.sl-pet-character[data-danger="true"] .sl-pet-visual {
-  animation: none !important;
 }
 
 /* Keep the thinking cloud centered and attached to the face. */

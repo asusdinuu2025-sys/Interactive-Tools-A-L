@@ -734,24 +734,33 @@
         else if (member.session_presence_state !== 'away') startStudy();
       });
       leave.addEventListener('click', endStudy);
+      function reactToPetAction(kind) {
+        window.dispatchEvent(new CustomEvent('studylab:pet-action', {detail:{kind}}));
+      }
       subject.addEventListener('change', async () => {
         subject.removeAttribute('aria-invalid');
         subject.classList.remove('room-subject-required');
         subject.style.removeProperty('border-color');
         subject.style.removeProperty('box-shadow');
         subject.style.removeProperty('color');
-        if (!subject.value || !member?.session_active) return;
+        if (!subject.value) return;
+        if (!member?.session_active) {
+          reactToPetAction('study-subject');
+          return;
+        }
         try {
           await callRpc('study_room_set_subject', {p_subject: subject.value});
           await refreshOwnRow();
           refreshPersonalHistory(); // the previous subject's credited interval was settled
+          reactToPetAction('study-subject');
         } catch(e) { say('Could not update subject: ' + e.message, true); }
       });
-      dailyTab.addEventListener('click', () => { selectedBoard = 'daily'; renderBoard(); });
-      weeklyTab.addEventListener('click', () => { selectedBoard = 'weekly'; renderBoard(); });
+      dailyTab.addEventListener('click', () => { selectedBoard = 'daily'; renderBoard(); reactToPetAction('study-ranks'); });
+      weeklyTab.addEventListener('click', () => { selectedBoard = 'weekly'; renderBoard(); reactToPetAction('study-ranks'); });
       [targetHours, targetMinutes].forEach(input => input.addEventListener('input', () => {
         clearTargetError();
         updatePersonal();
+        if (selectedTargetSeconds() > 0) reactToPetAction('study-target');
       }));
       if (!window.StudyRoomPresence) heartbeatInterval = setInterval(heartbeat, 20000);
       // Re-fetch the shared rows once per minute even if Realtime drops an event.

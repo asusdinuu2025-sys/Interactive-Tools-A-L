@@ -17,7 +17,6 @@ const syntaxFiles = [
   "assets/js/studylab-avatar.js",
   "assets/js/chat.js",
   "assets/js/studylab-popups.js",
-  "assets/js/studylab-pet-room.js",
   "assets/js/studylab-pet.js",
   "assets/js/profile.js",
   "assets/js/studylab-announcements.js",
