@@ -9,10 +9,17 @@
     "sb_publishable_zd8S3PcyicJX6Cgyh0ez8A_sUSTCuiB",
   );
   const KEY = "studylab-admin-preview-v1";
+  const homeDashboardCards = Object.freeze({
+    home_countdown: "A/L Countdown",
+    home_study_room: "Live Study Room",
+    home_live_now: "Live Now",
+    home_student_growth: "StudyLab is Growing",
+  });
   const defaultPlatformFeatures = [
     {feature: "chat", enabled: true, message: ""},
     {feature: "social", enabled: true, message: ""},
     {feature: "manual_study", enabled: true, message: ""},
+    ...Object.keys(homeDashboardCards).map(feature => ({feature, enabled: true, message: ""})),
   ];
   let state, user, seed, livePreviewStats = null, livePreviewError = null;
   const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -719,6 +726,7 @@
       requireAccess();
       return rpc("studylab_admin_revenue_periods");
     },
+    homeDashboardCards,
     platformStatus: async () => {
       requireAccess();
       if (preview) return clone(state.platformFeatures || defaultPlatformFeatures);
@@ -727,17 +735,21 @@
         throw Error("Chat and Social controls need the platform-controls migration on this database.");
       }
       if (error) throw Error(error.message);
-      if (!Array.isArray(data) || !["chat", "social"].every(name =>
-        data.some(setting => setting.feature === name && typeof setting.enabled === "boolean"))) {
+      const settings = new Map(Array.isArray(data) ? data.filter(setting =>
+        typeof setting?.feature === "string" && typeof setting.enabled === "boolean")
+        .map(setting => [setting.feature, setting]) : []);
+      if (!settings.has("chat") || !settings.has("social")) {
         throw Error("The server did not return both Chat and Social settings.");
       }
-      const settings=data.filter(setting => ["chat","social","manual_study"].includes(setting.feature));
-      if(!settings.some(s=>s.feature==="manual_study"&&typeof s.enabled==="boolean")){return [...settings.filter(s=>s.feature!=="manual_study"),{feature:"manual_study",enabled:false,message:"Manual study control requires the latest database migration.",unavailable:true}];}
-      return settings;
+      return defaultPlatformFeatures.map(setting => settings.get(setting.feature) ||
+        (setting.feature === "manual_study"
+          ? {...setting, enabled: false, message: "Manual study control requires the latest database migration.", unavailable: true}
+          : {...setting, unavailable: true}));
     },
     setPlatformFeature: async (feature, enabled, message) => {
       requireAccess();
-      if (!["chat", "social", "manual_study"].includes(feature) || typeof enabled !== "boolean") throw Error("Invalid feature setting.");
+      if (!defaultPlatformFeatures.some(setting => setting.feature === feature) ||
+          typeof enabled !== "boolean") throw Error("Invalid feature setting.");
       const maintenanceMessage = enabled ? "" : String(message || "").trim();
       if (maintenanceMessage.length > 300) throw Error("Use a maintenance message of 300 characters or fewer.");
       if (connectedPreview) throw Error("Feature controls require the live dashboard.");

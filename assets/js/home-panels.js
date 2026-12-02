@@ -20,6 +20,42 @@
   updateGreetingTime();
   window.setInterval(updateGreetingTime, 60000);
 
+  const utilityRow = document.querySelector(".homepage-utility-row");
+  const utilityCards = [...(utilityRow?.querySelectorAll("[data-home-card]") || [])];
+  const settingsClient = window.StudyLabAccount?.client;
+  if (utilityCards.length && settingsClient) {
+    let pending = false;
+    async function refreshCardVisibility() {
+      if (pending) return;
+      pending = true;
+      try {
+        const { data, error } = await settingsClient.rpc("studylab_platform_status");
+        // Keep the current layout on a failed read, including the visible HTML defaults.
+        if (error || !Array.isArray(data)) return;
+        const hidden = new Set(data.filter(setting => setting?.enabled === false)
+          .map(setting => setting.feature));
+        for (const card of utilityCards) card.hidden = hidden.has(card.dataset.homeCard);
+        const visibleCount = utilityCards.filter(card => !card.hidden).length;
+        utilityRow.style.setProperty("--utility-columns", String(Math.max(1, visibleCount)));
+        utilityRow.hidden = visibleCount === 0;
+      } catch {
+        // A later refresh can recover without flashing previously hidden cards.
+      } finally {
+        pending = false;
+      }
+    }
+    void refreshCardVisibility();
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) void refreshCardVisibility();
+    });
+    window.addEventListener("focus", refreshCardVisibility);
+    function refreshVisiblePage() {
+      if (!document.hidden) void refreshCardVisibility();
+    }
+    document.addEventListener("visibilitychange", refreshVisiblePage);
+    window.setInterval(refreshVisiblePage, 60000);
+  }
+
   const rankRoot = document.querySelector("[data-home-room-ranks]");
   const occupancyNodes = [...document.querySelectorAll("[data-home-room-occupancy]")];
   const socialButton = document.querySelector("[data-open-home-social]");

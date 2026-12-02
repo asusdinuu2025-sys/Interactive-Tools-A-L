@@ -8,6 +8,7 @@ const cases=[
   "scripts/admin-dashboard-tests.cjs",
   "scripts/admin-dashboard-sql-tests.cjs",
   "scripts/admin-dashboard-phase1-sql-tests.cjs",
+  "scripts/studylab-home-dashboard-visibility-tests.cjs",
   "scripts/studylab-checkout-tests.cjs",
   "scripts/studylab-checkout-http-tests.cjs",
   "scripts/studylab-chat-image-sql-check.cjs",

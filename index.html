@@ -1975,7 +1975,7 @@ html.sl-first-intro #sl-boot-loader {
   <link rel="stylesheet" href="assets/css/ai-tutor.css">
   <link rel="stylesheet" href="assets/css/floating-controls.css?v=1.0.4" />
   <link rel="stylesheet" href="assets/css/home-light-glass.css?v=20261113-centered-social-header-v3">
-  <link rel="stylesheet" href="assets/css/home-overview-polish.css?v=3">
+  <link rel="stylesheet" href="assets/css/home-overview-polish.css?v=4">
   <link rel="stylesheet" href="assets/css/home-sections-glass.css?v=5">
   <link rel="stylesheet" href="assets/css/home-final-light-polish.css?v=2">
   <link rel="stylesheet" href="assets/css/home-ambient-final.css?v=2">
@@ -2387,7 +2387,7 @@ html.sl-first-intro #sl-boot-loader {
         data-countdown-target="2027-08-01T00:00:00+05:30"
         aria-label="Live StudyLab information"
       >
-        <article class="live-card">
+        <article class="live-card" data-home-card="home_live_now">
           <div class="live-card-head">
             <h2 class="live-card-title">Live Now</h2>
             <span class="live-pill"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
@@ -2397,7 +2397,7 @@ html.sl-first-intro #sl-boot-loader {
           <div class="live-status" data-live-status aria-live="polite">Connecting to live service…</div>
         </article>
 
-        <article class="live-card">
+        <article class="live-card" data-home-card="home_countdown">
           <div class="live-card-head">
             <h2 class="live-card-title">A/L <label class="sl-countdown-year-picker">
               <select data-cd-year aria-label="Choose A/L countdown year">
@@ -2420,7 +2420,7 @@ html.sl-first-intro #sl-boot-loader {
 
 
       <div class="study-room-tools-row" >
-      <div class="student-milestone">
+      <div class="student-milestone" data-home-card="home_student_growth">
         <div class="student-milestone-icon student-milestone-plant" aria-hidden="true">
           <svg viewBox="0 0 48 48" focusable="false" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 38V28M18 38V21M27 38V27M36 38V15"/>
@@ -2454,7 +2454,7 @@ html.sl-first-intro #sl-boot-loader {
         </div>
       </div>
 
-        <a class="study-room-launcher" id="live-study-room-section" href="study-room.html?completeProfile=1&amp;returnTo=%2Fstudy-room.html" aria-label="Open StudyLab Live Study Room">
+        <a class="study-room-launcher" id="live-study-room-section" data-home-card="home_study_room" href="study-room.html?completeProfile=1&amp;returnTo=%2Fstudy-room.html" aria-label="Open StudyLab Live Study Room">
           <span class="study-room-launcher-icon study-room-launcher-vector" aria-hidden="true">
             <svg viewBox="0 0 48 48" focusable="false" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="19" cy="17" r="6"/>
@@ -3787,7 +3787,7 @@ html.sl-first-intro #sl-boot-loader {
   <script src="assets/js/studylab-social-follow-ui.js?v=20261114-follow-v1-social-v1" defer></script>
   <script src="assets/js/home-sidebar.js?v=sidebar-scroll-v1" defer></script>
   <script src="assets/js/home-popup-clearance.js?v=1" defer></script>
-  <script src="assets/js/home-panels.js?v=20261115-room-live-count-v1" defer></script>
+  <script src="assets/js/home-panels.js?v=home-dashboard-visibility-v1" defer></script>
   <script src="assets/js/studylab-social.js?v=guardian-live-v1-social-v2-controls-polish1-spacing2-verification-v1" defer></script>
   <script src="assets/js/studylab-ad-media.js?v=1" defer></script>
   <script src="assets/js/studylab-sponsored.js?v=studio-phase2-v2-ad-media-v1" defer></script>

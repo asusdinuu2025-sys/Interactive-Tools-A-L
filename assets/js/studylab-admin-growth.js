@@ -422,15 +422,23 @@
 
   async function controls(host, api) {
     const panel = element("article", null, "sladmin-card slgrowth");
-    const title = element("h3", "Platform Controls");
+    const title = element("h3", "Platform Management");
     const feedback = element("p", "Loading feature settings…");
     feedback.setAttribute("role", "status");
     const rows = element("div");
+    const visibility = element("section", null, "slgrowth-ad-controls");
+    const visibilityFeedback = element("p", "Loading dashboard card settings…");
+    visibilityFeedback.setAttribute("role", "status");
+    const visibilityRows = element("div");
+    visibility.append(element("h3", "Home Dashboard Visibility"),
+      element("p", "Choose which cards appear on Home for guests, Free and Plus members."),
+      visibilityRows, visibilityFeedback);
+    let savingVisibility = 0;
     const retry = element("button", "Refresh settings");
     retry.type = "button";
     retry.addEventListener("click", load);
     const adRows=element("section",null,"slgrowth-ad-controls");
-    panel.append(title, feedback, rows, adRows, retry);
+    panel.append(title, visibility, feedback, rows, adRows, retry);
     host.append(panel);
     async function refreshAdvertising(){
       adRows.replaceChildren(element("h3","Advertising publication"),element("p","Control new purchases and renewals. Existing paid campaigns and official admin messages are not cancelled."));
@@ -465,15 +473,57 @@
         }
       }catch(error){adRows.append(element("p",error.message||"Advertising settings unavailable."));}
     }
-    async function refresh() {
+    function renderVisibility(settings) {
+      visibilityRows.replaceChildren();
+      visibilityFeedback.textContent = settings.some(setting => setting.unavailable)
+        ? "Unavailable controls require the Home Dashboard Visibility database migration." : "";
+      for (const setting of settings) {
+        const name = api.homeDashboardCards[setting.feature];
+        const row = element("div", null, "slgrowth-control");
+        const label = element("h4", name);
+        const toggle = element("button", null, "slgrowth-ad-toggle");
+        toggle.type = "button";
+        toggle.disabled = !!api.connectedPreview || !!setting.unavailable;
+        toggle.setAttribute("role", "switch");
+        toggle.setAttribute("aria-label", name);
+        let shown = setting.enabled;
+        function renderToggle() {
+          toggle.textContent = shown ? "Shown" : "Hidden";
+          toggle.setAttribute("aria-checked", String(shown));
+        }
+        renderToggle();
+        toggle.addEventListener("click", async () => {
+          toggle.disabled = retry.disabled = true;
+          savingVisibility += 1;
+          try {
+            await api.setPlatformFeature(setting.feature, !shown, "");
+            shown = !shown;
+            renderToggle();
+            visibilityFeedback.textContent = name + (shown ? " is now shown." : " is now hidden.");
+          } catch (error) {
+            visibilityFeedback.textContent = error.message || "Could not update " + name + ".";
+          } finally {
+            savingVisibility -= 1;
+            retry.disabled = savingVisibility > 0;
+            toggle.disabled = false;
+          }
+        });
+        row.append(label, toggle);
+        visibilityRows.append(row);
+      }
+    }
+    async function refresh(includeVisibility = false) {
       const settings = await api.platformStatus();
       if (!panel.isConnected) return;
-      feedback.textContent = settings.every((setting) => setting.enabled)
+      const services = settings.filter(setting => !Object.hasOwn(api.homeDashboardCards, setting.feature));
+      if (includeVisibility) renderVisibility(settings.filter(setting =>
+        Object.hasOwn(api.homeDashboardCards, setting.feature)));
+      feedback.textContent = services.every((setting) => setting.enabled)
         ? "Operational" : "Maintenance active";
       if (api.preview) feedback.textContent += " · Changes stay in this preview";
       if (api.connectedPreview) feedback.textContent += " · Use the live dashboard to make changes";
       rows.replaceChildren();
-      for (const setting of settings) {
+      for (const setting of services) {
         const labels={chat:["Live Chat","Control platform messaging"],social:["StudyLab Social","Control community posts and interactions"],manual_study:["Add Missed Study Time","Pause new manual study entries and edits for all users. Existing reports and the live timer are unaffected."]};
         const [name,description]=labels[setting.feature]||[setting.feature,"Platform service"];
         const row = element("section", null, "slgrowth-control");
@@ -516,13 +566,16 @@
     }
     async function load() {
       retry.disabled = true;
+      visibilityRows.replaceChildren();
+      visibilityFeedback.textContent = "Loading dashboard card settings…";
       try {
-        await Promise.all([refresh(),refreshAdvertising()]);
+        await Promise.all([refresh(true),refreshAdvertising()]);
       } catch (error) {
         rows.replaceChildren();
+        visibilityFeedback.textContent = "Dashboard card settings unavailable.";
         if (panel.isConnected) feedback.textContent = error.message || "Platform settings unavailable.";
       } finally {
-        retry.disabled = false;
+        retry.disabled = savingVisibility > 0;
       }
     }
     await load();
