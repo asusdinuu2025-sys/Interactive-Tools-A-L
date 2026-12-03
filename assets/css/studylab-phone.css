@@ -819,11 +819,11 @@ html[data-sl-phone] #phone-more .sl-phone-rows > #studylabPetLauncher.sl-phone-r
   z-index: auto !important;
   min-width: 0;
   margin: 0;
+  border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  outline: none;
 }
 html[data-sl-phone] #phone-more .sl-phone-row > :is(svg,.sl-pet-launcher-icon,.study-feedback-button-icon) {
   display: grid !important;
@@ -842,7 +842,7 @@ html[data-sl-phone] #phone-more .sl-phone-row svg {
   height: 18px;
   filter: none;
 }
-html[data-sl-phone] #phone-more .sl-phone-row:focus-visible {
+html[data-sl-phone] #phone-more :is(.sl-phone-row,#studylabPetLauncher):focus-visible {
   outline: 2px solid var(--ph-accent);
   outline-offset: -2px;
 }
