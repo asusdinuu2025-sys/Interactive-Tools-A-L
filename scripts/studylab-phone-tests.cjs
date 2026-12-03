@@ -8,6 +8,7 @@ const shellScript = readFileSync('assets/js/studylab-phone.js', 'utf8');
 const socialScript = readFileSync('assets/js/studylab-social.js', 'utf8');
 const feedScript = readFileSync('assets/js/feed-drawer.js', 'utf8');
 const home = readFileSync('index.html', 'utf8');
+const roomHtml = readFileSync('study-room.html', 'utf8');
 
 function fixture({ua, width, height, touch, hash = '', host = 'studylab.invalid', search = ''}) {
   const dom = new JSDOM(home, {
@@ -228,6 +229,23 @@ function feedIdle() {
       resourceAuth('SIGNED_OUT',null);
       assert.equal(mini.hidden,true);
     }finally{resource.window.close();}
+    const roomDom = new JSDOM(roomHtml,{url:'https://studylab.invalid/study-room.html',runScripts:'outside-only',pretendToBeVisual:true});
+    const roomWin=roomDom.window, roomDoc=roomWin.document;
+    roomDoc.documentElement.dataset.slPhone='true';
+    roomWin.matchMedia=()=>({matches:false}); roomWin.scrollTo=()=>{};
+    const originalTimer=roomDoc.getElementById('sessionPanel');
+    const originalStart=roomDoc.getElementById('joinStudy');
+    const manual=roomDoc.createElement('button'); manual.id='slManualOpen'; manual.append(roomDoc.createElement('span'),roomDoc.createElement('small'));
+    roomDoc.querySelector('.room-session-actions').after(manual);
+    try {
+      roomWin.eval(shellScript);
+      assert.equal(roomDoc.querySelector('.sl-session-column').firstElementChild,originalTimer);
+      assert.equal(roomDoc.getElementById('joinStudy'),originalStart);
+      assert.equal(roomDoc.getElementById('timerSection').nextElementSibling.className,'sl-phone-segments');
+      assert.equal(roomDoc.querySelector('.sl-phone-room-shortcuts #slManualOpen'),manual);
+      assert.equal(roomDoc.querySelectorAll('#sessionTimer').length,1);
+      console.log('PASS: original Study Room timer, start button and manual controls preserved in refined phone layout.');
+    } finally {roomWin.close();}
 
   } finally { dom.window.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

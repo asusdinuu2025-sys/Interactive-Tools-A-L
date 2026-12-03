@@ -66,6 +66,7 @@
   const roomHref = 'study-room.html?completeProfile=1&returnTo=%2Fstudy-room.html';
   const roomSections = new Set(['timerSection','phone-attendance','slLocalStudyAnalytics','slStudyWorkspace','leaderboardSection','slStreakPanel']);
   let embeddedRoom = false;
+  let frameTimerState = null;
   try { embeddedRoom = Boolean(room && window.parent !== window && window.parent.location.origin === location.origin && new URLSearchParams(location.search).get('phoneEmbed') === '1'); } catch (_) {}
   if (embeddedRoom) root.dataset.slPhoneEmbedded = 'true';
   const inShellRoom = hash => '#phone-room:' + (roomSections.has(hash) ? hash : 'timerSection');
@@ -143,6 +144,16 @@
       .map(num => String(num).padStart(2, '0')).join(':');
     function paint() {
       const user = account?.getUser?.();
+      const frameState = user?.id && !user.is_anonymous && frameTimerState?.userId === user.id && Date.now() - frameTimerState.at < 5000 ? frameTimerState.state : null;
+      if (frameState?.ready && navigator.onLine !== false) {
+        const active = Boolean(frameState.sessionActive);
+        mini.hidden = !active;
+        root.toggleAttribute('data-sl-phone-away-mini', active);
+        const start = find('[data-sl-phone-start]');
+        if (start) start.textContent = active ? 'Return to study session' : 'Start studying';
+        if (active) mini.textContent = frameState.status + ' · ' + format(Math.max(0, Math.floor(Number(frameState.elapsedSeconds) || 0)));
+        return;
+      }
       const valid = user?.id && !user.is_anonymous && user.id === currentId &&
         row?.session_active && Date.now() - sampledAt <= 75000 && navigator.onLine !== false;
       mini.hidden = !valid;
@@ -403,7 +414,7 @@
     function clearFrame() {
       ++roomRequest;
       frame?.remove();
-      frame = null; frameUser = null; frameReady = false;
+      frame = null; frameUser = null; frameReady = false; frameTimerState = null;
     }
     function selectFrameSection() {
       if (!frameReady || !frame) return;
@@ -413,28 +424,34 @@
       frameTarget = roomSections.has(section) ? section : 'timerSection';
       const request = ++roomRequest;
       const account = window.StudyLabAccount;
-      roomWait.hidden = false; roomFallback.hidden = true;
+      roomWait.hidden = frameReady; roomFallback.hidden = true;
       try { await account?.ready; } catch (_) {}
       if (request !== roomRequest || root.dataset.slPhoneView !== 'room') return;
       const user = account?.getUser?.();
       // Keep Google OAuth out of an iframe and preserve the original guest/profile entry.
       if (!user?.id || user.is_anonymous) {
         if (frame) clearFrame();
-        roomWait.hidden = true; roomFallback.hidden = false; return;
+        signIn.hidden = false; roomWait.hidden = true; roomFallback.hidden = false; return;
       }
       if (frame && frameUser !== user.id) clearFrame();
       if (!frame) {
         const node = make('iframe', {class:'sl-phone-room-frame', title:'Live Study Room'});
-        frame = node; frameUser = user.id; frameReady = false;
+        frame = node; frameUser = user.id; frameReady = false; node.hidden = true;
         node.addEventListener('load', () => {
           if (frame !== node) return;
           try {
             if (node.contentWindow.location.origin !== location.origin ||
                 !node.contentWindow.location.pathname.endsWith('/study-room.html') ||
                 !node.contentWindow.StudyLabPhoneOpenRoomSection) throw Error('Room layout unavailable');
-            frameReady = true; roomWait.hidden = true; selectFrameSection();
+            const frameWindow = node.contentWindow;
+            const updateSnapshot = event => {
+              if (frame === node && frameUser === user.id) frameTimerState = {userId:user.id, at:Date.now(), state:event?.detail || frameWindow.StudyRoomTimer?.getState?.()};
+            };
+            frameWindow.addEventListener('studylab:study-room-timer', updateSnapshot);
+            updateSnapshot();
+            frameReady = true; node.hidden = false; roomWait.hidden = true; selectFrameSection();
           } catch (_) {
-            clearFrame(); roomWait.hidden = true; roomFallback.hidden = false;
+            clearFrame(); signIn.hidden = true; roomWait.hidden = true; roomFallback.hidden = false;
           }
         });
         node.src = 'study-room.html?phoneEmbed=1#' + frameTarget;
@@ -631,9 +648,19 @@
     const session = byId('sessionPanel');
     if (column && session) column.prepend(session);
     const shortcuts = make('section', {class:'sl-phone-room-shortcuts', 'aria-label':'Study Room shortcuts'});
-    shortcuts.append(iconLink('reports','My reports','#slLocalStudyAnalytics','sl-phone-row'),iconLink('ranks','Rankings','#leaderboardSection','sl-phone-row'));
+    for (const [name, title, detail, href] of [['reports','My reports','Your personal study analytics','#slLocalStudyAnalytics'],['ranks','Rankings','Explore the leaderboard','#leaderboardSection']]) {
+      const row = link('', href, 'sl-phone-row');
+      const copy = make('span', {class:'sl-phone-room-shortcut-copy'});
+      copy.append(make('strong', {}, title), make('small', {}, detail));
+      row.append(icon(name), copy, icon('back'));
+      shortcuts.append(row);
+    }
     const manual = byId('slManualOpen'), manualNote = byId('slManualMaintenanceNote');
-    if (manual) shortcuts.append(manual);
+    if (manual) {
+      const label = manual.firstElementChild;
+      if (label) label.append(make('small', {class:'sl-phone-manual-detail'}, 'Private report only'));
+      shortcuts.append(manual);
+    }
     if (manualNote) shortcuts.append(manualNote);
     if (timerPanel && content) timerPanel.after(sectionNav, shortcuts);
     else appBody.before(sectionNav, shortcuts);

@@ -931,3 +931,16 @@ html[data-sl-phone] .sl-phone-room-shortcuts .sl-manual-open.is-unavailable { op
 html[data-sl-phone] body.study-room-page .sl-phone-segments { margin:10px 0 8px; }
 html[data-sl-phone] body.study-room-page .sl-phone-segment { min-height:40px; }
 @media(prefers-reduced-motion:reduce) { html[data-sl-phone] .sl-phone-room-frame { transition:none !important; } }
+
+html[data-sl-phone] body.study-room-page #sessionPanel { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; text-align:start; gap:0 8px; }
+html[data-sl-phone] body.study-room-page #sessionPanel .room-session-kicker { grid-column:1; grid-row:1; }
+html[data-sl-phone] body.study-room-page #sessionPanel #sessionLabel { grid-column:2; grid-row:1; text-align:end; line-height:1.3; }
+html[data-sl-phone] body.study-room-page #sessionPanel #sessionTimer { grid-column:1/-1; grid-row:2; text-align:center; margin:22px 0 9px; }
+html[data-sl-phone] body.study-room-page .room-session-actions:has(#joinStudy:not(:disabled)) :is(#pauseStudy,#leaveStudy):disabled { display:none; }
+html[data-sl-phone] .sl-phone-room-shortcut-copy { flex:1; min-width:0; }
+html[data-sl-phone] .sl-phone-room-shortcut-copy :is(strong,small) { display:block; }
+html[data-sl-phone] .sl-phone-room-shortcut-copy small,.sl-phone-manual-detail { color:var(--ph-muted); font-size:.74rem; font-weight:500; margin-top:4px; }
+html[data-sl-phone] .sl-phone-room-shortcuts .sl-phone-row svg:last-child { transform:rotate(180deg); width:16px; color:var(--ph-muted); }
+html[data-sl-phone] .sl-phone-room-shortcuts .sl-phone-manual-detail { display:block; }
+html[data-sl-phone] .sl-phone-room-shortcuts .sl-manual-open > span { text-align:start; }
+html[data-sl-phone] .sl-phone-room-shortcuts .sl-manual-open > small { flex:none; }
