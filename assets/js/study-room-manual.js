@@ -3,6 +3,7 @@
 "use strict";
 const $=id=>document.getElementById(id),subject=$("studySubject"),anchor=$("timerSection")?.querySelector(".room-session-actions");
 if(!subject||!anchor||$("slManualOpen"))return;
+const phoneLayout=document.documentElement.hasAttribute("data-sl-phone");
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const fmt=s=>{const m=Math.max(0,Math.floor(Number(s||0)/60));return Math.floor(m/60)+"h "+(m%60)+"m";};
 const day=n=>{const d=new Date(Date.now()+19800000);d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10);};
@@ -20,7 +21,13 @@ const open=E("button",null,"sl-manual-open");open.id="slManualOpen";open.type="b
 const unavailable="This service is temporarily disabled.",unknown="Checking service availability. Please try again.";
 const note=E("div",null,"sl-manual-maintenance-note");note.id="slManualMaintenanceNote";note.setAttribute("role","status");note.setAttribute("aria-live","polite");note.hidden=true;open.after(note);open.setAttribute("aria-describedby",note.id);
 let availability=null,availabilityRequest=null,noticeTimer=null;
-function notifyMaintenance(message){clearTimeout(noticeTimer);note.textContent=message;note.hidden=false;noticeTimer=setTimeout(()=>{note.hidden=true;},3600);}
+function notifyMaintenance(message){
+ clearTimeout(noticeTimer);
+ note.hidden=false;
+ if(note.textContent!==message)note.textContent=message;
+ if(phoneLayout)note.scrollIntoView?.({block:"nearest"});
+ else noticeTimer=setTimeout(()=>{note.hidden=true;},3600);
+}
 function applyAvailability(enabled){availability=enabled;open.setAttribute("aria-disabled",String(enabled!==true));open.classList.toggle("is-unavailable",enabled!==true);if(enabled===true){note.hidden=true;if(dialog?.open&&dialog.querySelector("[data-manual-error]")?.textContent===unavailable)showError("");}else if(dialog?.open)showError(enabled===false?unavailable:unknown);}
 async function checkAvailability(){if(availabilityRequest)return availabilityRequest;availabilityRequest=Promise.resolve().then(async()=>{try{const a=account();if(!a?.client)throw Error("Account client unavailable");const result=await a.client.rpc("studylab_platform_status");const setting=Array.isArray(result.data)&&result.data.find(s=>s.feature==="manual_study");if(result.error||typeof setting?.enabled!=="boolean")throw Error("Service setting unavailable");applyAvailability(setting.enabled);return setting.enabled;}catch(_){applyAvailability(null);return null;}}).finally(()=>{availabilityRequest=null;});return availabilityRequest;}
 applyAvailability(null);
@@ -131,7 +138,7 @@ function editor(){
  const list=E("div",null,"sl-manual-history");list.dataset.manualHistory="";d.append(header,sub,warning,form,E("h3","Recent manual sessions"),list,E("p","Entries can be edited or deleted within the last seven calendar days. Split sessions at midnight.","sl-manual-muted"));document.body.append(d);
  d.addEventListener("close",()=>{if(dialog===d)dialog=null;d.remove();},{once:true});d.showModal();clearEdit();paintHistory();void refresh();
 }
-open.onclick=async()=>{if(availability===false)notifyMaintenance(unavailable);const available=await checkAvailability();if(available===true){note.hidden=true;editor();}else notifyMaintenance(available===false?unavailable:unknown);};
+open.onclick=async()=>{if(availability===false&&note.hidden)notifyMaintenance(unavailable);const available=await checkAvailability();if(available===true){note.hidden=true;editor();}else notifyMaintenance(available===false?unavailable:unknown);};
 window.addEventListener("online",()=>{void checkAvailability();void refresh();});window.addEventListener("focus",()=>{if(!document.hidden){void checkAvailability();void refresh();}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)void checkAvailability();});
 // Low-frequency status check only while visible; save always rechecks and the database is authoritative.

@@ -13,6 +13,7 @@ const feedScript = readFileSync('assets/js/feed-drawer.js', 'utf8');
 const home = readFileSync('index.html', 'utf8');
 const roomHtml = readFileSync('study-room.html', 'utf8');
 const roomRuntime = readFileSync('assets/js/study-room-realtime.js', 'utf8');
+const manualScript = readFileSync('assets/js/study-room-manual.js', 'utf8');
 
 function fixture({ua, width, height, touch, hash = '', host = 'studylab.invalid', search = ''}) {
   const dom = new JSDOM(home, {
@@ -556,8 +557,6 @@ async function checkSharedPopup() {
     roomWin.matchMedia=()=>({matches:false}); roomWin.scrollTo=()=>{};
     const originalTimer=roomDoc.getElementById('sessionPanel');
     const originalStart=roomDoc.getElementById('joinStudy');
-    const manual=roomDoc.createElement('button'); manual.id='slManualOpen'; manual.append(roomDoc.createElement('span'),roomDoc.createElement('small'));
-    roomDoc.querySelector('.room-session-actions').after(manual);
     const chatControl=roomDoc.createElement('button');
     chatControl.setAttribute('data-chat-button','');
     chatControl.innerHTML='<span class="study-chat-button-icon"><svg viewBox="0 0 24 24"></svg></span>';
@@ -569,10 +568,15 @@ async function checkSharedPopup() {
       const today = new Intl.DateTimeFormat('en-CA', {
         timeZone:'Asia/Colombo', year:'numeric', month:'2-digit', day:'2-digit'
       }).format(new Date());
-      const person = (id, name, seconds, date = today) =>
-        ({user_id:id,display_name:name,today_seconds:seconds,today_date:date});
-      let roomRows = [person('own','Zoe',7200),person('leader','Maya',14400),
-        person('tie','Ishan',7200),person('second','Anu',9000),person('older','Older record',40000,'2020-01-01')];
+      const monday = new Date(today + 'T00:00:00Z');
+      monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+      const weekStart = monday.toISOString().slice(0,10);
+      const person = (id, name, todaySeconds, weekSeconds = todaySeconds, date = today) =>
+        ({user_id:id,display_name:name,today_seconds:todaySeconds,today_date:date,
+          week_seconds:weekSeconds,week_start:date === today ? weekStart : date});
+      let roomRows = [person('own','Zoe',7200,12000),person('leader','Maya',14400),
+        person('tie','Ishan',7200),person('second','Anu',9000),person('older','Older record',40000,40000,'2020-01-01')];
+      let manualEnabled = false;
       const readRoom = table => ({select:() => table === 'study_room_live'
         ? Promise.resolve({data:roomRows})
         : {limit:async () => ({data:[]})}});
@@ -586,6 +590,8 @@ async function checkSharedPopup() {
           client:{
             auth:{getSession:async () => ({data:{session:null}}),onAuthStateChange() {}},
             rpc:async name => {
+              if (name === 'studylab_platform_status') return {data:[{feature:'manual_study',enabled:manualEnabled}]};
+              if (name === 'studylab_manual_study_history') return {data:{days:[],sessions:[]}};
               assert.ok(['study_room_ensure_profile','study_room_record_visit'].includes(name));
               return {data:true};
             },
@@ -595,6 +601,11 @@ async function checkSharedPopup() {
         }
       });
       roomWin.eval(roomRuntime);
+      roomWin.eval(manualScript);
+      const manual = roomDoc.getElementById('slManualOpen');
+      const notice = roomDoc.getElementById('slManualMaintenanceNote');
+      let noticeScroll;
+      notice.scrollIntoView = options => { noticeScroll = options; };
       roomWin.eval(shellScript);
       await new Promise(resolve => setImmediate(resolve));
       const timerPanel=roomDoc.getElementById('timerSection');
@@ -613,29 +624,46 @@ async function checkSharedPopup() {
       assert.equal(roomDoc.querySelectorAll('#sessionTimer').length,1);
       assert.equal(roomDoc.querySelectorAll('#targetHours,#targetMinutes').length,2);
       assert.equal(roomDoc.querySelector('.room-top').hidden,true);
-      const dailyCard = timerCard.previousElementSibling;
-      assert.ok(dailyCard.matches('.sl-phone-daily-leader'));
-      assert.equal(dailyCard.querySelector('.sl-phone-daily-leader-info span').textContent,'Today #1');
-      assert.equal(dailyCard.querySelector('strong').textContent,'Maya');
+      assert.equal(timerCard.previousElementSibling.className,'room-panel-head');
       const ownRank = timerCard.querySelector('.sl-phone-timer-heading .sl-phone-own-daily-rank');
       assert.equal(ownRank.textContent,'Your rank today #4');
+      assert.equal(manual.nextElementSibling,notice);
+      assert.equal(notice.getAttribute('role'),'status');
+      assert.equal(manual.getAttribute('aria-describedby'),notice.id);
+      assert.equal(notice.hidden,true);
+      manual.click();
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(notice.hidden,false);
+      assert.equal(notice.textContent,'This service is temporarily disabled.');
+      assert.equal(noticeScroll.block,'nearest');
+      assert.equal(roomDoc.querySelector('.sl-manual-dialog'),null);
+
+      segments.querySelector('[href="#leaderboardSection"]').click();
+      assert.ok(timerPanel.hasAttribute('data-sl-phone-inactive'));
+      assert.equal(segments.querySelector('[aria-current]').textContent,'Ranks');
+      assert.equal(roomDoc.querySelector('#leaderboardSection .room-rank-link'),null);
+      const summary = roomDoc.querySelector('#leaderboardSection .sl-phone-rank-summary');
+      assert.deepEqual([...summary.querySelectorAll('span')].map(node=>node.textContent),['Your rank today','Your rank this week']);
+      const ranks = () => [...summary.querySelectorAll('strong')].map(node=>node.textContent);
+      assert.deepEqual(ranks(),['#4','#2']);
+
       const weeklyTab = roomDoc.getElementById('weeklyBoardTab');
       const dailyTab = roomDoc.getElementById('dailyBoardTab');
       weeklyTab.click();
       assert.equal(weeklyTab.getAttribute('aria-pressed'),'true');
-      dailyCard.querySelector('a').click();
-      assert.ok(timerPanel.hasAttribute('data-sl-phone-inactive'));
-      assert.equal(segments.querySelector('[aria-current]').textContent,'Ranks');
-      assert.equal(dailyTab.getAttribute('aria-pressed'),'true');
+      assert.deepEqual(ranks(),['#4','#2']);
+      dailyTab.click();
       assert.equal(roomDoc.querySelector('#leaderboardList [data-user-id="own"] .room-rank-number').textContent,'4');
       segments.querySelector('[href="#timerSection"]').click();
       assert.equal(timerPanel.hasAttribute('data-sl-phone-inactive'),false);
-      roomRows = [person('own','Zoe',0),person('older','Older record',40000,'2020-01-01')];
+      roomRows = [person('own','Zoe',0,12000),person('older','Older record',40000,40000,'2020-01-01')];
+      manualEnabled = true;
       roomWin.dispatchEvent(new roomWin.Event('online'));
       await new Promise(resolve => setImmediate(resolve));
-      assert.equal(dailyCard.querySelector('strong').textContent,'No ranking yet');
+      assert.equal(notice.hidden,true);
       assert.equal(ownRank.textContent,'Your rank today —');
-      console.log('PASS: phone Timer shows the live daily leader and own rank, and View all opens today’s rankings.');
+      assert.deepEqual(ranks(),['—','#1']);
+      console.log('PASS: phone Timer shows the inline missed-time notice and personal daily rank. Ranks shows separate day and week values.');
       console.log('PASS: original Study Room timer, mini timer, Chat and manual controls follow the phone card order and route state.');
     } finally {roomWin.close();}
 

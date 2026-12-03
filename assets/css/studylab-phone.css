@@ -1181,46 +1181,18 @@ html[data-sl-phone] body.study-room-page #timerSection {
   padding: 0 !important;
 }
 html[data-sl-phone] body.study-room-page #timerSection > .room-panel-head { display:none !important; }
-html[data-sl-phone] .sl-phone-daily-leader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
-  padding: 3px 10px 3px 12px;
-  border: 1px solid var(--room-border,var(--ph-border));
-  border-radius: 12px;
-  background: var(--room-card,var(--ph-card));
-  color: var(--room-text,var(--ph-text));
+html[data-sl-phone] #leaderboardSection .sl-phone-rank-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-block: 10px;
 }
-html[data-sl-phone] .sl-phone-daily-leader-info { min-width: 0; }
-html[data-sl-phone] .sl-phone-daily-leader-info span {
-  display: block;
-  color: var(--room-muted,var(--ph-muted));
+html[data-sl-phone] #leaderboardSection .sl-phone-rank-summary .room-stat {
+  min-width: 0;
+  padding: 10px;
+}
+html[data-sl-phone] #leaderboardSection .sl-phone-rank-summary .room-stat span {
   font-size: .75rem;
-}
-html[data-sl-phone] .sl-phone-daily-leader-info strong {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: .875rem;
-}
-html[data-sl-phone] .sl-phone-daily-leader-link {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  min-height: 44px;
-  color: var(--room-text,var(--ph-text));
-  text-decoration: none;
-  font-size: .75rem;
-  font-weight: 650;
-}
-html[data-sl-phone] .sl-phone-daily-leader-link span {
-  padding: 4px 10px;
-  border: 1px solid var(--room-border,var(--ph-border));
-  border-radius: 999px;
-  background: var(--room-chip,var(--ph-secondary));
 }
 html[data-sl-phone] .sl-phone-timer-heading {
   display: flex;
@@ -1332,6 +1304,22 @@ html[data-sl-phone] body.study-room-page .sl-phone-room-shortcuts .sl-manual-ope
   font-size: .9375rem;
 }
 html[data-sl-phone] .sl-phone-room-shortcuts .sl-manual-open.is-unavailable { opacity:.55; }
+html[data-sl-phone] .sl-phone-room-shortcuts .sl-manual-maintenance-note {
+  position: static;
+  width: auto;
+  max-width: none;
+  transform: none;
+  padding: 10px 12px;
+  border: 1px solid var(--room-border,var(--ph-border));
+  border-radius: 10px;
+  background: var(--room-chip,var(--ph-secondary));
+  color: var(--room-text,var(--ph-text));
+  box-shadow: none;
+  font-size: .875rem;
+  line-height: 1.45;
+  text-align: start;
+  scroll-margin-block-end: calc(var(--ph-nav) + 12px);
+}
 html[data-sl-phone] body.study-room-page .sl-phone-segments {
   position: sticky;
   top: var(--ph-header);
