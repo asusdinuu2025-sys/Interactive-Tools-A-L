@@ -194,6 +194,28 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     Object.defineProperty(h.w.document,'hidden',{value:false,configurable:true});h.w.document.dispatchEvent(new h.w.Event('visibilitychange'));
     assert(h.frames.size>0,'visible tab must resume pet loop');h.dom.window.close();
   }
+  {
+    const h = harness();
+    const {w} = h;
+    w.eval(read("assets/js/studylab-pet.js"));
+    const pet = w.document.querySelector(".sl-pet-character");
+    assert.equal(pet.querySelector(".sl-pet-hem"), null);
+    pet.dataset.plusModel = "orbit";
+    function pointer(type, x, y) {
+      const event = new w.MouseEvent(type, {bubbles:true,clientX:x,clientY:y,button:0});
+      Object.defineProperty(event, "pointerId", {value: 1});
+      pet.dispatchEvent(event);
+    }
+    pointer("pointerdown", 700, 350);
+    for (let step = 1; step <= 15; step++) {
+      pointer("pointermove", 700 + step * 7, 350 + step * 4);
+      h.frame();
+    }
+    const rotation = parseFloat(pet.style.getPropertyValue("--pet-heading"));
+    assert.ok(Math.abs(rotation) < 8, "Droplet art already faces down-right along the drag path");
+    pointer("pointerup", 805, 410);
+    h.dom.window.close();
+  }
   for (const page of ["index.html","study-room.html","physics.html"]) {
     const h=harness("https://example.org/"+page);
     const {w}=h;

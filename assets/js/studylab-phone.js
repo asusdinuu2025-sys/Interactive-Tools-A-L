@@ -1,0 +1,1033 @@
+
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  if (!root.dataset.slPhone) return;
+
+  const home = document.getElementById('studyLabHomeLayout');
+  const room = document.querySelector('.room-page');
+  const admin = document.body.classList.contains('sl-admin-page');
+  const simulator = location.pathname.endsWith('/simulation-viewer.html');
+  const byId = id => document.getElementById(id);
+  const find = (selector, scope = document) => scope.querySelector(selector);
+  const make = (tag, attrs = {}, label) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    if (label) node.textContent = label;
+    return node;
+  };
+  const link = (label, href, className = 'sl-phone-row') => make('a', {href, class: className}, label);
+  const action = (label, callback, className = 'sl-phone-row') => {
+    const node = make('button', {type: 'button', class: className}, label);
+    node.addEventListener('click', callback);
+    return node;
+  };
+  function rowsSection(title, parent) {
+    const section = make('section', {class: 'sl-phone-menu-group'});
+    const items = make('div', {class: 'sl-phone-rows'});
+    section.append(make('h2', {}, title), items);
+    parent.append(section);
+    return items;
+  }
+  const icon = name => {
+    const paths = {
+      home: 'm3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7',
+      learn: 'M3 5h6a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H3zm18 0h-6a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h6z',
+      study: 'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+      social: 'M4 5h16v12H9l-5 3zm4 5h8m-8 3h5',
+      account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 20a7 7 0 0 1 14 0',
+      more: 'M4 6h16M4 12h16M4 18h16',
+      bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4',
+      back: 'm14 6-6 6 6 6',
+      papers: 'M6 3h8l4 4v14H6zm8 0v5h4m-9 4h6m-6 4h6',
+      ai: 'm12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z',
+      membership: 'M3 9l4-5h10l4 5-9 11L3 9Zm0 0h18M9 9l3 11 3-11',
+      tasks: 'M5 4h14v16H5zm3 8 2 2 5-5',
+      maths: 'M18 4H6l7 8-7 8h12',
+      physics: 'M12 12h.01M12 3c5 0 5 18 0 18S7 3 12 3ZM4.2 7.5C6.7 3.2 22.3 12.2 19.8 16.5S1.7 11.8 4.2 7.5Zm0 9C1.7 12.2 17.3 3.2 19.8 7.5s-13.1 13.3-15.6 9Z',
+      chemistry: 'M9 3h6m-5 0v7L4 20a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1l-6-10V3M7 15h10',
+      biology: 'M20 4C5 4 2 12 7 17s13 2 13-13ZM4 20 15 9',
+      ranks: 'M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H3v3a5 5 0 0 0 5 5m8-8h5v3a5 5 0 0 1-5 5m-4 0v7m-4 1h8',
+      reports: 'M3 3v18h18M7 16v-4m5 4V8m5 8V4',
+      settings: 'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4',
+      exit: 'M11 4H5v16h6m3-12 4 4-4 4m4-4H9',
+      search: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 6 6'
+    };
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    for (const [key, value] of Object.entries({viewBox: '0 0 24 24', 'aria-hidden': 'true',
+      fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'})) svg.setAttribute(key, value);
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    path.setAttribute('d', paths[name]);
+    svg.append(path);
+    return svg;
+  };
+  const iconLink = (name, label, href, className) => {
+    const node = link(label, href, className);
+    node.prepend(icon(name));
+    return node;
+  };
+  const route = () => location.hash.slice(1);
+  const roomHref = 'study-room.html?completeProfile=1&returnTo=%2Fstudy-room.html';
+  const roomSections = new Set(['timerSection','phone-attendance','slLocalStudyAnalytics','slStudyWorkspace','leaderboardSection','slStreakPanel']);
+  let embeddedRoom = false;
+  let frameTimerState = null;
+  try { embeddedRoom = Boolean(room && window.parent !== window && window.parent.location.origin === location.origin && new URLSearchParams(location.search).get('phoneEmbed') === '1'); } catch (_) {}
+  if (embeddedRoom) root.dataset.slPhoneEmbedded = 'true';
+  const inShellRoom = hash => '#phone-room:' + (roomSections.has(hash) ? hash : 'timerSection');
+  const roomLink = hash => roomHref + (hash ? '#' + hash : '');
+  const main = home ? find('main.container', home) : find('main');
+  const nav = make('nav', {class: 'sl-phone-nav', 'aria-label': 'StudyLab tabs'});
+  const tabs = [
+    ['home', 'Home', home ? '#home-overview' : 'index.html'],
+    ['learn', 'Learn', home ? '#learn' : 'index.html#learn'],
+    ['study', 'Study', room ? '#timerSection' : home ? inShellRoom('timerSection') : 'index.html' + inShellRoom('timerSection')],
+    ['social', 'Social', home ? '#study-social' : 'index.html#study-social'],
+    ['more', 'More', home ? '#phone-more' : 'index.html#phone-more']
+  ];
+  const tabLinks = new Map(tabs.map(([name, label, href]) => {
+    const node = iconLink(name, label, href, 'sl-phone-tab');
+    node.dataset.slPhoneTab = name;
+    nav.append(node);
+    return [name, node];
+  }));
+  const setTab = selected => tabLinks.forEach((node, name) => {
+    if (name === selected) node.setAttribute('aria-current', 'page');
+    else node.removeAttribute('aria-current');
+  });
+
+  function animate(node) {
+    if (!node?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    node.animate([{opacity: .65, transform: 'translateY(5px)'}, {opacity: 1, transform: 'none'}], {
+      duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)'
+    });
+  }
+
+  function simulationNotice(host) {
+    const key = 'studylab-phone-simulation-notice-v1';
+    try { if (sessionStorage.getItem(key)) return; } catch (_) {}
+    const notice = make('aside', {class: 'sl-phone-notice', 'aria-label': 'Interactive tool display'});
+    notice.append(
+      make('p', {}, 'For the best experience with interactive simulations and advanced study tools, use a PC, laptop or tablet.'),
+      action('Dismiss', () => {
+        notice.remove();
+        try { sessionStorage.setItem(key, '1'); } catch (_) {}
+      }, 'sl-phone-dismiss')
+    );
+    host.prepend(notice);
+  }
+
+  if (home) mountHome();
+  else if (room) mountRoom();
+  else {
+    root.dataset.slPhonePage = admin ? 'admin' : simulator ? 'simulator' : 'learn';
+    if (simulator) simulationNotice(main);
+    else if (!admin) {
+      const header = find('.sl-subject-topbar');
+      header?.classList.add('sl-phone-header');
+      setTab('learn');
+      const page = location.pathname.split('/').pop();
+      if (['maths.html', 'physics.html', 'chemistry.html', 'biology.html', 'study-tools.html'].includes(page)) {
+        simulationNotice(main);
+      }
+    }
+  }
+
+  if (!admin && !simulator && !embeddedRoom) document.body.append(nav);
+  // Read-only display of the existing server session, never a second timer engine.
+  if (!room && !admin && !simulator) mountOutsideRoomTimer();
+
+  function mountOutsideRoomTimer() {
+    const mini = link('', roomLink('timerSection'), 'sl-phone-mini sl-phone-away-mini');
+    mini.hidden = true;
+    mini.setAttribute('aria-label', 'Return to your Study Room timer');
+    document.body.append(mini);
+    let account, client, currentId, row, sampledAt = 0, generation = 0, busy = false;
+    let refreshInterval, paintInterval;
+    const fields = 'session_active,is_studying,session_presence_state,session_elapsed_seconds,session_target_seconds,last_heartbeat_at';
+    const format = value => [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60]
+      .map(num => String(num).padStart(2, '0')).join(':');
+    function paint() {
+      const user = account?.getUser?.();
+      const frameState = user?.id && !user.is_anonymous && frameTimerState?.userId === user.id && Date.now() - frameTimerState.at < 5000 ? frameTimerState.state : null;
+      if (frameState?.ready && navigator.onLine !== false) {
+        const active = Boolean(frameState.sessionActive);
+        mini.hidden = !active;
+        root.toggleAttribute('data-sl-phone-away-mini', active);
+        const start = find('[data-sl-phone-start]');
+        if (start) start.textContent = active ? 'Return to study session' : 'Start studying';
+        if (active) mini.textContent = frameState.status + ' · ' + format(Math.max(0, Math.floor(Number(frameState.elapsedSeconds) || 0)));
+        return;
+      }
+      const valid = user?.id && !user.is_anonymous && user.id === currentId &&
+        row?.session_active && Date.now() - sampledAt <= 75000 && navigator.onLine !== false;
+      mini.hidden = !valid;
+      root.toggleAttribute('data-sl-phone-away-mini', Boolean(valid));
+      const start = find('[data-sl-phone-start]');
+      if (start) start.textContent = valid ? 'Return to study session' : 'Start studying';
+      if (!valid) return;
+      const base = Math.max(0, Math.floor(Number(row.session_elapsed_seconds) || 0));
+      const target = Number(row.session_target_seconds) || 43200;
+      const heartbeat = Date.parse(row.last_heartbeat_at || '');
+      const away = row.session_presence_state === 'away';
+      let elapsed = base;
+      if ((away || row.is_studying) && Number.isFinite(heartbeat)) {
+        const pending = Math.max(0, Math.floor((Date.now() - heartbeat) / 1000));
+        elapsed += away ? Math.min(pending, Math.max(0, target - base)) : pending;
+      }
+      const status = away ? (elapsed >= target ? 'Target reached' : 'Away · estimated')
+        : row.is_studying ? 'Studying · estimated' : 'Paused';
+      mini.textContent = status + ' · ' + format(elapsed);
+    }
+    function clearState() {
+      generation++;
+      row = null;
+      sampledAt = 0;
+      currentId = null;
+      paint();
+    }
+    async function refresh() {
+      const user = account?.getUser?.();
+      if (!user?.id || user.is_anonymous || navigator.onLine === false) { clearState(); return; }
+      if (user.id !== currentId) { clearState(); currentId = user.id; }
+      if (busy || document.hidden) return;
+      const id = user.id, requestGeneration = generation;
+      busy = true;
+      try {
+        const result = await client.from('study_room_live').select(fields).eq('user_id', id).maybeSingle();
+        if (requestGeneration !== generation || account.getUser()?.id !== id) return;
+        if (result.error) throw result.error;
+        row = result.data || null;
+        sampledAt = Date.now();
+      } catch (_) {
+        if (requestGeneration === generation) { row = null; sampledAt = 0; }
+      } finally {
+        busy = false;
+        paint();
+        if (requestGeneration !== generation && !document.hidden && navigator.onLine !== false &&
+            account?.getUser?.()?.id && !account.getUser().is_anonymous) setTimeout(refresh, 0);
+      }
+    }
+    function pausePolling() {
+      clearInterval(refreshInterval);
+      clearInterval(paintInterval);
+      refreshInterval = paintInterval = null;
+    }
+    function wake() {
+      if (document.hidden) { pausePolling(); return; }
+      if (!refreshInterval) refreshInterval = setInterval(refresh, 60000);
+      if (!paintInterval) paintInterval = setInterval(paint, 1000);
+      refresh();
+    }
+    async function initialize() {
+      account = window.StudyLabAccount;
+      let fallbackUser = null, resourceOnly = false;
+      if (account?.ready && account.client?.from) {
+        try { await account.ready; } catch (_) { return; }
+        client = account.client;
+      } else if (!home && window.StudyLabPhoneGetClient) {
+        // Only resource pages without an account UI use the existing SDK
+        // session directly. Do not create or migrate student profiles here.
+        client = await window.StudyLabPhoneGetClient();
+        if (!client?.auth?.getSession) return;
+        resourceOnly = true;
+        account = {getUser: () => fallbackUser};
+        try {
+          const result = await client.auth.getSession();
+          if (result.error) return;
+          fallbackUser = result.data?.session?.user || null;
+        } catch (_) { return; }
+      } else return;
+      client.auth?.onAuthStateChange?.((event, session) => {
+        if (resourceOnly) fallbackUser = session?.user || null;
+        if (event === 'SIGNED_OUT' || (currentId && session?.user?.id !== currentId)) clearState();
+        setTimeout(wake, 0);
+      });
+      document.addEventListener('visibilitychange', wake);
+      addEventListener('pageshow', wake);
+      addEventListener('online', wake);
+      addEventListener('offline', clearState);
+      addEventListener('pagehide', pausePolling);
+      wake();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, {once: true});
+    else initialize();
+  }
+
+  const viewport = window.visualViewport;
+  if (viewport) {
+    let chatScrollFrame = 0;
+    function updateViewport() {
+      const editing = document.activeElement?.matches('input:not([type=button]), textarea, [contenteditable=true]');
+      const inset = Math.max(0, innerHeight - viewport.height);
+      const keyboard = Boolean(editing && inset > 90 && Math.abs(viewport.scale - 1) < .02);
+      const top = keyboard ? Math.max(0, viewport.offsetTop) : 0;
+      const bottom = keyboard ? Math.max(0, inset - top) : 0;
+      const topValue = Math.round(top) + 'px';
+      const bottomValue = Math.round(bottom) + 'px';
+      if (root.style.getPropertyValue('--sl-phone-viewport-top') === topValue &&
+          root.style.getPropertyValue('--sl-phone-keyboard') === bottomValue &&
+          root.hasAttribute('data-sl-phone-keyboard') === keyboard) return;
+
+      const chatList = document.querySelector('[data-chat-panel]:not([hidden]) [data-chat-list]');
+      const nearLatest = chatList && chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 120;
+      root.style.setProperty('--sl-phone-viewport-top', topValue);
+      root.style.setProperty('--sl-phone-keyboard', bottomValue);
+      root.toggleAttribute('data-sl-phone-keyboard', keyboard);
+      if (nearLatest && !chatScrollFrame) {
+        chatScrollFrame = requestAnimationFrame(() => {
+          chatScrollFrame = 0;
+          if (chatList.closest('[data-chat-panel]')?.hidden === false) chatList.scrollTop = chatList.scrollHeight;
+        });
+      }
+    }
+    viewport.addEventListener('resize', updateViewport, {passive: true});
+    viewport.addEventListener('scroll', updateViewport, {passive: true});
+    document.addEventListener('focusin', updateViewport);
+    document.addEventListener('focusout', () => requestAnimationFrame(updateViewport));
+    updateViewport();
+  }
+
+  function homeProfileCard(greeting) {
+    const element = make('section', {class: 'sl-phone-study-card'});
+    const cover = make('div', {class: 'sl-phone-home-cover', 'aria-hidden': 'true'});
+    const banner = make('div', {class: 'sl-phone-home-banner'});
+    const identity = make('div', {class: 'sl-phone-home-identity'});
+    const avatar = make('span', {class: 'sl-pv-avatar sl-phone-home-avatar', 'aria-hidden': 'true'});
+    avatar.append(icon('account'));
+    identity.append(avatar, greeting);
+    banner.append(cover, identity);
+    const progress = make('div', {class: 'sl-phone-home-progress'});
+    const metrics = make('dl', {class: 'sl-phone-home-metrics'});
+    progress.append(make('h2', {}, 'Profile progress'), metrics);
+    const values = new Map();
+    const guestMetrics = new Set(['points', 'followers', 'following']);
+    for (const [key, label] of [['level', 'Level'], ['points', 'Total XP'], ['rank', 'Weekly rank'],
+      ['time', 'Tracked total'], ['followers', 'Followers'], ['following', 'Following']]) {
+      const metric = make('div');
+      const value = make('dd', key === 'rank' ? {'data-sl-phone-weekly-rank': ''} : {});
+      metric.append(make('dt', {}, label), value);
+      metrics.append(metric);
+      values.set(key, value);
+    }
+    element.append(make('h1', {class: 'sr-only'}, 'Home'), banner);
+
+    const setMetric = (key, value) => {
+      const node = values.get(key);
+      node.textContent = value ?? '';
+      node.parentElement.hidden = value == null;
+    };
+    function resetMetric(key, guest) {
+      setMetric(key, null);
+      if (!guest || !guestMetrics.has(key)) return;
+      const node = values.get(key);
+      const button = action('Sign in / sign up', () => window.StudyLabAuthGateway?.open(), 'sl-phone-home-sign-in');
+      button.setAttribute('aria-label', 'Sign in / sign up to see ' + node.previousElementSibling.textContent);
+      node.append(button);
+      node.parentElement.hidden = false;
+    }
+    for (const key of values.keys()) resetMetric(key, true);
+    const ownId = () => {
+      const user = window.StudyLabAccount?.getUser?.();
+      return user && !user.is_anonymous ? user.id : null;
+    };
+    let id = null;
+    let accountRevision = 0;
+    let appearanceRevision = 0;
+    let followRevision = 0;
+    const isCurrent = (expectedId, revision) => expectedId && id === expectedId &&
+      accountRevision === revision && ownId() === expectedId && element.isConnected;
+
+    function refreshAppearance() {
+      const expected = id;
+      const revision = accountRevision;
+      const latest = ++appearanceRevision;
+      if (!isCurrent(expected, revision)) return;
+      void window.StudyLabPlus?.paintOwnAppearance?.(cover, avatar,
+        () => latest === appearanceRevision && isCurrent(expected, revision)).catch(() => {});
+    }
+    async function refreshFollows() {
+      const expected = id;
+      const revision = accountRevision;
+      const latest = ++followRevision;
+      if (!isCurrent(expected, revision)) return;
+      try {
+        const stats = await window.StudyLabFollow?.stats?.(expected);
+        if (latest !== followRevision || !isCurrent(expected, revision)) return;
+        for (const key of ['followers', 'following']) {
+          const count = stats?.[key];
+          if (Number.isSafeInteger(count) && count >= 0) setMetric(key, count.toLocaleString('en-US'));
+        }
+      } catch (_) { /* Leave missing counts out of the card. */ }
+    }
+    function sync(user) {
+      const next = user && !user.is_anonymous ? user.id : null;
+      if (id === next) return;
+      const hadAccount = Boolean(id);
+      id = next;
+      const revision = ++accountRevision;
+      delete cover.dataset.plusCover;
+      delete avatar.dataset.plusFrame;
+      delete avatar.dataset.plusActive;
+      delete avatar.dataset.slAvatarUser;
+      delete avatar.dataset.slAvatarUrl;
+      avatar.classList.remove('sl-avatar-has-image');
+      avatar.replaceChildren(icon('account'));
+      for (const key of values.keys()) {
+        if (key !== 'rank' || hadAccount) resetMetric(key, !next);
+      }
+      if (hadAccount) {
+        find('[data-sl-phone-today]', element).textContent = '—';
+        find('[data-sl-phone-start]', element).textContent = 'Start studying now';
+      }
+      if (!next) return;
+      window.StudyLabAvatar?.decorate(avatar, next);
+      refreshAppearance();
+      void refreshFollows();
+      void window.StudyLabXP?.profileStats?.(next).then(stats => {
+        if (!stats || !isCurrent(next, revision)) return;
+        setMetric('level', stats.level);
+        setMetric('points', stats.points);
+      }).catch(() => {});
+      void window.StudyLabProfileView?.studySeconds?.(window.StudyLabAccount.client, next).then(seconds => {
+        if (!Number.isSafeInteger(seconds) || seconds < 0 || !isCurrent(next, revision)) return;
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor(seconds / 60) % 60;
+        setMetric('time', seconds > 0 && seconds < 60 ? '<1m' :
+          [hours ? hours.toLocaleString('en-US') + 'h' : '', minutes || !hours ? minutes + 'm' : ''].filter(Boolean).join(' '));
+      }).catch(() => {});
+    }
+    document.addEventListener('studylab:plus-changed', refreshAppearance);
+    window.addEventListener('studylab:follow-changed', () => void refreshFollows());
+    return {element, progress, sync};
+  }
+
+  function mountHome() {
+    root.dataset.slPhonePage = 'home';
+    find('.science-background')?.remove();
+    const header = byId('home-top');
+    const headerActions = find('.header-actions', header);
+    header.classList.add('sl-phone-header');
+    const brand = find('.brand', header);
+    const brandTitle = find('.brand-title-text', brand);
+    const brandMark = find('.brand-mark', brand);
+    const back = iconLink('back', 'Back to learning resources', '#learn', 'sl-phone-header-back');
+    back.hidden = true;
+    brand.prepend(back);
+    brandTitle.textContent = 'StudyLab';
+    find('.sl-home-mobile-nav-toggle', header)?.remove();
+    byId('studyLabHomeNavigation')?.remove();
+    find('.sl-home-nav-shade', home)?.remove();
+
+    const overview = byId('home-overview');
+    overview.classList.remove('hero', 'sl-home-home-section');
+    const copy = find('.sl-home-intro-copy', overview);
+    const greeting = byId('homeGreeting');
+    greeting.classList.add('sl-phone-greeting');
+    greeting.querySelector('.homepage-greeting-hello')?.remove();
+    greeting.querySelector('.homepage-greeting-welcome')?.remove();
+    // Keep the existing workspace host for the shared Continue activity link.
+    const continuation = find('[data-slws-continue]', copy);
+    copy.replaceChildren();
+    if (continuation) copy.append(continuation);
+    find('.home-hero-title-spacer', overview)?.remove();
+    const intro = find('.sl-home-intro-row', overview);
+    const info = find('.homepage-overview-panel', overview);
+    const discovery = byId('slDiscoveryCarousel');
+    const utility = find('.homepage-utility-row', overview);
+    const profileCard = homeProfileCard(greeting);
+    const start = profileCard.element;
+    const dailyLabel = make('span', {class: 'sl-phone-muted'}, 'Tracked today');
+    const daily = make('strong', {class: 'sl-phone-today', 'data-sl-phone-today': ''}, '—');
+    const startLink = link('Start studying now', roomHref, 'sl-phone-primary');
+    startLink.dataset.slPhoneStart = '';
+    const studyTime = make('div', {class: 'sl-phone-study-time'});
+    studyTime.append(dailyLabel, daily);
+    const currentStudents = make('p', {class: 'sl-phone-home-occupancy', 'data-sl-phone-room-occupancy': ''}, 'Checking live room…');
+    start.append(studyTime, startLink, currentStudents, profileCard.progress);
+    const shortcuts = make('div', {class: 'sl-phone-shortcuts', 'aria-label': 'Study shortcuts'});
+    const learnView = window.StudyLabPhoneLearn?.mount({main, openSaved: () => byId('studyQuickButton')?.click()});
+    shortcuts.append(iconLink('papers', 'Past Papers', learnView ? '#learn/papers' : 'exam-hub.html', 'sl-phone-tile'),
+      iconLink('ai', 'AI Tutor', '#study-ai', 'sl-phone-tile'),
+      iconLink('learn', 'Lesson Packs', learnView ? '#learn/packs' : 'lesson-packs.html', 'sl-phone-tile'),
+      iconLink('tasks', 'My Tasks', roomLink('slStudyWorkspace'), 'sl-phone-tile'));
+    const rankingLink = iconLink('ranks', 'Rankings', roomLink('leaderboardSection'), 'sl-phone-tile');
+    shortcuts.append(rankingLink);
+    const dashboard = make('details', {class: 'sl-phone-dashboard', open: ''});
+    dashboard.append(make('summary', {}, 'StudyLab dashboard'), utility);
+    const quickTools = make('section', {class: 'sl-phone-quick-tools'});
+    quickTools.append(make('h2', {}, 'Quick tools'), shortcuts);
+    info.replaceChildren(start, discovery, intro, quickTools, dashboard);
+    const existingLauncher = byId('live-study-room-section');
+    if (existingLauncher) {
+      startLink.href = existingLauncher.getAttribute('href');
+      const occupancy = find('[data-home-room-occupancy]', existingLauncher);
+      existingLauncher.className = 'sl-phone-tile sl-phone-room-link';
+      existingLauncher.replaceChildren(icon('study'), make('span', {}, 'Live Study Room'));
+      if (occupancy) existingLauncher.lastElementChild.append(occupancy);
+      rankingLink.before(existingLauncher);
+    }
+
+    const rankings = byId('live-study-room');
+    const rankCards = find('[data-home-room-ranks]', rankings);
+    if (rankCards) {
+      const title = make('h2', {id: 'live-study-room-title'}, 'Study Room rankings');
+      const note = make('p', {class:'sl-phone-desktop-tip'},
+        'For the best experience with simulations and advanced study tools, use a PC or laptop.');
+      rankings.replaceChildren(title, rankCards, note);
+      discovery.after(rankings);
+    }
+    function applyPublishingSettings() {
+      const publishing = window.StudyLabPhonePublishing;
+      const content = publishing.current('content');
+      const sections = publishing.current('sections');
+      startLink.dataset.idleLabel = content.startLabel || 'Start studying now';
+      if (startLink.dataset.sessionActive !== 'true') startLink.textContent = startLink.dataset.idleLabel;
+      for (const [node, key] of [[rankings, 'rankings'], [intro, 'continueActivity'],
+        [discovery, 'announcements'], [quickTools, 'quickTools'], [dashboard, 'dashboard'],
+        [rankings?.querySelector('.sl-phone-desktop-tip'), 'desktopTip']]) {
+        node?.toggleAttribute('data-sl-phone-unpublished', !sections[key]);
+      }
+      const blocks = [[discovery, 'announcements'],[rankings, 'rankings'],[intro, 'continueActivity'],
+        [quickTools, 'quickTools'],[dashboard, 'dashboard']];
+      const ordered = blocks.filter(([node]) => node?.parentElement === info)
+        .sort((a,b) => sections[a[1]+'Order'] - sections[b[1]+'Order']).map(([node]) => node);
+      if (ordered.some((node,index) => info.children[index+1] !== node)) info.append(...ordered);
+      const rankingTitle = byId('live-study-room-title');
+      if (rankingTitle) rankingTitle.textContent = sections.rankingsTitle || 'Study Room rankings';
+      intro.style.setProperty('--sl-phone-continue-label', JSON.stringify(sections.continueActivityTitle || 'Continue activity'));
+      discovery.setAttribute('aria-label', sections.announcementsTitle || 'Discover StudyLab features and announcements');
+      quickTools.querySelector('h2').textContent = sections.quickToolsTitle || 'Quick tools';
+      dashboard.querySelector('summary').textContent = sections.dashboardTitle || 'StudyLab dashboard';
+      const defaultOpen = String(sections.dashboardOpen);
+      if (dashboard.dataset.defaultOpen !== defaultOpen) {
+        dashboard.open = sections.dashboardOpen;
+        dashboard.dataset.defaultOpen = defaultOpen;
+      }
+    }
+    if (window.StudyLabPhonePublishing) {
+      addEventListener('studylab:phone-settings', applyPublishingSettings);
+      void window.StudyLabPhonePublishing.ready.then(applyPublishingSettings);
+    }
+
+    function makeFallbackLearn() {
+      const learn = make('section', {id: 'learn', class: 'sl-phone-page', 'data-sl-phone-pane': 'learn'});
+      learn.append(make('h1', {}, 'Learn'));
+      const subjects = make('div', {class: 'sl-phone-shortcuts sl-phone-subjects', 'aria-label': 'Subjects'});
+      for (const [name, label, href] of [['maths', 'Combined Mathematics', 'maths.html'], ['physics', 'Physics', 'physics.html'],
+        ['chemistry', 'Chemistry', 'chemistry.html'], ['biology', 'Biology', 'biology.html']]) {
+        const subject = iconLink(name, label, href, 'sl-phone-tile');
+        subject.dataset.subject = name;
+        subjects.append(subject);
+      }
+      const search = action('Search StudyLab', () => byId('studyHeaderSearchButton')?.click());
+      search.prepend(icon('search'));
+      learn.append(search, make('h2', {class:'sl-phone-section-heading'}, 'Subjects'), subjects);
+      const library = rowsSection('Resources', learn);
+      for (const [label, href] of [['Past Papers', 'exam-hub.html'], ['Lesson Packs', 'lesson-packs.html'],
+        ['Practical Simulations', '#practical-simulations'], ['Telegram Channels', 'Telegram_Channels.html'],
+        ['Other A/L Resources', '#other-al-resources'], ['Study Tools', 'study-tools.html']]) library.append(link(label, href));
+      library.append(action('Saved and recent resources', () => byId('studyQuickButton')?.click()),
+        iconLink('ai', 'AI Tutor', '#study-ai', 'sl-phone-row'));
+      return learn;
+    }
+    const learn = learnView?.element || makeFallbackLearn();
+    const libraryBack = link('All learning resources', '#learn', 'sl-phone-library-back');
+    libraryBack.hidden = true;
+    main.prepend(libraryBack);
+
+    const more = make('section', {id: 'phone-more', class: 'sl-phone-page', 'data-sl-phone-pane': 'more'});
+    more.append(make('h1', {}, 'More'));
+    const customization = rowsSection('Customization', more);
+    const studyMenu = rowsSection('Study & community', more);
+    studyMenu.append(iconLink('study', 'Study overview', '#phone-study', 'sl-phone-row'), link('My Reports', roomLink('slLocalStudyAnalytics')),
+      link('My Tasks', roomLink('slStudyWorkspace')), link('StudyLab Chat', '#study-chat'));
+    const membership = rowsSection('Membership', more);
+    const plans = action('Buy Plus Membership', () => openPlus(false));
+    plans.prepend(icon('membership'));
+    membership.append(plans);
+    const settings = rowsSection('Settings & support', more);
+    settings.classList.add('sl-phone-settings');
+    const studio = find('[data-sidebar-plus]');
+    if (studio) {
+      studio.classList.add('sl-phone-row');
+      studio.onclick = () => openPlus(true);
+      membership.append(studio);
+      const customizeStudio = action('Plus Studio', () => openPlus(true));
+      customizeStudio.prepend(icon('ai'));
+      customization.append(customizeStudio);
+    }
+    const workspaceSettings = action('Workspace settings', () => {
+      const quick = byId('studyQuickButton');
+      if (quick?.getAttribute('aria-expanded') !== 'true') quick?.click();
+      const settings = find('.slws-quick-extra details');
+      if (settings) {
+        settings.open = true;
+        settings.scrollIntoView?.({block: 'nearest'});
+      }
+    });
+    workspaceSettings.prepend(icon('settings'));
+    settings.append(workspaceSettings);
+    const advertise = find('[data-advertiser-launch]');
+    if (advertise) {
+      advertise.classList.add('sl-phone-row');
+      membership.append(advertise);
+    }
+    for (const selector of ['[data-theme-toggle]', '#installStudyLabButton', '#profileButton']) {
+      find(selector, headerActions)?.classList.add('sl-phone-header-control');
+    }
+    if (root.dataset.slPhonePreview) settings.append(iconLink('exit', 'Exit phone preview', '?view=default', 'sl-phone-row'));
+    const study = make('section', {id: 'phone-study', class: 'sl-phone-page', 'data-sl-phone-pane': 'study'});
+    study.append(make('h1', {}, 'Study'));
+    const studySummary = make('section', {class:'sl-phone-study-card'});
+    const summaryTime = make('strong', {class:'sl-phone-today'}, daily.textContent);
+    const summaryAction = link(startLink.textContent, startLink.href, 'sl-phone-primary');
+    studySummary.append(make('span', {class:'sl-phone-muted'}, 'Today’s tracked study time'), summaryTime, summaryAction);
+    study.append(studySummary);
+    // Observe existing UI values, never query or run a second timer.
+    const syncStudy = () => { summaryTime.textContent = daily.textContent; summaryAction.textContent = startLink.textContent; };
+    new MutationObserver(syncStudy).observe(daily, {childList:true,characterData:true,subtree:true});
+    new MutationObserver(syncStudy).observe(startLink, {childList:true,characterData:true,subtree:true});
+    const sessionMenu = rowsSection('Study workspace', study);
+    for (const [name, label, href] of [['study','Live Study Room',roomLink('timerSection')],['tasks','My Tasks',roomLink('slStudyWorkspace')],['reports','My Reports',roomLink('slLocalStudyAnalytics')],['ranks','Rankings',roomLink('leaderboardSection')]]) sessionMenu.append(iconLink(name,label,href,'sl-phone-row'));
+    const extra = rowsSection('Study tools', study);
+    extra.append(iconLink('study','Study timer & missed study time',roomLink('timerSection'),'sl-phone-row'),iconLink('learn','Notes, Library & Recent',roomLink('slStudyWorkspace'),'sl-phone-row'));
+    const roomPane = make('section', {id:'phone-room', class:'sl-phone-page sl-phone-room-pane', 'data-sl-phone-pane':'room', 'aria-label':'Live Study Room'});
+    const roomWait = make('div', {class:'sl-phone-room-wait', role:'status'}, 'Loading your Study Room…');
+    const roomFallback = make('div', {class:'sl-phone-room-fallback'});
+    const entryMessage = make('p', {role:'status'});
+    const signIn = action('Sign in or continue as Guest', () => window.StudyLabAuthGateway?.open(), 'sl-phone-primary');
+    const completeProfile = action('Complete profile', () => openRoom(frameTarget, true), 'sl-phone-primary');
+    const roomDirect = link('Open Study Room directly', roomHref, 'sl-phone-row');
+    roomFallback.append(make('h2', {}, 'Enter the Live Study Room'), entryMessage, signIn, completeProfile, roomDirect);
+    roomFallback.hidden = true;
+    roomPane.append(roomWait, roomFallback);
+    let frame = null, frameUser = null, frameReady = false, roomRequest = 0, frameTarget = 'timerSection';
+    function clearFrame() {
+      ++roomRequest;
+      frame?.remove();
+      frame = null; frameUser = null; frameReady = false; frameTimerState = null;
+    }
+    function selectFrameSection() {
+      if (!frameReady || !frame) return;
+      try { frame.contentWindow.StudyLabPhoneOpenRoomSection?.(frameTarget); } catch (_) {}
+    }
+    function showRoomEntry(mode) {
+      if (mode === 'profile') {
+        entryMessage.textContent = 'Complete your Guest profile to enter the Live Study Room.';
+      } else if (mode === 'sign-in') {
+        entryMessage.textContent = 'Sign in or continue with a Guest profile. The Study Room opens when your profile is complete.';
+      } else {
+        entryMessage.textContent = 'The Study Room couldn’t open here. You can open it directly.';
+      }
+      signIn.hidden = mode !== 'sign-in';
+      completeProfile.hidden = mode !== 'profile';
+      roomDirect.hidden = mode !== 'direct';
+      roomDirect.href = roomLink(frameTarget);
+      roomWait.hidden = true;
+      roomFallback.hidden = false;
+    }
+    async function openRoom(section, finishProfile = false) {
+      frameTarget = roomSections.has(section) ? section : 'timerSection';
+      const account = window.StudyLabAccount;
+      roomWait.hidden = frameReady; roomFallback.hidden = true;
+      const request = ++roomRequest;
+      try { await account?.startup; } catch (_) {}
+      const current = () => request === roomRequest && root.dataset.slPhoneView === 'room';
+      if (!current()) return;
+      const user = account?.getUser?.();
+      if (frame && frameUser !== user?.id) {
+        clearFrame();
+        return openRoom(frameTarget, finishProfile);
+      }
+      // Run the auth gateway at the top level. An existing Guest session can
+      // use the same profile gate and timer inside the room as other accounts.
+      if (!user?.id) {
+        showRoomEntry('sign-in');
+        return;
+      }
+      if (!frame && user.is_anonymous && !finishProfile) {
+        let profile;
+        try {
+          profile = await account.getProfile(true);
+        } catch (_) {
+          if (current()) showRoomEntry('direct');
+          return;
+        }
+        if (!current()) return;
+        if (account.getUser?.()?.id !== user.id) return retryRoomEntry();
+        // Use the completion marker saved by the profile form. The room
+        // independently enforces its full profile validation before entry.
+        if (!profile?.profile_completed_at) {
+          showRoomEntry('profile');
+          return;
+        }
+      }
+      if (!frame) {
+        const node = make('iframe', {class:'sl-phone-room-frame', title:'Live Study Room'});
+        frame = node; frameUser = user.id; frameReady = false; node.hidden = true;
+        node.addEventListener('load', () => {
+          if (frame !== node) return;
+          try {
+            if (node.contentWindow.location.origin !== location.origin ||
+                !/\/study-room(?:\.html)?\/?$/i.test(node.contentWindow.location.pathname) ||
+                !node.contentWindow.StudyLabPhoneOpenRoomSection) throw Error('Room layout unavailable');
+            const frameWindow = node.contentWindow;
+            const updateSnapshot = event => {
+              if (frame === node && frameUser === user.id) frameTimerState = {userId:user.id, at:Date.now(), state:event?.detail || frameWindow.StudyRoomTimer?.getState?.()};
+            };
+            frameWindow.addEventListener('studylab:study-room-timer', updateSnapshot);
+            updateSnapshot();
+            frameReady = true; node.hidden = false; roomWait.hidden = true; selectFrameSection();
+          } catch (_) {
+            clearFrame();
+            showRoomEntry('direct');
+          }
+        });
+        node.src = roomHref + '&phoneEmbed=1#' + frameTarget;
+        roomPane.append(node);
+      } else {
+        roomWait.hidden = frameReady;
+        selectFrameSection();
+      }
+    }
+    function retryRoomEntry() {
+      if (!frame && root.dataset.slPhoneView === 'room') openRoom(frameTarget);
+    }
+    addEventListener('studylab-home-entered', retryRoomEntry);
+    addEventListener('studylab-profile-updated', retryRoomEntry);
+    addEventListener('pageshow', event => { if (event.persisted) retryRoomEntry(); });
+    // Preserve the real room document and timer when switching app tabs. No
+    // second writable timer is created. Account switches invalidate the frame.
+    document.addEventListener('DOMContentLoaded', () => {
+      const account = window.StudyLabAccount;
+      void account?.ready?.then(() => profileCard.sync(account.getUser?.()));
+      account?.client?.auth?.onAuthStateChange?.((event, session) => {
+        if (event === 'SIGNED_OUT') profileCard.sync(null);
+        else window.setTimeout(() => profileCard.sync(account.getUser?.()), 0);
+        if (frameUser && (event === 'SIGNED_OUT' || session?.user?.id !== frameUser)) {
+          clearFrame();
+          if (root.dataset.slPhoneView === 'room') {
+            if (session?.user?.id) setTimeout(retryRoomEntry, 0);
+            else showRoomEntry('sign-in');
+          }
+        }
+      });
+    }, {once:true});
+    function openRoomLink(url) {
+      if (!/\/study-room(?:\.html)?\/?$/i.test(url.pathname)) return false;
+      location.hash = inShellRoom(url.hash.slice(1));
+      return true;
+    }
+    window.StudyLabPhoneNavigate = url => {
+      if (url.origin !== location.origin) return false;
+      if (openRoomLink(url)) return true;
+      if (!/^\/(?:index\.html)?$/i.test(url.pathname) || url.search || !url.hash) return false;
+      location.hash = url.hash;
+      return true;
+    };
+
+    document.addEventListener('click', event => {
+      const a = event.target.closest?.('a[href]');
+      if (!a || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || a.target === '_blank' || roomFallback.contains(a)) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin) return;
+      if (a.classList.contains('slws-activity-link') && /^\/(?:index\.html)?$/i.test(url.pathname) &&
+          ['#study-social', '#study-chat', '#study-ai'].includes(url.hash)) {
+        event.preventDefault();
+        location.hash = url.hash;
+        return;
+      }
+      if (openRoomLink(url)) event.preventDefault();
+    });
+    main.prepend(learn, study, more, roomPane);
+    let requestedNotifications = false;
+    function openRequestedNotifications() {
+      const panel = byId('studyLabFeedPanel');
+      if (!requestedNotifications || panel?.getAttribute('aria-hidden') !== 'false' ||
+          !find('.sl-feed-notification-popover', panel)) return;
+      requestedNotifications = false;
+      const button = find('.sl-feed-notifications-toggle', panel);
+      if (button?.getAttribute('aria-expanded') === 'false') button.click();
+    }
+    const notifications = action('Notifications', () => {
+      requestedNotifications = true;
+      if (route() !== 'study-social') location.hash = 'study-social';
+      else openRequestedNotifications();
+    }, 'sl-phone-icon sl-phone-header-control');
+    notifications.replaceChildren(icon('bell'));
+    notifications.setAttribute('aria-label', 'Notifications');
+    const profile = byId('profileButton');
+    if (profile) profile.before(notifications);
+    else headerActions.append(notifications);
+
+    async function openPlus(studioMode) {
+      const account = window.StudyLabAccount;
+      if (!account?.getUser?.()?.id) {
+        try { await account?.ready; } catch (_) {}
+      }
+      const plus = window.StudyLabPlus;
+      if (!plus) return window.StudyLabAuthGateway?.open();
+      return studioMode ? plus.openStudio() : plus.open();
+    }
+
+    const learnIds = new Set(['practical-simulations', 'past-papers', 'telegram-links',
+      'other-al-resources', 'free-lesson-packs', 'more-learning-resources']);
+    function classify() {
+      for (const section of main.children) {
+        if (section === learn || section === study || section === more || section === roomPane || section === libraryBack) continue;
+        section.toggleAttribute('data-sl-phone-library-item', learnIds.has(section.id));
+        section.dataset.slPhonePane = learnIds.has(section.id) || section.hasAttribute('data-cms-section') ||
+          (section.hasAttribute('data-cms-id') && !['live-study-room', 'social'].includes(section.id))
+          ? 'library' : section.id === 'social' ? 'social-intro' : 'home';
+      }
+    }
+    classify();
+    new MutationObserver(classify).observe(main, {childList: true});
+    const simulation = byId('practical-simulations');
+    if (simulation) simulationNotice(simulation);
+
+    let previousPane, previousRoute;
+    const utilityReturn = new Map();
+    function showHomeRoute() {
+      const current = route();
+      if (previousRoute !== current && ['study-ai', 'study-chat'].includes(current)) {
+        utilityReturn.set(current, previousRoute || (current === 'study-chat' ? 'phone-more' : 'home-overview'));
+      }
+      const social = current === 'study-social' || current === 'social';
+      const pane = social ? 'social' : current.startsWith('phone-room:') ? 'room' : current === 'phone-study' ? 'study' : current === 'phone-more' ? 'more'
+        : current === 'learn' || learnView?.matches(current) || learnIds.has(current) || byId(current)?.dataset.slPhonePane === 'library'
+          ? 'learn' : current === 'study-chat' ? 'more' : 'home';
+      root.dataset.slPhoneView = pane;
+      const featured = learnIds.has(current) && byId(current);
+      root.toggleAttribute('data-sl-phone-library', Boolean(featured));
+      libraryBack.hidden = !featured || Boolean(learnView);
+      const backTarget = pane === 'room' ? '#phone-study' : pane === 'learn' ? (featured ? '#learn' : learnView?.back(current)) : null;
+      back.hidden = !backTarget;
+      if (backTarget) {
+        back.href = backTarget;
+        back.setAttribute('aria-label', pane === 'room' ? 'Back to Study overview' : 'Back to learning resources');
+      }
+      brandMark.hidden = Boolean(backTarget);
+      brandTitle.textContent = pane === 'learn' ? learnView?.title(current) || 'Learn'
+        : pane === 'room' ? 'Live Study Room' : pane === 'study' ? 'Study' : pane === 'more' ? 'More' : 'StudyLab';
+      if (pane === 'learn' && !featured) learnView?.render(current);
+      for (const section of main.querySelectorAll('[data-sl-phone-library-item]')) {
+        section.toggleAttribute('data-sl-phone-library-active', section === featured);
+      }
+      setTab(pane === 'room' ? 'study' : pane);
+      if (pane === 'room') openRoom(current.split(':')[1]);
+      else ++roomRequest;
+      if (previousPane && (previousPane !== pane || (pane === 'learn' && previousRoute !== current))) {
+        window.scrollTo(0, 0);
+        animate(pane === 'learn' ? learn : pane === 'study' ? study : pane === 'room' ? roomPane : pane === 'more' ? more : pane === 'home' ? overview : null);
+      }
+      previousPane = pane;
+      previousRoute = current;
+      if (featured) requestAnimationFrame(() => window.scrollTo(0, 0));
+      window.StudyLabPhoneSocial?.(social);
+      if (social) openRequestedNotifications();
+      else requestedNotifications = false;
+      for (const [hash, selector] of [['study-ai', '[data-ai-launcher]'], ['study-chat', '[data-chat-button]']]) {
+        const trigger = find(selector);
+        if (!trigger) continue;
+        const open = trigger.getAttribute('aria-expanded') === 'true';
+        if (current === hash && !open) trigger.click();
+        if (current !== hash && open) trigger.click();
+      }
+    }
+    function handleUtility(hash, trigger) {
+      if (!trigger) return;
+      const observer = new MutationObserver(() => {
+        if (trigger.getAttribute('aria-expanded') !== 'true' && route() === hash) {
+          history.replaceState(history.state, '', '#' + (utilityReturn.get(hash) || (hash === 'study-chat' ? 'phone-more' : 'home-overview')));
+          showHomeRoute();
+        }
+      });
+      observer.observe(trigger, {attributes: true, attributeFilter: ['aria-expanded']});
+    }
+    addEventListener('hashchange', showHomeRoute);
+    document.addEventListener('DOMContentLoaded', () => {
+      byId('studyLabFeedPanel')?.addEventListener('studylab:social-notifications-ready', openRequestedNotifications);
+      byId('studyHeaderSearchButton')?.classList.add('sl-phone-header-control');
+      const quick = byId('studyQuickButton');
+      if (quick) quick.hidden = true;
+      const pet = byId('studylabPetLauncher');
+      if (pet) {
+        pet.classList.add('sl-phone-row');
+        customization.prepend(pet);
+      }
+      const feedback = find('[data-feedback-button], [data-feedback-launcher]');
+      if (feedback) {
+        feedback.classList.add('sl-phone-row');
+        settings.append(feedback);
+      }
+      const ai = find('[data-ai-launcher]');
+      const chat = find('[data-chat-button]');
+      if (ai) ai.hidden = true;
+      if (chat) chat.hidden = true;
+      handleUtility('study-ai', ai);
+      handleUtility('study-chat', chat);
+      showHomeRoute();
+    }, {once: true});
+    showHomeRoute();
+  }
+
+  function mountRoom() {
+    root.dataset.slPhonePage = 'room';
+    setTab('study');
+    const header = find('.room-site-header');
+    header?.classList.add('sl-phone-header');
+    const backLabel = find('.room-back span:last-child', header);
+    if (backLabel) backLabel.textContent = 'Study Room';
+    for (const selector of ['.room-science-bg', '.slr-theme-illustrations', '.slr-room-name-watermark']) find(selector)?.remove();
+    const rail = find('.sl-room-nav');
+    const sectionNav = make('nav', {class: 'sl-phone-segments', 'aria-label': 'Study Room sections'});
+    const panels = [
+      ['timerSection', 'Timer'], ['phone-attendance', 'People'], ['slLocalStudyAnalytics', 'Reports'],
+      ['slStudyWorkspace', 'Tasks'], ['leaderboardSection', 'Ranks'], ['slStreakPanel', 'Progress']
+    ];
+    for (const [id, label] of panels) sectionNav.append(link(label, '#' + id, 'sl-phone-segment'));
+    rail?.remove();
+    const top = find('.room-top');
+    if (top) top.hidden = true;
+    const stats = find('.room-stats');
+    const hero = find('.room-hero');
+    if (stats && hero) hero.replaceChildren(stats);
+    const content = find('.sl-room-content');
+    const attendance = find('.sl-attendance-column');
+    if (content && attendance) {
+      attendance.id = 'phone-attendance';
+      attendance.classList.add('room-panel');
+      content.append(attendance);
+      if (stats) attendance.prepend(stats);
+    }
+    const dailyRankValue = make('strong', {}, '—');
+    const weeklyRank = stats?.querySelector('.room-rank-stat');
+    const leaderboardHeading = find('#leaderboardSection .room-panel-head');
+    if (weeklyRank && leaderboardHeading) {
+      const dailyRank = make('div', {class:'room-stat room-rank-stat'});
+      dailyRank.append(dailyRankValue, make('span', {}, 'Your rank today'));
+      weeklyRank.querySelector('.room-rank-link')?.remove();
+      const ranks = make('div', {class:'sl-phone-rank-summary', role:'group', 'aria-label':'Your study time ranks'});
+      ranks.append(dailyRank, weeklyRank);
+      leaderboardHeading.after(ranks);
+    }
+    const analytics = byId('slLocalStudyAnalytics');
+    const tasks = byId('slStudyWorkspace') || byId('slTaskForm')?.closest('.sl-card');
+    if (tasks && content) {
+      tasks.id = 'slStudyWorkspace';
+      tasks.classList.add('room-panel');
+      content.append(tasks);
+    }
+    byId('roomDoodlesToggle')?.remove();
+    const appBody = find('.room-layout');
+    const tools = make('div', {class: 'sl-phone-room-tools', 'aria-label': 'Study Room tools'});
+    for (const selector of ['[data-chat-button]', '#slMiniTimerLauncher']) {
+      const control = find(selector);
+      if (control) tools.append(control);
+    }
+    const miniIcon = find('#slMiniTimerLauncher img', tools);
+    if (miniIcon) miniIcon.replaceWith(icon('study'));
+    const timerPanel = byId('timerSection');
+    const column = find('.sl-session-column', timerPanel);
+    const session = byId('sessionPanel');
+    const ownDailyRank = make('span', {class:'sl-phone-own-daily-rank'}, 'Your rank today —');
+    if (column && session) {
+      const installNote = find('.room-timer-install-note', column);
+      column.prepend(session);
+      const timerHeading = make('div', {class:'sl-phone-timer-heading'});
+      const timerKicker = find('.room-session-kicker', session);
+      timerKicker.textContent = 'Study timer';
+      timerKicker.before(timerHeading);
+      timerHeading.append(timerKicker, ownDailyRank);
+      byId('joinStudy').textContent = 'Start studying';
+      const label = find('label[for="studySubject"],label[for="studySubjectCombo"]', column);
+      if (label) {
+        label.textContent = 'Subject';
+        const subjectRow = make('div', {class:'sl-phone-room-subject'});
+        label.before(subjectRow);
+        subjectRow.append(label, byId('roomSubjectCombobox'), byId('studySubject'));
+      }
+      if (installNote) timerPanel.append(installNote);
+    }
+    const shortcuts = make('section', {class:'sl-phone-room-shortcuts', 'aria-label':'Study Room shortcuts'});
+    const manual = byId('slManualOpen'), manualNote = byId('slManualMaintenanceNote');
+    if (manual) {
+      const label = manual.firstElementChild;
+      if (label) label.replaceChildren('Add missed study time', make('small', {class:'sl-phone-manual-detail'}, 'Private reports only'));
+      shortcuts.append(manual);
+    }
+    if (manualNote) shortcuts.append(manualNote);
+    appBody.before(sectionNav);
+    if (column) column.after(shortcuts, tools);
+    else appBody.after(shortcuts, tools);
+
+    const mini = link('', '#timerSection', 'sl-phone-mini');
+    mini.hidden = true;
+    mini.setAttribute('aria-label', 'Return to your Study Room timer');
+    document.body.append(mini);
+    let selected;
+    let timerState = window.StudyRoomTimer?.getState();
+    function paintDailyRank() {
+      const rank = timerState?.dailyRank ? '#' + timerState.dailyRank : '—';
+      if (dailyRankValue.textContent === rank) return;
+      dailyRankValue.textContent = rank;
+      ownDailyRank.textContent = 'Your rank today ' + rank;
+    }
+    const format = value => [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60]
+      .map(num => String(num).padStart(2, '0')).join(':');
+    function paintMini() {
+      mini.hidden = !timerState?.sessionActive || selected === 'timerSection';
+      if (!mini.hidden) {
+        mini.textContent = timerState.status + ' · ' + format(Math.floor(timerState.elapsedSeconds || 0));
+      }
+    }
+    function showRoomRoute() {
+      const current = route();
+      const next = panels.some(([id]) => id === current && byId(id)) ? current : 'timerSection';
+      for (const [id] of panels) {
+        const node = byId(id);
+        if (node) node.toggleAttribute('data-sl-phone-inactive', id !== next);
+      }
+      for (const node of sectionNav.children) {
+        if (node.hash === '#' + next) node.setAttribute('aria-current', 'location');
+        else node.removeAttribute('aria-current');
+      }
+      if (selected && selected !== next) {
+        requestAnimationFrame(() => window.scrollTo(0, 0));
+        animate(byId(next));
+      }
+      shortcuts.hidden = next !== 'timerSection';
+      selected = next;
+      paintMini();
+    }
+    function switchRoomSection(event) {
+      const destination = event.target.closest('a[href^="#"]');
+      if (!destination || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== destination.hash) {
+        if (embeddedRoom) history.replaceState(history.state, '', destination.hash);
+        else history.pushState(history.state, '', destination.hash);
+      }
+      showRoomRoute();
+    }
+    sectionNav.addEventListener('click', switchRoomSection);
+    if (embeddedRoom) window.StudyLabPhoneOpenRoomSection = id => {
+      if (!roomSections.has(id)) return;
+      history.replaceState(history.state, '', '#' + id);
+      showRoomRoute();
+    };
+    mini.addEventListener('click', switchRoomSection);
+    if (analytics) find('h2', analytics).textContent = 'My Reports';
+    addEventListener('hashchange', showRoomRoute);
+    addEventListener('popstate', showRoomRoute);
+    if (route()) addEventListener('load', () => requestAnimationFrame(() => window.scrollTo(0, 0)), {once: true});
+    addEventListener('studylab:study-room-timer', event => {
+      timerState = event.detail;
+      paintMini();
+      paintDailyRank();
+    });
+    paintDailyRank();
+    showRoomRoute();
+  }
+})();

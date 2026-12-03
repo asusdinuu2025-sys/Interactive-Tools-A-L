@@ -2554,3 +2554,13 @@ html[data-theme="light"] .sl-feed-panel .sl-feed-notification-badge {
 .sl-feed-comment-identity:focus-visible{
   outline:2px solid rgba(101,202,255,.77);outline-offset:2px;
 }
+.sl-feed-comment-thread { position: relative; display: grid; gap: 6px; min-width: 0; }
+.sl-feed-comment-thread.has-more-comments { overflow-y: auto; scrollbar-width: thin; }
+.sl-feed-post-top > .sl-feed-profile-trigger { flex: 1 1 auto; align-items: center; min-width: 0; }
+.sl-feed-post-top .sl-feed-profile-copy { flex: 1 1 auto; min-width: 0; }
+.sl-feed-panel .sl-feed-post-top .sl-feed-post-name { display: flex; flex-wrap: nowrap; align-items: center; min-width: 0; }
+.sl-feed-post-top .sl-feed-post-name > .sl-social-identity-text { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-feed-post-top .sl-feed-post-name > :is(.sl-name-mark,.sl-plus-inline-badge) { flex: none; }
+.sl-feed-post-top .sl-feed-post-meta { display: grid; justify-items: end; align-content: start; flex: none; }
+.sl-feed-post-top .sl-feed-post-meta .sl-feed-post-date { margin: 0; }
+.sl-feed-post-top .sl-feed-post-menu-toggle { background: transparent !important; border: 0 !important; box-shadow: none !important; }

@@ -17,6 +17,8 @@
   const segment = location.pathname.split("/").filter(Boolean).pop() || "index";
   const pageKey = segment.replace(/\.html$/i, "").toLowerCase();
   const page = canonicalPages[pageKey] || segment;
+  const phone = document.documentElement.hasAttribute('data-sl-phone');
+  const mobileSetting = item => /^studylab-phone-settings-(content|sections|ads)$/.test(item.id);
   function safeURL(raw, image = false) {
     try {
       raw = String(raw || "").trim();
@@ -260,16 +262,17 @@
       if (builtins?.length) builtins[builtins.length - 1].after(more);
     }
   }
-  async function readPublished() {
+  async function readPublished(requestedPage = page) {
     // Public published content does not require a signed-in account or the
     // optional Supabase JavaScript SDK. This works on the resource subpages
     // even if their CDN-loaded authentication library failed to initialize.
     const endpoint = "https://zpvatyxdbshjuqgtexzw.supabase.co";
     const publicKey = "sb_publishable_zd8S3PcyicJX6Cgyh0ez8A_sUSTCuiB";
+    const phoneIds = ['content','sections'].map(key => 'studylab-phone-settings-' + key);
     let directError;
     try {
       const query = endpoint + "/rest/v1/studylab_site_content?select=payload&page=eq." +
-        encodeURIComponent(page) + "&limit=1000";
+        encodeURIComponent(requestedPage) + (phone ? '&id=in.(' + phoneIds.join(',') + ')&limit=' + phoneIds.length : '&limit=1000');
       const response = await fetch(query, {
         headers: { apikey: publicKey, Accept: "application/json" },
         cache: "no-store"
@@ -284,10 +287,10 @@
     // For unusual browser/network environments, retain the existing SDK path
     // as a fallback. Never require the user to be an administrator to read.
     const client = window.StudyLabAccount?.client ||
-      window.supabase?.createClient?.(endpoint, publicKey);
+      (window.StudyLabPhoneGetClient ? await window.StudyLabPhoneGetClient() : window.supabase?.createClient?.(endpoint, publicKey));
     if (!client) throw directError;
-    const result = await client.from("studylab_site_content")
-      .select("payload").eq("page",page).limit(1000);
+    const query = client.from("studylab_site_content").select("payload").eq("page",requestedPage);
+    const result = await (phone ? query.in('id', phoneIds).limit(phoneIds.length) : query.limit(1000));
     if (result.error) throw result.error;
     return (result.data || []).map(entry => entry.payload).filter(Boolean);
   }
@@ -313,20 +316,23 @@
   let lastAttemptAt = 0;
   async function start() {
     lastAttemptAt = Date.now();
+    if (phone && page !== "index.html") return;
     let records;
     try {
       records = await readPublished();
       document.querySelector("[data-cms-load-error]")?.remove();
     } catch (error) {
       console.warn("StudyLab published content could not load:",error);
-      showContentLoadError();
+      if (phone) window.StudyLabPhonePublishing?.useDefaults();
+      else showContentLoadError();
       return;
     }
     const client = window.StudyLabAccount?.client ||
+      (window.StudyLabPhoneGetClient ? await window.StudyLabPhoneGetClient() :
       window.supabase?.createClient?.(
         "https://zpvatyxdbshjuqgtexzw.supabase.co",
         "sb_publishable_zd8S3PcyicJX6Cgyh0ez8A_sUSTCuiB"
-      );
+      ));
     const draftMode = new URLSearchParams(location.search).get("admin-preview")==="1";
     if (config.mode === "preview") {
       // Sandboxed admin edits are private local overlays. Visitors only see
@@ -386,7 +392,8 @@
         }
       }
     }
-    apply(records);
+    if (phone) window.StudyLabPhonePublishing?.apply(records.filter(mobileSetting));
+    else apply(records.filter(item => !mobileSetting(item)));
     window.dispatchEvent(new CustomEvent("studylab-content-applied",{
       detail:{page,records:records.length}
     }));
@@ -395,8 +402,10 @@
     void start().catch((error)=>
       console.warn("StudyLab content refresh failed:",error));
   }
-  window.StudyLabContentReady = start().catch(error =>
-    console.warn("StudyLab initial content failed:", error));
+  window.StudyLabContentReady = start().catch(error => {
+    console.warn("StudyLab initial content failed:", error);
+    if (phone) window.StudyLabPhonePublishing?.useDefaults();
+  });
   // Returning from admin or browser back-forward cache should show new
   // published cards without a hard reload. Avoid excessive focus refetches.
   window.addEventListener("pageshow",event=>{

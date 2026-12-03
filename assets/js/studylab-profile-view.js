@@ -1000,11 +1000,17 @@
     return true;
   }
 
+  async function studySeconds(client,id){
+    const {data,error}=await client.rpc("studylab_profile_study_seconds",{p_user_id:id});
+    if(error||data==null||data==="")return null;
+    const seconds=Number(data);
+    return Number.isSafeInteger(seconds)&&seconds>=0 ? seconds : null;
+  }
+
   async function showStudyTime(client,id,isCurrent){
     try {
-      const {data,error}=await client.rpc("studylab_profile_study_seconds",{p_user_id:id});
-      const seconds=Number(data);
-      if(error||data===null||!Number.isSafeInteger(seconds)||seconds<0||!isCurrent())return;
+      const seconds=await studySeconds(client,id);
+      if(seconds===null||!isCurrent())return;
       const hours=Math.floor(seconds/3600);
       const minutes=Math.floor(seconds%3600/60);
       studyTimeNode.textContent="Total studied · "+hours.toLocaleString()+" h "+minutes+" m";
@@ -1078,6 +1084,6 @@
     void window.StudyLabPlus?.refreshProfile(dialog,avatarNode,nameNode,id,own,()=>serial===viewSequence&&!view.hidden&&viewedUserId===id);
   });
   Object.defineProperty(window,"StudyLabProfileView",{
-    value:Object.freeze({open}),writable:false,configurable:false
+    value:Object.freeze({open,studySeconds}),writable:false,configurable:false
   });
 })();

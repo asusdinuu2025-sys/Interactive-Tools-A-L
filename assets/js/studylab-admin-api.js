@@ -216,11 +216,13 @@
     }
     return { user, preview, liveData: Boolean(livePreviewStats) };
   }
-  async function content() {
+  async function content(device = 'pc') {
     requireAccess();
     const rows = preview
       ? state.content
       : await rpc("studylab_admin_content_list");
+    const phoneSetting = entry => /^studylab-phone-settings-(content|sections|ads)$/.test(entry.id);
+    if (device === 'phone') return (rows || []).filter(entry => phoneSetting(entry) && !entry.deleted);
     const map = new Map(
       seed.map((x) => [
         x.id,
@@ -229,6 +231,7 @@
     );
     for (const id of preview ? (state.deleted || []) : []) map.delete(id);
     for (const r of rows || []) {
+      if (phoneSetting(r)) continue;
       if (r.deleted) {
         map.delete(r.id);
         continue;

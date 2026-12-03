@@ -34,8 +34,8 @@ assert.ok(social.includes("StudyLabProfileView?.open({userId:post.author_id})"),
   "Author must open full profile viewer, not old popover");
 assert.ok(!social.includes('const popover = make("div","sl-feed-profile-popover")'),
   "Old post-owner mini popover must be replaced");
-assert.ok(room.includes("StudyLabFollow?.makeButton(id,{compact:true})"),
-  "Study Room follow pill missing");
+assert.ok(room.includes("StudyLabFollow?.makeButton(id,{compact:true,followOnly:true})"),
+  "Study Room inline Follow action missing");
 assert.ok(room.includes("id !== userId"),"Don't show Follow on your own Study Room card");
 assert.ok(viewer.includes('followAction.hidden=own') && viewer.includes('dialog.querySelector(".sl-pv-actions").hidden=!own'),
   "Owner Edit/Delete and visitor Follow buttons must be mutually exclusive");
@@ -222,19 +222,26 @@ button.isConnected=true;
 assert.equal(await follow.isFollowing(third),true);
 assert.equal(button.textContent,"Following","Already-followed button must show Following");
 const incoming = follow.makeButton(other);
+const inline = follow.makeButton(other, {compact:true,followOnly:true});
+inline.isConnected = true;
 incoming.isConnected = true;
 assert.equal(incoming.textContent,"Follow");
+assert.equal(inline.textContent,"Follow");
+assert.equal(inline.dataset.followUnavailable,undefined);
 followers.add(other);
 await follow.prefetch([other], {refresh:true});
 assert.equal(incoming.textContent,"Follow Back","A student who follows you should offer Follow Back");
+assert.equal(inline.dataset.followUnavailable,"true");
 await follow.toggle(other);
 assert.equal(incoming.textContent,"Following","Mutual follows use Following");
+assert.equal(inline.dataset.followUnavailable,"true");
 await follow.toggle(other);
 assert.equal(incoming.textContent,"Follow Back","Unfollowing preserves the incoming follow");
 followers.delete(other);
 refreshListeners.get("focus")();
 await new Promise(resolve=>setImmediate(resolve));
 assert.equal(incoming.textContent,"Follow","Returning to the tab refreshes incoming follows");
+assert.equal(inline.dataset.followUnavailable,undefined);
 const found=await follow.search("@test");
 assert.equal(found[0].username,"test_student");
 assert.equal(lastRpc.p_query,"test");

@@ -71,8 +71,11 @@
       const following = relationship?.following === true;
       const followBack = !following && relationship?.followsYou === true;
       const working=busyIds.has(id);
-      const label = following ? "Following" : followBack ? "Follow Back" : "Follow";
+      const followOnly = button.dataset.followOnly === "true";
+      const label = following ? "Following" : !followOnly && followBack ? "Follow Back" : "Follow";
       button.textContent = working ? "Updating…" : label;
+      if (followOnly && (following || followBack)) button.dataset.followUnavailable = "true";
+      else delete button.dataset.followUnavailable;
       button.classList.toggle("is-following",following);
       button.classList.toggle("is-follow-back",followBack);
       button.setAttribute("aria-pressed",String(following));
@@ -168,8 +171,9 @@
     if(!valid(id)||id===syncViewer())return null;
     const button=document.createElement("button");
     button.type="button";
-    button.className="sl-follow-btn"+(options.compact?" is-compact":"");
+    button.className="sl-follow-btn"+(options.compact?" is-compact":"")+(options.followOnly?" is-follow-only":"");
     button.dataset.followTarget=id;
+    if(options.followOnly)button.dataset.followOnly="true";
     button.textContent="Follow";
     button.setAttribute("aria-pressed","false");
     buttons.add(button);
@@ -182,7 +186,7 @@
     }
     button.addEventListener("click",async event=>{
       event.stopPropagation();
-      if(button.disabled)return;
+      if(button.disabled||button.dataset.followUnavailable)return;
       button.disabled=true;
       try{await toggle(id);}
       catch(err){

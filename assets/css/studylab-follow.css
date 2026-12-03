@@ -71,6 +71,18 @@ body.study-room-page[data-room-theme] .sl-follow-btn{
 }
 .room-person-card-top{gap:7px;align-items:flex-start}
 .room-person-card-top .room-person-status{flex:0 1 auto;max-width:100%;text-align:right}
+.sl-follow-btn.is-follow-only {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #83e8ff !important;
+  font-size: .75rem;
+  text-decoration: none;
+}
+html[data-theme="light"] .sl-follow-btn.is-follow-only { color: #176ab0 !important; }
+.sl-follow-btn.is-follow-only[data-follow-unavailable] { visibility: hidden; }
 @media(max-width:440px){
   .sl-feed-post-top .sl-follow-btn.is-compact{
     min-width:55px;

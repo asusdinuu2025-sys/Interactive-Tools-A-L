@@ -7,9 +7,11 @@
 
   const pagePath = window.location.pathname.replace(/\/+$/, "") || "/";
   const isStudyRoom = /\/study-room(?:\.html)?$/.test(pagePath);
-  if (window.__StudyLabLivingPetPR30) return;
+  if (document.documentElement.hasAttribute("data-sl-phone-embedded") || window.__StudyLabLivingPetPR30) return;
   window.__StudyLabLivingPetPR30 = true;
 
+  const phoneLayout = Boolean(document.documentElement.dataset.slPhone);
+  const phonePositionKey = "studylab-phone-pet-position";
   const IDLE_MS = 7000;
   const KEY = {
     enabled: "studylab-pet-enabled",
@@ -46,6 +48,17 @@
   function readBool(key, fallback) {
     return read(key, String(fallback)) === "true";
   }
+
+  function readPhonePosition() {
+    if (!phoneLayout) return null;
+    try {
+      const value = JSON.parse(read(phonePositionKey, "null"));
+      if (value && [value.x, value.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) return value;
+    } catch (_) {}
+    return null;
+  }
+
+  let preferredPhonePosition = readPhonePosition();
 
   const emptyBrain = () => ({
     lastThought: "", recentThoughts: [], lastTopic: "", lastKind: "",
@@ -256,7 +269,6 @@
             '<path d="M26 2L20 8L22 11L16 14L18 18L11 24"></path>' +
             '<path d="M20 8L26 9"></path>' +
           '</svg>' +
-          '<span class="sl-pet-hem" aria-hidden="true"><i></i><i></i><i></i></span>' +
         '</div>' +
         '<div class="sl-pet-zzz" aria-hidden="true"><span>Z</span><span>z</span><span>z</span></div>' +
       '</div>' +
@@ -274,13 +286,13 @@
         '<div><strong>StudyLab Pet</strong><small>Your little study companion</small></div>' +
         '<button class="sl-pet-panel-close" type="button" data-pet-close aria-label="Close pet controls">×</button>' +
       '</div>' +
-      '<div class="sl-pet-setting"><span>Pet</span><div class="sl-pet-setting-buttons">' +
+      '<div class="sl-pet-setting"><span>Pet</span><div class="sl-pet-setting-buttons" role="group" aria-label="Pet visibility">' +
         '<button type="button" data-pet-enable>Enable</button><button type="button" data-pet-disable>Disable</button>' +
       '</div></div>' +
-      '<div class="sl-pet-setting"><span>Eye colour</span><div class="sl-pet-setting-buttons">' +
+      '<div class="sl-pet-setting"><span>Eye colour</span><div class="sl-pet-setting-buttons" role="group" aria-label="Eye colour">' +
         '<button type="button" data-pet-eye="cyan">Cyan</button><button type="button" data-pet-eye="pink">Pink</button>' +
       '</div></div>' +
-      '<div class="sl-pet-setting"><span>Message box</span><div class="sl-pet-setting-buttons">' +
+      '<div class="sl-pet-setting"><span>Message box</span><div class="sl-pet-setting-buttons" role="group" aria-label="Pet messages">' +
         '<button type="button" data-pet-bubble-enable>Enable</button><button type="button" data-pet-bubble-disable>Disable</button>' +
       '</div></div>' +
     '</aside>'
@@ -313,7 +325,10 @@
   resetMemory.type = "button";
   resetMemory.className = "sl-pet-reset-memory";
   resetMemory.textContent = "Reset pet memory";
-  panel.append(resetMemory);
+  const memoryRow = document.createElement("footer");
+  memoryRow.className = "sl-pet-panel-footer";
+  memoryRow.append(resetMemory);
+  panel.append(memoryRow);
   resetMemory.addEventListener("click", () => {
     if (!window.confirm("Reset this pet’s memories in this browser?")) return;
     state.brain = emptyBrain();
@@ -329,8 +344,8 @@
     const label=document.createElement("span");label.textContent="Pet Studio";
     const button=document.createElement("button");button.type="button";button.className="sl-plus-profile-entry";button.textContent="Customize ✦";
     button.addEventListener("click",()=>void plus.openStudio("pet"));
-    row.append(label,button);panel.append(row);
-    character.dataset.plusAppearancePending="true";
+    row.append(label,button);memoryRow.before(row);
+    if (!phoneLayout) character.dataset.plusAppearancePending="true";
     let generation=0;
     async function refreshPlusPet() {
       const g = ++generation;
@@ -398,10 +413,31 @@
   ];
 
   function safeX() {
-    return (window.innerWidth <= 720 ? 41 : 45) * Number(slider.value) / 100;
+    return (phoneLayout || window.innerWidth <= 720 ? 41 : 45) * Number(slider.value) / 100;
   }
 
   function safeY() {
+    if (phoneLayout) {
+      const viewport = window.visualViewport;
+      const top = viewport?.offsetTop || 0;
+      let bottom = top + (viewport?.height || window.innerHeight);
+      const radius = safeX();
+      let headerBottom = top;
+      const headers = ".sl-phone-header, .study-room-page .sl-phone-segments, .sl-feed-panel[data-phone-feed] .sl-feed-head, .study-chat-panel:not([hidden]) .study-chat-head";
+      for (const header of document.querySelectorAll(headers)) {
+        if (getComputedStyle(header).visibility === "hidden") continue;
+        const rect = header.getBoundingClientRect();
+        if (rect.height) headerBottom = Math.max(headerBottom, rect.bottom);
+      }
+      const footers = ".sl-phone-nav, .sl-phone-mini:not([hidden]), .study-chat-panel:not([hidden]) .study-chat-compose, #studylabPetPanel:not([hidden])";
+      for (const footer of document.querySelectorAll(footers)) {
+        if (getComputedStyle(footer).visibility === "hidden") continue;
+        const rect = footer.getBoundingClientRect();
+        if (rect.height && rect.top > top + 2 * radius) bottom = Math.min(bottom, rect.top);
+      }
+      const max = Math.max(top + radius, bottom - radius - 6);
+      return {min: Math.min(headerBottom + radius, max), max};
+    }
     return {
       min: 74,
       max: Math.max(94, window.innerHeight - 82)
@@ -415,9 +451,21 @@
     return dx < 0 ? "left" : "right";
   }
 
-  function setPosition(x, y) {
-    const half = safeX();
+  function restorePhonePosition() {
+    if (state.pointerId !== null) return;
+    // Route changes and temporary viewport bounds never replace the saved anchor.
+    const x = (preferredPhonePosition?.x ?? .84) * innerWidth;
+    const y = (preferredPhonePosition?.y ?? .19) * innerHeight;
     const bounds = safeY();
+    if (goalCelebrationUntil) {
+      goalBounceOriginX = x;
+      goalBounceOriginY = clamp(y, bounds.min, bounds.max);
+    }
+    setPosition(x, y, bounds);
+  }
+
+  function setPosition(x, y, bounds = safeY()) {
+    const half = safeX();
 
     state.x = clamp(x, half, window.innerWidth - half);
     state.y = clamp(y, bounds.min, bounds.max);
@@ -431,23 +479,22 @@
   }
 
   let lastBodyX = state.x, lastBodyY = state.y;
-  let heading = 0, hem = 0;
+  // Unrotated Droplet art faces down-right and Cloud art faces slightly up-right.
+  const frontAngles = { orbit: 30, cloud: -15 };
+  let heading = 0;
   function updateBodyMotion() {
     if (reducedMotion) return;
     const dx = state.x - lastBodyX, dy = state.y - lastBodyY;
     lastBodyX = state.x;
     lastBodyY = state.y;
     const model = character.dataset.plusModel;
-    if (model === "cloud" || model === "orbit") {
-      const moving = Math.hypot(dx, dy) >= .07;
-      const target = moving ? Math.atan2(dy, dx) * 180 / Math.PI + (model === "orbit" ? 90 : 0) : 0;
-      const turn = ((target - heading + 540) % 360) - 180;
-      heading = (heading + turn * .19) % 360;
-      character.style.setProperty("--pet-heading", heading.toFixed(2) + "deg");
-    } else if (model === "ghost") {
-      hem += (clamp(-dx * 4, -21, 21) - hem) * .16;
-      character.style.setProperty("--pet-hem-sway", hem.toFixed(2) + "deg");
-    }
+    const front = frontAngles[model];
+    if (front === undefined) return;
+    const moving = Math.hypot(dx, dy) >= .07;
+    const target = moving ? Math.atan2(dy, dx) * 180 / Math.PI - front : 0;
+    const turn = ((target - heading + 180) % 360 + 360) % 360 - 180;
+    heading = (heading + turn * .19) % 360;
+    character.style.setProperty("--pet-heading", heading.toFixed(2) + "deg");
   }
 
   function positionThought() {
@@ -461,6 +508,7 @@
   }
 
   function savePosition() {
+    if (phoneLayout) return;
     save(KEY.x, Math.round(state.x));
     save(KEY.y, Math.round(state.y));
   }
@@ -576,6 +624,7 @@
   }
 
   function startNormalMove() {
+    if (phoneLayout) return;
     if (
       !state.enabled ||
       state.sleeping ||
@@ -754,7 +803,8 @@
   }
 
   function runEnableCircles(done) {
-    if (reducedMotion) {
+    if (phoneLayout || reducedMotion) {
+      if (phoneLayout) restorePhonePosition();
       done?.();
       return;
     }
@@ -1050,7 +1100,7 @@
     state.gazeTargetY = 0;
     state.gazeX = 0;
     state.gazeY = 0;
-    chooseAngerEvadeTarget();
+    if (!phoneLayout) chooseAngerEvadeTarget();
     showThought(petName ? "Stop, " + petName + "!" : "Stop poking me.", 1500, false, false);
 
     clearTimeout(state.angerTimer);
@@ -1110,8 +1160,7 @@
     }
     character.dataset.state = "sleeping";
     character.style.removeProperty("--pet-heading");
-    character.style.removeProperty("--pet-hem-sway");
-    heading = hem = 0;
+    heading = 0;
     hideThought();
   }
 
@@ -1270,8 +1319,13 @@
 
     character.releasePointerCapture?.(event.pointerId);
 
-    save(KEY.x, Math.round(state.x));
-    save(KEY.y, Math.round(state.y));
+    if (phoneLayout) {
+      if (dragged && event.type !== "pointercancel") {
+        preferredPhonePosition = {x: state.x / innerWidth, y: state.y / innerHeight};
+        save(phonePositionKey, JSON.stringify(preferredPhonePosition));
+      }
+      if (dragged) restorePhonePosition();
+    } else savePosition();
 
     if (!dragged && event.type !== "pointercancel") {
       const bounds = character.getBoundingClientRect();
@@ -1634,37 +1688,25 @@
 
     const rect = target.getBoundingClientRect();
 
-    // Keep the existing pet just to the left of the active field, never on top
-    // of the text or select control. Keep it there for as long as the field is active.
-    // The pet is 90px wide and positioned by its center, so leave a clear gap
-    // between its right edge and the field's left edge.
-    const petHalfWidth = 45;
-    const fieldGap = 12;
-    const targetX = clamp(
-      rect.left - petHalfWidth - fieldGap,
-      safeX() + 4,
-      window.innerWidth - safeX() - 4
-    );
-    const targetY = clamp(
-      rect.top + rect.height / 2,
-      safeY().min + 5,
-      safeY().max - 5
-    );
+    if (!phoneLayout) {
+      // The desktop pet approaches the field from the side.
+      const bounds = safeY();
+      const targetX = clamp(rect.left - 57, safeX() + 4, innerWidth - safeX() - 4);
+      const targetY = clamp(rect.top + rect.height / 2, bounds.min + 5, bounds.max - 5);
+      state.targetX = targetX;
+      state.targetY = targetY;
+      state.moveMode = "burst";
+      state.moving = true;
+      state.pauseUntil = 0;
 
-    state.targetX = targetX;
-    state.targetY = targetY;
-    state.moveMode = "burst";
-    state.moving = true;
-    state.sleeping = false;
-    state.pauseUntil = 0;
-
-    const dx = targetX - state.x;
-    const dy = targetY - state.y;
-    const distance = Math.max(1, Math.hypot(dx, dy));
-    const speed = Math.max(220, profile().speed * 2.35);
-    state.velocityX = dx / distance * speed;
-    state.velocityY = dy / distance * speed;
-    character.dataset.moving = "true";
+      const dx = targetX - state.x;
+      const dy = targetY - state.y;
+      const distance = Math.max(1, Math.hypot(dx, dy));
+      const speed = Math.max(220, profile().speed * 2.35);
+      state.velocityX = dx / distance * speed;
+      state.velocityY = dy / distance * speed;
+      character.dataset.moving = "true";
+    }
 
     // Look toward the beginning of the active field while staying outside it.
     setGazeTarget(
@@ -1983,20 +2025,41 @@
     scheduleLife();
   });
 
-  window.addEventListener("resize", () => {
-    setPosition(
-      clamp(state.x, safeX(), window.innerWidth - safeX()),
-      clamp(state.y, safeY().min, safeY().max)
-    );
-  }, { passive: true });
+  if (phoneLayout) {
+    let positionFrame = 0;
+    const schedulePosition = () => {
+      if (positionFrame) return;
+      positionFrame = requestAnimationFrame(() => {
+        positionFrame = 0;
+        restorePhonePosition();
+      });
+    };
+    window.addEventListener("resize", schedulePosition, {passive: true});
+    window.visualViewport?.addEventListener("resize", schedulePosition, {passive: true});
+    window.visualViewport?.addEventListener("scroll", schedulePosition, {passive: true});
+    window.addEventListener("hashchange", schedulePosition);
+    window.addEventListener("pageshow", schedulePosition);
+    slider.addEventListener("input", schedulePosition);
+    const observer = new MutationObserver(schedulePosition);
+    observer.observe(panel, {attributeFilter:["hidden"]});
+    observer.observe(document.documentElement, {attributeFilter:["data-sl-phone-view", "data-sl-phone-away-mini", "data-sl-phone-keyboard"]});
+  } else {
+    window.addEventListener("resize", () => setPosition(state.x, state.y), {passive: true});
+  }
 
   let lifeFrame = 0;
   function scheduleLife() {
     if (!lifeFrame && state.enabled && !state.sleeping && !document.hidden) lifeFrame = requestAnimationFrame(lifeLoop);
   }
+  let lastPhoneFrame = 0;
   function lifeLoop(timestamp) {
     lifeFrame = 0;
     if (!state.enabled || state.sleeping || document.hidden) return;
+    if (phoneLayout && !state.dragging && !goalCelebrationUntil && timestamp - lastPhoneFrame < 32) {
+      scheduleLife();
+      return;
+    }
+    if (phoneLayout) lastPhoneFrame = timestamp;
     updateGaze();
     updateNormalMove(timestamp);
 
@@ -2030,7 +2093,7 @@
     if (state.angerUntil > time) {
       state.gazeTargetX = 0;
       state.gazeTargetY = 0;
-      updateAngerEvade(timestamp);
+      if (!phoneLayout) updateAngerEvade(timestamp);
     } else if (state.angerUntil <= time && state.angerLevel > 0) {
       state.angerLevel = 0;
       state.angerUntil = 0;
@@ -2058,7 +2121,8 @@
   }
 
   character.dataset.eye = state.eye;
-  setPosition(state.x, state.y);
+  if (phoneLayout) restorePhonePosition();
+  else setPosition(state.x, state.y);
   markActivity();
   updateControls();
 
@@ -2235,8 +2299,10 @@
     const half = safeX();
     const otherSide = rect.left >= half * 2 + 12 ? rect.left - half - 12 : rect.right + half + 12;
     if (rect.width && otherSide >= half && otherSide <= window.innerWidth - half) {
-      stopNormalMove();
-      setPosition(otherSide, rect.top + rect.height / 2);
+      if (!phoneLayout) {
+        stopNormalMove();
+        setPosition(otherSide, rect.top + rect.height / 2);
+      }
       setGazeTarget(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
     }
     const message = button.classList.contains("is-following")

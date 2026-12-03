@@ -177,6 +177,7 @@
     if(url.pathname==="/"&&url.hash==="#profile"){openProfile();return;}
     if(url.pathname==="/"&&url.hash==="#study-chat"){openChat();return;}
     if(url.pathname==="/"&&url.hash==="#about-studylab"){openAbout();return;}
+    if(window.StudyLabPhoneNavigate?.(url))return;
     if(url.pathname===location.pathname&&!url.search&&url.hash){
       const section=document.getElementById(decodeURIComponent(url.hash.slice(1)));
       if(section){
@@ -299,7 +300,7 @@
     return result;
   }
   async function loadAnnouncements(){
-    if(!client||!card)return;
+    if(!card||!client)return;
     const generation=++loadGeneration;
     const [{data,error}, sponsors] = await Promise.all([
       readBanners(true), window.StudyLabSponsored?.banners(client) || [],

@@ -39,8 +39,10 @@
   unread.hidden=true;
   alertsToggle.append(unread);
   // Place Search directly beside the existing likes/comments bell.
-  actions.insertBefore(alertsToggle,bell);
-  actions.insertBefore(searchToggle,bell);
+  const firstToggle = panel.dataset.phoneFeed === "true" ? searchToggle : alertsToggle;
+  const secondToggle = firstToggle === searchToggle ? alertsToggle : searchToggle;
+  actions.insertBefore(firstToggle,bell);
+  actions.insertBefore(secondToggle,bell);
 
   const searchPanel=el("section","sl-follow-popover sl-follow-search-panel");
   const searchHead=el("div","sl-follow-popover-head");
@@ -195,6 +197,7 @@
   }
   async function loadAlerts(){
     if(loadingAlerts)return;
+    if(!window.StudyLabAccount?.client){updateUnread(0);return;}
     const own=follow.currentId();
     if(!own){updateUnread(0);return;}
     loadingAlerts=true;

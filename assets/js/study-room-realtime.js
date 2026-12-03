@@ -69,6 +69,7 @@
   }
 
   let selectedBoard = 'daily';
+  let dailyRank = null;
   const dayKey = date => new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(date);
@@ -126,6 +127,7 @@
   }
   function say(text, isError = false) {
     notice.textContent = text;
+    notice.removeAttribute('data-sl-phone-room-connected');
     notice.style.borderColor = isError ? 'rgba(255,105,105,.35)' : '';
     notice.style.color = isError ? '#ef4444' : '';
   }
@@ -238,13 +240,17 @@
       targetHours.querySelector('option[data-legacy-target="true"]')?.remove();
     }
     hadActiveSession = hasSession;
-    join.textContent = sessionAction === 'start' ? "Starting…" : "Start";
+    join.textContent = sessionAction === 'start' ? "Starting…" :
+      document.documentElement.hasAttribute('data-sl-phone') ? "Start studying" : "Start";
     pause.textContent = sessionAction === 'continue' ? "Continuing…" :
       sessionAction === 'pause' ? "Pausing…" :
       hasSession && !isRunning && !isAway ? "Continue" : "Pause";
     leave.textContent = "End";
     status.textContent = isAway ? "Away" : isRunning ? "Studying" : hasSession ? "Paused" : "Not studying";
     panel.classList.toggle("is-studying", isRunning);
+    if (document.documentElement.hasAttribute('data-sl-phone')) {
+      label.toggleAttribute('data-sl-phone-idle', !hasSession);
+    }
     label.textContent = isAway
       ? "Away · timer continues until the selected target, then pauses"
       : isRunning
@@ -276,7 +282,26 @@
   function setLiveText(node, value) {
     const label = String(value ?? '');
     if (!node) return;
-    if(node.matches('.room-person-card-name')){let text=node.querySelector(":scope > .sl-plus-name-text");if(!text){for(const child of [...node.childNodes])if(child.nodeType===3)child.remove();text=document.createElement("span");text.className="sl-plus-name-text";node.prepend(text);}if(text.textContent!==label)text.textContent=label;return;}if(node.matches('.room-rank-info strong')){let text=[...node.childNodes].find(n=>n.nodeType===3);if(!text){text=document.createTextNode(label);node.prepend(text);}else if(text.nodeValue!==label)text.nodeValue=label;return;}
+    const rankName = node.matches('.room-rank-info strong');
+    const phoneRankName = rankName && document.documentElement.hasAttribute('data-sl-phone');
+    if (phoneRankName || node.matches('.room-person-card-name')) {
+      const className = phoneRankName ? 'sl-phone-rank-name' : 'sl-plus-name-text';
+      let text = node.querySelector(':scope > .' + className);
+      if (!text) {
+        for (const child of [...node.childNodes]) if (child.nodeType === 3) child.remove();
+        text = document.createElement('span');
+        text.className = className;
+        node.prepend(text);
+      }
+      if (text.textContent !== label) text.textContent = label;
+      return;
+    }
+    if (rankName) {
+      const text = [...node.childNodes].find(child => child.nodeType === 3);
+      if (!text) node.prepend(document.createTextNode(label));
+      else if (text.nodeValue !== label) text.nodeValue = label;
+      return;
+    }
     if (node.textContent !== label) node.textContent = label;
   }
   window.addEventListener("studylab:follow-error", event => {
@@ -301,6 +326,10 @@
     const rankedToday = rankedRoomRows('daily');
     const dailyPositions = new Map(rankedToday.map((r, i) => [String(r.user_id), i + 1]));
     const crownId = rankedToday[0]?.score > 0 ? String(rankedToday[0].user_id) : null;
+    if (document.documentElement.hasAttribute('data-sl-phone')) {
+      const position = dailyPositions.get(String(userId));
+      dailyRank = rankedToday[position - 1]?.score > 0 ? position : null;
+    }
     if (active.length === 0) {
       let empty = people.querySelector('.room-empty');
       if (!empty || people.children.length !== 1) {
@@ -348,7 +377,7 @@
       // Small translucent follow button is independent of timer/ranking UI.
       // Never add one to your own card or create duplicates on live refresh.
       if (id !== userId && !card.querySelector('.sl-follow-btn')) {
-        const followButton = window.StudyLabFollow?.makeButton(id,{compact:true});
+        const followButton = window.StudyLabFollow?.makeButton(id,{compact:true,followOnly:true});
         if (followButton) card.querySelector('.room-person-follow-slot')?.append(followButton);
       }
       const avatar = card.querySelector('.room-avatar');
@@ -632,7 +661,8 @@
       sessionStartedAt: member?.session_started_at || null,
       targetReachedAt: member?.session_target_reached_at || null,
       updatedAt: member?.updated_at || null,
-      sessionExpiredAt: member?.session_expired_at || null
+      sessionExpiredAt: member?.session_expired_at || null,
+      dailyRank
     };
   }
   function emitTimerState() {
@@ -789,6 +819,7 @@
       });
       await heartbeat();
       say('Connected to the shared Study Room. Attendance and leaderboard updates are live.');
+      if (document.documentElement.hasAttribute('data-sl-phone')) notice.setAttribute('data-sl-phone-room-connected', '');
     } catch (e) {
       console.error(e);
       say('Supabase connection failed: ' + e.message + '. Check the project URL/key, anonymous sign-in, and SQL setup.', true);

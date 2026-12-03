@@ -29,11 +29,11 @@ const resize=(x,y,t=false)=>{width=x;height=y;coarse=t;for(const m of media.valu
 const assertDrawer=()=>{assert.equal(mode(),"drawer");assert.equal(rail.querySelector(".sl-home-sidebar-scroll"),null);assert.equal(rail.querySelector(".sl-home-sidebar-nav").parentNode,rail);assert.equal(toggle.hidden,false);assert.ok(rail.hasAttribute("inert"));assert.equal(shade.hidden,true);toggle.click();assert.ok(rail.classList.contains("is-mobile-open"));assert.equal(rail.hasAttribute("inert"),false);assert.equal(toggle.getAttribute("aria-expanded"),"true");};
 assert.equal(mode(),"desktop");assert.equal(toggle.hidden,true);assert.equal(rail.classList.contains("is-collapsed"),false);
 const scroll=rail.querySelector(".sl-home-sidebar-scroll"),scrollBody=scroll.querySelector(".sl-home-sidebar-scroll-body");
-const scrollFooter=rail.querySelector(".sl-home-sidebar-scroll-footer"),more=scrollFooter.querySelector("button");
+assert.equal(rail.querySelector(".sl-home-sidebar-scroll-more"),null,"native scrollbar needs no separate control");
 assert.equal(scrollBody.querySelector(".sl-home-quick-actions"),rail.querySelector(".sl-home-quick-actions"));
 assert.equal(rail.querySelector(".sl-home-sidebar-head").parentNode,rail,"header must remain outside the scrolling body");
 assert.equal(scroll.parentNode,rail);
-assert.equal(more.getAttribute("aria-controls"),scroll.id);
+assert.match(css,/overflow-y:auto;overflow-x:hidden/);
 assert.equal(rail.querySelector(".sl-home-quick-actions").children.length,5);
 assert.match(html,/data-sidebar-plus aria-label="Plus Studio"/);
 collapse.click();assert.ok(rail.classList.contains("is-collapsed"));

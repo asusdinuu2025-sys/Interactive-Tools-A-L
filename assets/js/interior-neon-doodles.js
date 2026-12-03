@@ -4,6 +4,7 @@
    No changes to timers, navigation, resources, or stored settings. */
 (() => {
   "use strict";
+  if (document.documentElement?.dataset.slPhone) return;
   const page = document.body?.dataset.slNeonPage;
   if (!page || page === "telegram" || document.querySelector(".sl-neon-layer")) return;
 

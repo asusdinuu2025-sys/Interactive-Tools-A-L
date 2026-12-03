@@ -1,6 +1,7 @@
 (function () {
   "use strict";
   const seenKey = "studylab-sponsored-popup-v2";
+  const mobile = document.documentElement.hasAttribute("data-sl-phone");
   let pending = false;
   let current;
 
@@ -56,7 +57,8 @@
 
   function homeVisible() {
     const gateway = document.getElementById("studylab-auth-gateway");
-    return !document.hidden && !window.StudyLabBanned && (!gateway || gateway.hidden) && !document.querySelector("dialog[open],.study-room-page") && !/study-room/i.test(location.pathname);
+    return (!mobile || document.documentElement.dataset.slPhoneView === 'home') &&
+      !document.hidden && !window.StudyLabBanned && (!gateway || gateway.hidden) && !document.querySelector("dialog[open],.study-room-page") && !/study-room/i.test(location.pathname);
   }
 
   function hasOfficialMessage() {
@@ -72,7 +74,7 @@
       await account?.ready;
       const user = account?.getUser?.();
       if (!user || user.is_anonymous || !account.client) return;
-      const {data:settings,error:settingsError}=await account.client.rpc("studylab_ad_settings");
+      const {data:settings,error:settingsError} = await account.client.rpc("studylab_ad_settings");
       if(settingsError||!settings?.popup_enabled)return;
       const key=seenKey+":"+user.id;
       let record;
@@ -80,7 +82,7 @@
       if(record?.day!==day)record={day,count:0,last:0,ads:{}};
       const interval=Math.max(15,Number(settings.min_interval)||15)*60000;
       if(record.count>=Math.min(5,Math.max(1,Number(settings.daily_limit)||2))||Date.now()-record.last<interval)return;
-      const { data, error } = await account.client.rpc("studylab_sponsored_campaigns", { p_popup: true });
+      const {data,error} = await account.client.rpc("studylab_sponsored_campaigns", { p_popup: true });
       const item = Array.isArray(data)?data.filter(ad=>(record.ads?.[ad.id]||0)<2).sort((a,b)=>(record.ads?.[a.id]||0)-(record.ads?.[b.id]||0))[0]:null;
       if (error || !item || !homeVisible() || hasOfficialMessage() || account.getUser()?.id !== user.id) return;
       const url=item.link?new URL(item.link):null;
@@ -89,6 +91,7 @@
       box.className = "slpopup-toast slpopup-sponsored sl-ad-creative";
       styleCreative(box,item.design);
       box.dataset.sponsored = "true";
+      if (mobile) box.dataset.phoneSponsored = "true";
       box.dataset.sponsoredPlacement = item.placement;
       box.dataset.adAccent = item.accent;
       box.setAttribute("aria-label", "Sponsored");
@@ -143,8 +146,16 @@
   }
 
   window.StudyLabSponsored = Object.freeze({ banners,styleCreative,track });
-  const schedule = () => setTimeout(openPopup, 1500);
+  let scheduled = 0;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = setTimeout(() => {
+      scheduled = 0;
+      void openPopup();
+    }, 1500);
+  }
   window.addEventListener("studylab-home-entered", schedule);
+  if (mobile) window.addEventListener("hashchange", () => { if (homeVisible()) schedule(); else close(); });
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedule();else close();});
   setInterval(openPopup,900000);
   document.addEventListener("studylab:plus-changed", close);

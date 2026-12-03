@@ -291,6 +291,8 @@
   });
 
   const placeholderName = name => /^Student\d{4}$/.test(String(name || ""));
+  const isStudyRoomPath = () => window.location.pathname.endsWith("/study-room.html") ||
+    (document.documentElement.hasAttribute("data-sl-phone") && /\/study-room\/?$/.test(window.location.pathname));
   const isBasicComplete = p => Boolean(p?.display_name && !placeholderName(p.display_name) &&
     p?.exam_year && p?.study_stream);
   const isFullComplete = p => Boolean(p?.profile_completed_at && isBasicComplete(p) &&
@@ -917,7 +919,7 @@
         const params = new URLSearchParams(window.location.search);
         // On the Study Room page, close the modal in place so the room appears
         // immediately behind it. The redirect is only for legacy home-page gates.
-        if (!window.location.pathname.endsWith("/study-room.html") &&
+        if (!isStudyRoomPath() &&
             params.get("completeProfile") === "1") {
           const returnTo = params.get("returnTo") || "";
           if (returnTo.startsWith("/") && !returnTo.startsWith("//") && !returnTo.includes("\\")) {
@@ -941,7 +943,7 @@
       setButtonProfile(p);
       const params = new URLSearchParams(window.location.search);
       const returnTo = params.get("returnTo") || "";
-      const isStudyRoomPage = window.location.pathname.endsWith("/study-room.html");
+      const isStudyRoomPage = isStudyRoomPath();
       requireFullProfile = isStudyRoomPage || (params.get("completeProfile") === "1" &&
         returnTo.startsWith("/study-room.html") && !returnTo.startsWith("//") && !returnTo.includes("\\"));
       if (requireFullProfile && !isFullComplete(p)) {

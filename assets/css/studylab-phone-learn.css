@@ -1,0 +1,153 @@
+/* Phone Learn library and same-document subject views. */
+.sl-phone-learn {
+  color: var(--ph-text);
+  min-width: 0;
+}
+.sl-phone-learn[hidden],
+.sl-phone-learn [hidden] {
+  display: none !important;
+}
+.sl-phone-learn h1 {
+  font-size: clamp(1.55rem, 6vw, 1.9rem);
+  line-height: 1.18;
+  margin: 0 0 14px;
+}
+.sl-phone-learn h2 {
+  color: var(--ph-text);
+  font-size: 1rem;
+  font-weight: 650;
+  margin: 18px 0 9px;
+}
+.sl-phone-learn :is(a,button,input,select):focus-visible {
+  outline: 2px solid var(--ph-accent);
+  outline-offset: 2px;
+}
+.sl-phone-learn svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--ph-accent);
+}
+.sl-phone-learn-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 12px;
+  min-height: 48px;
+  background: var(--ph-secondary);
+  border: 1px solid var(--ph-border);
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+.sl-phone-learn-search svg {
+  flex: 0 0 19px;
+}
+.sl-phone-learn-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  background: none;
+  color: var(--ph-text);
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 16px;
+}
+.sl-phone-learn-search input::placeholder { color: var(--ph-muted); }
+.sl-phone-learn-subjects, .sl-phone-learn-pack-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 9px;
+}
+.sl-phone-learn-subject, .sl-phone-learn-row {
+  box-sizing: border-box;
+  background: var(--ph-card);
+  color: var(--ph-text);
+  border: 1px solid var(--ph-border);
+  border-radius: 14px;
+  text-decoration: none;
+  text-align: start;
+}
+.sl-phone-learn-subject {
+  display: grid;
+  align-content: center;
+  align-items: start;
+  gap: 8px;
+  min-height: 72px;
+  padding: 10px 12px;
+  background: var(--ph-secondary);
+}
+.sl-phone-learn-subject strong, .sl-phone-learn-row strong {
+  font-size: .88rem;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+.sl-phone-learn-list:not(.sl-phone-learn-pack-grid) { display: grid; gap: 8px; }
+.sl-phone-learn-row {
+  display: grid;
+  grid-template-columns: 21px minmax(0,1fr) 16px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 57px;
+  padding: 10px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.sl-phone-learn-row-copy { display: grid; gap: 3px; }
+.sl-phone-learn-row-copy small { color: var(--ph-muted); font-size: .76rem; line-height: 1.35; }
+.sl-phone-learn-row > svg:last-child { width: 16px; height: 16px; color: var(--ph-muted); }
+.sl-phone-learn-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 9px 0;
+}
+.sl-phone-learn-filters button, .sl-phone-learn-selects select {
+  min-height: 44px;
+  border: 1px solid var(--ph-border);
+  border-radius: 10px;
+  background: var(--ph-secondary);
+  color: var(--ph-text);
+  padding: 6px 10px;
+  font: inherit;
+  font-size: .84rem;
+}
+.sl-phone-learn-filters button[aria-pressed="true"] {
+  color: var(--ph-accent);
+  border-color: var(--ph-accent);
+}
+.sl-phone-learn-selects {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 6px;
+}
+.sl-phone-learn-selects select { width: 100%; min-width: 0; }
+.sl-phone-learn-pack-grid .sl-phone-learn-row {
+  grid-template-columns: minmax(0,1fr);
+  gap: 8px;
+  align-content: start;
+}
+.sl-phone-learn-pack-grid .sl-phone-learn-row > svg { display: none; }
+.sl-phone-learn-cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 1;
+  background: var(--ph-secondary);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.sl-phone-learn-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sl-phone-learn-status { margin: 12px 0; color: var(--ph-muted); }
+.sl-phone-learn-source { display: inline-flex; align-items: center; min-height: 44px; margin-block: 8px; color: var(--ph-accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .sl-phone-learn :is(.sl-phone-learn-subject,.sl-phone-learn-row,.sl-phone-learn-search,.sl-phone-learn-filters button) {
+    transition: background-color 250ms, border-color 250ms, color 250ms;
+  }
+}

@@ -99,6 +99,12 @@
     return Object.assign(Object.create(null), ...await Promise.all(chunks));
   }
 
+  async function profileStats(id) {
+    const points = xpValue((await totals([id]))[id]);
+    if (points === null) return null;
+    return {points: numberFormat.format(points), level: progression(points)?.level ?? null};
+  }
+
   async function showProfile(node, id, isCurrent) {
     try {
       const value = (await totals([id]))[id];
@@ -480,7 +486,7 @@
   }
 
   root.StudyLabXP = Object.freeze({
-    showProfile, mountProgress, rpc, refreshOwn: () => ownRefresh?.()
+    showProfile, profileStats, mountProgress, rpc, refreshOwn: () => ownRefresh?.()
   });
 
   function init() {

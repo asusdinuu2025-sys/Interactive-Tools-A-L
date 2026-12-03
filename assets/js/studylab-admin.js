@@ -28,6 +28,8 @@
     page = 0,
     request = 0,
     info;
+  const deviceGroups = {Content:'content', Sections:'sections'};
+  const deviceTabs = new Map();
   const el = (tag, text, cls) => {
     const n = document.createElement(tag);
     if (text !== undefined) n.textContent = text;
@@ -259,6 +261,29 @@
 
   async function renderPanel(host, version) {
     host.replaceChildren();
+    if (deviceGroups[active] && window.StudyLabPhonePublishing) {
+      const group = deviceGroups[active];
+      const device = deviceTabs.get(group) || 'pc';
+      const switcher = el('div', undefined, 'sladmin-toolbar sladmin-device-scope');
+      switcher.setAttribute('role', 'group');
+      switcher.setAttribute('aria-label', active + ' device');
+      for (const [value, label] of [['pc','PC & tablet'], ['phone','Mobile phones']]) {
+        const toggle = button(label, async () => {
+          if ((deviceTabs.get(group) || 'pc') === value) return;
+          deviceTabs.set(group, value);
+          await render();
+          host.querySelector('.sladmin-device-scope button[aria-pressed="true"]')?.focus();
+        });
+        toggle.setAttribute('aria-pressed', String(value === device));
+        switcher.append(toggle);
+      }
+      host.append(switcher);
+      if (device === 'phone') {
+        const panel = el('div');
+        host.append(panel);
+        return window.StudyLabPhonePublishing.renderAdmin(panel, api, group);
+      }
+    }
     if (active === "Overview") return overview(host, version);
     if (active === "Analytics & Growth") return window.StudyLabAdminGrowth.render(host, api);
     if (active === "StudyLab Ads") return window.StudyLabAdminGrowth.campaigns(host, api);
@@ -1428,7 +1453,7 @@
           api.connectedPreview
             ? "Connected to the real StudyLab database. Granting rights, changing badges and publishing resources affect live data. Existing site layout remains on its deployed version until release."
             : api.readonlyLive
-              ? "Connected securely to real StudyLab profiles and statistics. This preview is read-only."
+              ? "Real StudyLab profiles and statistics are read-only. Preview edits stay on this device."
               : api.preview
                 ? "Sample content and changes stay on this device. No live database updates."
                 : "Published edits are visible to students. Drafts stay private.",

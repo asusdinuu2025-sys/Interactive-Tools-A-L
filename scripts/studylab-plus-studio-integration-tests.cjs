@@ -114,7 +114,14 @@ async function domTest(){
  assert.equal((await api.ownAppearance()).cover,"default");
  studio.querySelector(".sl-plus-apply").click();
  await wait(()=>d.querySelector(".sl-plus-plans")?.open);
+ assert.equal(d.querySelector(".sl-plus-grid").firstElementChild.classList.contains("is-plus"),false);
+ d.querySelector(".sl-plus-plans .sl-plus-close").click();
+ d.documentElement.dataset.slPhone="true";
+ studio.querySelector(".sl-plus-apply").click();
+ await wait(()=>d.querySelector(".sl-plus-grid"));
  const plan=d.querySelector(".sl-plus-plans");
+ assert.equal(plan.querySelector(".sl-plus-grid").firstElementChild.classList.contains("is-plus"),true);
+ delete d.documentElement.dataset.slPhone;
  plan.querySelector('[data-months="12"]').click();
  assert.match(plan.querySelector(".is-plus .sl-plus-price").textContent,/1,799/);
  plan.querySelector(".is-plus .sl-plus-action").click();
@@ -145,6 +152,10 @@ async function domTest(){
  const choice=model=>models.querySelector('[data-option-key="details.petModel"][data-choice="'+model+'"]');
  assert.equal(choice("default").getAttribute("aria-pressed"),"true");
  assert.equal(models.querySelectorAll('[data-option-key="details.petModel"]').length,9);
+ const codexTile=choice("codex").querySelector(".sl-plus-pet-thumbnail-robot");
+ assert.equal(codexTile.style.getPropertyValue("--sl-plus-pet-body"),"#5de7ff");
+ assert.equal(codexTile.style.getPropertyValue("--sl-plus-pet-trim"),"#5de7ff");
+ assert.equal(codexTile.style.getPropertyValue("--sl-plus-eye-color"),"#5de7ff");
  const sample=models.querySelector(".sl-plus-pet-sample");
  const mouthOption=value=>models.querySelector('[data-option-key="details.mouth"][data-choice="'+value+'"]');
  const petBubble=models.querySelector(".sl-plus-pet-bubble");

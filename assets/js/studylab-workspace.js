@@ -54,9 +54,9 @@ function refreshContinue(){
    a.href=href;const copy=E("span",null,"slws-resource-link");copy.append(E("strong",last.title),E("small","Last visited activity","slws-muted"));const arrow=E("span",null,"slws-activity-arrow");arrow.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';a.append(copy,arrow);
    a.addEventListener("click",event=>{
     const target=new URL(href);
-    if(target.hash==="#study-social"&&d.querySelector(".sl-feed-toggle")){event.preventDefault();const b=d.querySelector(".sl-feed-toggle");if(b.getAttribute("aria-expanded")!=="true")b.click();}
-    else if(target.hash==="#study-chat"&&(/\/study-room(?:\.html)?$/.test(target.pathname)===/\/study-room(?:\.html)?$/.test(location.pathname))&&d.querySelector("[data-chat-button]")){event.preventDefault();const b=d.querySelector("[data-chat-button]");if(b.getAttribute("aria-expanded")!=="true")b.click();}
-    else if(target.hash==="#study-ai"&&(/\/study-room(?:\.html)?$/.test(target.pathname)===/\/study-room(?:\.html)?$/.test(location.pathname))&&d.querySelector("[data-ai-launcher]")){event.preventDefault();const b=d.querySelector("[data-ai-launcher]");if(b.getAttribute("aria-expanded")!=="true")b.click();}
+    if(!d.documentElement.dataset.slPhone&&target.hash==="#study-social"&&d.querySelector(".sl-feed-toggle")){event.preventDefault();const b=d.querySelector(".sl-feed-toggle");if(b.getAttribute("aria-expanded")!=="true")b.click();}
+    else if(!d.documentElement.dataset.slPhone&&target.hash==="#study-chat"&&(/\/study-room(?:\.html)?$/.test(target.pathname)===/\/study-room(?:\.html)?$/.test(location.pathname))&&d.querySelector("[data-chat-button]")){event.preventDefault();const b=d.querySelector("[data-chat-button]");if(b.getAttribute("aria-expanded")!=="true")b.click();}
+    else if(!d.documentElement.dataset.slPhone&&target.hash==="#study-ai"&&(/\/study-room(?:\.html)?$/.test(target.pathname)===/\/study-room(?:\.html)?$/.test(location.pathname))&&d.querySelector("[data-ai-launcher]")){event.preventDefault();const b=d.querySelector("[data-ai-launcher]");if(b.getAttribute("aria-expanded")!=="true")b.click();}
    });host.append(a);
   }else resources(host,[last]);
  }
@@ -66,6 +66,7 @@ root.addEventListener("studylab:social-visibility",e=>{if(e.detail?.open)recordA
 root.addEventListener("studylab-chat-open",()=>recordActivity("StudyLab Chat",/\/study-room(?:\.html)?$/.test(location.pathname)?"/study-room.html#study-chat":"/#study-chat","chat"));
 root.addEventListener("studylab-ai-open",()=>recordActivity("AI Tutor",/\/study-room(?:\.html)?$/.test(location.pathname)?"/study-room.html#study-ai":"/#study-ai","ai"));
 function resumePanel(){
+ if(d.documentElement.dataset.slPhone && d.getElementById("studyLabHomeLayout"))return;
  const hash=location.hash,selector=hash==="#study-chat"?"[data-chat-button]":hash==="#study-ai"?"[data-ai-launcher]":null;
  if(!selector)return;
  const b=d.querySelector(selector);if(!b)return;

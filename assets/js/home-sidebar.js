@@ -78,70 +78,39 @@
   const scrollBody=document.createElement("div");
   scrollBody.className="sl-home-sidebar-scroll-body";
   scrollRegion.append(scrollBody);
-  const scrollFooter=document.createElement("div");
-  scrollFooter.className="sl-home-sidebar-scroll-footer";
-  scrollFooter.hidden=true;
-  const moreButton=document.createElement("button");
-  moreButton.type="button";
-  moreButton.className="sl-home-sidebar-scroll-more";
-  moreButton.setAttribute("aria-label","Scroll for more navigation");
-  moreButton.setAttribute("aria-controls",scrollRegion.id);
-  moreButton.innerHTML='<span class="sl-home-sidebar-scroll-label">Scroll for more</span><span aria-hidden="true">↓</span>';
-  scrollFooter.append(moreButton);
-  let scrollCueFrame=0;
-  function updateScrollCue(){
-    scrollCueFrame=0;
-    if(!sidebar.classList.contains("has-scroll-region"))return;
-    // Include the space reserved for the cue when deciding whether it is
-    // needed, so showing the cue cannot create a self-sustaining overflow.
-    const gap=parseFloat(getComputedStyle(sidebar).rowGap)||0;
-    const fullHeight=scrollRegion.clientHeight+(scrollFooter.hidden?0:scrollFooter.offsetHeight+gap);
-    const overflowing=scrollBody.scrollHeight>fullHeight+1;
-    scrollFooter.hidden=!overflowing;
-    const canScroll=scrollRegion.scrollHeight-scrollRegion.clientHeight>1;
-    const hasMore=overflowing&&scrollRegion.scrollHeight-scrollRegion.clientHeight-scrollRegion.scrollTop>2;
-    sidebar.classList.toggle("has-more-navigation",hasMore);
-    if(!hasMore&&document.activeElement===moreButton)scrollRegion.focus({preventScroll:true});
-    moreButton.hidden=!hasMore;
-    if(canScroll)scrollRegion.tabIndex=0;
+  let scrollRegionFrame = 0;
+  function updateScrollRegion() {
+    scrollRegionFrame = 0;
+    if (!sidebar.classList.contains("has-scroll-region")) return;
+    const overflowing = scrollRegion.scrollHeight > scrollRegion.clientHeight;
+    if (overflowing) scrollRegion.tabIndex = 0;
     else scrollRegion.removeAttribute("tabindex");
   }
-  function scheduleScrollCue(){
-    if(!scrollCueFrame)scrollCueFrame=window.requestAnimationFrame(updateScrollCue);
+  function scheduleScrollRegionUpdate() {
+    if (!scrollRegionFrame) scrollRegionFrame = window.requestAnimationFrame(updateScrollRegion);
   }
-  function syncSidebarScroll(){
-    const enabled=presentation!=="drawer";
-    const mounted=sidebar.classList.contains("has-scroll-region");
-    if(enabled&&!mounted){
-      sidebarHead.after(scrollRegion,scrollFooter);
-      scrollBody.append(nav,sidebarHint,quickActions);
+  function syncSidebarScroll() {
+    const enabled = presentation !== "drawer";
+    const mounted = sidebar.classList.contains("has-scroll-region");
+    if (enabled && !mounted) {
+      sidebarHead.after(scrollRegion);
+      scrollBody.append(nav, sidebarHint, quickActions);
       sidebar.classList.add("has-scroll-region");
-    }else if(!enabled&&mounted){
-      sidebarHead.after(nav,sidebarHint,quickActions);
+    } else if (!enabled && mounted) {
+      sidebarHead.after(nav, sidebarHint, quickActions);
       scrollRegion.remove();
-      scrollFooter.remove();
-      scrollFooter.hidden=true;
-      moreButton.hidden=true;
-      sidebar.classList.remove("has-scroll-region","has-more-navigation");
+      sidebar.classList.remove("has-scroll-region");
       scrollRegion.removeAttribute("tabindex");
     }
-    scheduleScrollCue();
+    scheduleScrollRegionUpdate();
   }
-  scrollRegion.addEventListener("scroll",scheduleScrollCue,{passive:true});
-  moreButton.addEventListener("click",()=>{
-    scrollRegion.scrollTo({
-      top:Math.min(scrollRegion.scrollHeight-scrollRegion.clientHeight,
-        scrollRegion.scrollTop+Math.max(44,Math.floor(scrollRegion.clientHeight*.75))),
-      behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"
-    });
-  });
   if(typeof ResizeObserver==="function"){
-    const scrollResizeObserver=new ResizeObserver(scheduleScrollCue);
+    const scrollResizeObserver=new ResizeObserver(scheduleScrollRegionUpdate);
     [sidebar,sidebarHead,scrollRegion,scrollBody].forEach(node=>scrollResizeObserver.observe(node));
   }
-  new MutationObserver(scheduleScrollCue).observe(scrollBody,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","class","style"]});
-  window.addEventListener("resize",scheduleScrollCue);
-  window.addEventListener("studylab-content-applied",scheduleScrollCue);
+  new MutationObserver(scheduleScrollRegionUpdate).observe(scrollBody,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","class","style"]});
+  window.addEventListener("resize",scheduleScrollRegionUpdate);
+  window.addEventListener("studylab-content-applied",scheduleScrollRegionUpdate);
 
   function refreshIndicator(){
     const active=navItems.find(x=>x.classList.contains("is-active"));

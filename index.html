@@ -240,6 +240,10 @@ html.sl-first-intro #sl-boot-loader {
 </script>
 <!-- /StudyLab early appearance/loading -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="assets/js/studylab-phone-device.js?v=16"></script>
+  <script src="assets/js/studylab-phone-publishing.js?v=3"></script>
+  <script src="assets/js/studylab-phone-learn.js?v=3" defer></script>
+  <script src="assets/js/studylab-phone.js?v=15" defer></script>
 
   <meta name="monetag" content="9a8a848108d8b944dbc0f0e1520c8959">
 
@@ -262,7 +266,7 @@ html.sl-first-intro #sl-boot-loader {
   <link rel="stylesheet" href="assets/css/studylab-auth-gateway.css?v=pr130-guest-ads-fix-v2-auth-controls-v1">
   <link rel="stylesheet" href="assets/css/main.css?v=20261103-filter-chevron-v1" />
   <link rel="stylesheet" href="assets/css/pwa.css?v=1.0.1">
-  <link rel="stylesheet" href="assets/css/feed-drawer.css?v=20261115-social-likes-only-v3">
+  <link rel="stylesheet" href="assets/css/feed-drawer.css?v=20261115-social-likes-only-v3-overlay-fix">
   <link rel="stylesheet" href="assets/css/home-sidebar.css?v=guest-plus-v1-dec1">
 
 
@@ -1934,6 +1938,16 @@ html.sl-first-intro #sl-boot-loader {
       mask-image:radial-gradient(ellipse, transparent 4%,#000);
     }
     #studylabLoader .studylab-loader-scene { z-index:2; }
+    html[data-sl-phone].sl-first-intro #studylabLoader,
+    html[data-sl-phone].sl-first-intro .studylab-loader-procedural-splash {
+      inset: 0 !important;
+      width: auto !important;
+      height: auto !important;
+      min-height: 100dvh;
+    }
+    html[data-sl-phone].sl-first-intro body > :not(#studylabLoader):not(script):not(style) {
+      visibility: hidden !important;
+    }
     #studylabLoader .sl-flask-mark {
       position:absolute; z-index:1; opacity:.10; pointer-events:none;
       font:600 clamp(19px,3vw,40px)/1.3 "Segoe UI",Arial,sans-serif;
@@ -1986,9 +2000,9 @@ html.sl-first-intro #sl-boot-loader {
   <link rel="stylesheet" href="assets/css/studylab-name-mark.css?v=20261114-selected-v1-study-metrics">
   <link rel="stylesheet" href="assets/css/studylab-profile-view.css?v=guest-plus-v1-dec1">
 <link rel="stylesheet" href="assets/css/studylab-xp.css?v=sl-xp-v1">
-  <link rel="stylesheet" href="assets/css/studylab-plus.css?v=pr130-guest-ads-fix-v2-follow-back-pet-life-v2">
+  <link rel="stylesheet" href="assets/css/studylab-plus.css?v=pr130-guest-ads-fix-v2-follow-back-pet-life-v2-combined">
   <link rel="stylesheet" href="assets/css/studylab-avatar.css?v=20261116-manual-crop-v1">
-  <link rel="stylesheet" href="assets/css/studylab-follow.css?v=20261116-follow-colors-v2-follow-back">
+  <link rel="stylesheet" href="assets/css/studylab-follow.css?v=20261116-follow-colors-v2-follow-back-contrast">
 
   <!-- Final production: phone-only top bar restoration; no tablet/desktop rules. -->
   <style id="studylab-final-phone-header">
@@ -2057,9 +2071,9 @@ html.sl-first-intro #sl-boot-loader {
   </style>
   <link rel="stylesheet" href="assets/css/studylab-content.css?v=pr114-custom-sections-v1">
   <link rel="stylesheet" href="assets/css/studylab-popups.css?v=pr130-ad-controls-v3" />
-  <link rel="stylesheet" href="assets/css/studylab-pet.css?v=pet-layer-v1-pet-life-v2" data-sl-pet-style>
+  <link rel="stylesheet" href="assets/css/studylab-pet.css?v=pet-layer-v1-pet-life-v2-combined" data-sl-pet-style>
   <link rel="stylesheet" href="assets/css/page-transitions.css?v=direct-nav-v1">
-  <link rel="stylesheet" href="assets/css/home-responsive-navigation.css?v=5">
+  <link rel="stylesheet" href="assets/css/home-responsive-navigation.css?v=6">
   <link rel="stylesheet" href="assets/css/studylab-workspace.css?v=workspace-v1-activity-v2-study-metrics">
   <link rel="stylesheet" href="assets/css/studylab-social-upgrade.css?v=7-ads-rails">
   <link rel="stylesheet" href="assets/css/studylab-plus-ranks.css?v=plus-13">
@@ -3658,21 +3672,21 @@ html.sl-first-intro #sl-boot-loader {
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/studylab-account.js?v=20261115-bio35-v4"></script>
   <script src="assets/js/studylab-avatar.js?v=20261116-manual-crop-v1"></script>
-  <script src="assets/js/studylab-follow.js?v=20261114-follow-v1-follow-back"></script>
-  <script src="assets/js/studylab-xp.js?v=sl-xp-v1"></script>
-<script src="assets/js/studylab-plus.js?v=pr130-guest-ads-fix-v2-manual-v1-early-ranks-v1-pet-life-v2"></script>
+  <script src="assets/js/studylab-follow.js?v=20261114-follow-v1-follow-back-contrast"></script>
+  <script src="assets/js/studylab-xp.js?v=sl-xp-v1-phone-details"></script>
+<script src="assets/js/studylab-plus.js?v=pr130-guest-ads-fix-v2-manual-v1-early-ranks-v1-pet-life-v2-combined-phone-details"></script>
   <script src="assets/js/studylab-name-mark.js?v=20261114-selected-v1-own-v1-plus-9-study-metrics"></script>
-  <script src="assets/js/studylab-profile-view.js?v=guest-plus-v1-dec1-follow-back-pet-life-v2"></script>
+  <script src="assets/js/studylab-profile-view.js?v=guest-plus-v1-dec1-follow-back-pet-life-v2-phone-details"></script>
   <script src="assets/js/studylab-auth-gateway.js?v=pr130-guest-ads-fix-v2-auth-controls-v1"></script>
   <script src="assets/js/profile.js?v=ads-workspace-v1-social-verification-v1"></script>
-  <script src="assets/js/main.js?v=20261117-smooth-load"></script>
+  <script src="assets/js/main.js?v=20261117-smooth-load-phone-v1"></script>
   <script src="assets/js/studylab-global-search.js?v=pr102-guided-v1"></script>
-  <script src="assets/js/studylab-workspace.js?v=workspace-v1-activity-v2-sl-xp-v1-polish1-study-metrics-room-tabs-v2"></script>
+  <script src="assets/js/studylab-workspace.js?v=workspace-v1-activity-v2-sl-xp-v1-polish1-study-metrics-room-tabs-v2-phone-v1"></script>
   <script src="assets/js/study-dashboard.js?v=20261114-global-search-v1-workspace-v1-activity-v2"></script>
   <script src="assets/js/student-milestone.js"></script>
-  <script src="assets/js/live-layer.js?v=pr102-year-choice-v1-workspace-v1-activity-v2"></script>
+  <script src="assets/js/live-layer.js?v=pr102-year-choice-v1-workspace-v1-activity-v2-phone-polish"></script>
   <script src="assets/js/studylab-guardian-check.js?v=live-v1-post-preview-dialog-v3"></script>
-  <script src="assets/js/chat.js?v=guardian-live-v1-instant-v1-post-preview-notify-v6-plus-9-controls-polish1-default-on"></script>
+  <script src="assets/js/chat.js?v=guardian-live-v1-instant-v1-post-preview-notify-v6-plus-9-controls-polish1-default-on-overlay-fix"></script>
   <script src="assets/js/feedback.js"></script>
   <script src="assets/js/loader-splash.js?v=pr108-white-intro-v1"></script>
 
@@ -3761,7 +3775,7 @@ html.sl-first-intro #sl-boot-loader {
 <script src="assets/js/ai-response-renderer.js?v=math-style-ready-v1" defer></script>
 <script src="assets/js/ai-tutor.js?v=20261114-richtext-v1" defer></script>
   <script src="assets/js/studylab-pet-layer.js?v=pet-layer-v1" defer></script>
-  <script src="assets/js/studylab-pet.js?v=20261117-smooth-load-plus-9-stable-pet-layer-v1-pet-life-v2" defer></script>
+  <script src="assets/js/studylab-pet.js?v=20261117-smooth-load-plus-9-stable-pet-layer-v1-pet-life-v2-phone-v1-phone-polish-combined-overlay-fix-phone-visible-stable-position" defer></script>
 
 
 
@@ -3779,27 +3793,27 @@ html.sl-first-intro #sl-boot-loader {
   display: none !important;
 }
 </style>
-<script src="assets/js/home-card-glow.js?v=20261117-smooth-load" defer></script>
+<script src="assets/js/home-card-glow.js?v=20261117-smooth-load-phone-v1" defer></script>
   <script src="assets/js/pwa.js?v=1.0.1"></script>
-  <script src="assets/js/feed-drawer.js?v=22-home-layout-social-verification-v1" defer></script>
+  <script src="assets/js/feed-drawer.js?v=22-home-layout-social-verification-v1-phone-v1-phone-polish-combined-phone-details-phone-toolbar" defer></script>
   <script src="assets/js/studylab-social-tools.js?v=social-v3" defer></script>
-  <script src="assets/js/studylab-social-own-profile.js?v=4-social-verification" defer></script>
-  <script src="assets/js/studylab-social-follow-ui.js?v=20261114-follow-v1-social-v1" defer></script>
-  <script src="assets/js/home-sidebar.js?v=sidebar-scroll-v1" defer></script>
+  <script src="assets/js/studylab-social-own-profile.js?v=4-social-verification-phone-polish-phone-toolbar" defer></script>
+  <script src="assets/js/studylab-social-follow-ui.js?v=20261114-follow-v1-social-v1-phone-polish-combined-phone-details" defer></script>
+  <script src="assets/js/home-sidebar.js?v=sidebar-scroll-v1-combined" defer></script>
   <script src="assets/js/home-popup-clearance.js?v=1" defer></script>
-  <script src="assets/js/home-panels.js?v=home-dashboard-visibility-v1" defer></script>
-  <script src="assets/js/studylab-social.js?v=guardian-live-v1-social-v2-controls-polish1-spacing2-verification-v1" defer></script>
+  <script src="assets/js/home-panels.js?v=home-dashboard-visibility-v1-phone-v1-phone-details" defer></script>
+  <script src="assets/js/studylab-social.js?v=guardian-live-v1-social-v2-controls-polish1-spacing2-verification-v1-phone-polish-combined-phone-details-phone-toolbar-contrast-overlay-fix" defer></script>
   <script src="assets/js/studylab-ad-media.js?v=1" defer></script>
-  <script src="assets/js/studylab-sponsored.js?v=studio-phase2-v2-ad-media-v1" defer></script>
+  <script src="assets/js/studylab-sponsored.js?v=studio-phase2-v2-ad-media-v1-phone-details-contrast-shared" defer></script>
   <script src="assets/js/studylab-campaign-time.js?v=1" defer></script>
   <script src="assets/js/studylab-advertiser.js?v=ads-workspace-v1-review-media" defer></script>
-  <script src="assets/js/studylab-announcements.js?v=ads-workspace-v1-newest" defer></script>
+  <script src="assets/js/studylab-announcements.js?v=ads-workspace-v1-newest-phone-details-contrast-shared" defer></script>
 
   <script>
     /* Phone-only: keep the greeting below the real, post-load header height. */
     (() => {
       const header = document.getElementById("home-top");
-      if (!header || !window.matchMedia) return;
+      if (!header || !window.matchMedia || document.documentElement.dataset.slPhone) return;
       const mobile = window.matchMedia("(max-width: 600px)");
       const syncHeaderClearance = () => {
         if (!mobile.matches) {
@@ -3826,7 +3840,7 @@ html.sl-first-intro #sl-boot-loader {
 
   <script src="assets/js/studylab-admin-config.js?v=pr115-host-verified-v1"></script>
   <script src="assets/js/studylab-special-resources.js?v=pr102-public-visibility-v2"></script>
-  <script src="assets/js/studylab-content.js?v=pr114-custom-sections-v1-plus-9"></script>
+  <script src="assets/js/studylab-content.js?v=pr114-custom-sections-v1-plus-9-combined-phone-details-shared"></script>
   <!-- Site-wide one-time announcements and account moderation checks. -->
   <script src="assets/js/studylab-ban-guard.js?v=20261116-v1"></script>
   <script src="assets/js/studylab-popup-format.js?v=20261116-v1"></script>
