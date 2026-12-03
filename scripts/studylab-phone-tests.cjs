@@ -127,6 +127,16 @@ assert.equal(document.querySelector('#phone-more [data-advertiser-launch]'), adv
 assert.equal(document.querySelectorAll('.sl-feed-panel').length, 1);
 assert.equal(document.querySelector('.sl-feed-floating-shortcut'), null);
 assert.equal(document.documentElement.dataset.slPhoneView, 'learn');
+window.history.replaceState(null, '', '?view=phone#home-overview');
+const continueActivity = document.createElement('a');
+continueActivity.className = 'slws-activity-link';
+continueActivity.href = '/#study-social';
+homePanel.append(continueActivity);
+const continueClick = new window.MouseEvent('click', { bubbles: true, cancelable: true });
+assert.equal(continueActivity.dispatchEvent(continueClick), false);
+assert.equal(window.location.search, '?view=phone');
+assert.equal(window.location.hash, '#study-social');
+continueActivity.remove();
 navigate('study-social');
 assert.equal(document.querySelector('.sl-feed-panel').getAttribute('aria-hidden'), 'false');
 assert.equal(document.querySelector('.sl-phone-nav [aria-current]').textContent, 'Social');

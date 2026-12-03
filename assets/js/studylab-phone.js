@@ -481,7 +481,14 @@
       const a = event.target.closest?.('a[href]');
       if (!a || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || a.target === '_blank' || roomFallback.contains(a)) return;
       const url = new URL(a.href, location.href);
-      if (url.origin !== location.origin || !/\/study-room(?:\.html)?\/?$/i.test(url.pathname)) return;
+      if (url.origin !== location.origin) return;
+      if (a.classList.contains('slws-activity-link') && /^\/(?:index\.html)?$/i.test(url.pathname) &&
+          ['#study-social', '#study-chat', '#study-ai'].includes(url.hash)) {
+        event.preventDefault();
+        location.hash = url.hash;
+        return;
+      }
+      if (!/\/study-room(?:\.html)?\/?$/i.test(url.pathname)) return;
       event.preventDefault();
       location.hash = inShellRoom(url.hash.slice(1));
     });
