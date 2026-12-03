@@ -98,6 +98,8 @@ assert.deepEqual([...homePanel.children].map(node => node.classList[0]), ['sl-ph
 assert.deepEqual([...homePanel.querySelectorAll('.sl-phone-tile')].map(node => node.firstElementChild.nextSibling.textContent.trim().split('Checking')[0].trim()), ['Past Papers','AI Tutor','Lesson Packs','My Tasks','Live Study Room','Rankings']);
 assert.equal(document.querySelector('#home-top [data-theme-toggle]').classList.contains('sl-phone-header-control'), true);
 assert.equal(document.querySelector('#home-top #installStudyLabButton').classList.contains('sl-phone-header-control'), true);
+const notifications = document.querySelector('#home-top button[aria-label="Notifications"]');
+assert.deepEqual([...notifications.childNodes].map(node => node.nodeName), ['svg']);
 const subjectIcons = [...document.querySelectorAll('.sl-phone-learn-subjects .sl-phone-learn-subject svg path')].map(p=>p.getAttribute('d'));
 assert.equal(subjectIcons.length,7);
 assert.equal(new Set(subjectIcons).size,7);

@@ -500,7 +500,7 @@
       if (route() !== 'study-social') location.hash = 'study-social';
       else openRequestedNotifications();
     }, 'sl-phone-icon sl-phone-header-control');
-    notifications.prepend(icon('bell'));
+    notifications.replaceChildren(icon('bell'));
     notifications.setAttribute('aria-label', 'Notifications');
     const profile = byId('profileButton');
     if (profile) profile.before(notifications);
