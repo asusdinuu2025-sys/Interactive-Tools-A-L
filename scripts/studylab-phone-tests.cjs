@@ -87,6 +87,18 @@ function navigate(hash) {
 
 assert.equal(document.getElementById('studyLabHomeNavigation'), null);
 assert.equal(document.querySelectorAll('.sl-phone-nav').length, 1);
+assert.ok(document.querySelector('#home-overview .sl-phone-greeting #homeGreetingName'));
+assert.equal(document.querySelector('#homeGreetingName').textContent,'Student');
+assert.equal(document.querySelector('#homeGreeting .homepage-greeting-hello').textContent,'Hello,');
+const subjectIcons = [...document.querySelectorAll('.sl-phone-subjects .sl-phone-tile svg path')].map(p=>p.getAttribute('d'));
+assert.equal(subjectIcons.length,4);
+assert.equal(new Set(subjectIcons).size,4);
+assert.equal(document.querySelector('[data-sl-phone-tab="study"]').hash,'#phone-study');
+navigate('phone-study');
+assert.equal(document.documentElement.dataset.slPhoneView,'study');
+assert.equal(document.querySelector('.sl-phone-nav [aria-current]').textContent,'Study');
+assert.ok(document.querySelector('#phone-study a[href$="#leaderboardSection"]'));
+navigate('learn');
 assert.deepEqual([...document.querySelector('.sl-phone-nav').children].map(link => link.textContent),
   ['Home', 'Learn', 'Study', 'Social', 'More']);
 assert.equal(document.getElementById('live-study-room-section'), launcher);
