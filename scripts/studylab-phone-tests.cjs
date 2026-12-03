@@ -12,6 +12,7 @@ const socialScript = readFileSync('assets/js/studylab-social.js', 'utf8');
 const feedScript = readFileSync('assets/js/feed-drawer.js', 'utf8');
 const home = readFileSync('index.html', 'utf8');
 const roomHtml = readFileSync('study-room.html', 'utf8');
+const roomRuntime = readFileSync('assets/js/study-room-realtime.js', 'utf8');
 
 function fixture({ua, width, height, touch, hash = '', host = 'studylab.invalid', search = ''}) {
   const dom = new JSDOM(home, {
@@ -222,6 +223,7 @@ async function checkPetPosition() {
     const viewport = new w.EventTarget();
     Object.assign(viewport,{height:844,offsetTop:0});
     w.visualViewport = viewport;
+    doc.getElementById('studylabLoader')?.remove();
     w.eval(shellScript);
     w.eval(petScript);
     const pet = doc.querySelector('#studylabPetStage .sl-pet-character');
@@ -564,7 +566,37 @@ async function checkSharedPopup() {
     miniControl.innerHTML='<img alt=""><span>Mini timer</span>';
     roomDoc.body.append(chatControl,miniControl);
     try {
+      const today = new Intl.DateTimeFormat('en-CA', {
+        timeZone:'Asia/Colombo', year:'numeric', month:'2-digit', day:'2-digit'
+      }).format(new Date());
+      const person = (id, name, seconds, date = today) =>
+        ({user_id:id,display_name:name,today_seconds:seconds,today_date:date});
+      let roomRows = [person('own','Zoe',7200),person('leader','Maya',14400),
+        person('tie','Ishan',7200),person('second','Anu',9000),person('older','Older record',40000,'2020-01-01')];
+      const readRoom = table => ({select:() => table === 'study_room_live'
+        ? Promise.resolve({data:roomRows})
+        : {limit:async () => ({data:[]})}});
+      Object.assign(roomWin,{
+        STUDYLAB_SUPABASE_URL:'https://studylab.invalid', STUDYLAB_SUPABASE_ANON_KEY:'fixture', supabase:{},
+        StudyLabAccount:{
+          ready:Promise.resolve(),
+          getUser:() => ({id:'own'}),
+          getProfile:async () => ({display_name:'Zoe',profile_completed_at:today,school:'Test School',
+            phone:'0000000000',exam_year:2027,study_stream:'Physical Science',gender:'female'}),
+          client:{
+            auth:{getSession:async () => ({data:{session:null}}),onAuthStateChange() {}},
+            rpc:async name => {
+              assert.ok(['study_room_ensure_profile','study_room_record_visit'].includes(name));
+              return {data:true};
+            },
+            from:readRoom,
+            channel:() => ({on(){return this;},subscribe(){}})
+          }
+        }
+      });
+      roomWin.eval(roomRuntime);
       roomWin.eval(shellScript);
+      await new Promise(resolve => setImmediate(resolve));
       const timerPanel=roomDoc.getElementById('timerSection');
       const segments=roomDoc.querySelector('.sl-phone-segments');
       const timerCard=timerPanel.querySelector('.sl-session-column');
@@ -581,11 +613,29 @@ async function checkSharedPopup() {
       assert.equal(roomDoc.querySelectorAll('#sessionTimer').length,1);
       assert.equal(roomDoc.querySelectorAll('#targetHours,#targetMinutes').length,2);
       assert.equal(roomDoc.querySelector('.room-top').hidden,true);
-      segments.querySelector('[href="#leaderboardSection"]').click();
+      const dailyCard = timerCard.previousElementSibling;
+      assert.ok(dailyCard.matches('.sl-phone-daily-leader'));
+      assert.equal(dailyCard.querySelector('.sl-phone-daily-leader-info span').textContent,'Today #1');
+      assert.equal(dailyCard.querySelector('strong').textContent,'Maya');
+      const ownRank = timerCard.querySelector('.sl-phone-timer-heading .sl-phone-own-daily-rank');
+      assert.equal(ownRank.textContent,'Your rank today #4');
+      const weeklyTab = roomDoc.getElementById('weeklyBoardTab');
+      const dailyTab = roomDoc.getElementById('dailyBoardTab');
+      weeklyTab.click();
+      assert.equal(weeklyTab.getAttribute('aria-pressed'),'true');
+      dailyCard.querySelector('a').click();
       assert.ok(timerPanel.hasAttribute('data-sl-phone-inactive'));
       assert.equal(segments.querySelector('[aria-current]').textContent,'Ranks');
+      assert.equal(dailyTab.getAttribute('aria-pressed'),'true');
+      assert.equal(roomDoc.querySelector('#leaderboardList [data-user-id="own"] .room-rank-number').textContent,'4');
       segments.querySelector('[href="#timerSection"]').click();
       assert.equal(timerPanel.hasAttribute('data-sl-phone-inactive'),false);
+      roomRows = [person('own','Zoe',0),person('older','Older record',40000,'2020-01-01')];
+      roomWin.dispatchEvent(new roomWin.Event('online'));
+      await new Promise(resolve => setImmediate(resolve));
+      assert.equal(dailyCard.querySelector('strong').textContent,'No ranking yet');
+      assert.equal(ownRank.textContent,'Your rank today —');
+      console.log('PASS: phone Timer shows the live daily leader and own rank, and View all opens today’s rankings.');
       console.log('PASS: original Study Room timer, mini timer, Chat and manual controls follow the phone card order and route state.');
     } finally {roomWin.close();}
 

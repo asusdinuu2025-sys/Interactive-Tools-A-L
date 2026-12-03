@@ -1181,6 +1181,58 @@ html[data-sl-phone] body.study-room-page #timerSection {
   padding: 0 !important;
 }
 html[data-sl-phone] body.study-room-page #timerSection > .room-panel-head { display:none !important; }
+html[data-sl-phone] .sl-phone-daily-leader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 3px 10px 3px 12px;
+  border: 1px solid var(--room-border,var(--ph-border));
+  border-radius: 12px;
+  background: var(--room-card,var(--ph-card));
+  color: var(--room-text,var(--ph-text));
+}
+html[data-sl-phone] .sl-phone-daily-leader-info { min-width: 0; }
+html[data-sl-phone] .sl-phone-daily-leader-info span {
+  display: block;
+  color: var(--room-muted,var(--ph-muted));
+  font-size: .75rem;
+}
+html[data-sl-phone] .sl-phone-daily-leader-info strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .875rem;
+}
+html[data-sl-phone] .sl-phone-daily-leader-link {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 44px;
+  color: var(--room-text,var(--ph-text));
+  text-decoration: none;
+  font-size: .75rem;
+  font-weight: 650;
+}
+html[data-sl-phone] .sl-phone-daily-leader-link span {
+  padding: 4px 10px;
+  border: 1px solid var(--room-border,var(--ph-border));
+  border-radius: 999px;
+  background: var(--room-chip,var(--ph-secondary));
+}
+html[data-sl-phone] .sl-phone-timer-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+html[data-sl-phone] .sl-phone-own-daily-rank {
+  color: var(--room-muted,var(--ph-muted));
+  font-size: .75rem;
+  text-align: end;
+}
 html[data-sl-phone] body.study-room-page #timerSection .sl-session-column {
   padding: 12px;
   border-radius: 15px;

@@ -922,10 +922,25 @@
     const timerPanel = byId('timerSection');
     const column = find('.sl-session-column', timerPanel);
     const session = byId('sessionPanel');
+    const dailyCard = make('section', {class:'sl-phone-daily-leader', 'aria-label':'Today’s study leaderboard'});
+    const leaderTitle = make('span', {}, 'Today');
+    const leaderName = make('strong', {}, '—');
+    const leader = make('div', {class:'sl-phone-daily-leader-info'});
+    const viewAllRanks = link('', '#leaderboardSection', 'sl-phone-daily-leader-link');
+    viewAllRanks.setAttribute('aria-label', 'View all of today’s study rankings');
+    viewAllRanks.append(make('span', {}, 'View all'));
+    leader.append(leaderTitle, leaderName);
+    dailyCard.append(leader, viewAllRanks);
+    const ownDailyRank = make('span', {class:'sl-phone-own-daily-rank'});
     if (column && session) {
       const installNote = find('.room-timer-install-note', column);
+      column.before(dailyCard);
       column.prepend(session);
-      find('.room-session-kicker', session).textContent = 'Study timer';
+      const timerHeading = make('div', {class:'sl-phone-timer-heading'});
+      const timerKicker = find('.room-session-kicker', session);
+      timerKicker.textContent = 'Study timer';
+      timerKicker.before(timerHeading);
+      timerHeading.append(timerKicker, ownDailyRank);
       byId('joinStudy').textContent = 'Start studying';
       const label = find('label[for="studySubject"],label[for="studySubjectCombo"]', column);
       if (label) {
@@ -954,6 +969,16 @@
     document.body.append(mini);
     let selected;
     let timerState = window.StudyRoomTimer?.getState();
+    let paintedRanking;
+    function paintDailyRanking() {
+      const ranking = timerState?.dailyRanking || null;
+      if (paintedRanking !== undefined && paintedRanking?.leaderName === ranking?.leaderName &&
+          paintedRanking?.position === ranking?.position) return;
+      leaderTitle.textContent = ranking?.leaderName ? 'Today #1' : 'Today';
+      leaderName.textContent = ranking?.leaderName || (ranking ? 'No ranking yet' : '—');
+      ownDailyRank.textContent = 'Your rank today ' + (ranking?.position ? '#' + ranking.position : '—');
+      paintedRanking = ranking;
+    }
     const format = value => [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60]
       .map(num => String(num).padStart(2, '0')).join(':');
     function paintMini() {
@@ -998,6 +1023,13 @@
       showRoomRoute();
     };
     mini.addEventListener('click', switchRoomSection);
+    viewAllRanks.addEventListener('click', event => {
+      switchRoomSection(event);
+      if (!event.defaultPrevented) return;
+      find('#leaderboardSection > .sl-xp-ranking-toggle button:first-child[aria-pressed="false"]')?.click();
+      find('#dailyBoardTab[aria-pressed="false"]')?.click();
+      sectionNav.querySelector('[aria-current="location"]')?.focus({preventScroll:true});
+    });
     if (analytics) find('h2', analytics).textContent = 'My Reports';
     addEventListener('hashchange', showRoomRoute);
     addEventListener('popstate', showRoomRoute);
@@ -1005,7 +1037,9 @@
     addEventListener('studylab:study-room-timer', event => {
       timerState = event.detail;
       paintMini();
+      paintDailyRanking();
     });
+    paintDailyRanking();
     showRoomRoute();
   }
 })();

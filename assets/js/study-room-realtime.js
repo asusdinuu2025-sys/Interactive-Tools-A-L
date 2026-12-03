@@ -69,6 +69,7 @@
   }
 
   let selectedBoard = 'daily';
+  let dailyRanking = null;
   const dayKey = date => new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit'
   }).format(date);
@@ -325,6 +326,13 @@
     const rankedToday = rankedRoomRows('daily');
     const dailyPositions = new Map(rankedToday.map((r, i) => [String(r.user_id), i + 1]));
     const crownId = rankedToday[0]?.score > 0 ? String(rankedToday[0].user_id) : null;
+    if (document.documentElement.hasAttribute('data-sl-phone')) {
+      const position = dailyPositions.get(userId);
+      dailyRanking = {
+        leaderName: crownId ? rankedToday[0].display_name || 'Student' : '',
+        position: rankedToday[position - 1]?.score > 0 ? position : null
+      };
+    }
     if (active.length === 0) {
       let empty = people.querySelector('.room-empty');
       if (!empty || people.children.length !== 1) {
@@ -656,7 +664,8 @@
       sessionStartedAt: member?.session_started_at || null,
       targetReachedAt: member?.session_target_reached_at || null,
       updatedAt: member?.updated_at || null,
-      sessionExpiredAt: member?.session_expired_at || null
+      sessionExpiredAt: member?.session_expired_at || null,
+      dailyRanking
     };
   }
   function emitTimerState() {
