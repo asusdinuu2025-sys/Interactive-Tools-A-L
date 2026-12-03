@@ -270,7 +270,13 @@
     const header = byId('home-top');
     const headerActions = find('.header-actions', header);
     header.classList.add('sl-phone-header');
-    find('.brand-title-text', header).textContent = 'StudyLab';
+    const brand = find('.brand', header);
+    const brandTitle = find('.brand-title-text', brand);
+    const brandMark = find('.brand-mark', brand);
+    const back = iconLink('back', 'Back to learning resources', '#learn', 'sl-phone-header-back');
+    back.hidden = true;
+    brand.prepend(back);
+    brandTitle.textContent = 'StudyLab';
     find('.sl-home-mobile-nav-toggle', header)?.remove();
     byId('studyLabHomeNavigation')?.remove();
     find('.sl-home-nav-shade', home)?.remove();
@@ -278,11 +284,12 @@
     const overview = byId('home-overview');
     overview.classList.remove('hero', 'sl-home-home-section');
     const copy = find('.sl-home-intro-copy', overview);
-    // This container still hosts the shared Continue activity component.
-    const continuation = find('[data-slws-continue]', copy);
     const greeting = byId('homeGreeting');
-    // Keep the live profile name and verification target in the document.
-    if (greeting) greeting.classList.add('sl-phone-greeting');
+    greeting.classList.add('sl-phone-greeting');
+    greeting.querySelector('.homepage-greeting-hello')?.remove();
+    greeting.querySelector('.homepage-greeting-welcome')?.remove();
+    // Keep the existing workspace host for the shared Continue activity link.
+    const continuation = find('[data-slws-continue]', copy);
     copy.replaceChildren();
     if (continuation) copy.append(continuation);
     find('.home-hero-title-spacer', overview)?.remove();
@@ -297,20 +304,20 @@
     startLink.dataset.slPhoneStart = '';
     const studyTime = make('div', {class: 'sl-phone-study-time'});
     studyTime.append(dailyLabel, daily);
-    start.append(studyTime, startLink);
+    start.append(make('h1', {class: 'sr-only'}, 'Home'), greeting, studyTime, startLink);
     const shortcuts = make('div', {class: 'sl-phone-shortcuts', 'aria-label': 'Study shortcuts'});
-    shortcuts.append(iconLink('papers', 'Past Papers', 'exam-hub.html', 'sl-phone-tile'),
+    const learnView = window.StudyLabPhoneLearn?.mount({main, openSaved: () => byId('studyQuickButton')?.click()});
+    shortcuts.append(iconLink('papers', 'Past Papers', learnView ? '#learn/papers' : 'exam-hub.html', 'sl-phone-tile'),
       iconLink('ai', 'AI Tutor', '#study-ai', 'sl-phone-tile'),
-      iconLink('learn', 'Lesson Packs', 'lesson-packs.html', 'sl-phone-tile'),
+      iconLink('learn', 'Lesson Packs', learnView ? '#learn/packs' : 'lesson-packs.html', 'sl-phone-tile'),
       iconLink('tasks', 'My Tasks', roomLink('slStudyWorkspace'), 'sl-phone-tile'));
-    const studyLinks = make('div', {class: 'sl-phone-shortcuts', 'data-sl-phone-study-links': ''});
-    studyLinks.append(iconLink('ranks', 'Rankings', roomLink('leaderboardSection'), 'sl-phone-tile'),
-      iconLink('reports', 'My Reports', roomLink('slLocalStudyAnalytics'), 'sl-phone-tile'));
+    const rankingLink = iconLink('ranks', 'Rankings', roomLink('leaderboardSection'), 'sl-phone-tile');
+    shortcuts.append(rankingLink);
     const dashboard = make('details', {class: 'sl-phone-dashboard'});
     dashboard.append(make('summary', {}, 'StudyLab dashboard'), utility);
     const quickTools = make('section', {class: 'sl-phone-quick-tools'});
     quickTools.append(make('h2', {}, 'Quick tools'), shortcuts);
-    info.replaceChildren(...(greeting ? [greeting] : [make('h1', {}, 'Hello, Student')]), start, quickTools, studyLinks, intro, discovery, dashboard);
+    info.replaceChildren(start, intro, discovery, quickTools, dashboard);
     const existingLauncher = byId('live-study-room-section');
     if (existingLauncher) {
       startLink.href = existingLauncher.getAttribute('href');
@@ -318,7 +325,7 @@
       existingLauncher.className = 'sl-phone-tile sl-phone-room-link';
       existingLauncher.replaceChildren(icon('study'), make('span', {}, 'Live Study Room'));
       if (occupancy) existingLauncher.lastElementChild.append(occupancy);
-      studyLinks.prepend(existingLauncher);
+      rankingLink.before(existingLauncher);
     }
 
     const rankings = byId('live-study-room');
@@ -328,24 +335,28 @@
       rankings.replaceChildren(title, rankCards);
     }
 
-    const learn = make('section', {id: 'learn', class: 'sl-phone-page', 'data-sl-phone-pane': 'learn'});
-    learn.append(make('h1', {}, 'Learn'));
-    const subjects = make('div', {class: 'sl-phone-shortcuts sl-phone-subjects', 'aria-label': 'Subjects'});
-    for (const [name, label, href] of [['maths', 'Combined Mathematics', 'maths.html'], ['physics', 'Physics', 'physics.html'],
-      ['chemistry', 'Chemistry', 'chemistry.html'], ['biology', 'Biology', 'biology.html']]) {
-      const subject = iconLink(name, label, href, 'sl-phone-tile');
-      subject.dataset.subject = name;
-      subjects.append(subject);
+    function makeFallbackLearn() {
+      const learn = make('section', {id: 'learn', class: 'sl-phone-page', 'data-sl-phone-pane': 'learn'});
+      learn.append(make('h1', {}, 'Learn'));
+      const subjects = make('div', {class: 'sl-phone-shortcuts sl-phone-subjects', 'aria-label': 'Subjects'});
+      for (const [name, label, href] of [['maths', 'Combined Mathematics', 'maths.html'], ['physics', 'Physics', 'physics.html'],
+        ['chemistry', 'Chemistry', 'chemistry.html'], ['biology', 'Biology', 'biology.html']]) {
+        const subject = iconLink(name, label, href, 'sl-phone-tile');
+        subject.dataset.subject = name;
+        subjects.append(subject);
+      }
+      const search = action('Search StudyLab', () => byId('studyHeaderSearchButton')?.click());
+      search.prepend(icon('search'));
+      learn.append(search, make('h2', {class:'sl-phone-section-heading'}, 'Subjects'), subjects);
+      const library = rowsSection('Resources', learn);
+      for (const [label, href] of [['Past Papers', 'exam-hub.html'], ['Lesson Packs', 'lesson-packs.html'],
+        ['Practical Simulations', '#practical-simulations'], ['Telegram Channels', 'Telegram_Channels.html'],
+        ['Other A/L Resources', '#other-al-resources'], ['Study Tools', 'study-tools.html']]) library.append(link(label, href));
+      library.append(action('Saved and recent resources', () => byId('studyQuickButton')?.click()),
+        iconLink('ai', 'AI Tutor', '#study-ai', 'sl-phone-row'));
+      return learn;
     }
-    const search = action('Search StudyLab', () => byId('studyHeaderSearchButton')?.click());
-    search.prepend(icon('search'));
-    learn.append(search, make('h2', {class:'sl-phone-section-heading'}, 'Subjects'), subjects);
-    const library = rowsSection('Resources', learn);
-    for (const [label, href] of [['Past Papers', 'exam-hub.html'], ['Lesson Packs', 'lesson-packs.html'],
-      ['Practical Simulations', '#practical-simulations'], ['Telegram Channels', 'Telegram_Channels.html'],
-      ['Other A/L Resources', '#other-al-resources'], ['Study Tools', 'study-tools.html']]) library.append(link(label, href));
-    library.append(action('Saved and recent resources', () => byId('studyQuickButton')?.click()),
-      iconLink('ai', 'AI Tutor', '#study-ai', 'sl-phone-row'));
+    const learn = learnView?.element || makeFallbackLearn();
     const libraryBack = link('All learning resources', '#learn', 'sl-phone-library-back');
     libraryBack.hidden = true;
     main.prepend(libraryBack);
@@ -378,12 +389,8 @@
       advertise.classList.add('sl-phone-row');
       membership.append(advertise);
     }
-    for (const selector of ['[data-theme-toggle]', '#installStudyLabButton']) {
-      const control = find(selector, headerActions);
-      if (control) {
-        control.classList.add('sl-phone-row');
-        settings.append(control);
-      }
+    for (const selector of ['[data-theme-toggle]', '#installStudyLabButton', '#profileButton']) {
+      find(selector, headerActions)?.classList.add('sl-phone-header-control');
     }
     if (root.dataset.slPhonePreview) settings.append(link('Exit phone preview', '?view=default'));
     const study = make('section', {id: 'phone-study', class: 'sl-phone-page', 'data-sl-phone-pane': 'study'});
@@ -409,8 +416,6 @@
     roomFallback.hidden = true;
     roomPane.append(roomWait, roomFallback);
     let frame = null, frameUser = null, frameReady = false, roomRequest = 0, frameTarget = 'timerSection';
-    const back = action('Back to Study overview', () => { location.hash = 'phone-study'; }, 'sl-phone-icon sl-phone-room-back');
-    back.prepend(icon('back')); back.hidden = true; header.prepend(back);
     function clearFrame() {
       ++roomRequest;
       frame?.remove();
@@ -441,7 +446,7 @@
           if (frame !== node) return;
           try {
             if (node.contentWindow.location.origin !== location.origin ||
-                !node.contentWindow.location.pathname.endsWith('/study-room.html') ||
+                !/\/study-room(?:\.html)?\/?$/i.test(node.contentWindow.location.pathname) ||
                 !node.contentWindow.StudyLabPhoneOpenRoomSection) throw Error('Room layout unavailable');
             const frameWindow = node.contentWindow;
             const updateSnapshot = event => {
@@ -476,7 +481,7 @@
       const a = event.target.closest?.('a[href]');
       if (!a || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || a.target === '_blank' || roomFallback.contains(a)) return;
       const url = new URL(a.href, location.href);
-      if (url.origin !== location.origin || !url.pathname.endsWith('/study-room.html')) return;
+      if (url.origin !== location.origin || !/\/study-room(?:\.html)?\/?$/i.test(url.pathname)) return;
       event.preventDefault();
       location.hash = inShellRoom(url.hash.slice(1));
     });
@@ -494,10 +499,12 @@
       requestedNotifications = true;
       if (route() !== 'study-social') location.hash = 'study-social';
       else openRequestedNotifications();
-    }, 'sl-phone-icon');
+    }, 'sl-phone-icon sl-phone-header-control');
     notifications.prepend(icon('bell'));
     notifications.setAttribute('aria-label', 'Notifications');
-    headerActions.prepend(notifications);
+    const profile = byId('profileButton');
+    if (profile) profile.before(notifications);
+    else headerActions.append(notifications);
 
     async function openPlus(studioMode) {
       const account = window.StudyLabAccount;
@@ -525,30 +532,43 @@
     const simulation = byId('practical-simulations');
     if (simulation) simulationNotice(simulation);
 
-    let previousPane;
+    let previousPane, previousRoute;
+    const utilityReturn = new Map();
     function showHomeRoute() {
       const current = route();
+      if (previousRoute !== current && ['study-ai', 'study-chat'].includes(current)) {
+        utilityReturn.set(current, previousRoute || (current === 'study-chat' ? 'phone-more' : 'home-overview'));
+      }
       const social = current === 'study-social' || current === 'social';
       const pane = social ? 'social' : current.startsWith('phone-room:') ? 'room' : current === 'phone-study' ? 'study' : current === 'phone-more' ? 'more'
-        : current === 'learn' || learnIds.has(current) || byId(current)?.dataset.slPhonePane === 'library'
+        : current === 'learn' || learnView?.matches(current) || learnIds.has(current) || byId(current)?.dataset.slPhonePane === 'library'
           ? 'learn' : current === 'study-chat' ? 'more' : 'home';
       root.dataset.slPhoneView = pane;
       const featured = learnIds.has(current) && byId(current);
       root.toggleAttribute('data-sl-phone-library', Boolean(featured));
-      libraryBack.hidden = !featured;
+      libraryBack.hidden = !featured || Boolean(learnView);
+      const backTarget = pane === 'room' ? '#phone-study' : pane === 'learn' ? (featured ? '#learn' : learnView?.back(current)) : null;
+      back.hidden = !backTarget;
+      if (backTarget) {
+        back.href = backTarget;
+        back.setAttribute('aria-label', pane === 'room' ? 'Back to Study overview' : 'Back to learning resources');
+      }
+      brandMark.hidden = Boolean(backTarget);
+      brandTitle.textContent = pane === 'learn' ? learnView?.title(current) || 'Learn'
+        : pane === 'room' ? 'Live Study Room' : pane === 'study' ? 'Study' : pane === 'more' ? 'More' : 'StudyLab';
+      if (pane === 'learn' && !featured) learnView?.render(current);
       for (const section of main.querySelectorAll('[data-sl-phone-library-item]')) {
         section.toggleAttribute('data-sl-phone-library-active', section === featured);
       }
       setTab(pane === 'room' ? 'study' : pane);
-      back.hidden = pane !== 'room';
-      find('.brand-title-text', header).textContent = pane === 'room' ? 'Live Study Room' : 'StudyLab';
       if (pane === 'room') openRoom(current.split(':')[1]);
       else ++roomRequest;
-      if (previousPane && previousPane !== pane) {
+      if (previousPane && (previousPane !== pane || (pane === 'learn' && previousRoute !== current))) {
         window.scrollTo(0, 0);
         animate(pane === 'learn' ? learn : pane === 'study' ? study : pane === 'room' ? roomPane : pane === 'more' ? more : pane === 'home' ? overview : null);
       }
       previousPane = pane;
+      previousRoute = current;
       if (featured) requestAnimationFrame(() => window.scrollTo(0, 0));
       window.StudyLabPhoneSocial?.(social);
       if (social) openRequestedNotifications();
@@ -565,7 +585,7 @@
       if (!trigger) return;
       const observer = new MutationObserver(() => {
         if (trigger.getAttribute('aria-expanded') !== 'true' && route() === hash) {
-          history.replaceState(history.state, '', hash === 'study-chat' ? '#phone-more' : '#home-overview');
+          history.replaceState(history.state, '', '#' + (utilityReturn.get(hash) || (hash === 'study-chat' ? 'phone-more' : 'home-overview')));
           showHomeRoute();
         }
       });
@@ -574,6 +594,7 @@
     addEventListener('hashchange', showHomeRoute);
     document.addEventListener('DOMContentLoaded', () => {
       byId('studyLabFeedPanel')?.addEventListener('studylab:social-notifications-ready', openRequestedNotifications);
+      byId('studyHeaderSearchButton')?.classList.add('sl-phone-header-control');
       const quick = byId('studyQuickButton');
       if (quick) quick.hidden = true;
       const pet = byId('studylabPetLauncher');

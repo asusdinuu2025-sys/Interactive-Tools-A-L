@@ -1,0 +1,33 @@
+/* Keep Create and People together so the feed gains space with one transition. */
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"][data-size="full"] > .sl-feed-stage {
+  gap: 0 !important;
+}
+html[data-sl-phone] .sl-phone-feed-controls {
+  flex: none;
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 220ms cubic-bezier(.2,.8,.2,1), opacity 160ms ease;
+}
+html[data-sl-phone] .sl-phone-feed-controls.is-collapsed {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-sl-phone] .sl-phone-feed-controls-clip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"][data-size="full"] .sl-phone-feed-controls .sl-feed-left-rail {
+  max-height: min(46dvh, 510px) !important;
+  overflow-y: auto !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-phone-feed-controls .sl-phone-community {
+  margin-bottom: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-sl-phone] .sl-phone-feed-controls { transition: none; }
+}

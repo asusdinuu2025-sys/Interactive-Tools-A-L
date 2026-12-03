@@ -260,7 +260,7 @@
       if (builtins?.length) builtins[builtins.length - 1].after(more);
     }
   }
-  async function readPublished() {
+  async function readPublished(requestedPage = page) {
     // Public published content does not require a signed-in account or the
     // optional Supabase JavaScript SDK. This works on the resource subpages
     // even if their CDN-loaded authentication library failed to initialize.
@@ -269,7 +269,7 @@
     let directError;
     try {
       const query = endpoint + "/rest/v1/studylab_site_content?select=payload&page=eq." +
-        encodeURIComponent(page) + "&limit=1000";
+        encodeURIComponent(requestedPage) + "&limit=1000";
       const response = await fetch(query, {
         headers: { apikey: publicKey, Accept: "application/json" },
         cache: "no-store"
@@ -287,7 +287,7 @@
       (window.StudyLabPhoneGetClient ? await window.StudyLabPhoneGetClient() : window.supabase?.createClient?.(endpoint, publicKey));
     if (!client) throw directError;
     const result = await client.from("studylab_site_content")
-      .select("payload").eq("page",page).limit(1000);
+      .select("payload").eq("page",requestedPage).limit(1000);
     if (result.error) throw result.error;
     return (result.data || []).map(entry => entry.payload).filter(Boolean);
   }
@@ -395,6 +395,17 @@
   function refreshPublished() {
     void start().catch((error)=>
       console.warn("StudyLab content refresh failed:",error));
+  }
+  // Phone resource views reuse the published catalog without opening another
+  // page or exposing the separate private draft preview.
+  if (page === "index.html" && document.documentElement.dataset.slPhone) {
+    const libraryPages = new Set(Object.values(canonicalPages).filter(value => value !== page));
+    window.StudyLabPublishedResources = Object.freeze({
+      read(requestedPage) {
+        if (!libraryPages.has(requestedPage)) return Promise.resolve([]);
+        return readPublished(requestedPage);
+      }
+    });
   }
   window.StudyLabContentReady = start().catch(error =>
     console.warn("StudyLab initial content failed:", error));

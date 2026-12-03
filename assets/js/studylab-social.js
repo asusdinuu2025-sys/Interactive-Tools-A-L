@@ -1559,10 +1559,42 @@
   }
 
   let previousFeedScrollTop = stream.scrollTop;
+  const phoneControls = panel.querySelector(".sl-phone-feed-controls");
+  const phonePeople = phoneControls?.querySelector(".sl-phone-community");
+
+  function setPhoneControlsCollapsed(collapsed) {
+    phoneControls.classList.toggle("is-collapsed", collapsed);
+    phoneControls.toggleAttribute("inert", collapsed);
+  }
+
+  function updatePhoneControls() {
+    const bottom = Math.max(0, stream.scrollHeight - stream.clientHeight);
+    const top = Math.max(0, Math.min(stream.scrollTop, bottom));
+    const previous = previousFeedScrollTop;
+    const active = form.classList.contains("is-expanded") || phonePeople?.open ||
+      phoneControls.contains(document.activeElement);
+    if (top <= 4 || active) {
+      previousFeedScrollTop = top;
+      setPhoneControlsCollapsed(false);
+      return;
+    }
+    if (Math.abs(top - previous) < 4) return;
+    previousFeedScrollTop = top;
+    // Growing the viewport can clamp scrollTop at the bottom. That adjustment
+    // should not reverse a downward swipe and immediately reopen the controls.
+    if (top < previous && top < bottom - 1) {
+      setPhoneControlsCollapsed(false);
+    } else if (top >= 28 && top > previous) {
+      setPhoneControlsCollapsed(true);
+    }
+  }
+
   stream.addEventListener("scroll", () => {
+    if (phoneControls) {
+      updatePhoneControls();
+      return;
+    }
     const currentFeedScrollTop = stream.scrollTop;
-    // Phones keep the compact Upload/Create trigger visible while the feed scrolls.
-    // The full composer still opens only when the trigger is tapped.
     if (phoneFeed || phoneFeedMedia.matches || panel.dataset.size !== "full" || form.contains(document.activeElement)) {
       panel.classList.remove("is-feed-scrolled");
       previousFeedScrollTop = currentFeedScrollTop;
@@ -1580,8 +1612,20 @@
     previousFeedScrollTop = stream.scrollTop;
   });
 
-  form.querySelector(".sl-feed-create-trigger")?.addEventListener("click",() => setComposerExpanded(true));
-  collapseComposer?.addEventListener("click",() => setComposerExpanded(false));
+  if (phoneControls) {
+    window.addEventListener("studylab:social-visibility", event => {
+      if (event.detail?.open) {
+        previousFeedScrollTop = stream.scrollTop;
+        setPhoneControlsCollapsed(false);
+      }
+    });
+  }
+
+  createTrigger?.addEventListener("click", () => setComposerExpanded(true));
+  collapseComposer?.addEventListener("click", event => {
+    setComposerExpanded(false);
+    if (phoneControls && event.detail === 0) createTrigger?.focus({preventScroll: true});
+  });
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (busy || editingPhoto) return;

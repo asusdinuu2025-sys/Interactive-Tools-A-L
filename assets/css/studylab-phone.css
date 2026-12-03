@@ -944,3 +944,128 @@ html[data-sl-phone] .sl-phone-room-shortcuts .sl-phone-row svg:last-child { tran
 html[data-sl-phone] .sl-phone-room-shortcuts .sl-phone-manual-detail { display:block; }
 html[data-sl-phone] .sl-phone-room-shortcuts .sl-manual-open > span { text-align:start; }
 html[data-sl-phone] .sl-phone-room-shortcuts .sl-manual-open > small { flex:none; }
+
+/* The home header keeps the same tap target and optical alignment for each action. */
+html[data-sl-phone] #home-top.sl-phone-header .header-actions {
+  flex: 0 0 auto !important;
+  gap: 0 !important;
+  align-items: center !important;
+}
+html[data-sl-phone] #home-top.sl-phone-header .brand {
+  align-items: center !important;
+  gap: 5px !important;
+  overflow: hidden;
+}
+html[data-sl-phone] #home-top.sl-phone-header .brand-title-text {
+  flex: 1 1 0 !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-sl-phone] #home-top.sl-phone-header :is(.brand-mark,.sl-phone-header-back)[hidden],
+html[data-sl-phone] #home-top.sl-phone-header .sl-phone-header-control[hidden] {
+  display: none !important;
+}
+html[data-sl-phone] #home-top.sl-phone-header :is(.sl-phone-header-control,.sl-phone-header-back):not([hidden]) {
+  box-sizing: border-box !important;
+  display: grid !important;
+  place-items: center;
+  flex: 0 0 44px !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  max-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  max-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  color: var(--ph-text) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-decoration: none;
+  font-size: 0 !important;
+}
+html[data-sl-phone] #home-top.sl-phone-header :is(.sl-phone-header-control,.sl-phone-header-back) > :is(svg,span:first-child) {
+  display: grid !important;
+  place-items: center;
+  grid-area: 1 / 1;
+  width: 20px !important;
+  height: 20px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  filter: none !important;
+  color: inherit !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  border: 0 !important;
+}
+html[data-sl-phone] #home-top.sl-phone-header .sl-phone-header-control > span:first-child > svg {
+  width: 20px !important;
+  height: 20px !important;
+  filter: none !important;
+}
+html[data-sl-phone] #home-top.sl-phone-header .sl-phone-header-control > span:not(:first-child) {
+  display: none !important;
+}
+html[data-sl-phone] #home-top.sl-phone-header .sl-phone-header-control[aria-expanded="true"] {
+  background: var(--ph-secondary) !important;
+  color: var(--ph-accent) !important;
+}
+@media (max-width: 355px) {
+  html[data-sl-phone] #home-top.sl-phone-header {
+    padding-inline: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right)) !important;
+  }
+  html[data-sl-phone] #home-top.sl-phone-header .brand-title-text { font-size: .86rem !important; }
+}
+html[data-sl-phone] #home-overview .sl-phone-greeting {
+  display: grid;
+  gap: 3px;
+  justify-items: start;
+  min-width: 0;
+  margin: 0 0 7px !important;
+  color: var(--ph-text);
+}
+html[data-sl-phone] #home-overview .sl-phone-greeting :is(.homepage-greeting-time,.homepage-greeting-name) {
+  margin: 0 !important;
+  -webkit-text-fill-color: currentColor !important;
+  color: var(--ph-text) !important;
+  background: none !important;
+  text-shadow: none !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-greeting .homepage-greeting-time { color: var(--ph-muted) !important; font-size: .86rem; }
+html[data-sl-phone] #home-overview .sl-phone-greeting .homepage-greeting-name { font-size: 1.48rem; line-height: 1.15; }
+html[data-sl-phone] #home-overview .sl-phone-greeting .sl-greeting-name-text { overflow-wrap: anywhere; }
+html[data-sl-phone] #home-overview .sl-phone-study-card .sr-only {
+  position: absolute !important;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+}
+html[data-sl-phone] #home-overview .sl-home-intro-copy .slws-home-continue:not([hidden]) {
+  display: block;
+  margin-block: 11px;
+  max-width: none;
+}
+html[data-sl-phone] #home-overview .sl-phone-quick-tools { margin-top: 16px; }
+html[data-sl-phone] #home-overview .sl-phone-greeting {
+  display: grid !important;
+  gap: 4px !important;
+  margin: 0 0 6px !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-greeting .homepage-greeting-time { display: block !important; }
+html[data-sl-phone] #home-overview .sl-phone-greeting .homepage-greeting-name::after { content: none; }
+html[data-sl-phone] #home-overview .sl-phone-quick-tools .sl-phone-tile {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  min-height: 55px;
+}
+html[data-sl-phone-view="learn"] #home-top.sl-phone-header .header-actions :is(#installStudyLabButton,#studyHeaderSearchButton),
+html[data-sl-phone-view="room"] #home-top.sl-phone-header .header-actions :is(#installStudyLabButton,#studyHeaderSearchButton) {
+  display: none !important;
+}

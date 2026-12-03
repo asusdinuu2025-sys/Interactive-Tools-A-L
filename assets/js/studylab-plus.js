@@ -380,6 +380,11 @@ async function openStudio(initial="cover"){
     const mini=E("span",null,"sl-plus-pet-model-thumbnail");
     const robot=petPreview("sl-plus-pet-thumbnail-robot");
     const modelDetails=kind==="pet"?{petModel:v}:{petModel:"ghost",[key.slice(8)]:v};
+    if(kind==="pet"&&v==="codex"){
+     modelDetails.bodyColor="#5de7ff";
+     modelDetails.trimColor="#5de7ff";
+     modelDetails.eyeColor="#5de7ff";
+    }
     if(key==="details.bodyColor"&&v==="#ffffff")modelDetails.eyeColor="#111111";
     paintPet(robot,{active:true,pet:"default",details:modelDetails});
     mini.setAttribute("aria-hidden","true");

@@ -136,8 +136,14 @@
     community.className = "sl-phone-community";
     const summary = document.createElement("summary");
     summary.textContent = "People";
+    const controls = document.createElement("div");
+    controls.className = "sl-phone-feed-controls";
+    const clip = document.createElement("div");
+    clip.className = "sl-phone-feed-controls-clip";
     community.append(summary, rightRail);
-    feedInner.prepend(community);
+    clip.append(leftRail, community);
+    controls.append(clip);
+    feedStage.prepend(controls);
   }
   if (existingLayout) {
     if (!content.contains(header)) content.prepend(header);

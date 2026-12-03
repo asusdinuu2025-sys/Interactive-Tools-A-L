@@ -269,7 +269,6 @@
             '<path d="M26 2L20 8L22 11L16 14L18 18L11 24"></path>' +
             '<path d="M20 8L26 9"></path>' +
           '</svg>' +
-          '<span class="sl-pet-hem" aria-hidden="true"><i></i><i></i><i></i></span>' +
         '</div>' +
         '<div class="sl-pet-zzz" aria-hidden="true"><span>Z</span><span>z</span><span>z</span></div>' +
       '</div>' +
@@ -287,13 +286,13 @@
         '<div><strong>StudyLab Pet</strong><small>Your little study companion</small></div>' +
         '<button class="sl-pet-panel-close" type="button" data-pet-close aria-label="Close pet controls">×</button>' +
       '</div>' +
-      '<div class="sl-pet-setting"><span>Pet</span><div class="sl-pet-setting-buttons">' +
+      '<div class="sl-pet-setting"><span>Pet</span><div class="sl-pet-setting-buttons" role="group" aria-label="Pet visibility">' +
         '<button type="button" data-pet-enable>Enable</button><button type="button" data-pet-disable>Disable</button>' +
       '</div></div>' +
-      '<div class="sl-pet-setting"><span>Eye colour</span><div class="sl-pet-setting-buttons">' +
+      '<div class="sl-pet-setting"><span>Eye colour</span><div class="sl-pet-setting-buttons" role="group" aria-label="Eye colour">' +
         '<button type="button" data-pet-eye="cyan">Cyan</button><button type="button" data-pet-eye="pink">Pink</button>' +
       '</div></div>' +
-      '<div class="sl-pet-setting"><span>Message box</span><div class="sl-pet-setting-buttons">' +
+      '<div class="sl-pet-setting"><span>Message box</span><div class="sl-pet-setting-buttons" role="group" aria-label="Pet messages">' +
         '<button type="button" data-pet-bubble-enable>Enable</button><button type="button" data-pet-bubble-disable>Disable</button>' +
       '</div></div>' +
     '</aside>'
@@ -326,7 +325,10 @@
   resetMemory.type = "button";
   resetMemory.className = "sl-pet-reset-memory";
   resetMemory.textContent = "Reset pet memory";
-  panel.append(resetMemory);
+  const memoryRow = document.createElement("footer");
+  memoryRow.className = "sl-pet-panel-footer";
+  memoryRow.append(resetMemory);
+  panel.append(memoryRow);
   resetMemory.addEventListener("click", () => {
     if (!window.confirm("Reset this pet’s memories in this browser?")) return;
     state.brain = emptyBrain();
@@ -342,7 +344,7 @@
     const label=document.createElement("span");label.textContent="Pet Studio";
     const button=document.createElement("button");button.type="button";button.className="sl-plus-profile-entry";button.textContent="Customize ✦";
     button.addEventListener("click",()=>void plus.openStudio("pet"));
-    row.append(label,button);panel.append(row);
+    row.append(label,button);memoryRow.before(row);
     character.dataset.plusAppearancePending="true";
     let generation=0;
     async function refreshPlusPet() {
@@ -449,7 +451,7 @@
     const view = document.documentElement.dataset.slPhoneView;
     const contextControls = {
       home: ".sl-phone-primary, .sl-phone-quick-tools .sl-phone-tile",
-      learn: "#learn .sl-phone-tile, #learn .sl-phone-row",
+      learn: "#learn .sl-phone-learn-search, #learn .sl-phone-learn-subject, #learn .sl-phone-learn-row, #learn .sl-phone-learn-filters",
       more: "#phone-more .sl-phone-rows",
       social: ".sl-phone-social-tools, .sl-feed-create-trigger, .sl-phone-community"
     };
@@ -484,23 +486,22 @@
   }
 
   let lastBodyX = state.x, lastBodyY = state.y;
-  let heading = 0, hem = 0;
+  // Unrotated Droplet art faces down-right and Cloud art faces slightly up-right.
+  const frontAngles = { orbit: 30, cloud: -15 };
+  let heading = 0;
   function updateBodyMotion() {
     if (reducedMotion) return;
     const dx = state.x - lastBodyX, dy = state.y - lastBodyY;
     lastBodyX = state.x;
     lastBodyY = state.y;
     const model = character.dataset.plusModel;
-    if (model === "cloud" || model === "orbit") {
-      const moving = Math.hypot(dx, dy) >= .07;
-      const target = moving ? Math.atan2(dy, dx) * 180 / Math.PI + (model === "orbit" ? 90 : 0) : 0;
-      const turn = ((target - heading + 540) % 360) - 180;
-      heading = (heading + turn * .19) % 360;
-      character.style.setProperty("--pet-heading", heading.toFixed(2) + "deg");
-    } else if (model === "ghost") {
-      hem += (clamp(-dx * 4, -21, 21) - hem) * .16;
-      character.style.setProperty("--pet-hem-sway", hem.toFixed(2) + "deg");
-    }
+    const front = frontAngles[model];
+    if (front === undefined) return;
+    const moving = Math.hypot(dx, dy) >= .07;
+    const target = moving ? Math.atan2(dy, dx) * 180 / Math.PI - front : 0;
+    const turn = ((target - heading + 180) % 360 + 360) % 360 - 180;
+    heading = (heading + turn * .19) % 360;
+    character.style.setProperty("--pet-heading", heading.toFixed(2) + "deg");
   }
 
   function positionThought() {
@@ -1165,8 +1166,7 @@
     }
     character.dataset.state = "sleeping";
     character.style.removeProperty("--pet-heading");
-    character.style.removeProperty("--pet-hem-sway");
-    heading = hem = 0;
+    heading = 0;
     hideThought();
   }
 

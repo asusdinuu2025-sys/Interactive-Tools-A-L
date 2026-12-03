@@ -701,17 +701,28 @@
   text-shadow: 0 0 3px rgba(255,255,255,.85);
 }
 
-.sl-pet-hem { display:none; }
+.sl-pet-panel-footer {
+  display:flex;
+  justify-content:flex-end;
+  padding-top:4px;
+  border-top:1px solid var(--pet-panel-line);
+}
 #studylabPetPanel .sl-pet-reset-memory {
-  align-self:flex-start;
-  margin-top:6px;
-  border:1px solid currentColor;
-  border-radius:999px;
-  padding:5px 10px;
-  color:inherit;
-  background:transparent;
-  font:inherit;
+  min-height:32px;
+  border:0;
+  border-radius:6px;
+  padding:4px 6px;
+  color:var(--text-muted);
+  background:none;
+  font-family:inherit;
+  font-size:.72rem;
+  font-weight:600;
   cursor:pointer;
+}
+#studylabPetPanel .sl-pet-reset-memory:hover,
+#studylabPetPanel .sl-pet-reset-memory:focus-visible {
+  color:inherit;
+  text-decoration:underline;
 }
 
 .sl-pet-character[data-state="hit"] .sl-pet-eye > i {
@@ -919,19 +930,20 @@
   bottom: 78px;
   z-index: 953;
   width: min(304px, calc(100vw - 28px));
-  padding: 12px;
-  border: 1px solid rgba(255,255,255,.14);
-  border-radius: 20px;
-  background:
-    radial-gradient(circle at 12% 0%, rgba(126,220,255,.13), transparent 34%),
-    rgba(9,17,30,.77);
+  padding: 13px;
+  --pet-panel-line: rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 16px;
+  background: rgba(15,27,47,.95);
   color: var(--text-primary);
   box-shadow:
     0 28px 78px rgba(0,0,0,.34),
     inset 0 1px 0 rgba(255,255,255,.07);
-  backdrop-filter: blur(30px) saturate(160%);
-  -webkit-backdrop-filter: blur(30px) saturate(160%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
+
+html[data-theme="light"] .sl-pet-panel { --pet-panel-line: rgba(47,68,108,.16); }
 
 .sl-pet-panel[hidden] {
   display: none;
@@ -939,7 +951,7 @@
 
 .sl-pet-panel-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 8px;
@@ -975,7 +987,8 @@
   justify-content: space-between;
   gap: 9px;
   padding: 7px 2px;
-  border-top: 1px solid rgba(255,255,255,.07);
+  min-height: 42px;
+  border-top: 1px solid var(--pet-panel-line);
 }
 
 .sl-pet-setting > span {

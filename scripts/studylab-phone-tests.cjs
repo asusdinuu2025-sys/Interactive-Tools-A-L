@@ -4,6 +4,7 @@ const { readFileSync } = require('node:fs');
 const { JSDOM } = require('jsdom');
 
 const deviceScript = readFileSync('assets/js/studylab-phone-device.js', 'utf8');
+const learnScript = readFileSync('assets/js/studylab-phone-learn.js', 'utf8');
 const shellScript = readFileSync('assets/js/studylab-phone.js', 'utf8');
 const socialScript = readFileSync('assets/js/studylab-social.js', 'utf8');
 const feedScript = readFileSync('assets/js/feed-drawer.js', 'utf8');
@@ -78,6 +79,7 @@ const {window} = dom;
 const {document} = window;
 const launcher = document.getElementById('live-study-room-section');
 const advertise = document.querySelector('[data-advertiser-launch]');
+window.eval(learnScript);
 window.eval(shellScript);
 window.eval(feedScript);
 
@@ -90,10 +92,21 @@ assert.equal(document.getElementById('studyLabHomeNavigation'), null);
 assert.equal(document.querySelectorAll('.sl-phone-nav').length, 1);
 assert.ok(document.querySelector('#home-overview .sl-phone-greeting #homeGreetingName'));
 assert.equal(document.querySelector('#homeGreetingName').textContent,'Student');
-assert.equal(document.querySelector('#homeGreeting .homepage-greeting-hello').textContent,'Hello,');
-const subjectIcons = [...document.querySelectorAll('.sl-phone-subjects .sl-phone-tile svg path')].map(p=>p.getAttribute('d'));
-assert.equal(subjectIcons.length,4);
-assert.equal(new Set(subjectIcons).size,4);
+assert.equal(document.querySelector('#homeGreetingTime').textContent,'Good morning');
+const homePanel = document.querySelector('#home-overview .homepage-overview-panel');
+assert.deepEqual([...homePanel.children].map(node => node.classList[0]), ['sl-phone-study-card','sl-home-intro-row','sl-discovery-card','sl-phone-quick-tools','sl-phone-dashboard']);
+assert.deepEqual([...homePanel.querySelectorAll('.sl-phone-tile')].map(node => node.firstElementChild.nextSibling.textContent.trim().split('Checking')[0].trim()), ['Past Papers','AI Tutor','Lesson Packs','My Tasks','Live Study Room','Rankings']);
+assert.equal(document.querySelector('#home-top [data-theme-toggle]').classList.contains('sl-phone-header-control'), true);
+assert.equal(document.querySelector('#home-top #installStudyLabButton').classList.contains('sl-phone-header-control'), true);
+const subjectIcons = [...document.querySelectorAll('.sl-phone-learn-subjects .sl-phone-learn-subject svg path')].map(p=>p.getAttribute('d'));
+assert.equal(subjectIcons.length,7);
+assert.equal(new Set(subjectIcons).size,7);
+navigate('learn/physics');
+assert.equal(document.querySelector('#learn h1').textContent, 'Physics');
+assert.equal(document.querySelector('.sl-phone-header-back').getAttribute('href'), '#learn');
+assert.ok(document.querySelector('#learn a[href="#learn/physics/papers"]'));
+assert.ok(document.querySelector('#learn a[href="#learn/physics/channels"]'));
+navigate('learn');
 assert.equal(document.querySelector('[data-sl-phone-tab="study"]').hash,'#phone-room:timerSection');
 assert.ok(document.querySelector('#phone-room[data-sl-phone-pane="room"]'));
 assert.equal(document.querySelectorAll('iframe.sl-phone-room-frame').length,0);
@@ -157,6 +170,27 @@ function feedIdle() {
 
 (async () => {
   try {
+    const paperFile = '/tools/physics/Physics_Past_Papers.html';
+    const paperHtml = readFileSync('.' + paperFile, 'utf8');
+    let paperReads = 0;
+    window.fetch = async input => {
+      assert.equal(new URL(input).pathname, paperFile);
+      paperReads++;
+      return {ok: true, text: async () => paperHtml};
+    };
+    navigate('learn/physics/papers');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(document.querySelectorAll('#learn .sl-phone-learn-list a').length > 3);
+    assert.equal(document.querySelector('#learn h1').textContent, 'Past Papers');
+    const year = document.querySelector('#learn select[aria-label="Year"]');
+    year.selectedIndex = 1;
+    year.dispatchEvent(new window.Event('change'));
+    assert.ok([...document.querySelectorAll('#learn .sl-phone-learn-list a')].every(link => link.textContent.includes(year.value)));
+    navigate('learn/physics');
+    navigate('learn/physics/papers');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(paperReads, 1);
+    assert.equal(document.querySelector('#learn select[aria-label="Year"]').value, year.value);
     let finished = feedIdle();
     navigate('study-social');
     await finished;
@@ -172,6 +206,58 @@ function feedIdle() {
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(document.querySelector('[data-post-id="synthetic-post"]'), card);
     assert.equal(postReads, 2);
+    const stream = document.querySelector('.sl-feed-stream');
+    const controls = document.querySelector('.sl-phone-feed-controls');
+    const people = controls.querySelector('.sl-phone-community');
+    const feed = document.querySelector('#studyLabFeedPanel');
+    const composer = controls.querySelector('form');
+    const editor = composer.querySelector('.sl-feed-editor');
+    assert.equal(controls.contains(people), true);
+    assert.equal(controls.contains(composer), true);
+    assert.equal(controls.contains(feed.querySelector('.sl-phone-social-tools')), false);
+    let viewportHeight = 400;
+    Object.defineProperties(stream, {
+      scrollHeight: { value: 1200 },
+      clientHeight: { get: () => viewportHeight }
+    });
+    const scroll = top => {
+      stream.scrollTop = top;
+      stream.dispatchEvent(new window.Event('scroll'));
+    };
+    const collapsed = () => controls.classList.contains('is-collapsed');
+    scroll(10);
+    assert.equal(collapsed(), false);
+    scroll(120);
+    assert.equal(collapsed(), true);
+    assert.equal(controls.hasAttribute('inert'), true);
+    scroll(119);
+    assert.equal(collapsed(), true);
+    scroll(100);
+    assert.equal(collapsed(), false);
+    assert.equal(controls.hasAttribute('inert'), false);
+    people.open = true;
+    scroll(200);
+    assert.equal(collapsed(), false);
+    people.open = false;
+    composer.querySelector('.sl-feed-create-trigger').click();
+    editor.textContent = 'Synthetic unsent draft';
+    stream.tabIndex = 0;
+    stream.focus();
+    scroll(300);
+    assert.equal(collapsed(), false);
+    assert.equal(editor.textContent, 'Synthetic unsent draft');
+    composer.querySelector('.sl-feed-compose-collapse').click();
+    stream.focus();
+    scroll(800);
+    assert.equal(collapsed(), true);
+    viewportHeight = 500;
+    scroll(700);
+    assert.equal(collapsed(), true);
+    scroll(0);
+    assert.equal(collapsed(), false);
+    assert.equal(editor.textContent, 'Synthetic unsent draft');
+    console.log('PASS: phone isolation, preview scope, Social route loads, retries after an error, reuses the loaded feed, and collapses phone feed controls safely.');
+
     console.log('PASS: phone isolation, preview scope, Social route loads, retries after an error, and reuses the loaded feed.');
     const timerDom = fixture({ua: iphone, width: 390, height: 844, touch: true});
     const timerWindow = timerDom.window;

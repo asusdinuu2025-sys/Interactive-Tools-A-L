@@ -58,9 +58,15 @@
   root.dataset.slPhone = 'true';
   const viewport = document.querySelector('meta[name=viewport]');
   if (viewport && !viewport.content.includes('viewport-fit')) viewport.content += ', viewport-fit=cover';
-  const sheet = document.createElement('link');
-  sheet.rel = 'stylesheet';
-  sheet.href = 'assets/css/studylab-phone.css?v=8';
-  sheet.setAttribute('blocking', 'render');
-  document.head.append(sheet);
+  const styles = ['studylab-phone.css?v=9'];
+  if (location.pathname === '/' || /(?:^|\/)index(?:\.html)?\/?$/i.test(location.pathname)) {
+    styles.push('studylab-phone-learn.css?v=1', 'studylab-phone-social.css?v=1');
+  }
+  for (const path of styles) {
+    const sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = 'assets/css/' + path;
+    sheet.setAttribute('blocking', 'render');
+    document.head.append(sheet);
+  }
 })();

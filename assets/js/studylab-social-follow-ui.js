@@ -197,6 +197,7 @@
   }
   async function loadAlerts(){
     if(loadingAlerts)return;
+    if(!window.StudyLabAccount?.client){updateUnread(0);return;}
     const own=follow.currentId();
     if(!own){updateUnread(0);return;}
     loadingAlerts=true;

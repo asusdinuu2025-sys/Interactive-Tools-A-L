@@ -145,6 +145,10 @@ async function domTest(){
  const choice=model=>models.querySelector('[data-option-key="details.petModel"][data-choice="'+model+'"]');
  assert.equal(choice("default").getAttribute("aria-pressed"),"true");
  assert.equal(models.querySelectorAll('[data-option-key="details.petModel"]').length,9);
+ const codexTile=choice("codex").querySelector(".sl-plus-pet-thumbnail-robot");
+ assert.equal(codexTile.style.getPropertyValue("--sl-plus-pet-body"),"#5de7ff");
+ assert.equal(codexTile.style.getPropertyValue("--sl-plus-pet-trim"),"#5de7ff");
+ assert.equal(codexTile.style.getPropertyValue("--sl-plus-eye-color"),"#5de7ff");
  const sample=models.querySelector(".sl-plus-pet-sample");
  const mouthOption=value=>models.querySelector('[data-option-key="details.mouth"][data-choice="'+value+'"]');
  const petBubble=models.querySelector(".sl-plus-pet-bubble");
