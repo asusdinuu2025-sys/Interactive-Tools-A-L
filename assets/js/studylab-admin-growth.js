@@ -704,12 +704,12 @@
     for (const [label, description, run] of launches) {
       const button = action(label, feedback, run, "slgrowth-ad-launch");
       const title = element("strong", label);
-      button.replaceChildren(title, element("span", description));
+      button.replaceChildren(title, element("span", description + (readOnly ? " Available in the live dashboard." : "")));
       button.setAttribute("aria-haspopup", "dialog");
       button.disabled = readOnly;
       launchers.append(button);
     }
-    if (readOnly) feedback.textContent = "Preview is read-only. Open the live dashboard to publish or manage ads.";
+    if (readOnly) feedback.textContent = "Live ad publishing is disabled in this preview.";
 
     const settingsForm = element("form", null, "slgrowth-ad-setting-grid");
     settingsForm.hidden = true;

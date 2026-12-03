@@ -372,7 +372,7 @@
       // Small translucent follow button is independent of timer/ranking UI.
       // Never add one to your own card or create duplicates on live refresh.
       if (id !== userId && !card.querySelector('.sl-follow-btn')) {
-        const followButton = window.StudyLabFollow?.makeButton(id,{compact:true});
+        const followButton = window.StudyLabFollow?.makeButton(id,{compact:true,followOnly:true});
         if (followButton) card.querySelector('.room-person-follow-slot')?.append(followButton);
       }
       const avatar = card.querySelector('.room-avatar');

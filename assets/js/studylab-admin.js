@@ -1453,7 +1453,7 @@
           api.connectedPreview
             ? "Connected to the real StudyLab database. Granting rights, changing badges and publishing resources affect live data. Existing site layout remains on its deployed version until release."
             : api.readonlyLive
-              ? "Connected securely to real StudyLab profiles and statistics. This preview is read-only."
+              ? "Real StudyLab profiles and statistics are read-only. Preview edits stay on this device."
               : api.preview
                 ? "Sample content and changes stay on this device. No live database updates."
                 : "Published edits are visible to students. Drafts stay private.",

@@ -1188,6 +1188,18 @@ html[data-theme="light"] .sladmin-publish {
 .sladmin-device-scope { margin-bottom: 12px; }
 .sladmin-device-scope button { min-height: 44px; }
 .sladmin-device-scope button[aria-pressed="true"] { background: var(--ad-active, #445fbd); color: white; }
+html[data-theme="light"] .sl-admin-page .sladmin-device-scope button[aria-pressed="true"] {
+  background: #405bb5;
+  border-color: #405bb5;
+  color: #fff;
+}
+.sl-admin-page #sladmin-mode:not([hidden]) { margin-block-end: 12px; }
+.sl-admin-page .slgrowth-ads button.slgrowth-ad-launch:disabled {
+  color: inherit;
+  opacity: 1;
+  filter: none;
+}
+.sl-admin-page .slgrowth-ads button.slgrowth-ad-launch:disabled span { opacity: .85; }
 .sladmin-phone-settings { display: grid; gap: 12px; max-width: 44rem; }
 .sladmin-phone-settings > :is(h3,p) { margin: 0; }
 .sladmin-phone-settings label { display: grid; gap: 5px; }
@@ -1196,3 +1208,12 @@ html[data-theme="light"] .sladmin-publish {
 }
 .sladmin-phone-settings input[type="checkbox"] { width: 18px; height: 18px; flex: none; }
 .sladmin-phone-settings button { justify-self: start; min-height: 44px; }
+.sladmin-phone-collection { display: grid; gap: 12px; margin-block: 8px; }
+.sladmin-phone-collection h4 { margin: 0; }
+.sladmin-phone-entry {
+  display: grid; gap: 10px; margin: 0; padding: 12px; min-width: 0;
+  border: 1px solid var(--card-border); border-radius: 12px;
+}
+.sladmin-phone-entry legend { padding-inline: 5px; font-weight: 700; }
+.sladmin-phone-settings [role="status"]:empty { display: none; }
+.sladmin-phone-settings .sladmin-phone-scope-note { font-size: .85rem; color: var(--text-muted); }

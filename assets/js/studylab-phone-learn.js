@@ -236,6 +236,15 @@
     const filters = new Map();
     let rendered = '';
     let renderToken = 0;
+    function mobileResources(host, subject = '') {
+      const settings = window.StudyLabPhonePublishing?.current('content');
+      for (const resource of settings?.resources || []) {
+        if (!resource.visible || resource.subject !== subject) continue;
+        const entry = row({title:resource.title, description:resource.description, href:resource.href, icon:'folder'});
+        entry.dataset.search = resource.title + ' ' + resource.description;
+        host.append(entry);
+      }
+    }
 
     function searchOverview() {
       const subjectGrid = node('div', 'sl-phone-learn-subjects');
@@ -267,6 +276,7 @@
         entry.dataset.search = mobile.learningLinkLabel + ' ' + mobile.learningLinkDescription;
         library.append(entry);
       }
+      mobileResources(library);
       const subjectsHeading = node('h2', '', 'Subjects');
       const libraryHeading = node('h2', '', 'Library');
       const empty = node('p', 'sl-phone-learn-status', 'No subjects or library sections match your search.');
@@ -304,6 +314,7 @@
         }));
       }
       list.append(row({title: 'AI Tutor', description: 'Ask a study question', href: '#study-ai', icon: 'ai'}));
+      mobileResources(list,key);
       element.append(list);
     }
 
@@ -467,14 +478,14 @@
     let publishedContent = '';
     window.addEventListener('studylab:phone-settings', () => {
       const content = window.StudyLabPhonePublishing?.current('content');
-      const signature = JSON.stringify([content?.learningTitle, content?.learningLink,
-        content?.learningLinkLabel, content?.learningLinkDescription]);
+      const signature = JSON.stringify(content);
       if (signature === publishedContent) return;
       publishedContent = signature;
-      if (rendered === 'learn') {
+      if (rendered && !parsedRoute(rendered)?.resource) {
         const restoreFocus = element.contains(document.activeElement) && document.activeElement.type === 'search';
+        const route = rendered;
         rendered = '';
-        render('learn');
+        render(route);
         if (restoreFocus) element.querySelector('input[type="search"]')?.focus({preventScroll:true});
       }
     });

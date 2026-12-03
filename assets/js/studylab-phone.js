@@ -486,6 +486,17 @@
         [rankings?.querySelector('.sl-phone-desktop-tip'), 'desktopTip']]) {
         node?.toggleAttribute('data-sl-phone-unpublished', !sections[key]);
       }
+      const blocks = [[rankings, 'rankings'],[intro, 'continueActivity'],[discovery, 'announcements'],
+        [quickTools, 'quickTools'],[dashboard, 'dashboard']];
+      const ordered = blocks.filter(([node]) => node?.parentElement === info)
+        .sort((a,b) => sections[a[1]+'Order'] - sections[b[1]+'Order']).map(([node]) => node);
+      if (ordered.some((node,index) => info.children[index+1] !== node)) info.append(...ordered);
+      const rankingTitle = byId('live-study-room-title');
+      if (rankingTitle) rankingTitle.textContent = sections.rankingsTitle || 'Study Room rankings';
+      intro.style.setProperty('--sl-phone-continue-label', JSON.stringify(sections.continueActivityTitle || 'Continue activity'));
+      discovery.setAttribute('aria-label', sections.announcementsTitle || 'Discover StudyLab features and announcements');
+      quickTools.querySelector('h2').textContent = sections.quickToolsTitle || 'Quick tools';
+      dashboard.querySelector('summary').textContent = sections.dashboardTitle || 'StudyLab dashboard';
       const defaultOpen = String(sections.dashboardOpen);
       if (dashboard.dataset.defaultOpen !== defaultOpen) {
         dashboard.open = sections.dashboardOpen;
@@ -890,7 +901,7 @@
     }
     const chatIcon = find('.study-chat-button-icon svg', tools);
     if (chatIcon) {
-      chatIcon.innerHTML = '<path fill="none" d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5 8 8 0 0 1-3.2-.65L4 20l1.65-4.15A7.5 7.5 0 1 1 20 11.5Z"/><path fill="none" d="m8.5 11 7.5-2.5-2.5 7-1.8-2.7L8.5 11Zm3.2 1.8L16 8.5"/>';
+      chatIcon.innerHTML = '<path fill="none" d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.6-.8L4 21l1.7-4.8A8.5 8.5 0 1 1 21 11.5Z"/><path fill="none" stroke-linecap="round" d="M9 10h7m-7 4h4"/>';
     }
     const miniIcon = find('#slMiniTimerLauncher img', tools);
     if (miniIcon) miniIcon.replaceWith(icon('study'));

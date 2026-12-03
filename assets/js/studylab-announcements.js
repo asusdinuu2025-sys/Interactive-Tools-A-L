@@ -303,6 +303,7 @@
     else if(!result.error)designAvailable=true;
     return result;
   }
+  let phoneScheduleTimer;
   async function loadAnnouncements(){
     if(!card)return;
     if (phonePublishing) {
@@ -313,11 +314,24 @@
         {id:'phone-library', kind:'feature', title:'Explore the StudyLab library', body:'Find past papers, lesson packs, and interactive simulations.',
           cta_label:'Browse Learn', target_path:'/#learn', art_key:'science'}
       ];
-      items = settings.carouselEnabled && settings.carouselTitle && safeDestination(settings.carouselLink) ? [{
+      const now = Date.now();
+      const slides = (settings.slides || []).filter(item => item.visible);
+      const scheduled = slides.flatMap(item => [Date.parse(item.starts), Date.parse(item.ends)]).filter(time => time > now);
+      clearTimeout(phoneScheduleTimer);
+      if (scheduled.length) phoneScheduleTimer = setTimeout(loadAnnouncements, Math.min(2147483647,Math.min(...scheduled)-now+50));
+      const custom = slides.flatMap((item,index) => {
+        if ((item.starts && Date.parse(item.starts)>now) || (item.ends && Date.parse(item.ends)<=now) || !safeDestination(item.href)) return [];
+        return [{id:'phone-slide-'+index,kind:item.sponsored?'mobile-sponsor':'announcement',title:item.title,
+          body:item.description,target_path:item.href,cta_label:item.cta||'Explore',art_key:item.image?'none':'announcement',
+          display_seconds:item.seconds,transition_style:item.transition,starts_at:item.starts,ends_at:item.ends,
+          design:{layout:item.layout,media_url:item.image}}];
+      });
+      const existing = settings.carouselEnabled && settings.carouselTitle && safeDestination(settings.carouselLink) ? [{
         id:'phone-carousel-promo', kind:settings.carouselSponsored ? 'mobile-sponsor' : 'announcement', title:settings.carouselTitle,
         body:settings.carouselText, cta_label:settings.carouselCTA || 'Explore', target_path:settings.carouselLink,
         art_key:settings.carouselImage ? 'none' : 'announcement', design:{media_url:settings.carouselImage}
-      }, ...defaults] : defaults;
+      }] : [];
+      items = [...custom,...existing,...(settings.includeDefaults ? defaults : [])];
       historyItems = items;
       current = 0;
       stopTransition();

@@ -93,7 +93,7 @@
       if(record.count>=Math.min(5,Math.max(1,Number(settings.daily_limit)||2))||Date.now()-record.last<interval)return;
       const {data,error} = mobile ? {data:[{
         id:'mobile-promo', title:configured.popupTitle, body:configured.popupText, label:configured.popupCTA || 'View',
-        link:configured.popupLink, placement:'center', accent:'blue', seconds:12,
+        link:configured.popupLink, placement:'center', accent:'blue', seconds:configured.popupSeconds || 12,
         expires_at:new Date(Date.now() + 60000).toISOString()
       }]} : await account.client.rpc("studylab_sponsored_campaigns", { p_popup: true });
       const item = Array.isArray(data)?data.filter(ad=>(record.ads?.[ad.id]||0)<2).sort((a,b)=>(record.ads?.[a.id]||0)-(record.ads?.[b.id]||0))[0]:null;

@@ -747,11 +747,11 @@
       postMenu.append(menuToggle, menuPanel);
     }
     top.append(identity, date);
-    // Keep Follow/Following immediately beside the existing three-dot menu,
+    // Keep Follow immediately beside the existing three-dot menu,
     // rather than allowing the post's date to separate the two controls.
     const postControls = make("div","sl-feed-post-controls");
     if (post.author_id !== currentUserId) {
-      const followButton = window.StudyLabFollow?.makeButton(post.author_id, {compact:true});
+      const followButton = window.StudyLabFollow?.makeButton(post.author_id, {compact:true,followOnly:true});
       if (followButton) postControls.append(followButton);
     }
     if (postMenu) postControls.append(postMenu);

@@ -112,13 +112,26 @@ async function setup(admin = true, options = {}) {
     const firstInput = form.querySelector('input');
     if (firstInput.type === 'checkbox') firstInput.checked = !firstInput.checked;
     else firstInput.value = 'Begin a focused session';
+    const setValue = (host, label, value) => {
+      const field = [...host.querySelectorAll('label')].find(item => item.childNodes[0].textContent === label);
+      field.querySelector('input,select').value = value;
+    };
+    if (category === 'Content') {
+      [...form.querySelectorAll('button')].find(button=>button.textContent==='Add resource card').click();
+      const card = form.querySelector('fieldset');
+      setValue(card,'Card title','Phone Physics guide');
+      setValue(card,'Destination','/physics.html');
+      setValue(card,'Show in','physics');
+    }
+    if (category === 'Sections') setValue(form,'Quick tools · Display order','1');
     if (category === 'StudyLab Ads') {
-      const setValue = (label, value) => {
-        const field = [...form.querySelectorAll('label')].find(item => item.textContent === label);
-        field.querySelector('input').value = value;
-      };
-      setValue('Carousel title', 'Phone preview ad');
-      setValue('Carousel destination', '/#learn');
+      setValue(form,'Carousel title', 'Phone preview ad');
+      setValue(form,'Carousel destination', '/#learn');
+      [...form.querySelectorAll('button')].find(button=>button.textContent==='Add carousel entry').click();
+      const slide = form.querySelector('fieldset');
+      setValue(slide,'Title','New phone announcement');
+      setValue(slide,'Destination','/#learn');
+      setValue(slide,'Display seconds','7');
     }
     form.dispatchEvent(new w.Event('submit', {cancelable:true,bubbles:true}));
     await wait();
@@ -127,7 +140,12 @@ async function setup(admin = true, options = {}) {
     await wait();
     assert.equal(w.document.querySelector('.sladmin-phone-settings'), null);
   }
-  assert.equal((await w.StudyLabAdminAPI.content('phone')).length, 3);
+  const mobileRows = await w.StudyLabAdminAPI.content('phone');
+  assert.equal(mobileRows.length, 3);
+  const settings = key => mobileRows.find(row=>row.id.endsWith('-'+key)).draft.phone_settings;
+  assert.equal(settings('content').resources[0].subject,'physics');
+  assert.equal(settings('sections').quickToolsOrder,1);
+  assert.equal(settings('ads').slides[0].seconds,7);
   assert.deepEqual(await w.StudyLabAdminAPI.content(), originalContent);
   assert.ok(!calls.includes('studylab_admin_action_v2'), 'Local preview must not publish phone settings to Supabase');
   assert.equal(w.document.querySelectorAll('#sladmin-tabs button').length, 16);
@@ -569,9 +587,9 @@ async function setup(admin = true, options = {}) {
     assert.match(String(url), /id=in\.\(studylab-phone-settings-content,studylab-phone-settings-sections,studylab-phone-settings-ads\)/);
     return {ok:true,json:async()=>[
       {payload:{id:'custom-cms-test',kind:'section',page:'index.html',title:'PC only'}},
-      {payload:{id:'studylab-phone-settings-content',phone_settings:{startLabel:'Begin phone study',learningTitle:'Phone library',learningLinkLabel:'Mobile revision',learningLink:'/study-tools.html'}}},
-      {payload:{id:'studylab-phone-settings-sections',phone_settings:{dashboardOpen:false,rankings:false}}},
-      {payload:{id:'studylab-phone-settings-ads',phone_settings:{carouselEnabled:true,carouselSponsored:true,carouselTitle:'Phone promotion',carouselLink:'/#learn'}}}
+      {payload:{id:'studylab-phone-settings-content',phone_settings:{startLabel:'Begin phone study',learningTitle:'Phone library',learningLinkLabel:'Mobile revision',learningLink:'/study-tools.html',resources:[{title:'Phone Physics guide',href:'/physics.html',subject:'physics'}]}}},
+      {payload:{id:'studylab-phone-settings-sections',phone_settings:{dashboardOpen:false,rankings:false,quickToolsOrder:1,quickToolsTitle:'Phone quick tools'}}},
+      {payload:{id:'studylab-phone-settings-ads',phone_settings:{slides:[{title:'Phone promotion',href:'/#learn',sponsored:true},{title:'Future phone news',href:'/#learn',starts:'2099-01-01T00:00:00Z'}]}}}
     ]};
   };
   for (const file of ['studylab-phone-publishing','studylab-phone-learn','studylab-phone','studylab-announcements','studylab-content'])
@@ -580,6 +598,9 @@ async function setup(admin = true, options = {}) {
   assert.equal(phoneDocument.querySelector('[data-sl-phone-start]').textContent,'Begin phone study');
   assert.equal(phoneDocument.querySelector('#live-study-room').hasAttribute('data-sl-phone-unpublished'),true);
   assert.equal(phoneDocument.querySelector('.sl-phone-dashboard').open,false);
+  const phoneTools = phoneDocument.querySelector('.sl-phone-quick-tools');
+  assert.equal(phoneTools.previousElementSibling.className,'sl-phone-study-card');
+  assert.match(phoneTools.querySelector('h2').textContent,/Phone quick tools/);
   assert.equal(phoneDocument.querySelector('[data-discovery-title]').textContent,'Phone promotion');
   assert.equal(phoneDocument.querySelector('[data-discovery-badge]').textContent,'SPONSORED');
   assert.equal(phoneDocument.querySelector('#custom-cms-test'),null);
@@ -587,6 +608,9 @@ async function setup(admin = true, options = {}) {
   phone.dispatchEvent(new phone.HashChangeEvent('hashchange'));
   assert.equal(phoneDocument.querySelector('#learn h1').textContent,'Phone library');
   assert.match(phoneDocument.querySelector('#learn a[href="/study-tools.html"]:last-child').textContent,/Mobile revision/);
+  phone.history.replaceState(null,'','#learn/physics');
+  phone.dispatchEvent(new phone.HashChangeEvent('hashchange'));
+  assert.match(phoneDocument.querySelector('#learn a[href="/physics.html"]').textContent,/Phone Physics guide/);
   phoneDom.window.close();
   // One failed API request must not suppress the overview stats or its actions.
   ({ dom, w } = await setup(true, { failOverview: true }));
