@@ -545,7 +545,7 @@ html[data-sl-phone] body :is(.study-chat-panel:not([hidden]),.studylab-ai-panel.
   border-right: 0 !important;
   background: var(--ph-bg) !important;
 }
-html[data-sl-phone] body:has(.study-chat-panel:not([hidden]),.studylab-ai-panel.is-open) :is(.sl-phone-nav,.sl-pet-panel,#studylabPetLauncher) {
+html[data-sl-phone] body:has(.study-chat-panel:not([hidden]),.studylab-ai-panel.is-open) :is(.sl-phone-nav,.sl-phone-header,.sl-pet-panel,#studylabPetLauncher) {
   visibility: hidden !important;
 }
 html[data-sl-phone] .study-chat-panel [data-chat-expand] {
@@ -554,3 +554,43 @@ html[data-sl-phone] .study-chat-panel [data-chat-expand] {
 html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-head-brand strong { font-size: .95rem; }
 html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-head-brand .sl-feed-mark { display: none; }
 html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-head-actions { gap: 2px; }
+html[data-sl-phone] .sl-phone-room-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-room-tools :is([data-chat-button],#slMiniTimerLauncher) {
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 11px;
+  background: var(--room-card,var(--ph-card));
+  border: 1px solid var(--room-border,var(--ph-border));
+  border-radius: 11px;
+  box-shadow: none;
+}
+html[data-sl-phone] body.study-room-page .room-dashboard-controls #studylabPetLauncher {
+  position: relative !important;
+  inset: auto !important;
+  display: inline-flex !important;
+  justify-content: center;
+  align-items: center;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  min-width: 44px;
+  min-height: 44px;
+}
+html[data-sl-phone] .sl-mini-timer-panel { bottom: calc(var(--ph-nav) + 52px) !important; }
+html[data-sl-phone] .sl-phone-segments {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  overflow: visible;
+  padding: 0;
+}
+html[data-sl-phone] .sl-phone-segment { justify-content: center; padding-inline: 4px; }
+@media (min-width: 470px) {
+  html[data-sl-phone] .sl-phone-segments { grid-template-columns: repeat(6,minmax(0,1fr)); }
+}

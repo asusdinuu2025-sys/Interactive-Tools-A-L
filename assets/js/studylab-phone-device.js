@@ -18,7 +18,7 @@
   if (viewport && !viewport.content.includes('viewport-fit')) viewport.content += ', viewport-fit=cover';
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
-  sheet.href = 'assets/css/studylab-phone.css?v=1';
+  sheet.href = 'assets/css/studylab-phone.css?v=2';
   sheet.setAttribute('blocking', 'render');
   document.head.append(sheet);
 })();

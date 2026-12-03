@@ -318,6 +318,7 @@
     header?.classList.add('sl-phone-header');
     const backLabel = find('.room-back span:last-child', header);
     if (backLabel) backLabel.textContent = 'Study Room';
+    for (const selector of ['.room-science-bg', '.slr-theme-illustrations', '.slr-room-name-watermark']) find(selector)?.remove();
     const rail = find('.sl-room-nav');
     const sectionNav = make('nav', {class: 'sl-phone-segments', 'aria-label': 'Study Room sections'});
     const panels = [
@@ -350,13 +351,25 @@
     }
     byId('roomDoodlesToggle')?.remove();
     const appBody = find('.room-layout');
-    appBody.before(sectionNav);
+    const tools = make('div', {class: 'sl-phone-room-tools', 'aria-label': 'Study Room tools'});
+    for (const selector of ['[data-chat-button]', '#slMiniTimerLauncher']) {
+      const control = find(selector);
+      if (control) tools.append(control);
+    }
+    appBody.before(sectionNav, tools);
     const toggle = action('Room appearance', () => {
       const controls = find('.room-dashboard-controls', top);
       controls.hidden = !controls.hidden;
       toggle.setAttribute('aria-expanded', String(!controls.hidden));
     }, 'sl-phone-row');
     const appearance = find('.room-dashboard-controls', top);
+    document.addEventListener('DOMContentLoaded', () => {
+      const pet = byId('studylabPetLauncher');
+      if (pet) {
+        pet.setAttribute('aria-label', 'StudyLab Pet controls');
+        appearance.append(pet);
+      }
+    }, {once: true});
     appearance.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-controls', 'sl-phone-room-appearance');
@@ -389,14 +402,25 @@
         else node.removeAttribute('aria-current');
       }
       if (selected && selected !== next) {
-        window.scrollTo(0, 0);
+        requestAnimationFrame(() => window.scrollTo(0, 0));
         animate(byId(next));
       }
       selected = next;
       paintMini();
     }
+    function switchRoomSection(event) {
+      const destination = event.target.closest('a[href^="#"]');
+      if (!destination || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.hash !== destination.hash) history.pushState(history.state, '', destination.hash);
+      showRoomRoute();
+    }
+    sectionNav.addEventListener('click', switchRoomSection);
+    mini.addEventListener('click', switchRoomSection);
     if (analytics) find('h2', analytics).textContent = 'My Reports';
     addEventListener('hashchange', showRoomRoute);
+    addEventListener('popstate', showRoomRoute);
+    if (route()) addEventListener('load', () => requestAnimationFrame(() => window.scrollTo(0, 0)), {once: true});
     addEventListener('studylab:study-room-timer', event => {
       timerState = event.detail;
       paintMini();

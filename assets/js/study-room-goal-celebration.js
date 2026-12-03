@@ -130,6 +130,7 @@
 
   // Doodles controls both static illustrations AND this drifting ambient.
   // Goal completion does not add particles, restart them, or change the layer.
+  if (document.documentElement.dataset.slPhone) return;
   window.addEventListener('studylab:room-theme-change', renderParticles);
   const themeObserver = new MutationObserver(renderParticles);
   themeObserver.observe(document.body, { attributes: true, attributeFilter: ['data-room-theme','data-room-doodles'] });
