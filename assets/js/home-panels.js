@@ -21,7 +21,8 @@
   window.setInterval(updateGreetingTime, 60000);
 
   const utilityRow = document.querySelector(".homepage-utility-row");
-  const utilityCards = [...(utilityRow?.querySelectorAll("[data-home-card]") || [])];
+  const phoneOverview = document.documentElement?.dataset.slPhone && document.getElementById("home-overview");
+  const utilityCards = [...((phoneOverview || utilityRow)?.querySelectorAll("[data-home-card]") || [])];
   const settingsClient = window.StudyLabAccount?.client;
   if (utilityCards.length && settingsClient) {
     let pending = false;
@@ -35,7 +36,7 @@
         const hidden = new Set(data.filter(setting => setting?.enabled === false)
           .map(setting => setting.feature));
         for (const card of utilityCards) card.hidden = hidden.has(card.dataset.homeCard);
-        const visibleCount = utilityCards.filter(card => !card.hidden).length;
+        const visibleCount = utilityCards.filter(card => utilityRow.contains(card) && !card.hidden).length;
         utilityRow.style.setProperty("--utility-columns", String(Math.max(1, visibleCount)));
         utilityRow.hidden = visibleCount === 0;
       } catch {
@@ -143,6 +144,16 @@
   }
   function render(rows) {
     renderOccupancy(rows);
+    const personalTime = document.querySelector("[data-sl-phone-today]");
+    if (personalTime) {
+      const user = window.StudyLabAccount?.getUser?.();
+      const own = user && !user.is_anonymous && rows.find(row => row.user_id === user.id);
+      const day = dayKey(new Date());
+      const tracked = own ? (own.today_date === day ? Number(own.today_seconds) || 0 : 0) + pendingSeconds(own, startOfDay(day)) : 0;
+      personalTime.textContent = user && !user.is_anonymous ? duration(tracked) : "—";
+      const start = document.querySelector("[data-sl-phone-start]");
+      if (start) start.textContent = own?.session_active || own?.is_studying ? "Continue studying" : "Start studying";
+    }
     const today = renderRank(rows, "today");
     const week = renderRank(rows, "week");
     if (todayName) {

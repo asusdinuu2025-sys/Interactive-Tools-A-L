@@ -108,7 +108,7 @@
         light: "system",
         system: "dark"
       }[themeMode] || "dark";
-      if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (!root.dataset.slPhone && document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         document.startViewTransition(() => applyTheme(nextMode, true));
       } else {
         applyTheme(nextMode, true);

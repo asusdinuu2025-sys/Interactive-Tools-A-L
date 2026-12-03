@@ -34,3 +34,5 @@ jobs:
         run: npm run test:admin
       - name: Verify loading recovery and stylesheet preservation
         run: node scripts/loading-performance-tests.cjs
+      - name: Verify phone presentation and device isolation
+        run: node scripts/studylab-phone-tests.cjs

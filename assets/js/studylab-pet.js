@@ -10,6 +10,8 @@
   if (window.__StudyLabLivingPetPR30) return;
   window.__StudyLabLivingPetPR30 = true;
 
+  const phoneLayout = Boolean(document.documentElement.dataset.slPhone);
+  const phonePositionKey = "studylab-phone-pet-position";
   const IDLE_MS = 7000;
   const KEY = {
     enabled: "studylab-pet-enabled",
@@ -46,6 +48,17 @@
   function readBool(key, fallback) {
     return read(key, String(fallback)) === "true";
   }
+
+  function readPhonePosition() {
+    if (!phoneLayout) return null;
+    try {
+      const value = JSON.parse(read(phonePositionKey, "null"));
+      if (value && [value.x, value.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) return value;
+    } catch (_) {}
+    return null;
+  }
+
+  let preferredPhonePosition = readPhonePosition();
 
   const emptyBrain = () => ({
     lastThought: "", recentThoughts: [], lastTopic: "", lastKind: "",
@@ -402,6 +415,18 @@
   }
 
   function safeY() {
+    if (phoneLayout) {
+      const viewport = window.visualViewport;
+      const keyboard = document.documentElement.hasAttribute("data-sl-phone-keyboard");
+      const top = viewport?.offsetTop || 0;
+      const bottom = top + (viewport?.height || window.innerHeight);
+      const dock = document.querySelector(".sl-phone-mini:not([hidden]), .sl-phone-nav");
+      const dockTop = !keyboard && dock ? dock.getBoundingClientRect().top : bottom;
+      const header = document.querySelector(".sl-phone-header");
+      const headerBottom = header?.getBoundingClientRect().bottom || top;
+      const min = Math.min(Math.max(top, headerBottom) + safeX(), bottom - safeX());
+      return {min, max: Math.max(min, Math.min(bottom, dockTop) - safeX() - 6)};
+    }
     return {
       min: 74,
       max: Math.max(94, window.innerHeight - 82)
@@ -413,6 +438,26 @@
       return dy < 0 ? "up" : "down";
     }
     return dx < 0 ? "left" : "right";
+  }
+
+  function restorePhonePosition() {
+    if (!phoneLayout || state.dragging) return;
+    const x = (preferredPhonePosition?.x ?? .84) * innerWidth;
+    const y = (preferredPhonePosition?.y ?? .19) * innerHeight;
+    const radius = safeX();
+    const focused = document.activeElement;
+    const controls = [focused?.matches("input,textarea,select,[contenteditable=true]") ? focused : null,
+      document.querySelector(".sl-phone-primary, #timerSection:not([data-sl-phone-inactive]) .room-session-actions")];
+    const control = controls.map(node => node?.getBoundingClientRect()).find(rect => rect?.width &&
+      x + radius > rect.left && x - radius < rect.right &&
+      y + radius > rect.top && y - radius < rect.bottom);
+    const bounds = safeY();
+    const clampedY = clamp(y, bounds.min, bounds.max);
+    const overlaps = control && x + radius > control.left && x - radius < control.right &&
+      clampedY + radius > control.top && clampedY - radius < control.bottom;
+    const above = overlaps ? control.top - radius - 8 : clampedY;
+    const below = overlaps ? control.bottom + radius + 8 : clampedY;
+    setPosition(x, overlaps && above < bounds.min ? below : above);
   }
 
   function setPosition(x, y) {
@@ -461,6 +506,7 @@
   }
 
   function savePosition() {
+    if (phoneLayout) return;
     save(KEY.x, Math.round(state.x));
     save(KEY.y, Math.round(state.y));
   }
@@ -576,6 +622,7 @@
   }
 
   function startNormalMove() {
+    if (phoneLayout) return;
     if (
       !state.enabled ||
       state.sleeping ||
@@ -1270,8 +1317,13 @@
 
     character.releasePointerCapture?.(event.pointerId);
 
-    save(KEY.x, Math.round(state.x));
-    save(KEY.y, Math.round(state.y));
+    if (phoneLayout) {
+      if (dragged && event.type !== "pointercancel") {
+        preferredPhonePosition = {x: state.x / innerWidth, y: state.y / innerHeight};
+        save(phonePositionKey, JSON.stringify(preferredPhonePosition));
+      }
+      restorePhonePosition();
+    } else savePosition();
 
     if (!dragged && event.type !== "pointercancel") {
       const bounds = character.getBoundingClientRect();
@@ -1984,11 +2036,22 @@
   });
 
   window.addEventListener("resize", () => {
+    if (phoneLayout) return restorePhonePosition();
     setPosition(
       clamp(state.x, safeX(), window.innerWidth - safeX()),
       clamp(state.y, safeY().min, safeY().max)
     );
   }, { passive: true });
+
+  if (phoneLayout) {
+    const schedulePosition = () => requestAnimationFrame(restorePhonePosition);
+    window.visualViewport?.addEventListener("resize", schedulePosition, {passive: true});
+    window.visualViewport?.addEventListener("scroll", schedulePosition, {passive: true});
+    window.addEventListener("hashchange", schedulePosition);
+    window.addEventListener("pageshow", schedulePosition);
+    document.addEventListener("focusin", schedulePosition);
+    document.addEventListener("focusout", schedulePosition);
+  }
 
   let lifeFrame = 0;
   function scheduleLife() {
@@ -2058,7 +2121,8 @@
   }
 
   character.dataset.eye = state.eye;
-  setPosition(state.x, state.y);
+  if (phoneLayout) restorePhonePosition();
+  else setPosition(state.x, state.y);
   markActivity();
   updateControls();
 

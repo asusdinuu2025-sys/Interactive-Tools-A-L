@@ -2,6 +2,7 @@
    Uses the existing card surfaces; no glass transforms, shadows or reflections are replaced. */
 (() => {
   "use strict";
+  if (document.documentElement.dataset.slPhone) return;
 
   const isRoom = document.body.classList.contains("study-room-page");
   const selector = isRoom

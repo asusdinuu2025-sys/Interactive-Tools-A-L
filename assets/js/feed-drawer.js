@@ -8,6 +8,7 @@
   const main = document.querySelector("main.container");
   if (!header || !main) return;
 
+  const phoneToggle = document.querySelector('[data-sl-phone-tab="social"]');
   const existingLayout = main.closest("#studyLabHomeLayout");
   const layout = existingLayout || document.createElement("div");
   layout.classList.add("sl-home-layout");
@@ -19,6 +20,7 @@
   const panel = document.createElement("aside");
   panel.className = "sl-feed-panel";
   panel.id = "studyLabFeedPanel";
+  if (phoneToggle) panel.dataset.phoneFeed = "true";
   panel.setAttribute("aria-label", "StudyLab Social");
   panel.setAttribute("aria-hidden", "true");
   panel.inert = true;
@@ -59,6 +61,7 @@
   const feedHead = feedInner.querySelector(".sl-feed-head");
   const headBrand = feedHead.querySelector(".sl-feed-head-brand");
   const headActions = feedHead.querySelector(".sl-feed-head-actions");
+  if (phoneToggle) headBrand.querySelector("strong").textContent = "Social";
   const notificationToggle = document.createElement("button");
   notificationToggle.className = "sl-feed-notifications-toggle";
   notificationToggle.type = "button";
@@ -95,16 +98,16 @@
 
   const actions = header.querySelector(".header-actions");
   if (!actions) return;
-  const toggle = document.createElement("button");
-  toggle.className = "sl-feed-toggle";
-  toggle.type = "button";
+  const toggle = phoneToggle || document.createElement("button");
+  toggle.classList.add("sl-feed-toggle");
+  if (!phoneToggle) toggle.type = "button";
   toggle.setAttribute("aria-expanded", "false");
   toggle.setAttribute("aria-controls", panel.id);
   toggle.setAttribute("aria-label", "Open StudyLab Social");
   toggle.title = "StudyLab Social";
-  toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 9h8M8 13h5"/></svg><span>Social</span>';
+  if (!phoneToggle) toggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 9h8M8 13h5"/></svg><span>Social</span>';
 
-  actions.insertBefore(toggle, actions.firstChild);
+  if (!phoneToggle) actions.insertBefore(toggle, actions.firstChild);
 
   // Add a second, labelled shortcut to the floating utility row.
   // The existing header Social icon remains in its original position and style.
@@ -114,8 +117,25 @@
   floatingShortcut.setAttribute("aria-label", "Open StudyLab Social");
   floatingShortcut.title = "Social";
   floatingShortcut.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 9h8M8 13h5"/></svg><span>Social</span>';
-  floatingShortcut.addEventListener("click", () => toggle.click());
-  document.body.append(floatingShortcut);
+  if (!phoneToggle) {
+    floatingShortcut.addEventListener("click", () => toggle.click());
+    document.body.append(floatingShortcut);
+  }
+  if (phoneToggle) {
+    const chat = document.createElement("a");
+    chat.className = "sl-phone-community-chat";
+    chat.href = "#study-chat";
+    chat.textContent = "Chat";
+    chat.setAttribute("aria-label", "Open StudyLab Chat");
+    headActions.prepend(chat);
+    const community = document.createElement("details");
+    community.className = "sl-phone-community";
+    const summary = document.createElement("summary");
+    summary.textContent = "People";
+    community.append(summary, membersCard);
+    feedInner.prepend(community);
+    rightRail.remove();
+  }
   if (existingLayout) {
     if (!content.contains(header)) content.prepend(header);
   } else {
@@ -151,6 +171,7 @@
   }
 
   function setOpen(open) {
+    if (phoneToggle && (toggle.getAttribute("aria-expanded") === "true") === open) return;
     if (open) {
       closeFloatingTools();
       panel.dataset.size = "full";
@@ -172,12 +193,18 @@
       if (notifications) notifications.hidden = true;
       panel.querySelector(".sl-feed-notifications-toggle")?.setAttribute("aria-expanded", "false");
       if (previousFocus && typeof previousFocus.focus === "function") previousFocus.focus();
-      toggle.focus({ preventScroll: true });
+      if (!phoneToggle || document.activeElement === document.body) toggle.focus({ preventScroll: true });
     }
   }
-  toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
-  panel.querySelector("[data-feed-close]").addEventListener("click", () => setOpen(false));
-  backdrop.addEventListener("click", () => setOpen(false));
+  function closeFeed() {
+    if (phoneToggle && ["#study-social", "#social"].includes(location.hash)) {
+      location.hash = "home-overview";
+    } else setOpen(false);
+  }
+  if (phoneToggle) window.StudyLabPhoneSocial = setOpen;
+  else toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
+  panel.querySelector("[data-feed-close]").addEventListener("click", closeFeed);
+  backdrop.addEventListener("click", closeFeed);
   document.addEventListener("keydown", event => {
     // The active account or Social modal owns focus and Escape.
     if (event.defaultPrevented) return;
@@ -185,7 +212,7 @@
     const isOpen = toggle.getAttribute("aria-expanded") === "true";
     if (event.key === "Escape" && isOpen) {
       event.preventDefault();
-      setOpen(false);
+      closeFeed();
       return;
     }
     if (event.key !== "Tab" || !isOpen) return;
@@ -207,7 +234,7 @@
       first.focus();
     }
   });
-  if(location.hash==="#study-social"){history.replaceState(null,"",location.pathname+location.search);window.setTimeout(()=>{setOpen(true);window.dispatchEvent(new Event("studylab-social-refresh"));},0);}
+  if(!phoneToggle&&location.hash==="#study-social"){history.replaceState(null,"",location.pathname+location.search);window.setTimeout(()=>{setOpen(true);window.dispatchEvent(new Event("studylab-social-refresh"));},0);}
   window.addEventListener("resize", () => {
     document.body.classList.toggle("sl-community-open", toggle.getAttribute("aria-expanded") === "true");
   });
