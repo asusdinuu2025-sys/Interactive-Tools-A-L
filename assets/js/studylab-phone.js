@@ -64,13 +64,18 @@
   };
   const route = () => location.hash.slice(1);
   const roomHref = 'study-room.html?completeProfile=1&returnTo=%2Fstudy-room.html';
+  const roomSections = new Set(['timerSection','phone-attendance','slLocalStudyAnalytics','slStudyWorkspace','leaderboardSection','slStreakPanel']);
+  let embeddedRoom = false;
+  try { embeddedRoom = Boolean(room && window.parent !== window && window.parent.location.origin === location.origin && new URLSearchParams(location.search).get('phoneEmbed') === '1'); } catch (_) {}
+  if (embeddedRoom) root.dataset.slPhoneEmbedded = 'true';
+  const inShellRoom = hash => '#phone-room:' + (roomSections.has(hash) ? hash : 'timerSection');
   const roomLink = hash => roomHref + (hash ? '#' + hash : '');
   const main = home ? find('main.container', home) : find('main');
   const nav = make('nav', {class: 'sl-phone-nav', 'aria-label': 'StudyLab tabs'});
   const tabs = [
     ['home', 'Home', home ? '#home-overview' : 'index.html'],
     ['learn', 'Learn', home ? '#learn' : 'index.html#learn'],
-    ['study', 'Study', room ? '#timerSection' : home ? '#phone-study' : 'index.html#phone-study'],
+    ['study', 'Study', room ? '#timerSection' : home ? inShellRoom('timerSection') : 'index.html' + inShellRoom('timerSection')],
     ['social', 'Social', home ? '#study-social' : 'index.html#study-social'],
     ['more', 'More', home ? '#phone-more' : 'index.html#phone-more']
   ];
@@ -122,7 +127,7 @@
     }
   }
 
-  if (!admin && !simulator) document.body.append(nav);
+  if (!admin && !simulator && !embeddedRoom) document.body.append(nav);
   // Read-only display of the existing server session, never a second timer engine.
   if (!room && !admin && !simulator) mountOutsideRoomTimer();
 
@@ -337,7 +342,7 @@
     const more = make('section', {id: 'phone-more', class: 'sl-phone-page', 'data-sl-phone-pane': 'more'});
     more.append(make('h1', {}, 'More'));
     const studyMenu = rowsSection('Study & community', more);
-    studyMenu.append(link('My Reports', roomLink('slLocalStudyAnalytics')),
+    studyMenu.append(iconLink('study', 'Study overview', '#phone-study', 'sl-phone-row'), link('My Reports', roomLink('slLocalStudyAnalytics')),
       link('My Tasks', roomLink('slStudyWorkspace')), link('StudyLab Chat', '#study-chat'));
     const membership = rowsSection('Membership', more);
     membership.append(action('Plus membership', () => openPlus(false)));
@@ -385,7 +390,80 @@
     for (const [name, label, href] of [['study','Live Study Room',roomLink('timerSection')],['tasks','My Tasks',roomLink('slStudyWorkspace')],['reports','My Reports',roomLink('slLocalStudyAnalytics')],['ranks','Rankings',roomLink('leaderboardSection')]]) sessionMenu.append(iconLink(name,label,href,'sl-phone-row'));
     const extra = rowsSection('Study tools', study);
     extra.append(iconLink('study','Study timer & missed study time',roomLink('timerSection'),'sl-phone-row'),iconLink('learn','Notes, Library & Recent',roomLink('slStudyWorkspace'),'sl-phone-row'));
-    main.prepend(learn, study, more);
+    const roomPane = make('section', {id:'phone-room', class:'sl-phone-page sl-phone-room-pane', 'data-sl-phone-pane':'room', 'aria-label':'Live Study Room'});
+    const roomWait = make('div', {class:'sl-phone-room-wait', role:'status'}, 'Loading your Study Room…');
+    const roomFallback = make('div', {class:'sl-phone-room-fallback'});
+    const signIn = action('Sign in or create an account', () => window.StudyLabAuthGateway?.open(), 'sl-phone-primary');
+    roomFallback.append(make('h2', {}, 'Enter the Live Study Room'), make('p', {}, 'You can sign in here, or use the existing Study Room entry.'), signIn, link('Open existing Study Room', roomHref, 'sl-phone-row'));
+    roomFallback.hidden = true;
+    roomPane.append(roomWait, roomFallback);
+    let frame = null, frameUser = null, frameReady = false, roomRequest = 0, frameTarget = 'timerSection';
+    const back = action('Back to Study overview', () => { location.hash = 'phone-study'; }, 'sl-phone-icon sl-phone-room-back');
+    back.prepend(icon('back')); back.hidden = true; header.prepend(back);
+    function clearFrame() {
+      ++roomRequest;
+      frame?.remove();
+      frame = null; frameUser = null; frameReady = false;
+    }
+    function selectFrameSection() {
+      if (!frameReady || !frame) return;
+      try { frame.contentWindow.StudyLabPhoneOpenRoomSection?.(frameTarget); } catch (_) {}
+    }
+    async function openRoom(section) {
+      frameTarget = roomSections.has(section) ? section : 'timerSection';
+      const request = ++roomRequest;
+      const account = window.StudyLabAccount;
+      roomWait.hidden = false; roomFallback.hidden = true;
+      try { await account?.ready; } catch (_) {}
+      if (request !== roomRequest || root.dataset.slPhoneView !== 'room') return;
+      const user = account?.getUser?.();
+      // Keep Google OAuth out of an iframe and preserve the original guest/profile entry.
+      if (!user?.id || user.is_anonymous) {
+        if (frame) clearFrame();
+        roomWait.hidden = true; roomFallback.hidden = false; return;
+      }
+      if (frame && frameUser !== user.id) clearFrame();
+      if (!frame) {
+        const node = make('iframe', {class:'sl-phone-room-frame', title:'Live Study Room'});
+        frame = node; frameUser = user.id; frameReady = false;
+        node.addEventListener('load', () => {
+          if (frame !== node) return;
+          try {
+            if (node.contentWindow.location.origin !== location.origin ||
+                !node.contentWindow.location.pathname.endsWith('/study-room.html') ||
+                !node.contentWindow.StudyLabPhoneOpenRoomSection) throw Error('Room layout unavailable');
+            frameReady = true; roomWait.hidden = true; selectFrameSection();
+          } catch (_) {
+            clearFrame(); roomWait.hidden = true; roomFallback.hidden = false;
+          }
+        });
+        node.src = 'study-room.html?phoneEmbed=1#' + frameTarget;
+        roomPane.append(node);
+      } else {
+        roomWait.hidden = frameReady;
+        selectFrameSection();
+      }
+    }
+    // Preserve the real room document and timer when switching app tabs. No
+    // second writable timer is created. Account switches invalidate the frame.
+    document.addEventListener('DOMContentLoaded', () => {
+      const account = window.StudyLabAccount;
+      account?.client?.auth?.onAuthStateChange?.((event, session) => {
+        if (frameUser && (event === 'SIGNED_OUT' || session?.user?.id !== frameUser)) {
+          clearFrame();
+          if (root.dataset.slPhoneView === 'room') {roomWait.hidden = true; roomFallback.hidden = false;}
+        }
+      });
+    }, {once:true});
+    document.addEventListener('click', event => {
+      const a = event.target.closest?.('a[href]');
+      if (!a || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || a.target === '_blank' || roomFallback.contains(a)) return;
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin || !url.pathname.endsWith('/study-room.html')) return;
+      event.preventDefault();
+      location.hash = inShellRoom(url.hash.slice(1));
+    });
+    main.prepend(learn, study, more, roomPane);
     let requestedNotifications = false;
     function openRequestedNotifications() {
       const panel = byId('studyLabFeedPanel');
@@ -418,7 +496,7 @@
       'other-al-resources', 'free-lesson-packs', 'more-learning-resources']);
     function classify() {
       for (const section of main.children) {
-        if (section === learn || section === study || section === more || section === libraryBack) continue;
+        if (section === learn || section === study || section === more || section === roomPane || section === libraryBack) continue;
         section.toggleAttribute('data-sl-phone-library-item', learnIds.has(section.id));
         section.dataset.slPhonePane = learnIds.has(section.id) || section.hasAttribute('data-cms-section') ||
           (section.hasAttribute('data-cms-id') && !['live-study-room', 'social'].includes(section.id))
@@ -434,7 +512,7 @@
     function showHomeRoute() {
       const current = route();
       const social = current === 'study-social' || current === 'social';
-      const pane = social ? 'social' : current === 'phone-study' ? 'study' : current === 'phone-more' ? 'more'
+      const pane = social ? 'social' : current.startsWith('phone-room:') ? 'room' : current === 'phone-study' ? 'study' : current === 'phone-more' ? 'more'
         : current === 'learn' || learnIds.has(current) || byId(current)?.dataset.slPhonePane === 'library'
           ? 'learn' : current === 'study-chat' ? 'more' : 'home';
       root.dataset.slPhoneView = pane;
@@ -444,10 +522,14 @@
       for (const section of main.querySelectorAll('[data-sl-phone-library-item]')) {
         section.toggleAttribute('data-sl-phone-library-active', section === featured);
       }
-      setTab(pane);
+      setTab(pane === 'room' ? 'study' : pane);
+      back.hidden = pane !== 'room';
+      find('.brand-title-text', header).textContent = pane === 'room' ? 'Live Study Room' : 'StudyLab';
+      if (pane === 'room') openRoom(current.split(':')[1]);
+      else ++roomRequest;
       if (previousPane && previousPane !== pane) {
         window.scrollTo(0, 0);
-        animate(pane === 'learn' ? learn : pane === 'study' ? study : pane === 'more' ? more : pane === 'home' ? overview : null);
+        animate(pane === 'learn' ? learn : pane === 'study' ? study : pane === 'room' ? roomPane : pane === 'more' ? more : pane === 'home' ? overview : null);
       }
       previousPane = pane;
       if (featured) requestAnimationFrame(() => window.scrollTo(0, 0));
@@ -515,7 +597,8 @@
     for (const [id, label] of panels) sectionNav.append(link(label, '#' + id, 'sl-phone-segment'));
     rail?.remove();
     const top = find('.room-top');
-    find('.room-kicker', top)?.remove();
+    const kicker = find('.room-kicker', top);
+    if (kicker) kicker.textContent = 'YOUR FOCUS SPACE';
     const stats = find('.room-stats');
     const hero = find('.room-hero');
     if (stats && hero) hero.replaceChildren(stats);
@@ -543,7 +626,18 @@
       const control = find(selector);
       if (control) tools.append(control);
     }
-    appBody.before(sectionNav, tools);
+    const timerPanel = byId('timerSection');
+    const column = find('.sl-session-column', timerPanel);
+    const session = byId('sessionPanel');
+    if (column && session) column.prepend(session);
+    const shortcuts = make('section', {class:'sl-phone-room-shortcuts', 'aria-label':'Study Room shortcuts'});
+    shortcuts.append(iconLink('reports','My reports','#slLocalStudyAnalytics','sl-phone-row'),iconLink('ranks','Rankings','#leaderboardSection','sl-phone-row'));
+    const manual = byId('slManualOpen'), manualNote = byId('slManualMaintenanceNote');
+    if (manual) shortcuts.append(manual);
+    if (manualNote) shortcuts.append(manualNote);
+    if (timerPanel && content) timerPanel.after(sectionNav, shortcuts);
+    else appBody.before(sectionNav, shortcuts);
+    appBody.after(tools);
     const toggle = action('Room appearance', () => {
       const controls = find('.room-dashboard-controls', top);
       controls.hidden = !controls.hidden;
@@ -561,7 +655,7 @@
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-controls', 'sl-phone-room-appearance');
     appearance.id = 'sl-phone-room-appearance';
-    header.append(toggle);
+    if (embeddedRoom) tools.append(toggle); else header.append(toggle);
 
     const mini = link('', '#timerSection', 'sl-phone-mini');
     mini.hidden = true;
@@ -592,6 +686,7 @@
         requestAnimationFrame(() => window.scrollTo(0, 0));
         animate(byId(next));
       }
+      shortcuts.hidden = next !== 'timerSection';
       selected = next;
       paintMini();
     }
@@ -599,10 +694,19 @@
       const destination = event.target.closest('a[href^="#"]');
       if (!destination || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      if (location.hash !== destination.hash) history.pushState(history.state, '', destination.hash);
+      if (location.hash !== destination.hash) {
+        if (embeddedRoom) history.replaceState(history.state, '', destination.hash);
+        else history.pushState(history.state, '', destination.hash);
+      }
       showRoomRoute();
     }
     sectionNav.addEventListener('click', switchRoomSection);
+    shortcuts.addEventListener('click', switchRoomSection);
+    if (embeddedRoom) window.StudyLabPhoneOpenRoomSection = id => {
+      if (!roomSections.has(id)) return;
+      history.replaceState(history.state, '', '#' + id);
+      showRoomRoute();
+    };
     mini.addEventListener('click', switchRoomSection);
     if (analytics) find('h2', analytics).textContent = 'My Reports';
     addEventListener('hashchange', showRoomRoute);

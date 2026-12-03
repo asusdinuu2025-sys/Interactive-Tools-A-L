@@ -93,7 +93,12 @@ assert.equal(document.querySelector('#homeGreeting .homepage-greeting-hello').te
 const subjectIcons = [...document.querySelectorAll('.sl-phone-subjects .sl-phone-tile svg path')].map(p=>p.getAttribute('d'));
 assert.equal(subjectIcons.length,4);
 assert.equal(new Set(subjectIcons).size,4);
-assert.equal(document.querySelector('[data-sl-phone-tab="study"]').hash,'#phone-study');
+assert.equal(document.querySelector('[data-sl-phone-tab="study"]').hash,'#phone-room:timerSection');
+assert.ok(document.querySelector('#phone-room[data-sl-phone-pane="room"]'));
+assert.equal(document.querySelectorAll('iframe.sl-phone-room-frame').length,0);
+navigate('phone-room:timerSection');
+assert.equal(document.documentElement.dataset.slPhoneView,'room');
+assert.equal(document.querySelector('.sl-phone-nav [aria-current]').textContent,'Study');
 navigate('phone-study');
 assert.equal(document.documentElement.dataset.slPhoneView,'study');
 assert.equal(document.querySelector('.sl-phone-nav [aria-current]').textContent,'Study');
