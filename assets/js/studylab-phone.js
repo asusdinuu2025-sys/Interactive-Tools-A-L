@@ -193,10 +193,25 @@
     }
     async function initialize() {
       account = window.StudyLabAccount;
-      if (!account?.ready || !account.client?.from) return;
-      try { await account.ready; } catch (_) { return; }
-      client = account.client;
+      let fallbackUser = null, resourceOnly = false;
+      if (account?.ready && account.client?.from) {
+        try { await account.ready; } catch (_) { return; }
+        client = account.client;
+      } else if (!home && window.StudyLabPhoneGetClient) {
+        // Only resource pages without an account UI use the existing SDK
+        // session directly. Do not create or migrate student profiles here.
+        client = await window.StudyLabPhoneGetClient();
+        if (!client?.auth?.getSession) return;
+        resourceOnly = true;
+        account = {getUser: () => fallbackUser};
+        try {
+          const result = await client.auth.getSession();
+          if (result.error) return;
+          fallbackUser = result.data?.session?.user || null;
+        } catch (_) { return; }
+      } else return;
       client.auth?.onAuthStateChange?.((event, session) => {
+        if (resourceOnly) fallbackUser = session?.user || null;
         if (event === 'SIGNED_OUT' || (currentId && session?.user?.id !== currentId)) clearState();
         setTimeout(wake, 0);
       });

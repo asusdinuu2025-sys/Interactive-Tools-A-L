@@ -284,7 +284,7 @@
     // For unusual browser/network environments, retain the existing SDK path
     // as a fallback. Never require the user to be an administrator to read.
     const client = window.StudyLabAccount?.client ||
-      window.supabase?.createClient?.(endpoint, publicKey);
+      (window.StudyLabPhoneGetClient ? await window.StudyLabPhoneGetClient() : window.supabase?.createClient?.(endpoint, publicKey));
     if (!client) throw directError;
     const result = await client.from("studylab_site_content")
       .select("payload").eq("page",page).limit(1000);
@@ -323,10 +323,11 @@
       return;
     }
     const client = window.StudyLabAccount?.client ||
+      (window.StudyLabPhoneGetClient ? await window.StudyLabPhoneGetClient() :
       window.supabase?.createClient?.(
         "https://zpvatyxdbshjuqgtexzw.supabase.co",
         "sb_publishable_zd8S3PcyicJX6Cgyh0ez8A_sUSTCuiB"
-      );
+      ));
     const draftMode = new URLSearchParams(location.search).get("admin-preview")==="1";
     if (config.mode === "preview") {
       // Sandboxed admin edits are private local overlays. Visitors only see

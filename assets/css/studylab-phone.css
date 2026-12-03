@@ -842,3 +842,15 @@ html[data-sl-phone] :is(.sl-plus-studio-tabs,.sl-ad-studio-tabs,.sladmin-tabs) b
 html[data-sl-phone] .sl-feed-compose :is(textarea,[contenteditable=true]) { font-size: 16px !important; min-width: 0; }
 html[data-sl-phone] .sl-feed-compose button { min-height: 44px; }
 html[data-sl-phone] :is(.study-chat-panel,.studylab-ai-panel) :is(input,textarea) { font-size: 16px !important; min-width: 0; }
+
+/* Compact learning detail screens and resource actions on phones. */
+html[data-sl-phone] :is(.sl-subject-main,.sl-paper-finder,.sl-lessons-publisher-grid,.lesson-page,.tool-grid) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+html[data-sl-phone][data-sl-phone-away-mini] .sl-subject-main { padding-bottom: calc(var(--ph-nav) + 68px) !important; }
+html[data-sl-phone] :is(.sl-paper-finder,.lesson-filter,.sl-lesson-publisher-card,.examhub-card,.tool-card,.utility-card) { overflow-wrap: anywhere; }
+html[data-sl-phone] .sl-paper-finder :is(input,select,button),html[data-sl-phone] .lesson-filter :is(input,select,button) { min-height: 44px; min-width: 0; max-width: 100%; font-size: 16px; }
+html[data-sl-phone] .sl-paper-finder :is(label,fieldset) { min-width: 0; }
+html[data-sl-phone] .sl-paper-result { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+html[data-sl-phone] .sl-lessons-publisher-grid { grid-template-columns: minmax(0,1fr) !important; }
+html[data-sl-phone] .sl-lesson-publisher-action,html[data-sl-phone] .sl-subject-main .card-cta { min-height: 44px; }
+html[data-sl-phone] .sl-subject-main :is(.tool-actions,.lesson-filter) { flex-wrap: wrap; }
+html[data-sl-phone] :is(.sl-paper-finder,.sl-lessons-publisher-grid,.sl-subject-main) :is(button,a,input,select):focus-visible { outline: 2px solid var(--ph-accent); outline-offset: 2px; }

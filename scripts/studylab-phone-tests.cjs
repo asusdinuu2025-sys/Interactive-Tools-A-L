@@ -186,5 +186,31 @@ function feedIdle() {
       assert.equal(mini.hidden,true);
       assert.equal(timerWindow.document.documentElement.hasAttribute('data-sl-phone-away-mini'),false);
     } finally {timerWindow.close();}
+    const resource = new JSDOM('<!doctype html><html><head></head><body><main></main></body></html>', {
+      url:'https://studylab.invalid/exam-hub.html', runScripts:'outside-only', pretendToBeVisual:true
+    });
+    const rw = resource.window;
+    rw.document.documentElement.dataset.slPhone='true';
+    rw.matchMedia=()=>({matches:false});
+    let resourceReads=0, resourceAuth;
+    rw.StudyLabPhoneGetClient=async()=>({
+      auth:{getSession:async()=>({data:{session:{user:{id:'resource-user'}}}}),onAuthStateChange(fn){resourceAuth=fn;}},
+      from(name){
+        assert.equal(name,'study_room_live');
+        return {select(){return this;},eq(k,v){assert.equal(v,'resource-user');return this;},
+          async maybeSingle(){resourceReads++;return {data:{session_active:true,session_presence_state:'paused',session_elapsed_seconds:99}};}};
+      }
+    });
+    try{
+      rw.eval(shellScript);
+      await new Promise(resolve=>setTimeout(resolve,25));
+      const mini=rw.document.querySelector('.sl-phone-away-mini');
+      assert.equal(mini.hidden,false);
+      assert.match(mini.textContent,/Paused · 00:01:39/);
+      assert.ok(resourceReads>=1);
+      resourceAuth('SIGNED_OUT',null);
+      assert.equal(mini.hidden,true);
+    }finally{resource.window.close();}
+
   } finally { dom.window.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

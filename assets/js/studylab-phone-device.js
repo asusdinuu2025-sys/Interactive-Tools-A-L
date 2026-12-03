@@ -26,12 +26,41 @@
   const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
   if (!enabled || (!forcePhone && (!phone || /iPad/i.test(ua) || shortSide > 600 || !touch))) return;
   if (forcePhone) root.dataset.slPhonePreview = 'true';
+  // Resource-only pages do not all load the shared account UI. Reuse a single
+  // SDK client on those pages, and never create a second client if the account
+  // already owns one. Lazy initialization keeps the phone first paint cheap.
+  let phoneClientPromise;
+  window.StudyLabPhoneGetClient = function () {
+    if (window.StudyLabAccount?.client) return Promise.resolve(window.StudyLabAccount.client);
+    if (phoneClientPromise) return phoneClientPromise;
+    phoneClientPromise = (async () => {
+      if (!window.supabase?.createClient) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          const timeout = setTimeout(() => {script.remove(); reject(Error('StudyLab auth library timed out'));}, 10000);
+          script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.2/dist/umd/supabase.js';
+          script.async = true;
+          script.onload = () => {clearTimeout(timeout); resolve();};
+          script.onerror = () => {clearTimeout(timeout); script.remove(); reject(Error('StudyLab auth library unavailable'));};
+          document.head.append(script);
+        });
+      }
+      if (window.StudyLabAccount?.client) return window.StudyLabAccount.client;
+      return window.supabase.createClient(
+        'https://zpvatyxdbshjuqgtexzw.supabase.co',
+        'sb_publishable_zd8S3PcyicJX6Cgyh0ez8A_sUSTCuiB',
+        {auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}}
+      );
+    })().catch(() => null);
+    return phoneClientPromise;
+  };
+
   root.dataset.slPhone = 'true';
   const viewport = document.querySelector('meta[name=viewport]');
   if (viewport && !viewport.content.includes('viewport-fit')) viewport.content += ', viewport-fit=cover';
   const sheet = document.createElement('link');
   sheet.rel = 'stylesheet';
-  sheet.href = 'assets/css/studylab-phone.css?v=4';
+  sheet.href = 'assets/css/studylab-phone.css?v=5';
   sheet.setAttribute('blocking', 'render');
   document.head.append(sheet);
 })();
