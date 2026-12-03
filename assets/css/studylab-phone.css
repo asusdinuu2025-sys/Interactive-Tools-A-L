@@ -1346,6 +1346,7 @@ html[data-sl-phone] #home-overview .sl-phone-greeting {
 }
 html[data-sl-phone] #home-overview .sl-phone-greeting .homepage-greeting-time { display: block !important; }
 html[data-sl-phone] #home-overview .sl-phone-greeting .homepage-greeting-name::after { content: none; }
+html[data-sl-phone][data-sl-phone-page="room"],
 html[data-sl-phone][data-sl-phone-page="home"][data-sl-phone-view="home"] {
   --ph-bg: #0e1527;
   --ph-card: #1b2741;
@@ -1356,6 +1357,7 @@ html[data-sl-phone][data-sl-phone-page="home"][data-sl-phone-view="home"] {
   --ph-accent: #a0b4ff;
   --ph-primary: #445fbd;
 }
+html[data-sl-phone][data-sl-phone-page="room"][data-theme="light"],
 html[data-sl-phone][data-sl-phone-page="home"][data-sl-phone-view="home"][data-theme="light"] {
   --ph-bg: #f3f6fb;
   --ph-card: #fff;
@@ -1505,4 +1507,59 @@ html[data-sl-phone] #home-overview .sl-phone-quick-tools .sl-phone-tile {
 html[data-sl-phone-view="learn"] #home-top.sl-phone-header .header-actions :is(#installStudyLabButton,#studyHeaderSearchButton),
 html[data-sl-phone-view="room"] #home-top.sl-phone-header .header-actions :is(#installStudyLabButton,#studyHeaderSearchButton) {
   display: none !important;
+}
+
+/* Phone Study uses the Home palette without rewriting the desktop Room preference. */
+html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page[data-room-theme] {
+  --room-page-bg: var(--ph-bg);
+  --room-panel-bg: var(--ph-card);
+  --room-card: var(--ph-card);
+  --room-chip: var(--ph-secondary);
+  --room-input: var(--ph-card);
+  --room-menu-bg: var(--ph-card);
+  --room-border: var(--ph-border);
+  --room-text: var(--ph-text);
+  --room-secondary: var(--ph-muted);
+  --room-muted: var(--ph-muted);
+  --room-accent: var(--ph-accent);
+  --room-accent-strong: var(--ph-primary);
+  --room-option-hover: var(--ph-secondary);
+  background: var(--ph-bg) !important;
+  color-scheme: inherit;
+}
+html[data-sl-phone] body.study-room-page[data-room-theme]::before,
+html[data-sl-phone] body.study-room-page[data-room-theme]::after { background: none !important; }
+html[data-sl-phone] body.study-room-page[data-room-theme] :is(#phone-attendance,#slLocalStudyAnalytics,#slStudyWorkspace,#leaderboardSection,#slStreakPanel,.room-goal) {
+  background: var(--ph-card) !important;
+  border-color: var(--ph-border) !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page[data-room-theme] .room-page #joinStudy:not(:disabled),
+html[data-sl-phone] body.study-room-page[data-room-theme] #slStudyWorkspace .sl-form button {
+  background: var(--ph-primary) !important;
+  color: white !important;
+}
+html[data-sl-phone] body.study-room-page[data-room-theme] .sl-analytics .sl-pie::before { background: var(--ph-card) !important; }
+html[data-sl-phone] #studylabPetPanel:not([hidden]) {
+  left: max(12px, env(safe-area-inset-left)) !important;
+  right: max(12px, env(safe-area-inset-right)) !important;
+  width: auto !important;
+  max-width: 420px;
+  max-height: min(58dvh, calc(100dvh - var(--ph-header) - var(--ph-nav) - 100px));
+  margin-inline: auto;
+  box-sizing: border-box;
+  overflow-y: auto;
+  color: var(--ph-text);
+  background: var(--ph-card) !important;
+  border-color: var(--ph-border);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+html[data-sl-phone] #phone-more .sl-phone-settings > #studylabPetLauncher.sl-phone-row {
+  border-inline: 0 !important;
+  border-bottom: 0 !important;
+  outline: none;
+}
+html[data-sl-phone] #phone-more .sl-phone-settings > #studylabPetLauncher.sl-phone-row:focus-visible {
+  outline: 2px solid var(--ph-accent);
 }

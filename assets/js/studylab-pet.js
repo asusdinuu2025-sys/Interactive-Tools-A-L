@@ -345,7 +345,7 @@
     const button=document.createElement("button");button.type="button";button.className="sl-plus-profile-entry";button.textContent="Customize ✦";
     button.addEventListener("click",()=>void plus.openStudio("pet"));
     row.append(label,button);memoryRow.before(row);
-    character.dataset.plusAppearancePending="true";
+    if (!phoneLayout) character.dataset.plusAppearancePending="true";
     let generation=0;
     async function refreshPlusPet() {
       const g = ++generation;
@@ -421,7 +421,9 @@
       const viewport = window.visualViewport;
       const keyboard = document.documentElement.hasAttribute("data-sl-phone-keyboard");
       const top = viewport?.offsetTop || 0;
-      const bottom = top + (viewport?.height || window.innerHeight);
+      const viewportBottom = top + (viewport?.height || window.innerHeight);
+      const panelTop = !panel.hidden ? panel.getBoundingClientRect().top : 0;
+      const bottom = panelTop > top + 2 * safeX() ? Math.min(viewportBottom, panelTop) : viewportBottom;
       const dock = document.querySelector(".sl-phone-mini:not([hidden]), .sl-phone-nav");
       const dockTop = !keyboard && dock ? dock.getBoundingClientRect().top : bottom;
       const header = document.querySelector(".sl-phone-header");
@@ -2066,6 +2068,7 @@
     window.addEventListener("pageshow", schedulePosition);
     document.addEventListener("focusin", schedulePosition);
     document.addEventListener("focusout", schedulePosition);
+    new MutationObserver(schedulePosition).observe(panel, {attributeFilter:["hidden"]});
   }
 
   let lifeFrame = 0;
