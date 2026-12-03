@@ -413,23 +413,30 @@
   ];
 
   function safeX() {
-    return (window.innerWidth <= 720 ? 41 : 45) * Number(slider.value) / 100;
+    return (phoneLayout || window.innerWidth <= 720 ? 41 : 45) * Number(slider.value) / 100;
   }
 
   function safeY() {
     if (phoneLayout) {
       const viewport = window.visualViewport;
-      const keyboard = document.documentElement.hasAttribute("data-sl-phone-keyboard");
       const top = viewport?.offsetTop || 0;
-      const viewportBottom = top + (viewport?.height || window.innerHeight);
-      const panelTop = !panel.hidden ? panel.getBoundingClientRect().top : 0;
-      const bottom = panelTop > top + 2 * safeX() ? Math.min(viewportBottom, panelTop) : viewportBottom;
-      const dock = document.querySelector(".sl-phone-mini:not([hidden]), .sl-phone-nav");
-      const dockTop = !keyboard && dock ? dock.getBoundingClientRect().top : bottom;
-      const header = document.querySelector(".sl-phone-header");
-      const headerBottom = header?.getBoundingClientRect().bottom || top;
-      const min = Math.min(Math.max(top, headerBottom) + safeX(), bottom - safeX());
-      return {min, max: Math.max(min, Math.min(bottom, dockTop) - safeX() - 6)};
+      let bottom = top + (viewport?.height || window.innerHeight);
+      const radius = safeX();
+      let headerBottom = top;
+      const headers = ".sl-phone-header, .study-room-page .sl-phone-segments, .sl-feed-panel[data-phone-feed] .sl-feed-head, .study-chat-panel:not([hidden]) .study-chat-head";
+      for (const header of document.querySelectorAll(headers)) {
+        if (getComputedStyle(header).visibility === "hidden") continue;
+        const rect = header.getBoundingClientRect();
+        if (rect.height) headerBottom = Math.max(headerBottom, rect.bottom);
+      }
+      const footers = ".sl-phone-nav, .sl-phone-mini:not([hidden]), .study-chat-panel:not([hidden]) .study-chat-compose, #studylabPetPanel:not([hidden])";
+      for (const footer of document.querySelectorAll(footers)) {
+        if (getComputedStyle(footer).visibility === "hidden") continue;
+        const rect = footer.getBoundingClientRect();
+        if (rect.height && rect.top > top + 2 * radius) bottom = Math.min(bottom, rect.top);
+      }
+      const max = Math.max(top + radius, bottom - radius - 6);
+      return {min: Math.min(headerBottom + radius, max), max};
     }
     return {
       min: 74,
@@ -445,36 +452,20 @@
   }
 
   function restorePhonePosition() {
-    if (!phoneLayout || state.dragging) return;
+    if (state.pointerId !== null) return;
+    // Route changes and temporary viewport bounds never replace the saved anchor.
     const x = (preferredPhonePosition?.x ?? .84) * innerWidth;
     const y = (preferredPhonePosition?.y ?? .19) * innerHeight;
-    const radius = safeX();
-    const focused = document.activeElement;
-    const view = document.documentElement.dataset.slPhoneView;
-    const contextControls = {
-      home: ".sl-phone-primary, .sl-phone-quick-tools .sl-phone-tile",
-      learn: "#learn .sl-phone-learn-search, #learn .sl-phone-learn-subject, #learn .sl-phone-learn-row, #learn .sl-phone-learn-filters",
-      more: "#phone-more .sl-phone-rows",
-      social: ".sl-phone-social-tools, .sl-feed-create-trigger, .sl-phone-community"
-    };
-    const activeControls = document.querySelectorAll(contextControls[view] || ".room-session-actions, .sl-phone-segments");
-    const controls = [...activeControls];
-    if (focused?.matches("input,textarea,select,[contenteditable=true]")) controls.push(focused);
     const bounds = safeY();
-    const center = clamp(y, bounds.min, bounds.max);
-    const obstacles = controls.map(node => node.getBoundingClientRect()).filter(rect => rect.width &&
-      x + radius > rect.left && x - radius < rect.right && rect.bottom > bounds.min && rect.top < bounds.max);
-    const candidates = [center, bounds.min, bounds.max];
-    for (const rect of obstacles) candidates.push(rect.top - radius - 6, rect.bottom + radius + 6);
-    const nearest = candidates.filter(next => next >= bounds.min && next <= bounds.max &&
-      obstacles.every(rect => next + radius <= rect.top || next - radius >= rect.bottom))
-      .sort((a, b) => Math.abs(a - center) - Math.abs(b - center))[0];
-    setPosition(x, nearest ?? center);
+    if (goalCelebrationUntil) {
+      goalBounceOriginX = x;
+      goalBounceOriginY = clamp(y, bounds.min, bounds.max);
+    }
+    setPosition(x, y, bounds);
   }
 
-  function setPosition(x, y) {
+  function setPosition(x, y, bounds = safeY()) {
     const half = safeX();
-    const bounds = safeY();
 
     state.x = clamp(x, half, window.innerWidth - half);
     state.y = clamp(y, bounds.min, bounds.max);
@@ -812,7 +803,8 @@
   }
 
   function runEnableCircles(done) {
-    if (reducedMotion) {
+    if (phoneLayout || reducedMotion) {
+      if (phoneLayout) restorePhonePosition();
       done?.();
       return;
     }
@@ -1108,7 +1100,7 @@
     state.gazeTargetY = 0;
     state.gazeX = 0;
     state.gazeY = 0;
-    chooseAngerEvadeTarget();
+    if (!phoneLayout) chooseAngerEvadeTarget();
     showThought(petName ? "Stop, " + petName + "!" : "Stop poking me.", 1500, false, false);
 
     clearTimeout(state.angerTimer);
@@ -1332,7 +1324,7 @@
         preferredPhonePosition = {x: state.x / innerWidth, y: state.y / innerHeight};
         save(phonePositionKey, JSON.stringify(preferredPhonePosition));
       }
-      restorePhonePosition();
+      if (dragged) restorePhonePosition();
     } else savePosition();
 
     if (!dragged && event.type !== "pointercancel") {
@@ -1696,37 +1688,25 @@
 
     const rect = target.getBoundingClientRect();
 
-    // Keep the existing pet just to the left of the active field, never on top
-    // of the text or select control. Keep it there for as long as the field is active.
-    // The pet is 90px wide and positioned by its center, so leave a clear gap
-    // between its right edge and the field's left edge.
-    const petHalfWidth = 45;
-    const fieldGap = 12;
-    const targetX = clamp(
-      rect.left - petHalfWidth - fieldGap,
-      safeX() + 4,
-      window.innerWidth - safeX() - 4
-    );
-    const targetY = clamp(
-      rect.top + rect.height / 2,
-      safeY().min + 5,
-      safeY().max - 5
-    );
+    if (!phoneLayout) {
+      // The desktop pet approaches the field from the side.
+      const bounds = safeY();
+      const targetX = clamp(rect.left - 57, safeX() + 4, innerWidth - safeX() - 4);
+      const targetY = clamp(rect.top + rect.height / 2, bounds.min + 5, bounds.max - 5);
+      state.targetX = targetX;
+      state.targetY = targetY;
+      state.moveMode = "burst";
+      state.moving = true;
+      state.pauseUntil = 0;
 
-    state.targetX = targetX;
-    state.targetY = targetY;
-    state.moveMode = "burst";
-    state.moving = true;
-    state.sleeping = false;
-    state.pauseUntil = 0;
-
-    const dx = targetX - state.x;
-    const dy = targetY - state.y;
-    const distance = Math.max(1, Math.hypot(dx, dy));
-    const speed = Math.max(220, profile().speed * 2.35);
-    state.velocityX = dx / distance * speed;
-    state.velocityY = dy / distance * speed;
-    character.dataset.moving = "true";
+      const dx = targetX - state.x;
+      const dy = targetY - state.y;
+      const distance = Math.max(1, Math.hypot(dx, dy));
+      const speed = Math.max(220, profile().speed * 2.35);
+      state.velocityX = dx / distance * speed;
+      state.velocityY = dy / distance * speed;
+      character.dataset.moving = "true";
+    }
 
     // Look toward the beginning of the active field while staying outside it.
     setGazeTarget(
@@ -2045,14 +2025,6 @@
     scheduleLife();
   });
 
-  window.addEventListener("resize", () => {
-    if (phoneLayout) return restorePhonePosition();
-    setPosition(
-      clamp(state.x, safeX(), window.innerWidth - safeX()),
-      clamp(state.y, safeY().min, safeY().max)
-    );
-  }, { passive: true });
-
   if (phoneLayout) {
     let positionFrame = 0;
     const schedulePosition = () => {
@@ -2062,13 +2034,17 @@
         restorePhonePosition();
       });
     };
+    window.addEventListener("resize", schedulePosition, {passive: true});
     window.visualViewport?.addEventListener("resize", schedulePosition, {passive: true});
     window.visualViewport?.addEventListener("scroll", schedulePosition, {passive: true});
     window.addEventListener("hashchange", schedulePosition);
     window.addEventListener("pageshow", schedulePosition);
-    document.addEventListener("focusin", schedulePosition);
-    document.addEventListener("focusout", schedulePosition);
-    new MutationObserver(schedulePosition).observe(panel, {attributeFilter:["hidden"]});
+    slider.addEventListener("input", schedulePosition);
+    const observer = new MutationObserver(schedulePosition);
+    observer.observe(panel, {attributeFilter:["hidden"]});
+    observer.observe(document.documentElement, {attributeFilter:["data-sl-phone-view", "data-sl-phone-away-mini", "data-sl-phone-keyboard"]});
+  } else {
+    window.addEventListener("resize", () => setPosition(state.x, state.y), {passive: true});
   }
 
   let lifeFrame = 0;
@@ -2117,7 +2093,7 @@
     if (state.angerUntil > time) {
       state.gazeTargetX = 0;
       state.gazeTargetY = 0;
-      updateAngerEvade(timestamp);
+      if (!phoneLayout) updateAngerEvade(timestamp);
     } else if (state.angerUntil <= time && state.angerLevel > 0) {
       state.angerLevel = 0;
       state.angerUntil = 0;
@@ -2323,8 +2299,10 @@
     const half = safeX();
     const otherSide = rect.left >= half * 2 + 12 ? rect.left - half - 12 : rect.right + half + 12;
     if (rect.width && otherSide >= half && otherSide <= window.innerWidth - half) {
-      stopNormalMove();
-      setPosition(otherSide, rect.top + rect.height / 2);
+      if (!phoneLayout) {
+        stopNormalMove();
+        setPosition(otherSide, rect.top + rect.height / 2);
+      }
       setGazeTarget(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
     }
     const message = button.classList.contains("is-following")

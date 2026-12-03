@@ -41,6 +41,7 @@
       back: 'm14 6-6 6 6 6',
       papers: 'M6 3h8l4 4v14H6zm8 0v5h4m-9 4h6m-6 4h6',
       ai: 'm12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z',
+      membership: 'M3 9l4-5h10l4 5-9 11L3 9Zm0 0h18M9 9l3 11 3-11',
       tasks: 'M5 4h14v16H5zm3 8 2 2 5-5',
       maths: 'M18 4H6l7 8-7 8h12',
       physics: 'M12 12h.01M12 3c5 0 5 18 0 18S7 3 12 3ZM4.2 7.5C6.7 3.2 22.3 12.2 19.8 16.5S1.7 11.8 4.2 7.5Zm0 9C1.7 12.2 17.3 3.2 19.8 7.5s-13.1 13.3-15.6 9Z',
@@ -455,7 +456,7 @@
     dashboard.append(make('summary', {}, 'StudyLab dashboard'), utility);
     const quickTools = make('section', {class: 'sl-phone-quick-tools'});
     quickTools.append(make('h2', {}, 'Quick tools'), shortcuts);
-    info.replaceChildren(start, intro, discovery, quickTools, dashboard);
+    info.replaceChildren(start, discovery, intro, quickTools, dashboard);
     const existingLauncher = byId('live-study-room-section');
     if (existingLauncher) {
       startLink.href = existingLauncher.getAttribute('href');
@@ -473,7 +474,7 @@
       const note = make('p', {class:'sl-phone-desktop-tip'},
         'For the best experience with simulations and advanced study tools, use a PC or laptop.');
       rankings.replaceChildren(title, rankCards, note);
-      start.after(rankings);
+      discovery.after(rankings);
     }
     function applyPublishingSettings() {
       const publishing = window.StudyLabPhonePublishing;
@@ -486,7 +487,7 @@
         [rankings?.querySelector('.sl-phone-desktop-tip'), 'desktopTip']]) {
         node?.toggleAttribute('data-sl-phone-unpublished', !sections[key]);
       }
-      const blocks = [[rankings, 'rankings'],[intro, 'continueActivity'],[discovery, 'announcements'],
+      const blocks = [[discovery, 'announcements'],[rankings, 'rankings'],[intro, 'continueActivity'],
         [quickTools, 'quickTools'],[dashboard, 'dashboard']];
       const ordered = blocks.filter(([node]) => node?.parentElement === info)
         .sort((a,b) => sections[a[1]+'Order'] - sections[b[1]+'Order']).map(([node]) => node);
@@ -536,11 +537,14 @@
 
     const more = make('section', {id: 'phone-more', class: 'sl-phone-page', 'data-sl-phone-pane': 'more'});
     more.append(make('h1', {}, 'More'));
+    const customization = rowsSection('Customization', more);
     const studyMenu = rowsSection('Study & community', more);
     studyMenu.append(iconLink('study', 'Study overview', '#phone-study', 'sl-phone-row'), link('My Reports', roomLink('slLocalStudyAnalytics')),
       link('My Tasks', roomLink('slStudyWorkspace')), link('StudyLab Chat', '#study-chat'));
     const membership = rowsSection('Membership', more);
-    membership.append(action('Plus membership', () => openPlus(false)));
+    const plans = action('Buy Plus Membership', () => openPlus(false));
+    plans.prepend(icon('membership'));
+    membership.append(plans);
     const settings = rowsSection('Settings & support', more);
     settings.classList.add('sl-phone-settings');
     const studio = find('[data-sidebar-plus]');
@@ -548,6 +552,9 @@
       studio.classList.add('sl-phone-row');
       studio.onclick = () => openPlus(true);
       membership.append(studio);
+      const customizeStudio = action('Plus Studio', () => openPlus(true));
+      customizeStudio.prepend(icon('ai'));
+      customization.append(customizeStudio);
     }
     const workspaceSettings = action('Workspace settings', () => {
       const quick = byId('studyQuickButton');
@@ -706,6 +713,19 @@
         }
       });
     }, {once:true});
+    function openRoomLink(url) {
+      if (!/\/study-room(?:\.html)?\/?$/i.test(url.pathname)) return false;
+      location.hash = inShellRoom(url.hash.slice(1));
+      return true;
+    }
+    window.StudyLabPhoneNavigate = url => {
+      if (url.origin !== location.origin) return false;
+      if (openRoomLink(url)) return true;
+      if (!/^\/(?:index\.html)?$/i.test(url.pathname) || url.search || !url.hash) return false;
+      location.hash = url.hash;
+      return true;
+    };
+
     document.addEventListener('click', event => {
       const a = event.target.closest?.('a[href]');
       if (!a || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || a.target === '_blank' || roomFallback.contains(a)) return;
@@ -717,9 +737,7 @@
         location.hash = url.hash;
         return;
       }
-      if (!/\/study-room(?:\.html)?\/?$/i.test(url.pathname)) return;
-      event.preventDefault();
-      location.hash = inShellRoom(url.hash.slice(1));
+      if (openRoomLink(url)) event.preventDefault();
     });
     main.prepend(learn, study, more, roomPane);
     let requestedNotifications = false;
@@ -836,7 +854,7 @@
       const pet = byId('studylabPetLauncher');
       if (pet) {
         pet.classList.add('sl-phone-row');
-        settings.append(pet);
+        customization.prepend(pet);
       }
       const feedback = find('[data-feedback-button], [data-feedback-launcher]');
       if (feedback) {

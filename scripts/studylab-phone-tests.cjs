@@ -6,6 +6,8 @@ const { JSDOM } = require('jsdom');
 const deviceScript = readFileSync('assets/js/studylab-phone-device.js', 'utf8');
 const learnScript = readFileSync('assets/js/studylab-phone-learn.js', 'utf8');
 const shellScript = readFileSync('assets/js/studylab-phone.js', 'utf8');
+const petScript = readFileSync('assets/js/studylab-pet.js', 'utf8');
+const sponsoredScript = readFileSync('assets/js/studylab-sponsored.js', 'utf8');
 const socialScript = readFileSync('assets/js/studylab-social.js', 'utf8');
 const feedScript = readFileSync('assets/js/feed-drawer.js', 'utf8');
 const home = readFileSync('index.html', 'utf8');
@@ -93,13 +95,21 @@ assert.equal(document.querySelectorAll('.sl-phone-nav').length, 1);
 assert.ok(document.querySelector('#home-overview .sl-phone-greeting #homeGreetingName'));
 const settings = document.querySelector('#phone-more .sl-phone-settings');
 assert.ok(settings.querySelector('button svg'));
+const moreGroups = [...document.querySelectorAll('#phone-more .sl-phone-menu-group')];
+assert.deepEqual(moreGroups.map(group => group.querySelector('h2').textContent),
+  ['Customization','Study & community','Membership','Settings & support']);
+const [customization,,membership] = moreGroups;
+assert.equal(customization.querySelector('button').textContent,'Plus Studio');
+const plans = membership.querySelector('button');
+assert.equal(plans.textContent,'Buy Plus Membership');
+assert.ok(plans.querySelector('svg'));
 assert.equal(document.querySelector('[data-sl-phone-tab="more"] path').getAttribute('d'), 'M4 6h16M4 12h16M4 18h16');
 const desktopTip = document.querySelector('#live-study-room .sl-phone-desktop-tip');
 assert.ok(desktopTip.previousElementSibling.matches('[data-home-room-ranks]'));
 assert.equal(document.querySelector('#homeGreetingName').textContent,'Student');
 assert.equal(document.querySelector('#homeGreetingTime').textContent,'Good morning');
 const homePanel = document.querySelector('#home-overview .homepage-overview-panel');
-assert.deepEqual([...homePanel.children].map(node => node.id || node.classList[0]), ['sl-phone-study-card','live-study-room','sl-home-intro-row','slDiscoveryCarousel','sl-phone-quick-tools','sl-phone-dashboard']);
+assert.deepEqual([...homePanel.children].map(node => node.id || node.classList[0]), ['sl-phone-study-card','slDiscoveryCarousel','live-study-room','sl-home-intro-row','sl-phone-quick-tools','sl-phone-dashboard']);
 const profileCard = homePanel.firstElementChild;
 assert.deepEqual([...profileCard.children].slice(1).map(node => node.classList[0]), [
   'sl-phone-home-banner','sl-phone-study-time','sl-phone-primary','sl-phone-home-occupancy','sl-phone-home-progress'
@@ -203,8 +213,139 @@ function feedIdle() {
   });
 }
 
+async function checkPetPosition() {
+  const petDom = fixture({ua:iphone,width:390,height:844,touch:true,hash:'#phone-more'});
+  const w = petDom.window;
+  const doc = w.document;
+  try {
+    Object.defineProperties(w,{innerWidth:{value:390},innerHeight:{value:844}});
+    const viewport = new w.EventTarget();
+    Object.assign(viewport,{height:844,offsetTop:0});
+    w.visualViewport = viewport;
+    w.eval(shellScript);
+    w.eval(petScript);
+    const pet = doc.querySelector('#studylabPetStage .sl-pet-character');
+    const launcher = doc.querySelector('#studylabPetLauncher');
+    const panel = doc.querySelector('#studylabPetPanel');
+    const afterPaint = () => new Promise(resolve => w.requestAnimationFrame(() => w.requestAnimationFrame(resolve)));
+    await afterPaint();
+    assert.equal(launcher.closest('section').querySelector('h2').textContent,'Customization');
+
+    function pointer(type, x, y) {
+      const event = new w.MouseEvent(type,{bubbles:true,clientX:x,clientY:y,button:0});
+      Object.defineProperty(event,'pointerId',{value:1});
+      pet.dispatchEvent(event);
+    }
+    pointer('pointerdown',328,160);
+    pointer('pointermove',204,620);
+    pointer('pointerup',204,620);
+    const restingTransform = pet.style.transform;
+    const positionKey = 'studylab-phone-pet-position';
+    const savedPosition = w.localStorage.getItem(positionKey);
+    assert.ok(savedPosition);
+    const rect = (top,height) => ({top,bottom:top+height,left:10,right:380,width:370,height});
+    launcher.closest('.sl-phone-rows').getBoundingClientRect = () => rect(520,160);
+    const themeButton = doc.querySelector('[data-theme-toggle]');
+    themeButton.focus();
+    themeButton.click();
+    await afterPaint();
+    assert.equal(pet.style.transform,restingTransform);
+    for (const hash of ['#learn','#home-overview','#phone-more']) {
+      doc.querySelector(`.sl-phone-nav a[href="${hash}"]`).click();
+      await afterPaint();
+      assert.equal(pet.style.transform,restingTransform);
+    }
+
+    panel.getBoundingClientRect = () => rect(500,290);
+    launcher.click();
+    await afterPaint();
+    assert.equal(panel.hidden,false);
+    assert.notEqual(pet.style.transform,restingTransform);
+    launcher.click();
+    await afterPaint();
+    assert.equal(pet.style.transform,restingTransform);
+
+    viewport.height = 465;
+    viewport.dispatchEvent(new w.Event('resize'));
+    await afterPaint();
+    assert.notEqual(pet.style.transform,restingTransform);
+    assert.equal(w.localStorage.getItem(positionKey),savedPosition);
+    viewport.height = 844;
+    viewport.dispatchEvent(new w.Event('resize'));
+    await afterPaint();
+    assert.equal(pet.style.transform,restingTransform);
+    console.log('PASS: phone pet stays where dragged after clicks and navigation, and restores after the settings panel and keyboard.');
+  } finally { petDom.window.close(); }
+}
+
+async function checkSharedPopup() {
+  for (const [phone, role, settingsEnabled, capReached, expected] of [
+    [true,'free',true,false,true], [false,'free',true,false,true],
+    [true,'guest',true,false,false], [true,'plus',true,false,false],
+    [true,'free',false,false,false], [true,'free',true,true,false]
+  ]) {
+    const popupDom = new JSDOM('<!DOCTYPE html><body></body>', {
+      url:'https://studylab.invalid/',runScripts:'outside-only',pretendToBeVisual:true
+    });
+    const w = popupDom.window;
+    try {
+      await new Promise(resolve => w.addEventListener('load',resolve,{once:true}));
+      if (phone) Object.assign(w.document.documentElement.dataset,{slPhone:'true',slPhoneView:'home'});
+      const calls = [];
+      const popup = {id:42,title:'Shared popup',body:'Fixture message',label:'Open',
+        link:'https://example.com/',placement:'center',expires_at:'2099-01-01T00:00:00Z'};
+      w.StudyLabAccount = {
+        getUser: () => ({id:'fixture',is_anonymous:role === 'guest'}),
+        ready: Promise.resolve(),
+        client: {async rpc(name, args) {
+          calls.push(name);
+          if (name === 'studylab_ad_settings') return {data:{popup_enabled:settingsEnabled,daily_limit:1}};
+          if (name === 'studylab_sponsored_campaigns') {
+            assert.equal(args.p_popup,true);
+            return {data:role === 'plus' ? [] : [popup]};
+          }
+          assert.equal(name,'studylab_record_ad_event');
+          return {data:true};
+        }}
+      };
+      const key = 'studylab-sponsored-popup-v2:fixture';
+      if (capReached) {
+        const day = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Colombo'}).format(new Date());
+        w.localStorage.setItem(key,JSON.stringify({day,count:1,last:Date.now(),ads:{}}));
+      }
+      const realTimeout = w.setTimeout.bind(w);
+      w.setTimeout = (callback,delay) => realTimeout(callback,delay === 1500 ? 0 : delay);
+      w.eval(sponsoredScript);
+      w.dispatchEvent(new w.Event('studylab-home-entered'));
+      await new Promise(resolve => setTimeout(resolve,20));
+      const box = w.document.querySelector('[data-sponsored]');
+      assert.equal(Boolean(box), expected);
+      if (expected) {
+        assert.equal(box.querySelector('strong').textContent,'Shared popup');
+        assert.equal(box.hasAttribute('data-phone-sponsored'),phone);
+        assert.equal(JSON.parse(w.localStorage.getItem(key)).count,1);
+        assert.deepEqual(calls,['studylab_ad_settings','studylab_sponsored_campaigns','studylab_record_ad_event']);
+        box.querySelector('.slpopup-close').click();
+        assert.equal(w.document.querySelector('[data-sponsored]'),null);
+      }
+      if (role === 'guest') assert.deepEqual(calls,[]);
+      if (capReached || !settingsEnabled) assert.deepEqual(calls,['studylab_ad_settings']);
+    } finally { popupDom.window.close(); }
+  }
+  console.log('PASS: phone and PC share campaign settings and pop-ups, including Guest and Plus exemptions and frequency caps.');
+}
+
 (async () => {
   try {
+    const plusActions = [];
+    window.StudyLabPlus = {open:()=>plusActions.push('plans'),openStudio:()=>plusActions.push('studio')};
+    customization.querySelector('button').click();
+    membership.querySelector('[data-sidebar-plus]').click();
+    plans.click();
+    assert.deepEqual(plusActions,['studio','studio','plans']);
+    await checkPetPosition();
+    await checkSharedPopup();
+
     const paperFile = '/tools/physics/Physics_Past_Papers.html';
     const paperHtml = readFileSync('.' + paperFile, 'utf8');
     let paperReads = 0;

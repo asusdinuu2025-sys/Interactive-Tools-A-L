@@ -268,11 +268,11 @@
     // even if their CDN-loaded authentication library failed to initialize.
     const endpoint = "https://zpvatyxdbshjuqgtexzw.supabase.co";
     const publicKey = "sb_publishable_zd8S3PcyicJX6Cgyh0ez8A_sUSTCuiB";
-    const phoneIds = ['content','sections','ads'].map(key => 'studylab-phone-settings-' + key);
+    const phoneIds = ['content','sections'].map(key => 'studylab-phone-settings-' + key);
     let directError;
     try {
       const query = endpoint + "/rest/v1/studylab_site_content?select=payload&page=eq." +
-        encodeURIComponent(requestedPage) + (phone ? '&id=in.(' + phoneIds.join(',') + ')&limit=3' : '&limit=1000');
+        encodeURIComponent(requestedPage) + (phone ? '&id=in.(' + phoneIds.join(',') + ')&limit=' + phoneIds.length : '&limit=1000');
       const response = await fetch(query, {
         headers: { apikey: publicKey, Accept: "application/json" },
         cache: "no-store"
@@ -290,7 +290,7 @@
       (window.StudyLabPhoneGetClient ? await window.StudyLabPhoneGetClient() : window.supabase?.createClient?.(endpoint, publicKey));
     if (!client) throw directError;
     const query = client.from("studylab_site_content").select("payload").eq("page",requestedPage);
-    const result = await (phone ? query.in('id', phoneIds).limit(3) : query.limit(1000));
+    const result = await (phone ? query.in('id', phoneIds).limit(phoneIds.length) : query.limit(1000));
     if (result.error) throw result.error;
     return (result.data || []).map(entry => entry.payload).filter(Boolean);
   }

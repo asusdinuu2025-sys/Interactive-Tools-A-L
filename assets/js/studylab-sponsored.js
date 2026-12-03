@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const seenKey = "studylab-sponsored-popup-v2";
-  const mobile = document.documentElement.hasAttribute('data-sl-phone') ? window.StudyLabPhonePublishing : null;
+  const mobile = document.documentElement.hasAttribute("data-sl-phone");
   let pending = false;
   let current;
 
@@ -74,31 +74,18 @@
       await account?.ready;
       const user = account?.getUser?.();
       if (!user || user.is_anonymous || !account.client) return;
-      const configured = mobile?.current('ads');
-      if (mobile && (!configured.popupEnabled || !configured.popupTitle || !configured.popupLink)) return;
-      if (mobile) {
-        const {data,error}=await account.client.rpc('studylab_plus_status');
-        // An unavailable entitlement check must not show a sponsored pop-up.
-        if (error || !data || data.active === true) return;
-      }
-      const {data:settings,error:settingsError} = mobile
-        ? {data:{popup_enabled:true,min_interval:1440,daily_limit:1}}
-        : await account.client.rpc("studylab_ad_settings");
+      const {data:settings,error:settingsError} = await account.client.rpc("studylab_ad_settings");
       if(settingsError||!settings?.popup_enabled)return;
-      const key=seenKey+(mobile?':phone':'')+":"+user.id;
+      const key=seenKey+":"+user.id;
       let record;
       try{record=JSON.parse(localStorage.getItem(key)||"null");}catch(_){}
       if(record?.day!==day)record={day,count:0,last:0,ads:{}};
       const interval=Math.max(15,Number(settings.min_interval)||15)*60000;
       if(record.count>=Math.min(5,Math.max(1,Number(settings.daily_limit)||2))||Date.now()-record.last<interval)return;
-      const {data,error} = mobile ? {data:[{
-        id:'mobile-promo', title:configured.popupTitle, body:configured.popupText, label:configured.popupCTA || 'View',
-        link:configured.popupLink, placement:'center', accent:'blue', seconds:configured.popupSeconds || 12,
-        expires_at:new Date(Date.now() + 60000).toISOString()
-      }]} : await account.client.rpc("studylab_sponsored_campaigns", { p_popup: true });
+      const {data,error} = await account.client.rpc("studylab_sponsored_campaigns", { p_popup: true });
       const item = Array.isArray(data)?data.filter(ad=>(record.ads?.[ad.id]||0)<2).sort((a,b)=>(record.ads?.[a.id]||0)-(record.ads?.[b.id]||0))[0]:null;
       if (error || !item || !homeVisible() || hasOfficialMessage() || account.getUser()?.id !== user.id) return;
-      const url=item.link?new URL(item.link,mobile ? location.origin : undefined):null;
+      const url=item.link?new URL(item.link):null;
       if ((url&&(url.protocol !== "https:" || url.username || url.password)) || Date.parse(item.expires_at) <= Date.now()) return;
       const box = document.createElement("aside");
       box.className = "slpopup-toast slpopup-sponsored sl-ad-creative";
@@ -159,15 +146,16 @@
   }
 
   window.StudyLabSponsored = Object.freeze({ banners,styleCreative,track });
-  const schedule = () => setTimeout(openPopup, 1500);
-  window.addEventListener("studylab-home-entered", schedule);
-  if (mobile) {
-    window.addEventListener('hashchange', () => { if (homeVisible()) schedule(); else close(); });
-    window.addEventListener('studylab:phone-settings', () => {
-      if (!mobile.current('ads').popupEnabled) close();
-      else schedule();
-    });
+  let scheduled = 0;
+  function schedule() {
+    if (scheduled) return;
+    scheduled = setTimeout(() => {
+      scheduled = 0;
+      void openPopup();
+    }, 1500);
   }
+  window.addEventListener("studylab-home-entered", schedule);
+  if (mobile) window.addEventListener("hashchange", () => { if (homeVisible()) schedule(); else close(); });
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedule();else close();});
   setInterval(openPopup,900000);
   document.addEventListener("studylab:plus-changed", close);

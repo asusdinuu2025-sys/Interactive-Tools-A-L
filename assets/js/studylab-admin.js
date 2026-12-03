@@ -28,7 +28,7 @@
     page = 0,
     request = 0,
     info;
-  const deviceGroups = {Content:'content', Sections:'sections', 'StudyLab Ads':'ads'};
+  const deviceGroups = {Content:'content', Sections:'sections'};
   const deviceTabs = new Map();
   const el = (tag, text, cls) => {
     const n = document.createElement(tag);

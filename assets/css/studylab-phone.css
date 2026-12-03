@@ -254,7 +254,116 @@ html[data-sl-phone] #home-overview :is(.live-card,.student-milestone,.sl-discove
   box-shadow: none !important;
   backdrop-filter: none !important;
 }
-html[data-sl-phone] #home-overview .sl-discovery-card { min-height: 0 !important; margin-top: 10px !important; }
+html[data-sl-phone] #home-overview .sl-discovery-card:not([hidden]) {
+  --ph-banner-height: clamp(106px, 38vw, 156px);
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-areas: "slide slide slide" "previous slides next";
+  height: auto !important;
+  min-height: 0 !important;
+  margin-top: 10px !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card::after { display: none; }
+html[data-sl-phone] #home-overview .sl-discovery-custom-image:not([hidden]) {
+  --ann-bg-zoom: 1 !important;
+  grid-area: slide;
+  align-self: start;
+  position: relative;
+  width: 100%;
+  height: var(--ph-banner-height);
+  object-fit: contain !important;
+  object-position: center !important;
+  opacity: 1;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-slide-main {
+  grid-area: slide;
+  position: relative;
+  inset: auto;
+  width: auto;
+  height: auto;
+  padding: 12px;
+  gap: 12px;
+  background: transparent !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card.has-uploaded-banner .sl-discovery-slide-main {
+  padding-top: calc(var(--ph-banner-height) + 12px);
+}
+html[data-sl-phone] #home-overview .sl-discovery-card.sl-discovery-image-only .sl-discovery-slide-main {
+  min-height: var(--ph-banner-height);
+  padding: 0;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-copy {
+  flex: 1;
+  max-width: none !important;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 4px;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-title {
+  color: var(--ph-text) !important;
+  font-size: 1.05rem;
+  text-shadow: none;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-body {
+  color: var(--ph-muted) !important;
+  font-size: .8rem;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-tag {
+  color: var(--ph-accent) !important;
+  background: var(--ph-secondary) !important;
+  border-color: var(--ph-border) !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-ann-channel-dp:not([hidden]) {
+  position: static;
+  flex: 0 0 auto;
+  width: clamp(34px, 16vw, 62px);
+  max-height: none;
+  transform: none;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card[data-image-position="left"] .sl-ann-channel-dp { order: -1; }
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-arrow {
+  position: static;
+  width: 44px;
+  height: 44px;
+  transform: none;
+  color: var(--ph-accent) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+html[data-sl-phone] #home-overview [data-discovery-prev] { grid-area: previous; }
+html[data-sl-phone] #home-overview [data-discovery-next] { grid-area: next; }
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-dots {
+  grid-area: slides;
+  position: static;
+  gap: 0;
+  padding: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  justify-content: safe center;
+  transform: none;
+  background: none;
+  backdrop-filter: none;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-dot {
+  display: grid;
+  flex: 0 0 28px;
+  place-items: center;
+  height: 40px;
+  width: 28px;
+  outline-offset: -4px;
+  background: none;
+  box-shadow: none;
+}
+html[data-sl-phone] #home-overview .sl-discovery-dot::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ph-muted);
+}
+html[data-sl-phone] #home-overview .sl-discovery-dot[aria-current="true"]::after { background: var(--ph-accent); }
+html[data-sl-phone] #home-overview .sl-discovery-card:not(:has(.sl-discovery-dot:nth-child(2))) :is(.sl-discovery-dots,.sl-discovery-arrow) { display: none; }
 html[data-sl-phone] :is(.sl-discovery-art,.sl-home-section-kicker,.sl-home-pet-decor) { display: none !important; }
 html[data-sl-phone] [data-sl-phone-pane="social-intro"],
 html[data-sl-phone]:not([data-sl-phone-view="learn"]) [data-sl-phone-pane="library"],
@@ -695,7 +804,7 @@ html[data-sl-phone] .sl-phone-menu-group .sl-phone-row :is(.pwa-install-label,.s
   display: inline !important;
   white-space: normal;
 }
-html[data-sl-phone] #phone-more .sl-phone-settings > .sl-phone-row:not([hidden]) {
+html[data-sl-phone] #phone-more .sl-phone-rows > .sl-phone-row:not([hidden]) {
   display: flex !important;
   align-items: center;
   gap: 10px !important;
@@ -704,7 +813,7 @@ html[data-sl-phone] #phone-more .sl-phone-settings > .sl-phone-row:not([hidden])
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-html[data-sl-phone] #phone-more .sl-phone-settings > #studylabPetLauncher.sl-phone-row {
+html[data-sl-phone] #phone-more .sl-phone-rows > #studylabPetLauncher.sl-phone-row {
   position: static !important;
   inset: auto !important;
   z-index: auto !important;
@@ -714,8 +823,9 @@ html[data-sl-phone] #phone-more .sl-phone-settings > #studylabPetLauncher.sl-pho
   box-shadow: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
+  outline: none;
 }
-html[data-sl-phone] #phone-more .sl-phone-settings .sl-phone-row > :is(svg,.sl-pet-launcher-icon,.study-feedback-button-icon) {
+html[data-sl-phone] #phone-more .sl-phone-row > :is(svg,.sl-pet-launcher-icon,.study-feedback-button-icon) {
   display: grid !important;
   place-items: center;
   width: 20px;
@@ -727,16 +837,16 @@ html[data-sl-phone] #phone-more .sl-phone-settings .sl-phone-row > :is(svg,.sl-p
   box-shadow: none;
   filter: none;
 }
-html[data-sl-phone] #phone-more .sl-phone-settings .sl-phone-row svg {
+html[data-sl-phone] #phone-more .sl-phone-row svg {
   width: 18px;
   height: 18px;
   filter: none;
 }
-html[data-sl-phone] #phone-more .sl-phone-settings .sl-phone-row:focus-visible {
+html[data-sl-phone] #phone-more .sl-phone-row:focus-visible {
   outline: 2px solid var(--ph-accent);
   outline-offset: -2px;
 }
-html[data-sl-phone] #phone-more .sl-phone-settings .sl-phone-row:focus:not(:focus-visible) { outline: none; }
+html[data-sl-phone] #phone-more .sl-phone-row:focus:not(:focus-visible) { outline: none; }
 html[data-sl-phone] .sl-phone-library-back {
   display: inline-flex;
   align-items: center;
@@ -1554,12 +1664,4 @@ html[data-sl-phone] #studylabPetPanel:not([hidden]) {
   border-color: var(--ph-border);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
-}
-html[data-sl-phone] #phone-more .sl-phone-settings > #studylabPetLauncher.sl-phone-row {
-  border-inline: 0 !important;
-  border-bottom: 0 !important;
-  outline: none;
-}
-html[data-sl-phone] #phone-more .sl-phone-settings > #studylabPetLauncher.sl-phone-row:focus-visible {
-  outline: 2px solid var(--ph-accent);
 }

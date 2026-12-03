@@ -2,9 +2,14 @@
   'use strict';
   if (!document.documentElement.hasAttribute('data-sl-phone') && !document.getElementById('sladmin-workspace')) return;
   const prefix = 'studylab-phone-settings-';
-  const homeBlocks = [['rankings','Study Room rankings'],['continueActivity','Continue activity'],
-    ['announcements','Announcements'],['quickTools','Quick tools'],['dashboard','StudyLab dashboard']];
-  const imageURL = /^https:\/\/zpvatyxdbshjuqgtexzw\.supabase\.co\/storage\/v1\/object\/public\/studylab-admin-media\/uploads\/[\w-]+\.(?:jpe?g|png|webp)$/i;
+  const homeBlocks = [
+    ['announcements','Announcements',30],
+    ['rankings','Study Room rankings',10],
+    ['continueActivity','Continue activity',20],
+    ['quickTools','Quick tools',40],
+    ['dashboard','StudyLab dashboard',50]
+  ];
+  const homeOrderVersion = 2;
   const groups = {
     content: [
       {name:'startLabel', label:'Home · Start studying button', max:32, placeholder:'Start studying now'},
@@ -25,48 +30,19 @@
         {name:key+'Title', label:label+' · Label', max:56, placeholder:label},
         {name:key+'Order', label:label+' · Display order', type:'number', min:1, max:50, initial:(index+1)*10}
       ])
-    ],
-    ads: [
-      {name:'carouselEnabled', label:'Publish a phone carousel announcement or ad', type:'checkbox'},
-      {name:'carouselSponsored', label:'Mark the carousel item as sponsored', type:'checkbox'},
-      {name:'carouselTitle', label:'Carousel title', max:80},
-      {name:'carouselText', label:'Carousel description', max:240},
-      {name:'carouselCTA', label:'Carousel button label', max:20, placeholder:'Explore'},
-      {name:'carouselLink', label:'Carousel destination', type:'link'},
-      {name:'carouselImage', label:'Carousel image (public Admin Media URL)', type:'link'},
-      {name:'popupEnabled', label:'Publish a phone sponsored pop-up', type:'checkbox'},
-      {name:'popupTitle', label:'Pop-up title', max:80},
-      {name:'popupText', label:'Pop-up description', max:240},
-      {name:'popupCTA', label:'Pop-up button label', max:20, placeholder:'View'},
-      {name:'popupLink', label:'Pop-up destination', type:'link'},
-      {name:'popupSeconds', label:'Pop-up display seconds', type:'number', min:5, max:30, initial:12},
-      {name:'includeDefaults', label:'Keep built-in carousel slides', type:'checkbox', initial:true}
     ]
   };
   const descriptions = {
     content: 'Edit phone copy and manage resource cards that appear in Learn.',
-    sections: 'Choose each phone Home block’s label, visibility and display order. Lower numbers appear first.',
-    ads: 'Create phone announcements and ads, choose their display time, and schedule when they appear. Sponsored pop-ups keep the existing eligibility limits.'
+    sections: 'Choose each phone Home block’s label, visibility and display order. Lower numbers appear first. Manage carousel banners in StudyLab Ads.'
   };
-  const names = {content:'Content', sections:'Sections', ads:'StudyLab Ads'};
+  const names = {content:'Content', sections:'Sections'};
   const collections = {
     content:{label:'Learn resource cards', singular:'resource card', key:'resources', limit:8, fields:[
       {name:'title',label:'Card title',max:80}, {name:'description',label:'Description',max:150},
       {name:'href',label:'Destination',type:'link'},
       {name:'subject',label:'Show in',options:[['','Learn library'],['maths','Combined Maths'],['physics','Physics'],['chemistry','Chemistry'],['biology','Biology'],['english','General English'],['ict','General ICT'],['knowledge','General Knowledge']]},
       {name:'visible',label:'Show this resource',type:'checkbox',initial:true}
-    ]},
-    ads:{label:'Scheduled carousel entries', singular:'carousel entry', key:'slides', limit:6, fields:[
-      {name:'title',label:'Title',max:80}, {name:'description',label:'Description',max:240},
-      {name:'href',label:'Destination',type:'link'}, {name:'cta',label:'Button label',max:20},
-      {name:'image',label:'Public Admin Media image',type:'image'},
-      {name:'layout',label:'Layout',options:[['classic','Text and illustration'],['clean-text','Text and image'],['clean-image','Image only']]},
-      {name:'transition',label:'Transition',options:[['fade','Fade'],['slide','Slide'],['dissolve','Dissolve'],['zoom','Zoom'],['none','None']]},
-      {name:'seconds',label:'Display seconds',type:'number',min:1,max:10,initial:4},
-      {name:'starts',label:'Start date and time',type:'datetime-local'},
-      {name:'ends',label:'End date and time',type:'datetime-local'},
-      {name:'sponsored',label:'Mark as sponsored',type:'checkbox'},
-      {name:'visible',label:'Publish this entry',type:'checkbox',initial:true}
     ]}
   };
 
@@ -85,13 +61,18 @@
       if (type === 'checkbox') return [name, typeof value === 'boolean' ? value : initial === true];
       if (options) return [name, options.some(([key]) => key === value) ? value : options[0][0]];
       if (type === 'number') return [name, value !== '' && Number.isInteger(Number(value)) && Number(value) >= min && Number(value) <= max ? Number(value) : initial];
-      if (type === 'datetime-local') return [name, typeof value === 'string' && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : ''];
-      if (type === 'image') return [name, typeof value === 'string' && imageURL.test(value.trim()) ? value.trim() : ''];
       return [name, typeof value === 'string' ? type === 'link' ? link(value.trim()) : value.trim().slice(0,max) : ''];
     }));
   }
   function values(group, source) {
     const result = readFields(groups[group], source);
+    if (group === 'sections') {
+      const usedOldDefaults = !source?.homeOrderVersion &&
+        homeBlocks.every(([key,, previous]) => source?.[key+'Order'] == null || Number(source[key+'Order']) === previous);
+      // Adopt the new Home order for records that used the previous defaults.
+      if (usedOldDefaults) homeBlocks.forEach(([key], index) => { result[key+'Order'] = (index+1)*10; });
+      result.homeOrderVersion = homeOrderVersion;
+    }
     const collection = collections[group];
     if (collection) {
       const entries = source?.[collection.key];
@@ -119,19 +100,14 @@
         for (const [value, text] of options) { const option = el('option', text); option.value = value; input.append(option); }
         input.value = current[name] ?? options[0][0];
       } else {
-        input.type = !type || ['link','image'].includes(type) ? 'text' : type;
+        input.type = !type || type === 'link' ? 'text' : type;
         if (type === 'checkbox') input.checked = Boolean(current[name]);
         else if (type === 'number') { input.min = min; input.max = max; input.value = current[name]; }
-        else if (type === 'datetime-local') {
-          if (current[name]) {
-            const date = new Date(current[name]);
-            input.value = new Date(date.getTime() - date.getTimezoneOffset()*60000).toISOString().slice(0,16);
-          }
-        } else {
+        else {
           input.value = current[name] || '';
           input.maxLength = max || 1024;
           input.placeholder = placeholder || (type === 'link' ? '/study-tools.html or https://…' : '');
-          if (['link','image'].includes(type)) input.inputMode = 'url';
+          if (type === 'link') input.inputMode = 'url';
         }
       }
       input.disabled = readOnly;
@@ -202,6 +178,7 @@
       if (save.disabled) return;
       const raw = Object.assign({},...readBase.map(read => read()));
       if (schema) raw[schema.key] = readEntries();
+      if (group === 'sections') raw.homeOrderVersion = homeOrderVersion;
       const settings = values(group, raw);
       try {
         for (const field of groups[group]) {
@@ -210,20 +187,9 @@
         }
         if (group === 'content' && Boolean(settings.learningLink) !== Boolean(settings.learningLinkLabel))
           throw Error('Enter both a title and destination for the library link.');
-        if (group === 'ads') {
-          if (settings.carouselEnabled && (!settings.carouselTitle || !settings.carouselLink))
-            throw Error('Enter the carousel title and destination to publish it.');
-          if (settings.carouselImage && !imageURL.test(settings.carouselImage))
-            throw Error('Use an existing public Admin Media image.');
-          if (settings.popupEnabled && (!settings.popupTitle || !settings.popupLink))
-            throw Error('Enter the pop-up title and destination to publish it.');
-        }
         if (schema) for (const entry of raw[schema.key]) {
           const parsed = readFields(schema.fields,entry);
           if (!parsed.title || !parsed.href) throw Error('Enter a title and valid destination for each '+schema.singular+'.');
-          if (entry.image && !parsed.image) throw Error('Use an existing public Admin Media image.');
-          if (parsed.starts && parsed.ends && parsed.starts >= parsed.ends) throw Error('End time must be after start time.');
-          if (parsed.layout === 'clean-image' && !parsed.image) throw Error('Add an image for the Image only layout.');
         }
         if (new Blob([JSON.stringify(settings)]).size > 10500)
           throw Error('These settings are too large. Shorten long links or descriptions.');
