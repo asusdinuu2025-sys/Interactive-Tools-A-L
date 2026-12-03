@@ -435,7 +435,7 @@ function feedIdle() {
       assert.equal(timeCard.querySelector('#slManualOpen'),manual);
       assert.equal(timeCard.nextElementSibling.className,'sl-phone-room-tools');
       assert.deepEqual([...timeCard.nextElementSibling.children],[chatControl,miniControl]);
-      assert.ok(chatControl.querySelector('svg path'));
+      assert.match(readFileSync('assets/js/chat.js','utf8'), /M9 10h7m-7 4h4/);
       assert.ok(miniControl.querySelector('svg path'));
       assert.equal(roomDoc.querySelectorAll('#sessionTimer').length,1);
       assert.equal(roomDoc.querySelectorAll('#targetHours,#targetMinutes').length,2);

@@ -72,9 +72,28 @@
     },{once:true});
     doc.head.append(glassLink);doc.body.innerHTML='<section class="pip"><div class="head"><strong>StudyLab timer</strong><div class="head-actions"><button class="detach" type="button" aria-label="Open independent timer window" title="Keep timer running in a separate window">↗</button><button class="close" type="button" aria-label="Close">×</button></div></div><div class="sl-mini-clock-glass"><div class="clock" role="timer">00:00:00</div></div><div class="status">Connecting…</div><div class="actions"><button data-action="start">Start</button><button data-action="pause">Pause</button><button data-action="end">End</button></div></section>';const root=doc.querySelector(".pip");const plusLink=doc.createElement("link");plusLink.rel="stylesheet";plusLink.href=new URL("assets/css/studylab-plus.css?v=profile-wallpapers-v1-polish1-spacing2",document.baseURI).href;doc.head.append(plusLink);addModeControl(doc,doc.querySelector(".head-actions"));applyMode();doc.querySelector(".close").addEventListener("click",()=>pipWindow?.close());doc.querySelector(".detach").addEventListener("click",()=>openIndependentWindow(pipWindow));doc.querySelectorAll("[data-action]").forEach(button=>button.addEventListener("click",()=>run(button.dataset.action)));paint(root,api.getState());pipWindow.setInterval(()=>{if(pipWindow&&!pipWindow.closed)paint(pipWindow.document.querySelector('.pip'),api.getState());},1000);pipWindow.addEventListener("pagehide",()=>{pipWindow=null;launcher.setAttribute("aria-expanded","false");});launcher.setAttribute("aria-expanded","true");}catch(error){console.info("Document Picture-in-Picture unavailable; using the in-page mini timer.",error);panel.hidden=false;launcher.setAttribute("aria-expanded","true");}}
   launcher.addEventListener("click",()=>{if(pipWindow&&!pipWindow.closed){pipWindow.focus();return;}if(window.documentPictureInPicture?.requestWindow)openPictureInPicture();else{panel.hidden=!panel.hidden;launcher.setAttribute("aria-expanded",String(!panel.hidden));}});
-  const head=panel.querySelector(".sl-mini-timer-head");let drag=null;head.addEventListener("pointerdown",event=>{if(event.target.closest("button"))return;const rect=panel.getBoundingClientRect();drag={x:event.clientX-rect.left,y:event.clientY-rect.top};head.setPointerCapture(event.pointerId);});
-  head.addEventListener("pointermove",event=>{if(!drag)return;panel.style.left=Math.max(4,event.clientX-drag.x)+"px";panel.style.top=Math.max(4,event.clientY-drag.y)+"px";panel.style.right="auto";panel.style.bottom="auto";});
-  const stop=()=>{drag=null;};head.addEventListener("pointerup",stop);head.addEventListener("pointercancel",stop);
+  const head=panel.querySelector(".sl-mini-timer-head");
+  let drag=null;
+  head.addEventListener("pointerdown",event=>{
+    if(event.button!==0||drag||event.target.closest("button,select"))return;
+    const rect=panel.getBoundingClientRect();
+    drag={id:event.pointerId,x:event.clientX-rect.left,y:event.clientY-rect.top};
+    head.setPointerCapture(event.pointerId);
+  });
+  head.addEventListener("pointermove",event=>{
+    if(drag?.id!==event.pointerId)return;
+    const rect=panel.getBoundingClientRect();
+    const left=Math.max(4,Math.min(event.clientX-drag.x,innerWidth-rect.width-4));
+    const top=Math.max(4,Math.min(event.clientY-drag.y,innerHeight-rect.height-4));
+    Object.assign(panel.style,{left:left+"px",top:top+"px",right:"auto",bottom:"auto"});
+    panel.dataset.positioned="true";
+  });
+  const stop=event=>{if(drag?.id===event.pointerId)drag=null;};
+  for(const event of ["pointerup","pointercancel","lostpointercapture"])head.addEventListener(event,stop);
+  window.addEventListener("resize",()=>{
+    delete panel.dataset.positioned;
+    for(const edge of ["left","top","right","bottom"])panel.style.removeProperty(edge);
+  });
   window.addEventListener("studylab:study-room-timer",event=>{paint(panel,event.detail);if(pipWindow&&!pipWindow.closed)paint(pipWindow.document.querySelector(".pip"),event.detail);});
   setInterval(()=>{const state=api.getState();paint(panel,state);if(pipWindow&&!pipWindow.closed)paint(pipWindow.document.querySelector(".pip"),state);},1000);
   paint(panel,api.getState());

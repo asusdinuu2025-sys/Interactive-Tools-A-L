@@ -7,7 +7,7 @@
 
   const pagePath = window.location.pathname.replace(/\/+$/, "") || "/";
   const isStudyRoom = /\/study-room(?:\.html)?$/.test(pagePath);
-  if (window.__StudyLabLivingPetPR30) return;
+  if (document.documentElement.hasAttribute("data-sl-phone-embedded") || window.__StudyLabLivingPetPR30) return;
   window.__StudyLabLivingPetPR30 = true;
 
   const phoneLayout = Boolean(document.documentElement.dataset.slPhone);

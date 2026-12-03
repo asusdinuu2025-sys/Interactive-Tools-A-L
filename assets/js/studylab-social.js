@@ -746,7 +746,8 @@
       }
       postMenu.append(menuToggle, menuPanel);
     }
-    top.append(identity, date);
+    top.append(identity);
+    const metadata = make("div","sl-feed-post-meta");
     // Keep Follow immediately beside the existing three-dot menu,
     // rather than allowing the post's date to separate the two controls.
     const postControls = make("div","sl-feed-post-controls");
@@ -755,7 +756,8 @@
       if (followButton) postControls.append(followButton);
     }
     if (postMenu) postControls.append(postMenu);
-    if (postControls.childElementCount) top.append(postControls);
+    metadata.append(postControls,date);
+    top.append(metadata);
     card.append(top);
     identity.addEventListener("click", () => {
       window.StudyLabProfileView?.open({userId:post.author_id});
@@ -963,6 +965,13 @@
         .catch(error=>console.warn("Comment pictures unavailable:",error));
       if(!area.isConnected||area.classList.contains("is-removing"))return;
       area.replaceChildren();
+      const thread = make("div", "sl-feed-comment-thread");
+      if (data?.length > 4) {
+        thread.tabIndex = 0;
+        thread.setAttribute("role", "region");
+        thread.setAttribute("aria-label", "Comments");
+      }
+      area.append(thread);
       (data || []).forEach(comment => {
         const item=make("div","sl-feed-comment"+(known.has(comment.id)?"":" is-entering"));item.dataset.commentId=comment.id;
         const header = make("div", "sl-feed-comment-head");
@@ -1012,6 +1021,7 @@
               setStatus("Comment deleted.");
               adjustCommentCount(card, -1);
               await animateOut(item, "is-removing");
+              fitComments();
               if (!area.querySelector(".sl-feed-comment")) {
                 const empty = make("p", "sl-feed-loading", "No comments yet.");
                 area.insertBefore(empty, area.querySelector(".sl-feed-comment-form"));
@@ -1026,8 +1036,16 @@
           commentMenu.append(menuToggle, menuPanel);
           header.append(commentMenu);
         }
-        area.append(item);
+        thread.append(item);
       });
+      function fitComments() {
+        const fourth = thread.children[3];
+        const scrollable = thread.childElementCount > 4;
+        thread.style.maxHeight = scrollable ? Math.ceil(fourth.offsetTop + fourth.offsetHeight) + "px" : "";
+        thread.classList.toggle("has-more-comments", scrollable);
+        if (!scrollable) thread.removeAttribute("tabindex");
+      }
+      fitComments();
       if (!data?.length) area.append(make("p", "sl-feed-loading", "No comments yet."));
       const commentForm = document.createElement("form");
       commentForm.className = "sl-feed-comment-form";

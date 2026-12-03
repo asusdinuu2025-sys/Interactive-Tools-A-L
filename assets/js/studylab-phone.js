@@ -899,10 +899,6 @@
       const control = find(selector);
       if (control) tools.append(control);
     }
-    const chatIcon = find('.study-chat-button-icon svg', tools);
-    if (chatIcon) {
-      chatIcon.innerHTML = '<path fill="none" d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.6-.8L4 21l1.7-4.8A8.5 8.5 0 1 1 21 11.5Z"/><path fill="none" stroke-linecap="round" d="M9 10h7m-7 4h4"/>';
-    }
     const miniIcon = find('#slMiniTimerLauncher img', tools);
     if (miniIcon) miniIcon.replaceWith(icon('study'));
     const timerPanel = byId('timerSection');
