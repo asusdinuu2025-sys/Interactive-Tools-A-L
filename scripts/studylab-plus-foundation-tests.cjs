@@ -76,8 +76,8 @@ assert.match(sql,/coalesce\(details->>'eyeColor'/);
 assert.match(room,/sl-plus-name-text/);
 assert.match(plusCss,/\.room-person-card\[data-plus-effect\]/);
 const pet=fs.readFileSync(path.join(__dirname,"../assets/js/studylab-pet.js"),"utf8");
-const roomPet=fs.readFileSync(path.join(__dirname,"../assets/js/studylab-pet-room.js"),"utf8");
-for(const code of [pet,roomPet]){assert.match(code,/plus.openStudio\("pet"\)/);assert.match(code,/plus.paintPet\(character,state\)/);}
+assert.match(pet,/plus.openStudio\("pet"\)/);
+assert.match(pet,/plus.paintPet\(character,state\)/);
 console.log("PASS: Studio draft entitlement, pricing, pet details, shared cosmetic validation and integration paths.");
 
 assert.equal(details({timerAccent:"#abcdef"}).timerAccent,"default");

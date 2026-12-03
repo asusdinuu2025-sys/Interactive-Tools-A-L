@@ -36,8 +36,10 @@ async function setup(admin = true, options = {}) {
           },
         }),
       },
-      rpc: async (name) => {
+      rpc: async (name, args) => {
         calls.push(name);
+        if (name === "studylab_platform_status") return { data: options.platformSettings || [] };
+        if (name === "studylab_admin_set_feature" && options.writeFeature) return options.writeFeature(args);
         if (name === "studylab_admin_readonly_stats_v1")
           return options.liveStats
             ? { data: options.liveStats }
@@ -74,6 +76,8 @@ async function setup(admin = true, options = {}) {
     w.eval(read("assets/js/" + f + ".js"));
     if (f === "studylab-admin-config" && options.connected)
       w.StudyLabAdminConfig = Object.freeze({ mode: "connected" });
+    if (f === "studylab-admin-config" && options.live)
+      w.StudyLabAdminConfig = Object.freeze({ mode: "live" });
     if (f === "studylab-admin-api" && options.failOverview) {
       w.StudyLabAdminAPI = Object.freeze({
         ...w.StudyLabAdminAPI,
@@ -134,9 +138,28 @@ async function setup(admin = true, options = {}) {
   sections.click();
   assert.equal(sections.getAttribute("aria-expanded"), "true");
   w.eval(read("assets/js/studylab-admin-growth.js"));
-  click("Platform Controls");
+  click("Platform Management");
   await wait();
   assert.equal(sections.getAttribute("aria-expanded"), "false");
+  const cardSwitches = () => [...w.document.querySelectorAll('button[role="switch"]')];
+  assert.deepEqual(cardSwitches().map(button => button.getAttribute("aria-label")),
+    ["A/L Countdown", "Live Study Room", "Live Now", "StudyLab is Growing"]);
+  assert.ok(cardSwitches().every(button => button.getAttribute("aria-checked") === "true"));
+  w.prompt = () => assert.fail("Visibility switches do not prompt for a maintenance message");
+  cardSwitches()[3].click();
+  await wait();
+  assert.deepEqual(cardSwitches().map(button => button.getAttribute("aria-checked")),
+    ["true", "true", "true", "false"]);
+  assert.ok([...w.document.querySelectorAll('[role="status"]')]
+    .some(status => status.textContent === "Operational · Changes stay in this preview"));
+  click("Overview");
+  click("Platform Management");
+  await wait();
+  assert.equal(cardSwitches()[3].getAttribute("aria-checked"), "false");
+  assert.equal(JSON.parse(w.localStorage.getItem("studylab-admin-preview-v1"))
+    .platformFeatures.find(setting => setting.feature === "home_student_growth").enabled, false);
+  cardSwitches()[3].click();
+  await wait();
   w.prompt = () => "Back soon";
   click("Disable");
   await wait();
@@ -374,6 +397,50 @@ async function setup(admin = true, options = {}) {
   assert.equal(w.localStorage.getItem("studylab-admin-preview-v1"), null,
     "Connected mode must not create local sample-user data");
   dom.window.close();
+  // An older database keeps its dashboard cards visible and its missing switches disabled.
+  const platformSettings = ["chat", "social", "manual_study"].map(feature => ({feature, enabled: true}));
+  const openVisibility = async () => {
+    w.eval(read("assets/js/studylab-admin-growth.js"));
+    click("Platform Management");
+    await wait();
+  };
+  ({ dom, w, calls } = await setup(true, { connected: true, platformSettings }));
+  await openVisibility();
+  assert.equal(cardSwitches().length, 4);
+  assert.ok(cardSwitches().every(button => button.disabled && button.textContent === "Shown"));
+  assert.match(cardSwitches()[0].closest("section").textContent, /database migration/);
+  await assert.rejects(w.StudyLabAdminAPI.setPlatformFeature("home_countdown", false, ""), /live dashboard/);
+  assert.ok(!calls.includes("studylab_admin_set_feature"));
+  dom.window.close();
+
+  // Live admin updates wait for the server, and reloading fetches the persisted setting.
+  platformSettings.push(...["home_countdown", "home_study_room", "home_live_now", "home_student_growth"]
+    .map(feature => ({feature, enabled: true})));
+  let failWrite = true;
+  const writeFeature = args => {
+    assert.deepEqual({ ...args }, {p_feature: "home_countdown", p_enabled: false, p_message: ""});
+    if (failWrite) return {error: {message: "Could not save card"}};
+    platformSettings.find(setting => setting.feature === args.p_feature).enabled = args.p_enabled;
+    return {data: null};
+  };
+  const liveOptions = { live: true, platformSettings, writeFeature };
+  ({ dom, w } = await setup(true, liveOptions));
+  await openVisibility();
+  cardSwitches()[0].click();
+  await wait();
+  assert.equal(cardSwitches()[0].getAttribute("aria-checked"), "true");
+  assert.match(cardSwitches()[0].closest("section").textContent, /Could not save card/);
+  failWrite = false;
+  cardSwitches()[0].click();
+  await wait();
+  assert.equal(cardSwitches()[0].getAttribute("aria-checked"), "false");
+  dom.window.close();
+  ({ dom, w } = await setup(true, liveOptions));
+  await openVisibility();
+  assert.deepEqual(cardSwitches().map(button => button.getAttribute("aria-checked")),
+    ["false", "true", "true", "true"]);
+  dom.window.close();
+
   // A corrupted or older per-device preview schema must not produce a blank dashboard.
   ({ dom, w } = await setup(true, {
     previewData: JSON.stringify({

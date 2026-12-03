@@ -178,10 +178,10 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     h.w.eval(read('assets/js/page-boot.js'));h.tick(12000);
     assert(!h.w.document.documentElement.classList.contains('sl-booting'));h.dom.window.close();
   }
-  for(const name of ['studylab-pet','studylab-pet-room']) {
-    const h=harness('https://example.org/'+(name.endsWith('room')?'study-room.html':'index.html'));
+  for(const page of ['index.html','study-room.html']) {
+    const h=harness('https://example.org/'+page);
     h.w.localStorage.setItem('studylab-pet-enabled','false');
-    h.w.eval(read('assets/js/'+name+'.js'));
+    h.w.eval(read('assets/js/studylab-pet.js'));
     assert.equal(h.frames.size,0,'disabled pet must not schedule animation work');
     assert.equal(h.w.document.querySelectorAll('link[href*="studylab-pet.css"]').length,1);
     h.w.document.querySelector('[data-pet-enable]').click();
@@ -193,6 +193,66 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     assert.equal([...h.frames.values()].filter(fn=>fn.name==='lifeLoop').length,0,'hidden tab must stop pet loop');
     Object.defineProperty(h.w.document,'hidden',{value:false,configurable:true});h.w.document.dispatchEvent(new h.w.Event('visibilitychange'));
     assert(h.frames.size>0,'visible tab must resume pet loop');h.dom.window.close();
+  }
+  for (const page of ["index.html","study-room.html","physics.html"]) {
+    const h=harness("https://example.org/"+page);
+    const {w}=h;
+    const own="test-pet-owner";
+    let time=100000, profile={display_name:"Dinusha",gender:"female"};
+    w.Date.now=()=>time;
+    w.StudyLabAccount={ready:Promise.resolve(),getUser:()=>({id:own}),getProfile:async()=>profile};
+    w.eval(read("assets/js/studylab-pet.js"));
+    await flush();
+    const pet=w.document.querySelector(".sl-pet-character"), speech=w.document.querySelector("[data-pet-thought-text]");
+    assert.equal(pet.dataset.eye,"pink");
+    w.document.querySelector('[data-pet-eye="cyan"]').click();
+    assert.equal(w.localStorage.getItem("studylab-pet-eye:"+own),"cyan");
+    for(const model of ["default","codex","desk","rover","ghost","hood","tempo","cloud","orbit"]){
+      pet.dataset.plusModel=model;
+      w.dispatchEvent(new w.Event("wheel"));
+      time+=6999;
+      h.tick(7000);
+      assert.notEqual(pet.dataset.state,"sleeping",model+" stays awake before seven seconds");
+      time+=1;
+      h.tick(1);
+      assert.equal(pet.dataset.state,"sleeping",model+" sleeps at seven seconds");
+      assert.ok(pet.querySelector(".sl-pet-zzz"));
+      w.dispatchEvent(new w.Event("touchstart"));
+      assert.equal(pet.dataset.state,"delighted",model+" wakes immediately on touch");
+    }
+    pet.getBoundingClientRect=()=>({left:640,top:280,width:90,height:80});
+    function pointer(type,x,y) {
+      const event=new w.MouseEvent(type,{bubbles:true,clientX:x,clientY:y,button:0});
+      Object.defineProperty(event,"pointerId",{value:1});
+      pet.dispatchEvent(event);
+    }
+    pointer("pointerdown",685,295);pointer("pointerup",685,295);
+    assert.equal(pet.dataset.state,"hit");
+    assert.match(speech.textContent,/stop, Dinusha/i);
+    for(let i=0;i<2;i++){pointer("pointerdown",685,295);pointer("pointerup",685,295);}
+    assert.equal(pet.dataset.state,"angry");
+    assert.equal(pet.dataset.danger,"true");
+    time+=5100;
+    h.tick(5100);
+    assert.equal(pet.dataset.danger,"false");
+    pointer("pointerdown",685,300);pointer("pointermove",695,300);
+    assert.equal(pet.dataset.state,"scared");
+    pointer("pointermove",800,300);
+    assert.equal(pet.dataset.state,"dizzy");
+    pointer("pointerup",800,300);
+    function roomTimer(sessionPresenceState){
+      w.dispatchEvent(new w.CustomEvent("studylab:study-room-timer",{detail:{ready:true,sessionPresenceState}}));
+    }
+    roomTimer("away");roomTimer("present");
+    assert.equal(pet.dataset.state,"delighted");
+    assert.match(speech.textContent,/back/i);
+    const key="studylab-pet-memory-v2:"+own;
+    assert.ok(JSON.parse(w.localStorage.getItem(key)).observations>0);
+    assert.doesNotMatch(w.localStorage.getItem(key),/Dinusha/,"Names stay out of reaction memory");
+    w.confirm=()=>true;
+    w.document.querySelector(".sl-pet-reset-memory").click();
+    assert.equal(JSON.parse(w.localStorage.getItem(key)).observations,0);
+    h.dom.window.close();
   }
   // Math responses should retain readable text until both lazy assets settle.
   for (const cssEvent of ["load", "error"]) {

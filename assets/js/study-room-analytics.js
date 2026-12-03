@@ -179,6 +179,9 @@ const pie=$("slPie");let cursor=0;const stops=totals.map(([n,s])=>{const start=c
 const legend=$("slLegend");legend.replaceChildren();if(!totals.length){legend.innerHTML='<p class="sl-empty">Start studying to build your chart.</p>';}else totals.forEach(([n,s])=>{const row=document.createElement("div");row.className="sl-legend-row";const dot=document.createElement("i");dot.style.background=color(n);const name=document.createElement("span");name.textContent=n;const value=document.createElement("b");value.textContent=fmt(s);row.append(dot,name,value);legend.append(row);});
 const rows=$("slRows");rows.replaceChildren();if(!totals.length)rows.innerHTML='<p class="sl-empty">No study time recorded yet.</p>';else totals.forEach(([n,s])=>{const row=document.createElement("div");row.className="sl-row";const name=document.createElement("span");name.className="sl-row-name";name.textContent=n;const track=document.createElement("span");track.className="sl-track";const fill=document.createElement("i");fill.style.width=(s/totals[0][1]*100)+"%";fill.style.background=color(n);track.append(fill);const time=document.createElement("time");time.textContent=fmt(s);row.append(name,track,time);rows.append(row);});
 const bars=$("slBars");bars.replaceChildren();const last=list;const scrollBars=period==="30"||period==="all";bars.classList.toggle("sl-bars-scroll",scrollBars);$("slBarsPeriod").textContent=period==="today"?"Today":period==="7"?"Last 7 days":period==="30"?"Last 30 days":"All recorded days";bars.style.gridTemplateColumns=scrollBars?"none":`repeat(${Math.max(1,last.length)}, minmax(28px, 1fr))`;const barValues=last.map(d=>[d,totalsFor([d])]);const max=Math.max(1,...barValues.map(([,values])=>values.reduce((a,r)=>a+r[1],0)));barValues.forEach(([d,values])=>{const total=values.reduce((a,r)=>a+r[1],0);const col=document.createElement("div");col.className="sl-day";const val=document.createElement("b");val.textContent=total?fmt(total):"";const stack=document.createElement("div");stack.className="sl-stack";values.forEach(([n,s])=>{const manual=Math.min(Number(s),manualSeconds(d,n));for(const [amount,isManual] of [[Number(s)-manual,false],[manual,true]]){if(!amount)continue;const seg=document.createElement("i");seg.className="sl-seg"+(isManual?" sl-manual-segment":"");seg.style.height=(amount/max*135)+"px";seg.style.background=color(n);seg.title=n+": "+fmt(amount)+(isManual?" · Manual":" · Tracked");stack.append(seg);}});const label=document.createElement("small");label.textContent=period==="today"?"Today":new Date(d+"T12:00:00+05:30").toLocaleDateString("en-US",{timeZone:"Asia/Colombo",weekday:"short"});col.append(val,stack,label);bars.append(col);});if(includeTasks)renderTasks();renderPlusReport();}
+function notifyPetTask(kind) {
+  window.dispatchEvent(new CustomEvent("studylab:pet-action", {detail:{kind}}));
+}
 function renderTasks(){const list=$("slTasks");list.replaceChildren();$("slTaskCount").textContent=data.tasks.filter(t=>!t.done).length+" remaining";
 const completed=data.tasks.filter(t=>t.done&&t.doneAt&&days().includes(t.doneAt)).length;const pending=data.tasks.filter(t=>!t.done).length;const totalForRate=completed+pending;$("slTasksDone").textContent=completed;$("slTasksPending").textContent=pending;$("slTasksRate").textContent=totalForRate?Math.round(completed/totalForRate*100)+"%":"0%";
 const taskBars=$("slTaskBars");taskBars.replaceChildren();const taskDays=Array.from({length:7},(_,i)=>dateAgo(6-i));const counts=taskDays.map(day=>data.tasks.filter(t=>t.done&&t.doneAt===day).length);const maxTasks=Math.max(1,...counts);taskDays.forEach((day,i)=>{const col=document.createElement("div");col.className="sl-day";const val=document.createElement("b");val.textContent=counts[i]||"";const stack=document.createElement("div");stack.className="sl-stack";if(counts[i]){const seg=document.createElement("i");seg.className="sl-seg";seg.style.height=(counts[i]/maxTasks*105)+"px";stack.append(seg);}const label=document.createElement("small");label.textContent=new Date(day+"T12:00:00+05:30").toLocaleDateString("en-US",{timeZone:"Asia/Colombo",weekday:"short"});col.append(val,stack,label);taskBars.append(col);});const day=today(),visibleTasks=data.tasks.filter(t=>taskView==="all"||(t.done?t.doneAt===day:!t.due||t.due<=day));const daily=data.tasks.filter(t=>t.done?t.doneAt===day:!t.due||t.due<=day);taskToday.textContent=daily.filter(t=>t.done).length+" / "+daily.length+" completed today";if(!visibleTasks.length){list.innerHTML='<p class="sl-empty">No tasks in this view. Add a task or switch to All tasks.</p>';return;}visibleTasks.forEach(t=>{const row=document.createElement("label");row.className="sl-task"+(t.done?" done":"");const box=document.createElement("input");box.type="checkbox";box.checked=!!t.done;box.disabled=taskSaving||taskMode==="loading";
@@ -189,6 +192,7 @@ box.addEventListener("change",()=>{
     void changeAccountTasks("studylab_xp_task_complete",{p_id:t.id,p_done:done});
   } else if (taskMode==="local") {
     t.done=done;t.doneAt=done?today():null;save();renderTasks();
+    if (done) notifyPetTask("task-completed");
   }
 });const title=document.createElement("span");title.className="slws-task-copy";const titleText=document.createElement("span");titleText.textContent=t.title;title.append(titleText);const details=[t.subject?[...subject.options].find(o=>o.value===t.subject)?.textContent||t.subject:"",t.due?"Due "+t.due:"",t.priority&&t.priority!=="normal"?t.priority+" priority":""].filter(Boolean);if(details.length){const small=document.createElement("small");small.textContent=details.join(" · ");title.append(small);}const edit=document.createElement("button");edit.type="button";edit.className="sl-task-study";edit.textContent="Edit";edit.disabled=taskSaving||taskMode==="loading";edit.addEventListener("click",e=>{e.preventDefault();editTask(t);});const del=document.createElement("button");del.type="button";del.textContent="×";del.setAttribute("aria-label","Delete task");del.disabled=taskSaving||taskMode==="loading";
 del.addEventListener("click",e=>{
@@ -275,6 +279,8 @@ async function changeAccountTasks(name, args, afterSave) {
     const tasks = Array.isArray(response) ? response : response?.tasks;
     if (!Array.isArray(tasks)) throw new Error("Task response unavailable");
     data.tasks = tasks;
+    if (name === "studylab_xp_task_save" && args.p_create) notifyPetTask("task-added");
+    if (name === "studylab_xp_task_complete" && args.p_done) notifyPetTask("task-completed");
     if (response?.awarded) {
       notice("Task complete · +" + response.awarded + " XP");
       xp.refreshOwn();
@@ -315,6 +321,7 @@ taskForm.addEventListener("submit",e=>{
   }
   originalTasks=data.tasks;
   save();
+  if (!editTaskId) notifyPetTask("task-added");
   resetTaskDraft();
   renderTasks();
 });

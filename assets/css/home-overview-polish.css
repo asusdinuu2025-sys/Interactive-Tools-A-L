@@ -158,11 +158,16 @@
 
 .homepage-overview-panel .homepage-utility-row {
   display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(var(--utility-columns, 4), minmax(0, 1fr)) !important;
   align-items: stretch !important;
   width: 100% !important;
   min-width: 0 !important;
   gap: 12px !important;
+}
+
+.homepage-overview-panel .homepage-utility-row[hidden],
+.homepage-overview-panel .homepage-utility-row [data-home-card][hidden] {
+  display: none !important;
 }
 
 .homepage-overview-panel .live-card,
@@ -362,8 +367,12 @@
 /* A 2x2 layout is calmer than squeezing four cards into narrow desktop columns. */
 @media (min-width: 721px) and (max-width: 1360px) {
   .homepage-overview-panel .homepage-utility-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    display: flex !important;
+    flex-wrap: wrap;
     gap: 12px !important;
+  }
+  .homepage-overview-panel .homepage-utility-row [data-home-card] {
+    flex: 1 1 calc((100% - 12px) / 2);
   }
   .homepage-overview-panel .live-card,
   .homepage-overview-panel .student-milestone,

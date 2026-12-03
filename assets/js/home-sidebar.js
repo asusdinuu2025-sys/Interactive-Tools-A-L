@@ -66,6 +66,83 @@
   const compactRail = window.matchMedia("(min-width: 800px) and (max-width: 1179.98px) and (min-height: 421px)");
   const shortTouch = window.matchMedia("(pointer: coarse) and (max-height: 520px)");
   let presentation="",desktopCollapsed=false,compactExpanded=false,drawerOpen=false;
+  // One scrollable body below the fixed header for desktop and tablet rails.
+  // Reuse the original nodes, and restore their original structure for phone drawers.
+  const sidebarHead=sidebar.querySelector(".sl-home-sidebar-head");
+  const sidebarHint=sidebar.querySelector(".sl-home-sidebar-hint");
+  const scrollRegion=document.createElement("div");
+  scrollRegion.className="sl-home-sidebar-scroll";
+  scrollRegion.id="studyLabSidebarScroll";
+  scrollRegion.setAttribute("role","region");
+  scrollRegion.setAttribute("aria-label","StudyLab navigation and tools");
+  const scrollBody=document.createElement("div");
+  scrollBody.className="sl-home-sidebar-scroll-body";
+  scrollRegion.append(scrollBody);
+  const scrollFooter=document.createElement("div");
+  scrollFooter.className="sl-home-sidebar-scroll-footer";
+  scrollFooter.hidden=true;
+  const moreButton=document.createElement("button");
+  moreButton.type="button";
+  moreButton.className="sl-home-sidebar-scroll-more";
+  moreButton.setAttribute("aria-label","Scroll for more navigation");
+  moreButton.setAttribute("aria-controls",scrollRegion.id);
+  moreButton.innerHTML='<span class="sl-home-sidebar-scroll-label">Scroll for more</span><span aria-hidden="true">↓</span>';
+  scrollFooter.append(moreButton);
+  let scrollCueFrame=0;
+  function updateScrollCue(){
+    scrollCueFrame=0;
+    if(!sidebar.classList.contains("has-scroll-region"))return;
+    // Include the space reserved for the cue when deciding whether it is
+    // needed, so showing the cue cannot create a self-sustaining overflow.
+    const gap=parseFloat(getComputedStyle(sidebar).rowGap)||0;
+    const fullHeight=scrollRegion.clientHeight+(scrollFooter.hidden?0:scrollFooter.offsetHeight+gap);
+    const overflowing=scrollBody.scrollHeight>fullHeight+1;
+    scrollFooter.hidden=!overflowing;
+    const canScroll=scrollRegion.scrollHeight-scrollRegion.clientHeight>1;
+    const hasMore=overflowing&&scrollRegion.scrollHeight-scrollRegion.clientHeight-scrollRegion.scrollTop>2;
+    sidebar.classList.toggle("has-more-navigation",hasMore);
+    if(!hasMore&&document.activeElement===moreButton)scrollRegion.focus({preventScroll:true});
+    moreButton.hidden=!hasMore;
+    if(canScroll)scrollRegion.tabIndex=0;
+    else scrollRegion.removeAttribute("tabindex");
+  }
+  function scheduleScrollCue(){
+    if(!scrollCueFrame)scrollCueFrame=window.requestAnimationFrame(updateScrollCue);
+  }
+  function syncSidebarScroll(){
+    const enabled=presentation!=="drawer";
+    const mounted=sidebar.classList.contains("has-scroll-region");
+    if(enabled&&!mounted){
+      sidebarHead.after(scrollRegion,scrollFooter);
+      scrollBody.append(nav,sidebarHint,quickActions);
+      sidebar.classList.add("has-scroll-region");
+    }else if(!enabled&&mounted){
+      sidebarHead.after(nav,sidebarHint,quickActions);
+      scrollRegion.remove();
+      scrollFooter.remove();
+      scrollFooter.hidden=true;
+      moreButton.hidden=true;
+      sidebar.classList.remove("has-scroll-region","has-more-navigation");
+      scrollRegion.removeAttribute("tabindex");
+    }
+    scheduleScrollCue();
+  }
+  scrollRegion.addEventListener("scroll",scheduleScrollCue,{passive:true});
+  moreButton.addEventListener("click",()=>{
+    scrollRegion.scrollTo({
+      top:Math.min(scrollRegion.scrollHeight-scrollRegion.clientHeight,
+        scrollRegion.scrollTop+Math.max(44,Math.floor(scrollRegion.clientHeight*.75))),
+      behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"
+    });
+  });
+  if(typeof ResizeObserver==="function"){
+    const scrollResizeObserver=new ResizeObserver(scheduleScrollCue);
+    [sidebar,sidebarHead,scrollRegion,scrollBody].forEach(node=>scrollResizeObserver.observe(node));
+  }
+  new MutationObserver(scheduleScrollCue).observe(scrollBody,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","class","style"]});
+  window.addEventListener("resize",scheduleScrollCue);
+  window.addEventListener("studylab-content-applied",scheduleScrollCue);
+
   function refreshIndicator(){
     const active=navItems.find(x=>x.classList.contains("is-active"));
     if(active&&indicator){indicator.style.height=active.offsetHeight+"px";indicator.style.transform="translate3d(0,"+active.offsetTop+"px,0)";}
@@ -96,6 +173,7 @@
     else{sidebar.removeAttribute("inert");sidebar.removeAttribute("aria-hidden");}
     if(presentation==="drawer"){collapseButton.setAttribute("aria-label","Close navigation");collapseButton.title="Close navigation";collapseButton.setAttribute("aria-expanded",String(open));}
     menuButton.hidden=presentation!=="drawer";
+    syncSidebarScroll();
     window.requestAnimationFrame(refreshIndicator);
   }
   function syncPresentation(){

@@ -3,7 +3,6 @@ const {createHash, timingSafeEqual} = require("node:crypto");
 const {parse,amountMinor} = require("../../scripts/studylab-payhere-lite-verify.cjs");
 const md5 = value => createHash("md5").update(value,"utf8").digest("hex").toUpperCase();
 const reply = (statusCode,data) => ({statusCode,headers:{"Content-Type":"application/json","Cache-Control":"no-store"},body:JSON.stringify(data)});
-let cached;
 
 async function json(url,options) {
   const response = await fetch(url,{...options,signal:AbortSignal.timeout(8000)});
@@ -21,14 +20,19 @@ async function json(url,options) {
   return response.status === 204 ? null : JSON.parse(await response.text() || "null");
 }
 
-exports.handler = async event => {
-  const env = process.env;
+function createCheckout(getEnvironment, test = false) {
+  const tokenCache = {};
+  return event => runCheckout(event, getEnvironment(), tokenCache, test);
+}
+
+async function runCheckout(event, env, tokenCache, test) {
   const mode = env.PAYHERE_ENVIRONMENT;
   const enabled = (mode === "sandbox" || (mode === "live" && env.CONTEXT === "production" && env.PAYHERE_LIVE_ENABLED === "true")) &&
     ["PAYHERE_MERCHANT_ID","PAYHERE_MERCHANT_SECRET","PAYHERE_APP_ID","PAYHERE_APP_SECRET","SUPABASE_URL",
      "SUPABASE_SERVICE_ROLE_KEY","URL"].every(key => Boolean(env[key]));
-  if (event.httpMethod === "GET") return reply(200,{enabled,environment:enabled ? mode : null});
-  if (event.httpMethod !== "POST") return reply(405,{});
+  if (event.httpMethod === "GET" && !test) return reply(200,{enabled,environment:enabled ? mode : null});
+  if (event.httpMethod !== "POST" && !(test && event.httpMethod === "GET")) return reply(405,{});
+  if (test && event.httpMethod === "GET" && !enabled) return reply(200,{enabled:false});
   if (!enabled) return reply(503,{error:"Payments unavailable"});
   if (Buffer.byteLength(event.body || "") > 10000) return reply(413,{});
   const base = mode === "live" ? "https://www.payhere.lk" : "https://sandbox.payhere.lk";
@@ -36,7 +40,7 @@ exports.handler = async event => {
   const secretHash = md5(env.PAYHERE_MERCHANT_SECRET);
   const headers = {apikey:env.SUPABASE_SERVICE_ROLE_KEY, Authorization:"Bearer "+env.SUPABASE_SERVICE_ROLE_KEY,"Content-Type":"application/json"};
   const rpc = (method,args) => json(env.SUPABASE_URL+"/rest/v1/rpc/"+method,{method:"POST",headers,body:JSON.stringify(args)});
-  if (event.queryStringParameters?.notify === "1") {
+  if (event.httpMethod === "POST" && event.queryStringParameters?.notify === "1") {
     let receipt;
     try {
       receipt = parse(event.body);
@@ -47,15 +51,16 @@ exports.handler = async event => {
       if (receipt.status_code !== "2") return reply(200,{});
     } catch { return reply(400,{}); }
     try {
+      const cached = tokenCache.value;
       if (!cached || cached.base !== base || cached.until <= Date.now()) {
         const auth = Buffer.from(env.PAYHERE_APP_ID+":"+env.PAYHERE_APP_SECRET).toString("base64");
         const token = await json(base+"/merchant/v1/oauth/token",{method:"POST",headers:{Authorization:"Basic "+auth,
           "Content-Type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
         if (!token.access_token) throw Error("Provider unavailable");
-        cached = {base,token:token.access_token,until:Date.now()+Math.max(0,Number(token.expires_in)-30)*1000};
+        tokenCache.value = {base,token:token.access_token,until:Date.now()+Math.max(0,Number(token.expires_in)-30)*1000};
       }
       const records = await json(base+"/merchant/v1/payment/search?order_id="+encodeURIComponent(receipt.order_id),
-        {headers:{Authorization:"Bearer "+cached.token}});
+        {headers:{Authorization:"Bearer "+tokenCache.value.token}});
       const matches = records.data?.filter?.(r => r.order_id===receipt.order_id && String(r.payment_id)===receipt.payment_id);
       const minor = amountMinor(receipt.payhere_amount);
       if (records.status !== 1 || matches?.length !== 1 || matches[0].status !== "RECEIVED" ||
@@ -63,22 +68,30 @@ exports.handler = async event => {
           Math.abs(matches[0].amount*100-minor)>0.00001) return reply(503,{});
       await rpc("studylab_capture_checkout",{p_order:receipt.order_id,p_environment:mode,p_payment:receipt.payment_id,p_amount:minor});
       return reply(200,{});
-    } catch { cached=null; return reply(503,{}); }
+    } catch { tokenCache.value=null; return reply(503,{}); }
   }
 
-  const bearer = event.headers.authorization;
+  const bearer = event.headers?.authorization;
   if (!bearer?.startsWith("Bearer ")) return reply(401,{});
   let user;
   try {
     user = await json(env.SUPABASE_URL+"/auth/v1/user",{headers:{apikey:env.SUPABASE_SERVICE_ROLE_KEY,Authorization:bearer}});
     if (!user.id || user.is_anonymous || !user.email) return reply(403,{});
+    if (test) {
+      if (user.id !== env.TEST_BUYER_ID) return reply(403,{});
+      const admin = await json(env.SUPABASE_URL+"/rest/v1/rpc/studylab_social_is_admin",{
+        method:"POST",headers:{...headers,Authorization:bearer},body:"{}"});
+      if (admin !== true) return reply(403,{});
+    }
   } catch { return reply(401,{}); }
+  if (test && event.httpMethod === "GET") return reply(200,{enabled:true,environment:mode});
   try {
     const {product,details,customer} = JSON.parse(event.body);
-    if (!["plus","ad","renew"].includes(product)) return reply(400,{});
-    const fields = {email:user.email,country:"Sri Lanka"};
+    if (test ? product !== "plus" : !["plus","ad","renew"].includes(product)) return reply(400,{});
+    const fields = {email:test ? "checkout-test@example.com" : user.email,country:"Sri Lanka"};
+    const testBilling = {first_name:"StudyLab",last_name:"Test",phone:"0771234567",city:"Colombo",address:"1 Test Street"};
     for (const key of ["first_name","last_name","phone","city","address"]) {
-      const value=customer?.[key];
+      const value=test ? testBilling[key] : customer?.[key];
       if (typeof value !== "string" || !value.trim() || value.length>200 || /[<>\x00-\x1f]/.test(value)) return reply(400,{error:"Check billing details"});
       fields[key]=value.trim();
     }
@@ -87,7 +100,7 @@ exports.handler = async event => {
     const origin=new URL(env.URL).origin;
     return reply(200,{endpoint:base+"/pay/checkout",fields:{...fields,merchant_id:merchant,order_id:order.id,amount,currency:"LKR",
       items:product==="plus"?"StudyLab Plus":"StudyLab Ads · 7 days",
-      return_url:origin+"/",cancel_url:origin+"/",notify_url:origin+"/.netlify/functions/payhere?notify=1",
+      return_url:origin+"/",cancel_url:origin+"/",notify_url:origin+"/.netlify/functions/"+(test?"payhere-test":"payhere")+"?notify=1",
       hash:md5(merchant+order.id+amount+"LKR"+secretHash)}});
   } catch(error) {
     if(error?.code==="AD_SLOT_BOOKED")return reply(409,{error:"This pop-up placement is currently in use. Close checkout and choose another placement or try again after it becomes available."});
@@ -95,5 +108,8 @@ exports.handler = async event => {
     if(error?.code==="AD_QUOTE_CHANGED")return reply(409,{error:"Advertising settings changed. Reopen StudyLab Ads to review the current prices and terms."});
     return reply(400,{error:"Unable to start this checkout. Check account eligibility and billing details."});
   }
-};
+}
+
+exports.handler = createCheckout(() => process.env);
+exports.createCheckout = createCheckout;
 

@@ -1,25 +1,23 @@
 /* =========================================================
-   StudyLab Living Pet — PR30
-   Built on the PR #21 final StudyLab baseline.
-   Page-level only. No simulation integration.
+   StudyLab Living Pet — shared by Home, Study Room and resource pages.
    ========================================================= */
 
 (function () {
   "use strict";
 
   const pagePath = window.location.pathname.replace(/\/+$/, "") || "/";
-  if (!(pagePath === "/" || pagePath.endsWith("/index.html"))) return;
-
+  const isStudyRoom = /\/study-room(?:\.html)?$/.test(pagePath);
   if (window.__StudyLabLivingPetPR30) return;
   window.__StudyLabLivingPetPR30 = true;
 
+  const IDLE_MS = 7000;
   const KEY = {
     enabled: "studylab-pet-enabled",
     eye: "studylab-pet-eye",
     bubble: "studylab-pet-bubble",
     x: "studylab-pet-x",
     y: "studylab-pet-y",
-    memory: "studylab-pet-memory-v1"
+    memory: "studylab-pet-memory-v2:"
   };
 
   const reducedMotion =
@@ -49,9 +47,18 @@
     return read(key, String(fallback)) === "true";
   }
 
+  const emptyBrain = () => ({
+    lastThought: "", recentThoughts: [], lastTopic: "", lastKind: "",
+    topicVisits: {}, observations: 0, recentActions: []
+  });
+  let memoryOwner = "guest";
+  let petName = "";
+  let profileGender = "male";
+  let plusActive = false;
+  let idleTimer = 0;
   const state = {
     enabled: readBool(KEY.enabled, true),
-    eye: read(KEY.eye, "cyan") === "pink" ? "pink" : "cyan",
+    eye: "cyan",
     bubbleEnabled: readBool(KEY.bubble, true),
 
     x: Number(read(KEY.x, Math.round(window.innerWidth * 0.72))) || window.innerWidth * 0.72,
@@ -102,28 +109,17 @@
 
     lastPointerX: window.innerWidth * 0.72,
     lastPointerY: window.innerHeight * 0.52,
-    nextSleepAt: now() + random(7000, 10000),
     hoverTimer: null,
     hoverTarget: null,
     lastContextAt: 0,
 
-    brain: {
-      lastThought: "",
-      recentThoughts: [],
-      lastTopic: "",
-      lastKind: "",
-      topicVisits: {},
-      observations: 0,
-      recentActions: []
-    },
-    profileTypingTimer: null,
-    searchTypingTimer: null,
+    brain: emptyBrain(),
     reactionTimer: null
   };
 
   function loadBrainMemory() {
     try {
-      const raw = localStorage.getItem(KEY.memory);
+      const raw = localStorage.getItem(KEY.memory + memoryOwner);
       if (!raw) return;
       const saved = JSON.parse(raw);
       if (!saved || typeof saved !== "object") return;
@@ -145,7 +141,7 @@
 
   function saveBrainMemory() {
     try {
-      localStorage.setItem(KEY.memory, JSON.stringify({
+      localStorage.setItem(KEY.memory + memoryOwner, JSON.stringify({
         lastThought: state.brain.lastThought,
         recentThoughts: state.brain.recentThoughts.slice(-6),
         lastTopic: state.brain.lastTopic,
@@ -175,7 +171,7 @@
 
   loadBrainMemory();
 
-  function rememberBrainAction(action, detail = "") {
+  function rememberBrainAction(action) {
     if (!action) return;
     const stamp = now();
     state.brain.recentActions = [
@@ -184,7 +180,6 @@
       ),
       {
         action,
-        detail: String(detail || "").slice(0, 160),
         time: stamp
       }
     ].slice(-12);
@@ -200,7 +195,7 @@
   }
 
   function profile() {
-    return state.eye === "cyan"
+    return (plusActive ? profileGender !== "female" : state.eye === "cyan")
       ? {
           speed: 64,
           acceleration: 5.2,
@@ -216,7 +211,7 @@
            idleExpressions: ["neutral", "curious", "focused", "alert", "sly"],
            tapExpressions: ["curious", "alert", "focused", "sly"],
            arriveExpressions: ["delighted", "happy", "focused", "alert", "sly"],
-          thoughts: ["I'm watching.", "Let's move.", "Easy.", "Keeping an eye on things."]
+          thoughts: ["Ready when you are, dude.", "One thing at a time.", "Easy, buddy."]
         }
       : {
           speed: 54,
@@ -233,7 +228,7 @@
            idleExpressions: ["neutral", "curious", "happy", "shy"],
            tapExpressions: ["curious", "shy", "happy"],
            arriveExpressions: ["happy", "delighted", "shy", "curious"],
-          thoughts: ["I'm here.", "Let's see.", "Hi.", "Still watching."]
+          thoughts: ["Take your time, buddy.", "Let's see.", "One step at a time."]
         };
   }
 
@@ -241,7 +236,7 @@
   const styleLink = document.createElement("link");
   styleLink.rel = "stylesheet";
   styleLink.href = document.currentScript
-    ? new URL("../css/studylab-pet.css", document.currentScript.src).href
+    ? new URL("../css/studylab-pet.css?v=pet-life-v2", document.currentScript.src).href
     : new URL("assets/css/studylab-pet.css", document.baseURI).href;
   document.head.appendChild(styleLink);
   }
@@ -261,8 +256,9 @@
             '<path d="M26 2L20 8L22 11L16 14L18 18L11 24"></path>' +
             '<path d="M20 8L26 9"></path>' +
           '</svg>' +
-          '<div class="sl-pet-zzz" aria-hidden="true"><span>Z</span><span>z</span><span>z</span></div>' +
+          '<span class="sl-pet-hem" aria-hidden="true"><i></i><i></i><i></i></span>' +
         '</div>' +
+        '<div class="sl-pet-zzz" aria-hidden="true"><span>Z</span><span>z</span><span>z</span></div>' +
       '</div>' +
       '<div class="sl-pet-thought" data-pet-thought aria-hidden="true">' +
         '<span class="sl-pet-thought-dot d1"></span>' +
@@ -313,6 +309,19 @@
     try { localStorage.setItem("studylab-pet-size", slider.value); } catch (_) {}
   });
   applySize();
+  const resetMemory = document.createElement("button");
+  resetMemory.type = "button";
+  resetMemory.className = "sl-pet-reset-memory";
+  resetMemory.textContent = "Reset pet memory";
+  panel.append(resetMemory);
+  resetMemory.addEventListener("click", () => {
+    if (!window.confirm("Reset this pet’s memories in this browser?")) return;
+    state.brain = emptyBrain();
+    saveBrainMemory();
+    try { localStorage.removeItem("studylab-pet-visit-v2:" + memoryOwner); } catch (_) {}
+    setExpression("curious", 850);
+    showThought("A fresh start, buddy.", 1400, false, false);
+  });
   // The same Studio handles pet customization on both Home and Study Room.
   const plus=window.StudyLabPlus;
   if(plus){
@@ -323,8 +332,26 @@
     row.append(label,button);panel.append(row);
     character.dataset.plusAppearancePending="true";
     let generation=0;
-    async function refreshPlusPet(){const g=++generation;const state=await plus.ownAppearance();if(g!==generation)return;plus.paintPet(character,state);delete character.dataset.plusAppearancePending;row.hidden=!state.active&&!/^(?:deploy-preview-[0-9]+--studylablk\.netlify\.app|localhost|127\.0\.0\.1)$/.test(location.hostname)&&!(await plus.status()).enabled;}
-    document.addEventListener("studylab:plus-changed",refreshPlusPet);void refreshPlusPet();
+    async function refreshPlusPet() {
+      const g = ++generation;
+      try {
+        const state = await plus.ownAppearance();
+        if (g !== generation) return;
+        plusActive = state.active === true;
+        plus.paintPet(character,state);
+        syncPetStyle();
+        row.hidden = !state.active && !/^(?:deploy-preview-[0-9]+--studylablk\.netlify\.app|localhost|127\.0\.0\.1)$/.test(location.hostname) && !(await plus.status()).enabled;
+      } catch (_) {
+        // Keep the standard pet available if Studio is offline.
+      } finally {
+        if (g === generation) delete character.dataset.plusAppearancePending;
+      }
+    }
+    document.addEventListener("studylab:plus-changed",refreshPlusPet);
+    window.StudyLabAccount?.client?.auth?.onAuthStateChange?.((event) => {
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(refreshPlusPet, 0);
+    });
+    void refreshPlusPet();
   }
 
   const closeButton = panel.querySelector("[data-pet-close]");
@@ -367,7 +394,7 @@
   const expressions = [
     "neutral", "curious", "happy", "focused", "alert", "thinking",
     "worried", "confused", "bored", "sleeping", "relieved",
-    "angry", "scared", "annoyed", "delighted", "surprised", "shy", "sly", "cute"
+    "angry", "scared", "annoyed", "delighted", "surprised", "shy", "sly", "cute", "hit", "dizzy"
   ];
 
   function safeX() {
@@ -400,6 +427,26 @@
 
     if (thought.classList.contains("is-visible")) {
       positionThought();
+    }
+  }
+
+  let lastBodyX = state.x, lastBodyY = state.y;
+  let heading = 0, hem = 0;
+  function updateBodyMotion() {
+    if (reducedMotion) return;
+    const dx = state.x - lastBodyX, dy = state.y - lastBodyY;
+    lastBodyX = state.x;
+    lastBodyY = state.y;
+    const model = character.dataset.plusModel;
+    if (model === "cloud" || model === "orbit") {
+      const moving = Math.hypot(dx, dy) >= .07;
+      const target = moving ? Math.atan2(dy, dx) * 180 / Math.PI + (model === "orbit" ? 90 : 0) : 0;
+      const turn = ((target - heading + 540) % 360) - 180;
+      heading = (heading + turn * .19) % 360;
+      character.style.setProperty("--pet-heading", heading.toFixed(2) + "deg");
+    } else if (model === "ghost") {
+      hem += (clamp(-dx * 4, -21, 21) - hem) * .16;
+      character.style.setProperty("--pet-hem-sway", hem.toFixed(2) + "deg");
     }
   }
 
@@ -437,11 +484,11 @@
     }
   }
 
-  function showThought(message, duration = 1400, force = false) {
-    if (!state.enabled || (!state.bubbleEnabled && !force) || !message) return;
+  function showThought(message, duration = 1400, force = false, remember = true) {
+    if (!state.enabled || document.hidden || (!state.bubbleEnabled && !force) || !message) return;
 
     thoughtText.textContent = message;
-    rememberBrainThought(message, state.brain.lastTopic, state.brain.lastKind);
+    if (remember) rememberBrainThought(message, state.brain.lastTopic, state.brain.lastKind);
     positionThought();
     thought.classList.add("is-visible");
 
@@ -785,7 +832,7 @@
     state.sleeping = false;
     state.angerLevel = 0;
     state.angerUntil = 0;
-    state.lastActivity = now();
+    markActivity();
     state.nextBlink = now() + random(2500, 5000);
     state.nextMoveAt = now() + random(5000, 9000);
 
@@ -944,6 +991,8 @@
     }
 
     state.enabled = false;
+    clearTimeout(idleTimer);
+    idleTimer = 0;
     state.sleeping = false;
     state.dragging = false;
     state.angerLevel = 0;
@@ -1002,7 +1051,7 @@
     state.gazeX = 0;
     state.gazeY = 0;
     chooseAngerEvadeTarget();
-    showThought("Stop poking me.", 1100);
+    showThought(petName ? "Stop, " + petName + "!" : "Stop poking me.", 1500, false, false);
 
     clearTimeout(state.angerTimer);
     state.angerTimer = setTimeout(() => {
@@ -1010,18 +1059,17 @@
       state.angerUntil = 0;
       character.dataset.danger = "false";
       stopAngerEvade();
-      state.lastActivity = now();
       state.nextMoveAt = now() + random(7000, 11000);
       setExpression(pick(profile().idleExpressions), 950);
       setGazeTarget(state.pointerX, state.pointerY);
     }, 5100);
   }
 
-  function registerTap() {
-    if (!state.enabled) return;
+  function registerTap(onHead = false) {
+    if (!state.enabled || state.angerUntil > now()) return;
 
     const time = now();
-    state.lastActivity = time;
+    markActivity();
     state.clickTimes = state.clickTimes.filter(
       (stamp) => time - stamp < 1500
     );
@@ -1037,35 +1085,91 @@
     state.brain.observations += 1;
     saveBrainMemory();
 
-    setExpression(
-      state.eye === "cyan"
-        ? pick(["sly", "focused", "alert", "curious"])
-        : pick(["shy", "happy", "curious"]),
-      900
-    );
-    if (state.bubbleEnabled) {
-      showThought(
-        state.eye === "cyan" ? "Heh, dude." : "Hi, buddy.",
-        1000
-      );
+    if (onHead) {
+      setExpression("hit", 700);
+      setGazeTarget(state.x, state.y - 85, true);
+      character.classList.add("is-head-tapped");
+      clearTimeout(state.headTapTimer);
+      state.headTapTimer = setTimeout(() => character.classList.remove("is-head-tapped"), 410);
+      showThought(petName ? "Hey, stop, " + petName + "!" : "Hey, easy up there!", 1350, false, false);
+    } else {
+      setExpression(pick(profile().tapExpressions), 900);
+      showThought(avoidRepeatedThought(profile().thoughts), 1150);
     }
   }
 
-  function wake() {
-    if (!state.sleeping) {
-      state.nextSleepAt = now() + random(7000, 10000);
-      return;
+  function sleep() {
+    if (!state.enabled || state.sleeping) return;
+    state.sleeping = true;
+    state.sleepStartedAt = now();
+    stopNormalMove();
+    if (goalCelebrationUntil) {
+      goalCelebrationUntil = 0;
+      character.classList.remove("is-goal-celebrating");
+      setPosition(goalBounceOriginX, goalBounceOriginY);
     }
+    character.dataset.state = "sleeping";
+    character.style.removeProperty("--pet-heading");
+    character.style.removeProperty("--pet-hem-sway");
+    heading = hem = 0;
+    hideThought();
+  }
 
-    state.sleeping = false;
+  function checkIdle() {
+    idleTimer = 0;
+    if (!state.enabled || state.sleeping) return;
+    const remaining = IDLE_MS - (now() - state.lastActivity);
+    if (remaining > 0) idleTimer = setTimeout(checkIdle, remaining);
+    else if (state.angerUntil > now() || state.dragging || state.enableAnimationFrame) {
+      idleTimer = setTimeout(checkIdle, 100);
+    } else sleep();
+  }
+
+  function markActivity() {
+    if (!state.enabled || document.hidden) return;
     state.lastActivity = now();
-    state.nextSleepAt = now() + random(7000, 10000);
-    state.nextBlink = now() + random(2400, 4800);
-    setExpression("curious", 850, true);
-
-    if (state.bubbleEnabled) showThought("I'm awake.", 900);
-    state.nextMoveAt = now() + random(5000, 9000);
+    if (state.sleeping) wake();
+    if (!idleTimer) idleTimer = setTimeout(checkIdle, IDLE_MS);
   }
+
+  function wake(message) {
+    if (!state.sleeping) return;
+    state.sleeping = false;
+    state.nextBlink = now() + random(2400, 4800);
+    setExpression("delighted", 850, true);
+    const greeting = pendingWelcomeBack ? "You’re back! Ready to keep going?" : message;
+    pendingWelcomeBack = false;
+    if (greeting !== false) showThought(greeting || avoidRepeatedThought(["Whoa, I’m awake!", "Hey, you’re here!", "Oh! Ready when you are."]), 1250);
+    triggerReactionAnimation(600);
+    state.nextMoveAt = now() + random(5000, 9000);
+    scheduleLife();
+    if (pendingGoal) beginGoalCelebration();
+  }
+
+  let goalCelebrationUntil = 0;
+  let goalCelebrationStarted = 0;
+  let goalBounceOriginX = 0;
+  let goalBounceOriginY = 0;
+  let pendingGoal = false;
+
+  function beginGoalCelebration() {
+    // User-disabled pets stay disabled, but a sleeping enabled pet wakes up.
+    if (!state.enabled || state.dragging) return;
+    if (state.sleeping || document.hidden) { pendingGoal = true; return; }
+    pendingGoal = false;
+    setExpression('delighted', 1300, true);
+    showThought("Daaamn, you hit your study target! Nice work.", 2200);
+    if (reducedMotion) return;
+    stopNormalMove();
+    goalCelebrationStarted = now();
+    goalCelebrationUntil = goalCelebrationStarted + 3400;
+    goalBounceOriginX = state.x;
+    goalBounceOriginY = state.y;
+    state.nextMoveAt = goalCelebrationUntil + 3000;
+    character.classList.add('is-goal-celebrating');
+  }
+
+  window.addEventListener('studylab:study-room-goal-celebration', beginGoalCelebration);
 
   function blink() {
     if (!state.enabled || state.sleeping || state.dragging || state.enableAnimationFrame) return;
@@ -1077,20 +1181,22 @@
   }
 
   function updateControls() {
-    const syncSelected = (button, selected) => {
-      button.classList.toggle("is-active", selected);
-      button.setAttribute("aria-pressed", String(selected));
-    };
-
-    syncSelected(enableButton, state.enabled);
-    syncSelected(disableButton, !state.enabled);
+    function selected(button, active) {
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    }
+    selected(enableButton, state.enabled);
+    selected(disableButton, !state.enabled);
     eyeButtons.forEach((button) => {
-      syncSelected(button, button.dataset.petEye === state.eye);
+      button.disabled = plusActive;
+      button.title = plusActive ? "Set your eye colour in Plus Studio" : "";
+      selected(button, button.dataset.petEye === state.eye);
     });
-    syncSelected(bubbleEnableButton, state.bubbleEnabled);
-    syncSelected(bubbleDisableButton, !state.bubbleEnabled);
+    selected(bubbleEnableButton, state.bubbleEnabled);
+    selected(bubbleDisableButton, !state.bubbleEnabled);
   }
 
+  let dragSample, dizzyUntil = 0, fastTurns = 0;
   function startDrag(event) {
     if (!state.enabled || state.angerUntil > now() || state.enableAnimationFrame) return;
 
@@ -1101,6 +1207,8 @@
     state.dragOffsetY = event.clientY - state.y;
     state.pressX = event.clientX;
     state.pressY = event.clientY;
+    dragSample = {x: event.clientX, y: event.clientY, time: performance.now(), dx: 0, dy: 0};
+    dizzyUntil = fastTurns = 0;
     state.pointerMoved = false;
     state.dragging = false;
 
@@ -1116,20 +1224,38 @@
     );
 
     if (!state.dragging && travel < 7) return;
+    markActivity();
 
     if (!state.dragging) {
       state.dragging = true;
       character.classList.add("is-dragging");
-      setExpression("scared", 950, true);
+      setExpression("scared", 0, true);
+      showThought("Whoa, careful!", 1150);
     }
 
+    const time = performance.now();
+    const dx = event.clientX - dragSample.x, dy = event.clientY - dragSample.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance >= 6) {
+      const previousSpeed = Math.hypot(dragSample.dx, dragSample.dy);
+      const fast = distance / Math.max(8, time - dragSample.time) > .9;
+      const turned = dx * dragSample.dx + dy * dragSample.dy < .25 * distance * previousSpeed;
+      fastTurns = fast && turned ? fastTurns + 1 : Math.max(0, fastTurns - 1);
+      if ((fastTurns >= 2 || (fast && distance >= 70)) && now() >= dizzyUntil) {
+        dizzyUntil = now() + 1100;
+        setExpression("dizzy", 0, true);
+        showThought("Whoa… the room is spinning.", 1500);
+      } else if (now() >= dizzyUntil && character.dataset.state === "dizzy") {
+        setExpression("scared", 0, true);
+      }
+      dragSample = {x: event.clientX, y: event.clientY, time, dx, dy};
+    }
     state.pointerMoved = true;
     setPosition(
       event.clientX - state.dragOffsetX,
       event.clientY - state.dragOffsetY
     );
     setGazeTarget(event.clientX, event.clientY);
-    state.lastActivity = now();
   }
 
   function endDrag(event) {
@@ -1147,10 +1273,13 @@
     save(KEY.x, Math.round(state.x));
     save(KEY.y, Math.round(state.y));
 
-    if (!dragged) registerTap();
+    if (!dragged && event.type !== "pointercancel") {
+      const bounds = character.getBoundingClientRect();
+      registerTap(bounds.height > 0 && state.pressY < bounds.top + bounds.height * .44);
+    }
 
     if (dragged && state.enabled && state.angerUntil <= now()) {
-      setExpression("relieved", 850, true);
+      setExpression(now() < dizzyUntil ? "dizzy" : "relieved", 850, true);
       state.nextMoveAt = now() + random(5000, 9000);
     }
 
@@ -1267,13 +1396,13 @@
       ];
     } else if (info.kind === "paper") {
       options = [
-        "Paper mode. One question at a time. Humans somehow make this harder than it needs to be.",
+        "Paper mode. One question at a time is plenty.",
         "This looks like exam practice. Slow down before the easy marks escape.",
         repeated ? "More " + info.topic + " practice. You’re clearly not finished with it." : "A fresh practice round. Keep the working neat."
       ];
     } else if (info.kind === "study-tool") {
       options = [
-        "A study tool. Useful when motivation decides to become theoretical.",
+        "Need a starting point? Pick one small thing to try.",
         "This is the kind of button that can actually save time. Use it wisely.",
         "Tool detected. I’ll stay nearby while you work."
       ];
@@ -1351,15 +1480,10 @@
   }
 
   function reactToAction(action, detail = {}) {
-    if (!state.enabled || state.angerUntil > now() || state.enableAnimationFrame) return;
+    if (!state.enabled || state.sleeping || state.angerUntil > now() || state.enableAnimationFrame) return;
 
     const repeated = hasRecentAction(action);
-    rememberBrainAction(
-      action,
-      detail.topic || detail.value || detail.tool || detail.from || ""
-    );
-    state.lastActivity = now();
-    state.nextSleepAt = now() + random(7000, 10000);
+    rememberBrainAction(action);
 
     let expression = state.eye === "pink" ? "curious" : "alert";
     let messages = [];
@@ -1377,24 +1501,9 @@
         messages = ["Creating your profile? I’m paying attention.", "Profile setup opened. I suspect a name is coming next.", "Making StudyLab a little more personal."];
         break;
 
-      case "profile-typing":
-        expression = "surprised";
-        messages = [
-          "I saw the name. You’re building your StudyLab identity.",
-          repeated ? "Still editing the profile. I noticed you came back to it." : "Profile in progress. I’m quietly following along.",
-          "That looks like setup work. Saving it is probably next."
-        ];
-        break;
-
       case "profile-save":
         expression = "delighted";
-        messages = detail.name
-          ? [
-              detail.name + ", profile saved. Now the setup remembers you.",
-              "Saved. Your StudyLab profile is in place.",
-              "Profile stored. One less thing to configure."
-            ]
-          : ["Profile saved. That setup step is done.", "Saved. Your profile is in place."];
+        messages = ["Profile saved. One less thing to configure.", "Your profile is in place, buddy."];
         break;
 
       case "utility-open":
@@ -1435,17 +1544,6 @@
       case "telegram-open":
         expression = state.eye === "pink" ? "happy" : "curious";
         messages = ["Telegram route detected. You’re going resource hunting.", "Community resources next. I’m curious what you’ll find.", "You’re switching from study tools to the resource network."];
-        break;
-
-      case "search-typing":
-        expression = state.eye === "pink" ? "cute" : "focused";
-        messages = detail.value
-          ? [
-              "Searching for \"" + detail.value.slice(0, 28) + "\". I’m following the trail.",
-              "You have a target. I’m watching the search.",
-              repeated ? "Searching again. You’re narrowing it down." : "Specific search detected. Something is clearly on your mind."
-            ]
-          : ["Search opened. I’m curious what you’re hunting for."];
         break;
 
       case "subject-open":
@@ -1504,14 +1602,14 @@
       action === "pomodoro-start" || action === "mock-start" ? 860 : 700
     );
     setExpression(expression, 1250, true);
-    showThought(message, 1750, true);
+    showThought(message, 1750);
   }
 
   let profileFieldTimer = null;
   let profileFieldReleaseTimer = null;
 
   function reactToProfileField(detail = {}) {
-    if (!state.enabled || state.dragging || state.angerUntil > now()) return;
+    if (!state.enabled || state.sleeping || state.dragging || state.angerUntil > now()) return;
     const field = detail.field || "idle";
     const target = ({
       name: document.getElementById("profileName"),
@@ -1575,7 +1673,6 @@
       true
     );
     triggerReactionAnimation(field === "name" ? 900 : 650);
-    state.nextSleepAt = now() + 10000;
   }
 
   window.addEventListener("studylab-profile-field", event => {
@@ -1664,39 +1761,6 @@
       }
     });
 
-    document.addEventListener("submit", (event) => {
-      const form = event.target;
-      if (form?.id !== "profileForm") return;
-      const name = document.getElementById("profileName")?.value?.trim() || "";
-      reactToAction("profile-save", { name });
-    });
-
-    document.addEventListener("input", (event) => {
-      const input = event.target;
-      if (!input || !(input instanceof HTMLInputElement)) return;
-
-      if (input.id === "profileName") {
-        clearTimeout(state.profileTypingTimer);
-        state.profileTypingTimer = setTimeout(() => {
-          const value = input.value.trim();
-          if (value) reactToAction("profile-typing", { value });
-        }, 850);
-      }
-
-      const isSearch = input.type === "search" ||
-        /search/i.test(input.id || "") ||
-        /search/i.test(input.name || "") ||
-        /search/i.test(input.placeholder || "") ||
-        /search/i.test(input.getAttribute("aria-label") || "");
-
-      if (isSearch) {
-        clearTimeout(state.searchTypingTimer);
-        state.searchTypingTimer = setTimeout(() => {
-          const value = input.value.trim();
-          if (value) reactToAction("search-typing", { value });
-        }, 700);
-      }
-    });
   }
 
   observeUserActions();
@@ -1746,9 +1810,10 @@
     button.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
+      if (plusActive) return;
       state.eye = button.dataset.petEye === "pink" ? "pink" : "cyan";
       character.dataset.eye = state.eye;
-      save(KEY.eye, state.eye);
+      save(KEY.eye + ":" + memoryOwner, state.eye);
       clearTimeout(state.expressionTimer);
       // One deliberate expression for the mode switch. No random sequence.
       setExpression(
@@ -1787,6 +1852,7 @@
     panel.hidden = true;
     launcher.setAttribute("aria-expanded", "false");
     launcher.classList.remove("is-open");
+    if (isStudyRoom) character.setAttribute("aria-expanded", "false");
   });
 
   launcher.addEventListener("click", (event) => {
@@ -1819,15 +1885,64 @@
   character.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
+    if (isStudyRoom && event.key === "Enter") {
+      const opening = panel.hidden;
+      panel.hidden = !opening;
+      character.setAttribute("aria-expanded", String(opening));
+      if (opening) updateControls();
+      return;
+    }
     registerTap();
   });
 
-  const rememberPointer = (event) => {
-    state.pointerX = event.clientX;
-    state.pointerY = event.clientY;
-  };
+  // The bot itself replaces the separate floating Pet icon. Double-click it to open controls.
+  if (isStudyRoom) {
+    character.setAttribute("aria-controls", "studylabPetPanel");
+    character.setAttribute("aria-expanded", "false");
+  }
+  character.addEventListener("dblclick", (event) => {
+    if (!isStudyRoom) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const opening = panel.hidden;
+    panel.hidden = !opening;
+    character.setAttribute("aria-expanded", String(opening));
+    if (opening) updateControls();
+  });
 
-  window.addEventListener("mousemove", rememberPointer, { passive: true });
+  document.addEventListener("studylab:room-theme-change", (event) => {
+    if (!state.enabled || state.sleeping || state.angerUntil > now()) return;
+    const theme = event.detail?.theme || "midnight-blue";
+    const reactions = {
+      dark: ["focused", "alert", "sly"],
+      light: ["delighted", "happy", "curious"],
+      "midnight-blue": ["focused", "curious", "alert"],
+      "forest-green": ["happy", "curious", "delighted"],
+      lavender: ["shy", "curious", "delighted"],
+      pinky: ["cute", "happy", "shy"],
+      ocean: ["surprised", "delighted", "curious"],
+      "warm-sand": ["relieved", "happy", "focused"]
+    };
+    const messages = {
+      dark: "Charcoal mode. Quiet, sharp, focused.",
+      light: "A brighter room! My eyes are ready.",
+      "midnight-blue": "Midnight Blue restored. Home screen energy.",
+      "forest-green": "Fresh forest colors. Let’s grow that focus.",
+      lavender: "Lavender mode. Calm vibes, clever ideas.",
+      pinky: "Pinky! That’s a lively change.",
+      ocean: "Ocean mode activated. Cool colors, clear mind.",
+      "warm-sand": "Warm Sand. Cozy colors, serious studying."
+    };
+    setExpression(pick(reactions[theme] || reactions["midnight-blue"]), 1500, true);
+    showThought(messages[theme] || messages["midnight-blue"], 2100);
+    character.classList.remove("is-theme-reacting");
+    void character.offsetWidth;
+    character.classList.add("is-theme-reacting");
+    clearTimeout(state.themeReactionTimer);
+    state.themeReactionTimer = setTimeout(() => character.classList.remove("is-theme-reacting"), 1250);
+    state.nextMoveAt = now() + random(180, 420);
+    triggerReactionAnimation(1050);
+  });
 
   document.addEventListener("pointermove", (event) => {
     state.pointerX = event.clientX;
@@ -1842,25 +1957,30 @@
     state.lastPointerY = event.clientY;
 
     if (state.pointerId === event.pointerId) {
-      moveDrag(event);
       return;
     }
 
-    if (pointerDistance >= 2) {
-      state.lastActivity = now();
-      state.nextSleepAt = now() + random(7000, 10000);
-    }
+    if (pointerDistance > 0) markActivity();
 
     if (state.enabled && !state.dragging && state.angerUntil <= now() && !state.enableAnimationFrame) {
       setGazeTarget(event.clientX, event.clientY);
       trackContextHover(nearestInteractiveTarget(event.target));
     }
 
-    if (state.sleeping && pointerDistance >= 2) wake();
   }, { passive: true });
 
+  for (const type of ["pointerdown", "wheel", "scroll", "keydown", "touchstart", "input"]) {
+    window.addEventListener(type, markActivity, {capture:true, passive:true});
+  }
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && state.enabled && state.sleeping) wake();
+    if (document.hidden || !state.enabled) return;
+    if (now() - state.lastActivity >= IDLE_MS && state.angerUntil <= now()) sleep();
+    markActivity();
+    if (pendingWelcomeBack && state.angerUntil <= now()) {
+      pendingWelcomeBack = false;
+      petReply("room-return", ["You’re back! Ready to keep going?"], "delighted", true);
+    }
+    scheduleLife();
   });
 
   window.addEventListener("resize", () => {
@@ -1872,15 +1992,34 @@
 
   let lifeFrame = 0;
   function scheduleLife() {
-    if (!lifeFrame && state.enabled && !document.hidden) lifeFrame = requestAnimationFrame(lifeLoop);
+    if (!lifeFrame && state.enabled && !state.sleeping && !document.hidden) lifeFrame = requestAnimationFrame(lifeLoop);
   }
-  document.addEventListener("visibilitychange", scheduleLife);
   function lifeLoop(timestamp) {
     lifeFrame = 0;
-    if (!state.enabled || document.hidden) return;
+    if (!state.enabled || state.sleeping || document.hidden) return;
     updateGaze();
     updateNormalMove(timestamp);
 
+    if (goalCelebrationUntil) {
+      const timeNow = now();
+      if (!state.enabled || state.dragging || timeNow >= goalCelebrationUntil) {
+        goalCelebrationUntil = 0;
+        character.classList.remove('is-goal-celebrating');
+        if (state.enabled && !state.dragging) {
+          stopNormalMove();
+          setPosition(goalBounceOriginX, goalBounceOriginY);
+          setExpression('delighted', 950, true);
+          state.nextMoveAt = timeNow + random(3500, 6000);
+        }
+      } else {
+        // Short in-place happy bounce; no racing across or behind panels.
+        const fraction = Math.min(1, (timeNow - goalCelebrationStarted) / 3400);
+        const height = Math.abs(Math.sin(fraction * Math.PI * 5)) * 17 * (1 - fraction * .4);
+        setPosition(goalBounceOriginX, goalBounceOriginY - height);
+      }
+    }
+
+    if (state.dragging) updateBodyMotion();
     if (!state.enabled || document.hidden || state.dragging) {
       scheduleLife();
       return;
@@ -1899,6 +2038,7 @@
       stopAngerEvade();
       setGazeTarget(state.pointerX, state.pointerY);
     }
+    updateBodyMotion();
 
     if (!state.sleeping && time >= state.nextBlink) {
       const p = profile();
@@ -1914,26 +2054,12 @@
       showThought(pick(profile().thoughts), 1300);
     }
 
-    if (
-      !state.sleeping &&
-      time >= state.nextSleepAt &&
-      !state.moving &&
-      state.angerUntil <= time &&
-      !state.enableAnimationFrame
-    ) {
-      state.sleeping = true;
-      state.sleepStartedAt = time;
-      stopNormalMove();
-      character.dataset.state = "sleeping";
-      hideThought();
-    }
-
     scheduleLife();
   }
 
   character.dataset.eye = state.eye;
   setPosition(state.x, state.y);
-  state.nextSleepAt = now() + random(7000, 10000);
+  markActivity();
   updateControls();
 
   if (!state.enabled) {
@@ -1953,18 +2079,48 @@
   const PET_VISIT_PREFIX="studylab-pet-visit-v2:";
   let lastSectionReactionAt=0;
   let lastSectionId="";
+  let hydratedOwner = "";
+  function syncPetStyle() {
+    const defaultEye = profileGender === "female" ? "pink" : "cyan";
+    const choice = plusActive ? "cyan" : read(KEY.eye + ":" + memoryOwner, defaultEye);
+    state.eye = choice === "pink" ? "pink" : "cyan";
+    character.dataset.eye = state.eye;
+    updateControls();
+  }
+  function applyIdentity(profile) {
+    const displayName = String(profile?.display_name || "").trim().split(/\s+/)[0] || "";
+    petName = /^Student\d{4}$/.test(displayName) ? "" : displayName.slice(0, 22);
+    profileGender = profile?.gender === "female" ? "female" : "male";
+    syncPetStyle();
+  }
+  syncPetStyle();
+
   async function welcomeKnownStudent() {
     try {
       const account=window.StudyLabAccount;
       if (!account?.ready) return;
       await account.ready;
       const user=account.getUser?.();
-      if(!user?.id || user.is_anonymous)return;
+      const owner = user?.id || "guest";
+      if (owner !== memoryOwner) {
+        memoryOwner = owner;
+        state.brain = emptyBrain();
+        loadBrainMemory();
+        applyIdentity(null);
+      }
+      const identity = owner + (user?.is_anonymous ? ":anonymous" : "");
+      if (hydratedOwner === identity) return;
+      hydratedOwner = identity;
+      if (!user || user.is_anonymous) {
+        if (!hasRecentAction("guest-tip", 24 * 60 * 60 * 1000)) {
+          petReply("guest-tip", ["Sign in to keep your study progress on your account."], "curious");
+        }
+        return;
+      }
       const profile=await account.getProfile().catch(()=>null);
-      const displayName=String(profile?.display_name||account.getGoogleName?.()||"Student")
-        .trim().replace(/\s+/g," ");
-      const name=/^Student\d{4}$/.test(displayName) ? "Student"
-        : (displayName.split(" ")[0]||"Student").slice(0,22);
+      if (account.getUser?.()?.id !== user.id) return;
+      applyIdentity(profile);
+      const name = petName || "Student";
       const key=PET_VISIT_PREFIX+user.id;
       const time=now();
       let previous=null;
@@ -1976,7 +2132,7 @@
       const visits=Math.min(99999,Math.max(0,Number(previous?.visits)||0)+1);
       try{
         localStorage.setItem(key,JSON.stringify({
-          name,visits,lastSeen:time,lastSection:lastSectionId||previous?.lastSection||null
+          visits,lastSeen:time
         }));
       }catch(_){}
       // A quick Home <-> Study Room navigation should not greet repeatedly.
@@ -1996,10 +2152,9 @@
         greeting="Back again, "+name+"? Let's explore. 🔍";
       }
       setTimeout(()=>{
-        if(!state.enabled || !state.bubbleEnabled || document.hidden) return;
-        if(state.sleeping)wake();
+        if(!state.enabled || !state.bubbleEnabled || state.sleeping || document.hidden || memoryOwner !== owner) return;
         setExpression("happy",1500,true);
-        showThought(greeting,3250);
+        showThought(greeting,3250,false,false);
         if(!reducedMotion)triggerReactionAnimation(850);
       },1300);
     }catch(error){
@@ -2017,9 +2172,9 @@
     [/home|overview|dashboard/i, ["🏠 Back at your StudyLab dashboard.","✨ Another chance to make progress.","🌤 Let's see what today brings."]]
   ];
   function contextSectionReaction(event){
-    if(!state.enabled || !state.bubbleEnabled || document.hidden)return;
+    if(!state.enabled || !state.bubbleEnabled || document.hidden || state.sleeping || state.angerUntil > now())return;
     const target=event.target?.closest?.(
-      "[data-room-nav],.sl-nav-link,.home-sidebar a,.home-sidebar button,[data-home-nav],[data-sidebar-nav]"
+      "[data-room-nav],.sl-nav-link,[data-nav-id],[data-home-nav],[data-sidebar-nav]"
     );
     if(!target || character.contains(target))return;
     const href=target.getAttribute("href")||"";
@@ -2031,25 +2186,94 @@
     const matched=sectionThoughts.find(([pattern])=>pattern.test(section));
     if(!matched)return;
     lastSectionReactionAt=timestamp;lastSectionId=section;
-    state.brain.lastTopic=section.slice(0,45);
+    state.brain.lastTopic=target.dataset.navId||target.dataset.roomNav||"navigation";
     setExpression(pick(["curious","focused","happy","alert"]),1050,true);
     showThought(avoidRepeatedThought(matched[1]),1800);
     if(!reducedMotion)triggerReactionAnimation(650);
   }
+  const replyTimes = new Map();
+  function petReply(kind, messages, expression = "happy", bounce = false, cooldown = 1400) {
+    if (!state.enabled || document.hidden || state.sleeping || state.dragging || state.angerUntil > now()) return;
+    if (replyTimes.has(kind) && now() - replyTimes.get(kind) < cooldown) return;
+    replyTimes.set(kind, now());
+    rememberBrainAction(kind);
+    setExpression(expression, 1100);
+    showThought(avoidRepeatedThought(messages), 1900);
+    if (bounce) triggerReactionAnimation(650);
+  }
+
+  const actionReplies = {
+    "task-added": ["Task added. One less thing to remember.", "Got it, buddy. One step at a time."],
+    "task-completed": ["Daaamn, nice work! One task done.", "Finished! Take a second to enjoy that."],
+    "study-subject": ["Subject set. Let’s get into it.", "Okay, let’s start with that subject."],
+    "study-target": ["Target set. You’ve got a plan.", "Got it. We’ll tackle it a bit at a time."],
+    "study-ranks": ["Every session counts. Keep your own pace.", "Consistency matters, buddy."],
+    "followed": ["You’re following them now!", "Nice, a new study connection!"],
+    "room-entry": ["Study Room time. Ready when you are!", "Hey, buddy. Let’s get settled."]
+  };
+  window.addEventListener("studylab:pet-action", event => {
+    const kind = event.detail?.kind;
+    if (!Object.hasOwn(actionReplies, kind)) return;
+    petReply(kind, actionReplies[kind], "delighted",
+      kind === "task-completed" || kind === "followed");
+  });
+  window.addEventListener("studylab:follow-changed", event => {
+    if (event.detail?.following === true) petReply("followed", actionReplies.followed, "delighted", true);
+  });
+  window.addEventListener("studylab:pet-profile-open", event => {
+    const {own, guest, button} = event.detail || {};
+    if (guest) {
+      petReply("guest-tip", ["Sign in to save your profile and follow study buddies."], "curious", false, 60000);
+      return;
+    }
+    if (own) {
+      petReply("studio-tip", ["Want a new look for me? Try Plus Studio."], "curious", false, 60000);
+      return;
+    }
+    if (!button?.isConnected || !state.enabled || state.sleeping || document.hidden || state.dragging || state.angerUntil > now()) return;
+    const rect = button.getBoundingClientRect();
+    const half = safeX();
+    const otherSide = rect.left >= half * 2 + 12 ? rect.left - half - 12 : rect.right + half + 12;
+    if (rect.width && otherSide >= half && otherSide <= window.innerWidth - half) {
+      stopNormalMove();
+      setPosition(otherSide, rect.top + rect.height / 2);
+      setGazeTarget(rect.left + rect.width / 2, rect.top + rect.height / 2, true);
+    }
+    const message = button.classList.contains("is-following")
+      ? "You’re already following them."
+      : button.classList.contains("is-follow-back")
+        ? "They follow you. Want to follow back?"
+        : "Follow a study buddy?";
+    petReply("profile-follow", [message], "curious", false, 2400);
+  });
+
+  let roomStatus = "";
+  let pendingWelcomeBack = false;
+  function reactToRoomTimer(event) {
+    const snapshot = event.detail;
+    if (!snapshot?.ready) return;
+    const returned = roomStatus === "away" && snapshot.sessionPresenceState === "present";
+    roomStatus = snapshot.sessionPresenceState;
+    if (!returned || !state.enabled) return;
+    if (document.hidden) { pendingWelcomeBack = true; return; }
+    if (state.angerUntil > now()) return;
+    if (state.sleeping) wake(false);
+    markActivity();
+    petReply("room-return", ["You’re back! Ready to keep going?", "Hey, welcome back! Let’s pick up where you left off."], "delighted", true);
+  }
+  window.addEventListener("studylab:study-room-timer", reactToRoomTimer);
+  if (isStudyRoom) {
+    reactToRoomTimer({detail: window.StudyRoomTimer?.getState?.()});
+    setTimeout(() => petReply("room-entry", actionReplies["room-entry"], "delighted", true), 440);
+  }
   document.addEventListener("click",contextSectionReaction,{passive:true});
   window.addEventListener("studylab-profile-updated",event=>{
-    // When a student edits their name, use that name on the next greeting.
-    if(!event.detail?.display_name)return;
-    const id=window.StudyLabAccount?.getUser?.()?.id;
-    if(!id)return;
-    const key=PET_VISIT_PREFIX+id;
-    try{
-      const saved=JSON.parse(localStorage.getItem(key)||"null");
-      if(saved){
-        saved.name=String(event.detail.display_name).trim().split(/\s+/)[0].slice(0,22);
-        localStorage.setItem(key,JSON.stringify(saved));
-      }
-    }catch(_){}
+    if (!event.detail) return;
+    applyIdentity(event.detail);
+    reactToAction("profile-save");
+  });
+  window.StudyLabAccount?.client?.auth?.onAuthStateChange?.(() => {
+    setTimeout(() => void welcomeKnownStudent(), 0);
   });
   welcomeKnownStudent();
 

@@ -60,10 +60,8 @@ assert.ok(themeCss.includes("body.study-room-page[data-room-theme] .sl-pv-dialog
 assert.ok(themeCss.includes("var(--room-page-bg)")&&themeCss.includes("var(--room-accent)"));
 assert.ok(themeCss.includes("body.study-room-page[data-room-mode=\"dark\"] .sl-pv-dialog"));
 assert.ok(themeCss.includes("body.study-room-page[data-room-mode=\"light\"] .sl-pv-dialog"));
-assert.ok(themeCss.includes(".room-person-follow-slot .sl-follow-btn.is-following"),
-  "Following must be theme-aware, not just Follow");
-assert.ok(themeCss.includes(".sl-pv-follow-action .sl-follow-btn.is-following"),
-  "Visiting other students' profiles must follow room palette");
+assert.match(themeCss,/body\.study-room-page\[data-room-theme\] \.sl-follow-btn\s*\{[^}]*--following-background:[^}]*--follow-back-background:/,
+  "Every follow state must use the active Study Room palette");
 
 // 5. Mini timer: never show the pre-glass fallback UI during first paint.
 assert.ok(pip.includes('doc.body.style.visibility="hidden"'));

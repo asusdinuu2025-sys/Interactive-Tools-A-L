@@ -74,6 +74,43 @@ async function main() {
   assert.deepEqual((await db.query("SELECT * FROM public.studylab_chat_messages")).rows, [{id: 1}]);
   await db.exec("RESET ROLE");
   assert.equal((await db.query("SELECT * FROM studylab_private.activity")).rows.length, 4);
+
+  const visibilityMigration = fs.readFileSync(
+    "supabase/migrations/20261202214608_home_dashboard_visibility.sql", "utf8");
+  const features = ["home_countdown", "home_live_now", "home_student_growth", "home_study_room"];
+  const readStatus = async () => (await db.query("SELECT public.studylab_platform_status() AS data")).rows[0].data;
+  const readVisibility = async () => (await readStatus()).filter(setting => features.includes(setting.feature));
+  const writeVisibility = "SELECT public.studylab_admin_set_feature($1,$2,'')";
+  await db.exec(visibilityMigration);
+  await db.exec("SET ROLE anon; SET request.jwt.claim.sub = ''");
+  const defaults = await readVisibility();
+  assert.deepEqual(defaults.map(setting => setting.feature), features);
+  assert.ok(defaults.every(setting => setting.enabled && setting.modified_by === null));
+  await assert.rejects(db.query(writeVisibility, [features[0], false]), /permission denied/);
+  await db.exec("SET ROLE authenticated; SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000002'");
+  await assert.rejects(db.query(writeVisibility, [features[0], false]), /Admin access required/);
+  await db.exec("SET request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001'");
+  await db.query(writeVisibility, [features[0], false]);
+  assert.equal((await readVisibility())[0].modified_by, "00000000-0000-0000-0000-000000000001");
+
+  await db.exec("RESET ROLE");
+  await db.exec(visibilityMigration);
+  const audit = (await db.query("SELECT actor, action, target FROM studylab_private.activity WHERE target = $1",
+    [features[0]])).rows;
+  assert.deepEqual(audit, [{actor: "00000000-0000-0000-0000-000000000001",
+    action: "Disable feature", target: features[0]}]);
+  await db.exec("SET ROLE anon; SET request.jwt.claim.sub = ''");
+  const guestVisibility = await readVisibility();
+  assert.deepEqual(guestVisibility.map(setting => setting.enabled), [false, true, true, true]);
+  assert.ok(guestVisibility.every(setting => setting.modified_by === null));
+  for (const student of ["00000000-0000-0000-0000-000000000002", "00000000-0000-0000-0000-000000000003"]) {
+    await db.exec("SET ROLE authenticated");
+    await db.query("SELECT set_config('request.jwt.claim.sub', $1, false)", [student]);
+    assert.deepEqual(await readVisibility(), guestVisibility);
+  }
+  assert.ok((await readStatus()).filter(setting => !features.includes(setting.feature))
+    .every(setting => setting.enabled));
+  await db.exec("RESET ROLE");
   await db.exec(`CREATE FUNCTION public.studylab_plus_status() RETURNS jsonb LANGUAGE sql STABLE AS
     $$ SELECT jsonb_build_object('active', auth.uid() = '00000000-0000-0000-0000-000000000003'::uuid) $$;
     SET ROLE authenticated;

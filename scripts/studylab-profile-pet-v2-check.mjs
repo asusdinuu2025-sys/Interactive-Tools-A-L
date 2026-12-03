@@ -51,8 +51,8 @@ assert.match(followCss,/Bahnschrift SemiBold/);
 assert.match(followCss,/\.homepage-greeting-name > \.sl-name-mark/);
 assert.match(analytics,/target\.scrollIntoView\(\{behavior:reduce\?"auto":"smooth",block:"start"\}\)/);
 assert.match(read("assets/css/study-room-illustrated-glass.css"),/scroll-margin-top:95px/);
-for(const petPath of ["assets/js/studylab-pet.js","assets/js/studylab-pet-room.js"]){
-  const pet=read(petPath);
+{
+  const pet=read("assets/js/studylab-pet.js");
   assert.match(pet,/PET_VISIT_PREFIX="studylab-pet-visit-v2:"/);
   assert.match(pet,/async function welcomeKnownStudent\(\)/);
   assert.match(pet,/const profile=await account\.getProfile\(\)/);
@@ -60,8 +60,8 @@ for(const petPath of ["assets/js/studylab-pet.js","assets/js/studylab-pet-room.j
   assert.match(pet,/function contextSectionReaction\(event\)/);
   assert.match(pet,/prefers-reduced-motion: reduce/);
   assert.match(pet,/welcomeKnownStudent\(\)/);
-  if (petPath.includes("pet-room.js")) assert.match(pet,/goalCelebrationUntil/);
+  assert.match(pet,/goalCelebrationUntil/);
 }
 assert.match(home,/studylab-pet\.js\?v=20261117-smooth-load/);
-assert.match(room,/studylab-pet-room\.js\?v=20261117-smooth-load/);
+assert.match(room,/studylab-pet\.js\?v=20261117-smooth-load/);
 console.log("StudyLab compact profile, avatar, smooth navigation and Pet v2 checks passed.");

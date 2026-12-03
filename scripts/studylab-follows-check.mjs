@@ -105,7 +105,9 @@ assert.ok(accountSource.includes('Array.from(cleanBio).length > 35'),
 const own="10000000-0000-4000-8000-000000000001";
 const other="20000000-0000-4000-8000-000000000002";
 const pairs=new Set();
+const followers=new Set();
 const events=[];
+const refreshListeners=new Map();
 let lastRpc=null;
 class Query {
  constructor(table){this.table=table;this.operation="get";this.fields={};this.opts={};}
@@ -127,6 +129,10 @@ class Query {
      assert.equal(this.fields.follower_id,own);
      pairs.delete(this.fields.following_id);
      return Promise.resolve({error:null}).then(resolve,reject);
+   }
+   if (this.fields.following_id===own && Array.isArray(this.fields.follower_id)) {
+     const data = this.fields.follower_id.filter(id=>followers.has(id)).map(follower_id=>({follower_id}));
+     return Promise.resolve({data,error:null}).then(resolve,reject);
    }
    let ids=[...pairs];
    if(this.fields.follower_id===own&&this.fields.following_id){
@@ -159,9 +165,11 @@ const fakeDocument={
       classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),toggle:(v,state)=>state?classes.add(v):classes.delete(v)},
       setAttribute(){},
       addEventListener(){},
+      closest(){return null;},
     };
   },
-  body:{appendChild(node){fakeElements.set(node.id,node);node.isConnected=true;}}
+  body:{appendChild(node){fakeElements.set(node.id,node);node.isConnected=true;}},
+  addEventListener(){},
 };
 const window={
  StudyLabAccount:{
@@ -170,7 +178,9 @@ const window={
   getUser:()=>({id:own}),
   getProfile:async()=>ownProfile,
  },
- dispatchEvent:evt=>events.push(evt.detail)
+ dispatchEvent:evt=>events.push(evt.detail),
+ addEventListener:(name,listener)=>refreshListeners.set(name,listener),
+ setInterval(){},
 };
 class FakeCustomEvent {
  constructor(type,options){this.type=type;this.detail=options.detail;}
@@ -211,6 +221,20 @@ assert.ok(button,"Follow button wasn't constructed");
 button.isConnected=true;
 assert.equal(await follow.isFollowing(third),true);
 assert.equal(button.textContent,"Following","Already-followed button must show Following");
+const incoming = follow.makeButton(other);
+incoming.isConnected = true;
+assert.equal(incoming.textContent,"Follow");
+followers.add(other);
+await follow.prefetch([other], {refresh:true});
+assert.equal(incoming.textContent,"Follow Back","A student who follows you should offer Follow Back");
+await follow.toggle(other);
+assert.equal(incoming.textContent,"Following","Mutual follows use Following");
+await follow.toggle(other);
+assert.equal(incoming.textContent,"Follow Back","Unfollowing preserves the incoming follow");
+followers.delete(other);
+refreshListeners.get("focus")();
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(incoming.textContent,"Follow","Returning to the tab refreshes incoming follows");
 const found=await follow.search("@test");
 assert.equal(found[0].username,"test_student");
 assert.equal(lastRpc.p_query,"test");

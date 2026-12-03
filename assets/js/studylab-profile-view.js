@@ -933,8 +933,9 @@
     const plusEntry=dialog.querySelector(".sl-plus-profile-entry");if(plusEntry)plusEntry.hidden=true;
     followAction.hidden=own;
     followAction.replaceChildren();
+    let followButton;
     if(!own){
-      const followButton=window.StudyLabFollow?.makeButton(id);
+      followButton=window.StudyLabFollow?.makeButton(id,{refresh:true});
       if(followButton)followAction.append(followButton);
       else followAction.append(element("p","sl-pv-status","Follow is temporarily unavailable."));
     }
@@ -951,6 +952,12 @@
         :await window.StudyLabFollow?.getProfile(id);
       if(serial!==viewSequence||view.hidden||viewedUserId!==id)return true;
       if(!profile)throw new Error("This student's profile is unavailable.");
+      const relationshipReady = followButton ? window.StudyLabFollow?.prefetch?.([id]) : null;
+      void Promise.resolve(relationshipReady).then(() => {
+        if (isCurrent()) window.dispatchEvent(new CustomEvent("studylab:pet-profile-open", {
+          detail:{own, guest:user.is_anonymous === true, button:followButton}
+        }));
+      }).catch(() => {});
       const membershipBadge=nameNode.querySelector(".sl-plus-member-badge");
       nameNode.textContent=escText(profile.display_name)||"Student";
       if(membershipBadge)nameNode.append(membershipBadge);

@@ -146,6 +146,19 @@ async function domTest(){
  assert.equal(choice("default").getAttribute("aria-pressed"),"true");
  assert.equal(models.querySelectorAll('[data-option-key="details.petModel"]').length,9);
  const sample=models.querySelector(".sl-plus-pet-sample");
+ const mouthOption=value=>models.querySelector('[data-option-key="details.mouth"][data-choice="'+value+'"]');
+ const petBubble=models.querySelector(".sl-plus-pet-bubble");
+ for(const model of ["default","desk","rover","ghost","tempo"]){
+  choice(model).click();
+  for(const mouth of ["default","smile","dot","none"]){
+   mouthOption(mouth).click();
+   assert.equal(sample.dataset.plusMouth,mouth,model+" previews "+mouth);
+   assert.equal(mouthOption(mouth).getAttribute("aria-pressed"),"true");
+   assert.equal(petBubble.hidden,false);
+   if(mouth==="none")assert.match(petBubble.textContent,/I want a mouth/);
+  }
+ }
+ assert.ok(sample.querySelector(".sl-pet-visual > .sl-pet-face > .sl-pet-mouth"));
  for(const [model,available,unavailable] of [
   ["desk","mouth","bodyColor"],["orbit","glow","trimColor"],["rover","bodyColor","glow"],
   ["cloud","eyeColor","glow"],["hood","eyeColor","cap"],["tempo","mouth","cap"],["codex","trimColor","shape"]

@@ -59,7 +59,7 @@
               <span data-chat-status>Connecting…</span>
             </div>
           </div>
-          <div class="study-chat-head-actions"><button type="button" class="study-chat-expand" data-chat-customize aria-label="Customize bubble colour and font" title="Bubble colour and font">Aa</button><button type="button" class="study-chat-expand sl-chat-mute" data-chat-mute aria-pressed="false" aria-label="Enable chat notifications" title="Enable chat notifications"></button>
+          <div class="study-chat-head-actions"><button type="button" class="study-chat-expand" data-chat-customize aria-label="Customize bubble colour and font" title="Bubble colour and font">Aa</button><button type="button" class="study-chat-expand sl-chat-mute" data-chat-mute aria-pressed="true" aria-label="Mute chat notifications" title="Mute chat notifications"></button>
             <button type="button" class="study-chat-expand" data-chat-expand
               aria-label="Expand chat window" aria-pressed="false" title="Expand chat">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -237,13 +237,34 @@
   let isChatModerator = false;
   let unreadCount = 0;
   const muteButton=root.querySelector("[data-chat-mute]");
-  let notificationState={enabled:false,seen:0}, notificationUser="", toastQueue=[],toastTimers=new Map(),previewPending=new Map(),previewTimer=0,previewEpoch=0,previewBusy=false;
+  let notificationState={enabled:true,seen:0}, notificationUser="", toastQueue=[],toastTimers=new Map(),previewPending=new Map(),previewTimer=0,previewEpoch=0,previewBusy=false;
   const toastHost=document.createElement("div");toastHost.className="sl-chat-toasts";toastHost.setAttribute("aria-label","Chat notifications");document.body.append(toastHost);
-  const notifyKey=()=>"studylab-chat-notifications-v1:"+notificationUser;
+  const notifyKey=()=>"studylab-chat-notifications-v2:"+notificationUser;
   function saveNotifications(){if(notificationUser)try{localStorage.setItem(notifyKey(),JSON.stringify(notificationState));}catch(_){}}
   function clearToasts(){previewEpoch++;clearTimeout(previewTimer);previewTimer=0;previewPending.clear();toastQueue=[];for(const timer of toastTimers.values())clearTimeout(timer);toastTimers.clear();toastHost.replaceChildren();}
   function paintMute(){if(!muteButton)return;const enabled=notificationState.enabled;muteButton.setAttribute("aria-pressed",String(enabled));muteButton.title=enabled?"Mute chat notifications":"Enable chat notifications";muteButton.setAttribute("aria-label",muteButton.title);muteButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>'+(!enabled?'<path d="M3 3l18 18"/>':'')+'</svg>';}
-  function readNotificationState(){notificationUser=userId||"";notificationState={enabled:false,seen:0};try{const v=JSON.parse(localStorage.getItem(notifyKey()));if(v)notificationState={enabled:v.enabled===true,seen:Number(v.seen)||0};}catch(_){}paintMute();}
+  function readStoredNotifications(key) {
+    try { return JSON.parse(localStorage.getItem(key)); } catch (_) { return null; }
+  }
+  function readNotificationState() {
+    notificationUser = userId || "";
+    const activatedAt = Date.now();
+    const saved = readStoredNotifications(notifyKey());
+    if (typeof saved?.enabled === "boolean") {
+      notificationState = {enabled: saved.enabled, seen: Number(saved.seen) || activatedAt};
+    } else {
+      // The old default and an old manual mute used the same value. Reset those
+      // once, and keep later choices separate from any still-open older tabs.
+      const legacy = readStoredNotifications("studylab-chat-notifications-v1:" + notificationUser);
+      const previousSeen = Number(legacy?.seen) || 0;
+      notificationState = {
+        enabled: true,
+        seen: legacy?.enabled === true && previousSeen ? previousSeen : Math.max(activatedAt, previousSeen),
+      };
+      saveNotifications();
+    }
+    paintMute();
+  }
   function markChatSeen(){const timestamps=[...messagesById.values()].map(r=>Date.parse(r.created_at)).filter(Number.isFinite);notificationState.seen=Math.max(notificationState.seen,...timestamps, timestamps.length?0:(notificationState.seen||Date.now()));saveNotifications();setUnread(0);clearToasts();}
   function reconcileUnread(rows){if(!notificationState.enabled||isOpen&&!document.hidden){markChatSeen();return;}setUnread(rows.filter(r=>r.user_id!==userId&&Date.parse(r.created_at)>notificationState.seen).length);}
   function pumpToasts(){if(!notificationState.enabled||document.hidden||isOpen||document.documentElement.dataset.slFocus==="on"){clearToasts();return;}
