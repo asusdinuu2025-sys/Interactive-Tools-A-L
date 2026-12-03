@@ -58,9 +58,9 @@
   root.dataset.slPhone = 'true';
   const viewport = document.querySelector('meta[name=viewport]');
   if (viewport && !viewport.content.includes('viewport-fit')) viewport.content += ', viewport-fit=cover';
-  const styles = ['studylab-phone.css?v=10'];
+  const styles = ['studylab-phone.css?v=11'];
   if (location.pathname === '/' || /(?:^|\/)index(?:\.html)?\/?$/i.test(location.pathname)) {
-    styles.push('studylab-phone-learn.css?v=1', 'studylab-phone-social.css?v=2');
+    styles.push('studylab-phone-learn.css?v=1', 'studylab-phone-social.css?v=3');
   }
   for (const path of styles) {
     const sheet = document.createElement('link');

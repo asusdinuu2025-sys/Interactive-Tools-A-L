@@ -701,6 +701,17 @@ html[data-sl-phone] #phone-more .sl-phone-settings > .sl-phone-row:not([hidden])
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+html[data-sl-phone] #phone-more .sl-phone-settings > #studylabPetLauncher.sl-phone-row {
+  position: static !important;
+  inset: auto !important;
+  z-index: auto !important;
+  min-width: 0;
+  margin: 0;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
 html[data-sl-phone] #phone-more .sl-phone-settings .sl-phone-row > :is(svg,.sl-pet-launcher-icon,.study-feedback-button-icon) {
   display: grid !important;
   place-items: center;

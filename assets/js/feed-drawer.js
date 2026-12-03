@@ -137,7 +137,6 @@
     friends.setAttribute("aria-expanded", "false");
     friends.setAttribute("aria-controls", "slPhoneSocialFriends");
     toolbar.append(chat, friends);
-    feedHead.after(toolbar);
     const community = document.createElement("details");
     community.className = "sl-phone-community";
     community.id = "slPhoneSocialFriends";
@@ -155,7 +154,7 @@
     const clip = document.createElement("div");
     clip.className = "sl-phone-feed-controls-clip";
     community.append(summary, rightRail);
-    clip.append(leftRail, community);
+    clip.append(toolbar, leftRail, community);
     controls.append(clip);
     feedStage.prepend(controls);
   }

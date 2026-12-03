@@ -249,8 +249,8 @@ function feedIdle() {
     const editor = composer.querySelector('.sl-feed-editor');
     assert.equal(controls.contains(people), true);
     assert.equal(controls.contains(composer), true);
-    assert.equal(controls.contains(feed.querySelector('.sl-phone-social-tools')), false);
     const toolbar = feed.querySelector('.sl-phone-social-tools');
+    assert.equal(controls.contains(toolbar), true);
     const friends = toolbar.querySelector('.sl-phone-friends');
     assert.deepEqual([...toolbar.children].map(item => item.textContent.trim()), ['Chat', 'Friends']);
     assert.equal(friends.getAttribute('aria-controls'), people.id);
@@ -270,6 +270,8 @@ function feedIdle() {
     scroll(120);
     assert.equal(collapsed(), true);
     assert.equal(controls.hasAttribute('inert'), true);
+    assert.equal(toolbar.closest('[inert]'), controls);
+    scroll(100);
     friends.click();
     await new Promise(resolve => people.addEventListener('toggle', resolve, {once: true}));
     assert.equal(people.open, true);

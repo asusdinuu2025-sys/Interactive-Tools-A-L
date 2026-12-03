@@ -6,7 +6,7 @@ const B=(label,fn)=>{const b=E("button",label,"sl-social-modal-button");b.type="
 let serial=0;const versions=new WeakMap();let mobileHost=null,mobileDialog=null;
 async function showProfile(options={}){mobileDialog?.close();const ok=await window.StudyLabProfileView?.open(options);if(!ok)window.StudyLabAuthGateway?.open("login");}
 
-  function mountVerification(rail) {
+  function mountVerification(rail, first = false) {
     const card = E("section", null, "sl-feed-verification");
     card.setAttribute("aria-label", "Verification badge");
     const note = E("p", "You need a registered StudyLab account and a completed student profile to request a badge. No identity documents are needed.");
@@ -19,7 +19,8 @@ async function showProfile(options={}){mobileDialog?.close();const ok=await wind
     apply.classList.add("sl-feed-verification-button");
     apply.setAttribute("aria-describedby", note.id + " " + status.id);
     card.append(apply, note, status);
-    rail.append(card);
+    if (first) rail.prepend(card);
+    else rail.append(card);
 
     let busy = false;
     let generation = 0;
@@ -156,7 +157,8 @@ async function render(host){
  try{
   await account?.ready;
   const user=account?.getUser?.();if(token!==versions.get(host)||!host.isConnected)return;
-  host.replaceChildren(E("h3","Your profile"));
+  host.replaceChildren();
+  if (host !== mobileHost || !mobileDialog?.classList.contains("sl-social-profile-phone")) host.append(E("h3","Your profile"));
   if(!user||user.is_anonymous){host.append(E("p","Sign in to view and edit your profile."),B("Sign in",()=>{mobileDialog?.close();window.StudyLabAuthGateway?.open("login");}));return;}
   const [profile,counts,posts]=await Promise.all([account.getProfile(true),window.StudyLabFollow?.stats(user.id).catch(()=>null),Promise.resolve(account.client.from("studylab_social_posts").select("id",{head:true,count:"exact"}).eq("author_id",user.id)).catch(()=>null)]);
   if(token!==versions.get(host)||!host.isConnected||account.getUser()?.id!==user.id)return;
@@ -170,15 +172,45 @@ async function render(host){
   host.append(stats);
  }catch(_){if(token===versions.get(host)&&host.isConnected)host.replaceChildren(E("p","Profile temporarily unavailable."),B("Open profile",()=>showProfile()));}
 }
-function openMobile(){
+function openMobile(phone){
  if(mobileDialog?.open)return;
- const dialog=E("dialog",null,"sl-social-modal sl-social-mobile-profile"),heading=E("div",null,"sl-social-modal-actions"),host=E("section",null,"sl-social-own-profile");
+ const dialog=E("dialog",null,"sl-social-modal sl-social-mobile-profile"),host=E("section",null,"sl-social-own-profile");
  mobileHost=host;mobileDialog=dialog;
- heading.append(B("Close",()=>dialog.close()));dialog.append(heading,host);dialog.setAttribute("aria-label","Your profile");
+ if(phone){
+  dialog.classList.add("sl-social-profile-phone");
+  const heading=E("header",null,"sl-social-profile-heading"),title=E("h2","Your profile");title.id="sl-social-own-profile-title";
+  const close=B("",()=>dialog.close());close.className="sl-social-profile-close";close.setAttribute("aria-label","Close your profile");
+  close.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+  heading.append(title,close);dialog.append(heading);dialog.setAttribute("aria-labelledby",title.id);
+ }else{
+  const heading=E("div",null,"sl-social-modal-actions");heading.append(B("Close",()=>dialog.close()));
+  dialog.append(heading);dialog.setAttribute("aria-label","Your profile");
+ }
+ dialog.append(host);
  dialog.addEventListener("close",()=>{dialog.remove();if(mobileDialog===dialog){mobileDialog=null;mobileHost=null;}});
  dialog.addEventListener("cancel",e=>{e.preventDefault();dialog.close();});
  d.body.append(dialog);try{dialog.showModal();void render(host);}catch(_){dialog.remove();mobileDialog=null;mobileHost=null;showProfile();}
 }
-function mount(){const rail=d.querySelector(".sl-feed-right-rail");if(!rail||rail.querySelector(".sl-social-own-profile"))return;const leftRail=d.querySelector(".sl-feed-left-rail");if(leftRail)mountVerification(rail.closest(".sl-phone-community")?rail:leftRail);const host=E("section",null,"sl-feed-members-card sl-social-own-profile");rail.prepend(host);const head=d.querySelector(".sl-phone-social-tools")||d.querySelector(".sl-feed-panel [data-feed-close]")?.parentElement;if(head){const b=B("My profile",()=>openMobile());b.classList.add("sl-social-profile-shortcut");head.prepend(b);}const people=rail.closest(".sl-phone-community");const renderRail=()=>{if(!people||people.open)void render(host);};people?.addEventListener("toggle",renderRail);window.addEventListener("studylab:social-visibility",e=>{if(e.detail?.open)renderRail();});for(const event of ["studylab-profile-updated","studylab:follow-changed","studylab-avatar-updated"])window.addEventListener(event,()=>{if(d.body.classList.contains("sl-community-open")){renderRail();if(mobileHost)render(mobileHost);}});if(d.body.classList.contains("sl-community-open"))renderRail();}
+function mount(){
+ const rail=d.querySelector(".sl-feed-right-rail");
+ if(!rail||rail.hasAttribute("data-sl-own-profile-mounted"))return;
+ rail.setAttribute("data-sl-own-profile-mounted", "");
+ const phone=Boolean(rail.closest(".sl-phone-community"));
+ const verificationHost=phone?rail:d.querySelector(".sl-feed-left-rail");
+ if(verificationHost)mountVerification(verificationHost,phone);
+ const host=phone?null:E("section",null,"sl-feed-members-card sl-social-own-profile");
+ if(host)rail.prepend(host);
+ const head=d.querySelector(".sl-phone-social-tools")||d.querySelector(".sl-feed-panel [data-feed-close]")?.parentElement;
+ if(head){const button=B("My profile",()=>openMobile(phone));button.classList.add("sl-social-profile-shortcut");head.prepend(button);}
+ if(host){
+  window.addEventListener("studylab:social-visibility",event=>{if(event.detail?.open)void render(host);});
+  if(d.body.classList.contains("sl-community-open"))void render(host);
+ }
+ for(const event of ["studylab-profile-updated","studylab:follow-changed","studylab-avatar-updated"])window.addEventListener(event,()=>{
+  if(!d.body.classList.contains("sl-community-open"))return;
+  if(host)void render(host);
+  if(mobileHost)void render(mobileHost);
+ });
+}
 if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 })();

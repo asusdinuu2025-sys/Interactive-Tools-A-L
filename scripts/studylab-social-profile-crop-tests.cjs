@@ -63,6 +63,28 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  const mobile=d.querySelector(".sl-social-mobile-profile");assert.ok(mobile.open);
  [...mobile.querySelectorAll("button")].find(b=>b.textContent==="5 following").click();
  await wait(5);assert.equal(opened.at(-1).listType,"following");assert.equal(d.querySelector(".sl-social-mobile-profile"),null);
+ const phone = new JSDOM('<!doctype html><html data-sl-phone><body><div class="sl-feed-panel"><div class="sl-phone-social-tools"></div><details class="sl-phone-community"><aside class="sl-feed-right-rail"><section class="sl-feed-members-card">Community profiles</section></aside></details></div></body></html>', {runScripts:'outside-only'});
+ try {
+  const phoneWindow=phone.window,phoneDocument=phoneWindow.document;
+  phoneWindow.HTMLDialogElement.prototype.showModal=w.HTMLDialogElement.prototype.showModal;
+  phoneWindow.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new phoneWindow.Event('close'));};
+  phoneWindow.eval(readFileSync('assets/js/studylab-social-own-profile.js','utf8'));
+  await wait(5);
+  const friends=phoneDocument.querySelector('.sl-phone-community');
+  friends.open=true;
+  assert.equal(friends.querySelector('.sl-social-own-profile'),null);
+  assert.deepEqual([...friends.querySelector('.sl-feed-right-rail').children].map(node=>node.className),['sl-feed-verification','sl-feed-members-card']);
+  assert.equal(phoneDocument.querySelector('dialog'),null);
+  phoneDocument.querySelector('.sl-social-profile-shortcut').click();
+  await wait(5);
+  const profileDialog=phoneDocument.querySelector('dialog[open]');
+  const close=profileDialog.querySelector('header button');
+  assert.equal(profileDialog.querySelectorAll('header button').length,1);
+  assert.equal(close.getAttribute('aria-label'),'Close your profile');
+  assert.ok(close.querySelector('svg'));
+  close.click();
+  assert.equal(phoneDocument.querySelector('dialog'),null);
+ } finally { phone.window.close(); }
  console.log("PASS: crop, verification sign-in/profile gates, request sent and approval states, and mobile profile navigation.");
  }finally{dom.window.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1573,6 +1573,7 @@
 
   let previousFeedScrollTop = stream.scrollTop;
   const phoneControls = panel.querySelector(".sl-phone-feed-controls");
+  const phoneShortcuts = phoneControls?.querySelector(".sl-phone-social-tools");
   const phonePeople = phoneControls?.querySelector(".sl-phone-community");
 
   function setPhoneControlsCollapsed(collapsed) {
@@ -1584,8 +1585,10 @@
     const bottom = Math.max(0, stream.scrollHeight - stream.clientHeight);
     const top = Math.max(0, Math.min(stream.scrollTop, bottom));
     const previous = previousFeedScrollTop;
-    const active = form.classList.contains("is-expanded") || phonePeople?.open ||
-      phoneControls.contains(document.activeElement);
+    const focus = document.activeElement;
+    const keepFocus = phoneControls.contains(focus) &&
+      (!phoneShortcuts?.contains(focus) || focus.matches(":focus-visible"));
+    const active = form.classList.contains("is-expanded") || phonePeople?.open || keepFocus;
     if (top <= 4 || active) {
       previousFeedScrollTop = top;
       setPhoneControlsCollapsed(false);
