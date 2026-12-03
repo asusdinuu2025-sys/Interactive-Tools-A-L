@@ -14,6 +14,7 @@
   const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
   const panel = document.getElementById("studyLabFeedPanel");
   if (!panel) return;
+  const phoneFeed = panel.dataset.phoneFeed === "true";
 
   const form = panel.querySelector(".sl-feed-compose");
   let textarea = form?.querySelector("textarea");
@@ -79,8 +80,8 @@
   const createTriggerLabel = createTrigger?.querySelector("span:last-child");
   function syncPhoneComposerLabel() {
     const phoneLabel = "Create a post";
-    if (createTriggerLabel) createTriggerLabel.textContent = phoneFeedMedia.matches ? phoneLabel : "Create a post · expand editor";
-    createTrigger?.setAttribute("aria-label", phoneFeedMedia.matches ? phoneLabel : "Create a post · expand editor");
+    if (createTriggerLabel) createTriggerLabel.textContent = (phoneFeed || phoneFeedMedia.matches) ? phoneLabel : "Create a post · expand editor";
+    createTrigger?.setAttribute("aria-label", (phoneFeed || phoneFeedMedia.matches) ? phoneLabel : "Create a post · expand editor");
   }
   syncPhoneComposerLabel();
   phoneFeedMedia.addEventListener?.("change", syncPhoneComposerLabel);
@@ -570,7 +571,7 @@
     controls = make("div", "sl-feed-sortbar");
     controls.innerHTML = '<span class="sl-feed-sort-label">Community feed</span><div role="group" aria-label="Sort posts"><button type="button" data-feed-sort="newest" aria-pressed="true">Newest</button><button type="button" data-feed-sort="popular" aria-pressed="false">Popular</button></div>';
     stream.before(controls);
-    const community=make("button","sl-feed-action sl-social-featured-trigger","Community");community.type="button";community.onclick=()=>openCommunityProfiles();controls.querySelector("[role=group]").prepend(community);
+    const community=make("button","sl-feed-action sl-social-featured-trigger","Community");community.type="button";community.onclick=()=>openCommunityProfiles();if (!phoneFeed) controls.querySelector("[role=group]").prepend(community);
     controls.querySelectorAll("[data-feed-sort]").forEach(button => button.addEventListener("click", () => {
       sortMode = button.dataset.feedSort;
       controls.querySelectorAll("[data-feed-sort]").forEach(item => {
@@ -1263,6 +1264,7 @@
 
   function setupSocialNotifications(client, userId) {
     ensureSocialNotificationUI();
+    if (phoneFeed) panel.dispatchEvent(new Event("studylab:social-notifications-ready"));
     if (socialNotificationUserId === userId && socialNotificationChannel) {
       loadSocialNotifications(client, userId);
       return;
@@ -1394,7 +1396,7 @@
     const wasInMaintenance = Boolean(socialMaintenance);
     if (await checkSocialMaintenance(client)) return;
     if (wasInMaintenance) await loadFeed();
-    else if (feedHasLoaded) await refreshCommunityProfiles();
+    else if (feedHasLoaded && !phoneFeed) await refreshCommunityProfiles();
   }
 
   window.addEventListener("studylab:social-visibility", event => {
@@ -1402,6 +1404,7 @@
     if (event.detail?.open) {
       communityTimer = setInterval(refreshOpenSocial, 30000);
       if (feedHasLoaded || socialMaintenance) void refreshOpenSocial();
+      else if (phoneFeed) void loadFeed();
     } else communityDialog?.close();
   });
 
@@ -1435,7 +1438,9 @@
       }
 
       setupSocialNotifications(account.client, user.id);
-      const adminResult = await account.client.rpc("studylab_social_is_admin");
+      const adminRequest = account.client.rpc("studylab_social_is_admin");
+      const postsRequest = phoneFeed ? getPostRows(account.client, user.id) : null;
+      const [adminResult, phonePosts] = await Promise.all([adminRequest, postsRequest]);
       isAdmin = !adminResult.error && adminResult.data === true;
       const heading = panel.querySelector(".sl-feed-heading");
       let adminBadge = panel.querySelector(".sl-feed-admin-mode");
@@ -1446,16 +1451,21 @@
       } else if (!isAdmin) {
         adminBadge?.remove();
       }
-      const posts = await getPostRows(account.client, user.id);
+      const posts = phonePosts ?? await getPostRows(account.client, user.id);
       // One batch query keeps the follow pills consistent without querying
       // Supabase separately for every Social post.
-      if(window.StudyLabFollow){
-        await window.StudyLabFollow.prefetch(posts.map(p=>p.author_id))
-          .catch(err=>console.warn("Following status unavailable:",err));
-      }
-      await window.StudyLabAvatar?.prefetch(posts.map(post=>post.author_id))
-        .catch(error=>console.warn("Social profile pictures unavailable:",error));
-      updateCommunityProfiles(posts);
+      const authors = [...new Set(posts.map(post => post.author_id))];
+      const prefetchAuthors = async () => {
+        const follow = () => window.StudyLabFollow?.prefetch(authors)
+          .catch(error => console.warn("Following status unavailable:", error));
+        const avatars = () => window.StudyLabAvatar?.prefetch(authors)
+          .catch(error => console.warn("Social profile pictures unavailable:", error));
+        if (phoneFeed) await Promise.all([follow(), avatars()]);
+        else { await follow(); await avatars(); }
+        if (account.getUser()?.id === user.id) updateCommunityProfiles(posts);
+      };
+      const authorsReady = prefetchAuthors();
+      if (!phoneFeed) await authorsReady;
       const approvedIds = posts.filter(post => post.status === "approved").map(post => post.id);
       const likesByPost = new Map();
       const commentCountsByPost = new Map();
@@ -1482,7 +1492,8 @@
           }
         }
       }
-      const signedImageUrls = await signedImageUrlsPromise;
+      const [signedImageUrls] = await Promise.all([signedImageUrlsPromise, authorsReady]);
+      if (account.getUser()?.id !== user.id) return;
       if (sortMode === "popular") {
         posts.sort((a,b) => ((likesByPost.get(b.id)||[]).length - (likesByPost.get(a.id)||[]).length) ||
           (new Date(b.created_at)-new Date(a.created_at)));
@@ -1526,12 +1537,14 @@
       feedHasLoaded = true;
     } catch (error) {
       console.error("StudyLab Social:", error);
-      emptyState("Social is temporarily unavailable");
+      if (!phoneFeed) emptyState("Social is temporarily unavailable");
+      else if (!feedHasLoaded) stream.replaceChildren(make("p", "sl-social-modal-copy", "Social is temporarily unavailable."));
       if (note) {
         note.hidden = false;
-        note.textContent = error.message || "Could not connect to StudyLab Social. Please try again.";
+        note.textContent = phoneFeed ? "Could not load posts. Tap Refresh to try again."
+          : error.message || "Could not connect to StudyLab Social. Please try again.";
       }
-      feedHasLoaded = true;
+      if (!phoneFeed) feedHasLoaded = true;
       lastFeedLoadedAt = Date.now();
     } finally {
       feedLoadCount = Math.max(0, feedLoadCount - 1);
@@ -1550,7 +1563,7 @@
     const currentFeedScrollTop = stream.scrollTop;
     // Phones keep the compact Upload/Create trigger visible while the feed scrolls.
     // The full composer still opens only when the trigger is tapped.
-    if (phoneFeedMedia.matches || panel.dataset.size !== "full" || form.contains(document.activeElement)) {
+    if (phoneFeed || phoneFeedMedia.matches || panel.dataset.size !== "full" || form.contains(document.activeElement)) {
       panel.classList.remove("is-feed-scrolled");
       previousFeedScrollTop = currentFeedScrollTop;
       return;
@@ -1674,8 +1687,11 @@
     const toggle = event.target.closest(".sl-feed-toggle");
     // Load once on first open. Reopening the panel must not rebuild or refetch
     // a feed that is already in memory; the refresh button remains explicit.
-    if (toggle?.getAttribute("aria-expanded") === "true" && !feedHasLoaded) loadFeed();
+    if (!phoneFeed && toggle?.getAttribute("aria-expanded") === "true" && !feedHasLoaded) loadFeed();
   });
   window.addEventListener("studylab-social-refresh", () => loadFeed());
+  if (phoneFeed) window.addEventListener("studylab-home-entered", () => {
+    if (!feedHasLoaded && panel.getAttribute("aria-hidden") === "false") void loadFeed();
+  });
   panel.querySelector("[data-feed-close]")?.addEventListener("click", () => {});
 })();

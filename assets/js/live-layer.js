@@ -87,7 +87,10 @@
   });
   setCountdownYear("2027");
   void syncYearFromProfile();
-  window.setInterval(updateCountdown, 1000);
+  window.setInterval(() => {
+    if (document.documentElement.dataset.slPhone && !countdown.seconds?.getClientRects().length) return;
+    updateCountdown();
+  }, 1000);
 
   function showLiveMessage(message) {
     if (liveStatus) liveStatus.textContent = message;

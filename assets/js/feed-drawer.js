@@ -127,14 +127,17 @@
     chat.href = "#study-chat";
     chat.textContent = "Chat";
     chat.setAttribute("aria-label", "Open StudyLab Chat");
-    headActions.prepend(chat);
+    const toolbar = document.createElement("div");
+    toolbar.className = "sl-phone-social-tools";
+    toolbar.setAttribute("aria-label", "Social tools");
+    toolbar.append(chat);
+    feedHead.after(toolbar);
     const community = document.createElement("details");
     community.className = "sl-phone-community";
     const summary = document.createElement("summary");
     summary.textContent = "People";
-    community.append(summary, membersCard);
+    community.append(summary, rightRail);
     feedInner.prepend(community);
-    rightRail.remove();
   }
   if (existingLayout) {
     if (!content.contains(header)) content.prepend(header);
@@ -178,14 +181,17 @@
     }
     layout.classList.toggle("is-feed-open", open);
     document.body.classList.toggle("sl-community-open", open);
-    window.dispatchEvent(new CustomEvent("studylab:social-visibility",{detail:{open}}));
-    backdrop.hidden = !open;
+    backdrop.hidden = !open || Boolean(phoneToggle);
     toggle.setAttribute("aria-expanded", String(open));
     panel.setAttribute("aria-hidden", String(!open));
     panel.inert = !open;
+    if (phoneToggle) content.inert = open;
+    window.dispatchEvent(new CustomEvent("studylab:social-visibility",{detail:{open}}));
     if (open) {
       previousFocus = document.activeElement;
-      window.setTimeout(() => panel.querySelector("[data-feed-close]")?.focus(), 80);
+      window.setTimeout(() => {
+        if (toggle.getAttribute("aria-expanded") === "true") panel.querySelector("[data-feed-close]")?.focus({preventScroll: true});
+      }, 80);
     } else {
       // Reset the notification overlay when closing Social, so it never
       // reopens with an old popover or stale expanded accessibility state.
@@ -215,7 +221,7 @@
       closeFeed();
       return;
     }
-    if (event.key !== "Tab" || !isOpen) return;
+    if (event.key !== "Tab" || !isOpen || phoneToggle) return;
     const focusable = [...panel.querySelectorAll(
       'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
     )].filter(element => !element.hidden && element.getAttribute("aria-hidden") !== "true");

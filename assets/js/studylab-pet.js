@@ -446,18 +446,26 @@
     const y = (preferredPhonePosition?.y ?? .19) * innerHeight;
     const radius = safeX();
     const focused = document.activeElement;
-    const controls = [focused?.matches("input,textarea,select,[contenteditable=true]") ? focused : null,
-      document.querySelector(".sl-phone-primary, #timerSection:not([data-sl-phone-inactive]) .room-session-actions")];
-    const control = controls.map(node => node?.getBoundingClientRect()).find(rect => rect?.width &&
-      x + radius > rect.left && x - radius < rect.right &&
-      y + radius > rect.top && y - radius < rect.bottom);
+    const view = document.documentElement.dataset.slPhoneView;
+    const contextControls = {
+      home: ".sl-phone-primary, .sl-phone-quick-tools .sl-phone-tile",
+      learn: "#learn .sl-phone-tile, #learn .sl-phone-row",
+      more: "#phone-more .sl-phone-rows",
+      social: ".sl-phone-social-tools, .sl-feed-create-trigger, .sl-phone-community"
+    };
+    const activeControls = document.querySelectorAll(contextControls[view] || ".room-session-actions, .sl-phone-segments");
+    const controls = [...activeControls];
+    if (focused?.matches("input,textarea,select,[contenteditable=true]")) controls.push(focused);
     const bounds = safeY();
-    const clampedY = clamp(y, bounds.min, bounds.max);
-    const overlaps = control && x + radius > control.left && x - radius < control.right &&
-      clampedY + radius > control.top && clampedY - radius < control.bottom;
-    const above = overlaps ? control.top - radius - 8 : clampedY;
-    const below = overlaps ? control.bottom + radius + 8 : clampedY;
-    setPosition(x, overlaps && above < bounds.min ? below : above);
+    const center = clamp(y, bounds.min, bounds.max);
+    const obstacles = controls.map(node => node.getBoundingClientRect()).filter(rect => rect.width &&
+      x + radius > rect.left && x - radius < rect.right && rect.bottom > bounds.min && rect.top < bounds.max);
+    const candidates = [center, bounds.min, bounds.max];
+    for (const rect of obstacles) candidates.push(rect.top - radius - 6, rect.bottom + radius + 6);
+    const nearest = candidates.filter(next => next >= bounds.min && next <= bounds.max &&
+      obstacles.every(rect => next + radius <= rect.top || next - radius >= rect.bottom))
+      .sort((a, b) => Math.abs(a - center) - Math.abs(b - center))[0];
+    setPosition(x, nearest ?? center);
   }
 
   function setPosition(x, y) {
@@ -2044,7 +2052,14 @@
   }, { passive: true });
 
   if (phoneLayout) {
-    const schedulePosition = () => requestAnimationFrame(restorePhonePosition);
+    let positionFrame = 0;
+    const schedulePosition = () => {
+      if (positionFrame) return;
+      positionFrame = requestAnimationFrame(() => {
+        positionFrame = 0;
+        restorePhonePosition();
+      });
+    };
     window.visualViewport?.addEventListener("resize", schedulePosition, {passive: true});
     window.visualViewport?.addEventListener("scroll", schedulePosition, {passive: true});
     window.addEventListener("hashchange", schedulePosition);
@@ -2057,9 +2072,15 @@
   function scheduleLife() {
     if (!lifeFrame && state.enabled && !state.sleeping && !document.hidden) lifeFrame = requestAnimationFrame(lifeLoop);
   }
+  let lastPhoneFrame = 0;
   function lifeLoop(timestamp) {
     lifeFrame = 0;
     if (!state.enabled || state.sleeping || document.hidden) return;
+    if (phoneLayout && !state.dragging && !goalCelebrationUntil && timestamp - lastPhoneFrame < 32) {
+      scheduleLife();
+      return;
+    }
+    if (phoneLayout) lastPhoneFrame = timestamp;
     updateGaze();
     updateNormalMove(timestamp);
 

@@ -5,12 +5,13 @@ const { JSDOM } = require('jsdom');
 
 const deviceScript = readFileSync('assets/js/studylab-phone-device.js', 'utf8');
 const shellScript = readFileSync('assets/js/studylab-phone.js', 'utf8');
+const socialScript = readFileSync('assets/js/studylab-social.js', 'utf8');
 const feedScript = readFileSync('assets/js/feed-drawer.js', 'utf8');
 const home = readFileSync('index.html', 'utf8');
 
-function fixture({ua, width, height, touch, hash = ''}) {
+function fixture({ua, width, height, touch, hash = '', host = 'studylab.invalid', search = ''}) {
   const dom = new JSDOM(home, {
-    url: 'https://studylab.invalid/index.html' + hash,
+    url: 'https://' + host + '/index.html' + search + hash,
     runScripts: 'outside-only',
     pretendToBeVisual: true
   });
@@ -56,6 +57,21 @@ for (const [ua, width, height, touch, expected] of [
   dom.window.close();
 }
 
+const desktopPreview = {ua: desktop, width: 1440, height: 900, touch: false, search: '?view=phone'};
+const preview = fixture({...desktopPreview, host: 'deploy-preview-134--studylablk.netlify.app'});
+const previewWindow = preview.window;
+assert.equal(previewWindow.document.documentElement.dataset.slPhonePreview, 'true');
+previewWindow.history.replaceState(null, '', '/exam-hub.html');
+previewWindow.eval(deviceScript);
+assert.equal(previewWindow.sessionStorage.getItem('studylab-preview-phone-view'), 'phone');
+previewWindow.history.replaceState(null, '', '/index.html?view=default');
+previewWindow.eval(deviceScript);
+assert.equal(previewWindow.sessionStorage.getItem('studylab-preview-phone-view'), null);
+previewWindow.close();
+const production = fixture({...desktopPreview, host: 'studylablk.netlify.app'});
+assert.equal(production.window.document.documentElement.hasAttribute('data-sl-phone'), false);
+production.window.close();
+
 const dom = fixture({ua: iphone, width: 390, height: 844, touch: true, hash: '#learn'});
 const {window} = dom;
 const {document} = window;
@@ -84,6 +100,60 @@ assert.equal(document.querySelector('.sl-phone-nav [aria-current]').textContent,
 navigate('phone-more');
 assert.equal(document.querySelector('.sl-feed-panel').getAttribute('aria-hidden'), 'true');
 assert.equal(document.querySelector('.sl-phone-nav [aria-current]').textContent, 'More');
-dom.window.close();
+const user = {id: 'synthetic-student'};
+const post = {id: 'synthetic-post', author_id: user.id, author_display_name: 'Test student',
+  body: 'Synthetic study post', status: 'approved', created_at: '2026-12-01T00:00:00Z',
+  studylab_social_post_images: []};
+let postReads = 0;
+const empty = {data: [], error: null};
+window.console.error = () => {};
+const client = {
+  auth: {refreshSession: async () => ({data: {user}})},
+  rpc: async () => empty,
+  channel: () => ({on() { return this; }, subscribe() { return this; }}),
+  from(table) {
+    return {
+      select() { return this; }, eq() { return this; }, order() { return this; },
+      limit() { return this; }, gte() { return this; }, in() { return this; },
+      then(resolve) {
+        if (table !== 'studylab_social_posts') return resolve(empty);
+        assert.equal(document.querySelector('.sl-feed-panel').getAttribute('aria-hidden'), 'false');
+        postReads++;
+        return resolve(postReads === 1 ? {error: new Error('Synthetic connection error')} : {data: [post]});
+      }
+    };
+  }
+};
+window.StudyLabAccount = {ready: Promise.resolve(), client, getUser: () => user, getProfile: async () => null};
+window.eval(socialScript);
 
-console.log('PASS: phone-only device selection, unchanged desktop DOM, single phone navigation, shared controls and Social route.');
+function feedIdle() {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error("Social never finished loading")), 2000);
+    document.querySelector('.sl-feed-panel').addEventListener('studylab:social-feed-idle', () => {
+      clearTimeout(timeout);
+      resolve();
+    }, {once: true});
+  });
+}
+
+(async () => {
+  try {
+    let finished = feedIdle();
+    navigate('study-social');
+    await finished;
+    assert.match(document.querySelector('.sl-feed-setup-note').textContent, /Tap Refresh/);
+    finished = feedIdle();
+    navigate('learn');
+    navigate('study-social');
+    await finished;
+    const card = document.querySelector('[data-post-id="synthetic-post"]');
+    assert.ok(card);
+    navigate('learn');
+    navigate('study-social');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(document.querySelector('[data-post-id="synthetic-post"]'), card);
+    assert.equal(postReads, 2);
+    console.log('PASS: phone isolation, preview scope, Social route loads, retries after an error, and reuses the loaded feed.');
+  } finally { dom.window.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });
