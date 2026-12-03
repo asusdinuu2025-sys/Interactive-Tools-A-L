@@ -4,10 +4,8 @@
   "use strict";
   if(window.__studyLabSocialFollowUi)return;
   const panel=document.getElementById("studyLabFeedPanel");
-  const bellHost=panel?.querySelector(".sl-feed-head-actions");
-  const phoneTools=panel?.querySelector(".sl-phone-social-tools");
-  const actions=phoneTools||bellHost;
-  const bell=bellHost?.querySelector(".sl-feed-notifications-toggle");
+  const actions=panel?.querySelector(".sl-feed-head-actions");
+  const bell=actions?.querySelector(".sl-feed-notifications-toggle");
   if(!panel||!actions||!bell||!window.StudyLabFollow)return;
   window.__studyLabSocialFollowUi=true;
   const follow=window.StudyLabFollow;
@@ -41,8 +39,10 @@
   unread.hidden=true;
   alertsToggle.append(unread);
   // Place Search directly beside the existing likes/comments bell.
-  if(phoneTools) actions.append(searchToggle,alertsToggle);
-  else { actions.insertBefore(alertsToggle,bell); actions.insertBefore(searchToggle,bell); }
+  const firstToggle = panel.dataset.phoneFeed === "true" ? searchToggle : alertsToggle;
+  const secondToggle = firstToggle === searchToggle ? alertsToggle : searchToggle;
+  actions.insertBefore(firstToggle,bell);
+  actions.insertBefore(secondToggle,bell);
 
   const searchPanel=el("section","sl-follow-popover sl-follow-search-panel");
   const searchHead=el("div","sl-follow-popover-head");
@@ -91,7 +91,7 @@
       box.hidden=true;toggle.setAttribute("aria-expanded","false");
     }
     if(except){
-      const bellPanel=bellHost.querySelector(".sl-feed-notification-popover");
+      const bellPanel=actions.querySelector(".sl-feed-notification-popover");
       if(bellPanel)bellPanel.hidden=true;
       bell.setAttribute("aria-expanded","false");
     }
@@ -259,7 +259,7 @@
   });
   bell.addEventListener("click",()=>closePanels());
   document.addEventListener("pointerdown",event=>{
-    if(!actions.contains(event.target)&&!bellHost.contains(event.target))closePanels();
+    if(!actions.contains(event.target))closePanels();
   });
   document.addEventListener("keydown",event=>{
     if(event.key==="Escape"&&!searchPanel.hidden){closePanels();searchToggle.focus();}

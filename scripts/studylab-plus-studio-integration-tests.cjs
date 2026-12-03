@@ -114,7 +114,14 @@ async function domTest(){
  assert.equal((await api.ownAppearance()).cover,"default");
  studio.querySelector(".sl-plus-apply").click();
  await wait(()=>d.querySelector(".sl-plus-plans")?.open);
+ assert.equal(d.querySelector(".sl-plus-grid").firstElementChild.classList.contains("is-plus"),false);
+ d.querySelector(".sl-plus-plans .sl-plus-close").click();
+ d.documentElement.dataset.slPhone="true";
+ studio.querySelector(".sl-plus-apply").click();
+ await wait(()=>d.querySelector(".sl-plus-grid"));
  const plan=d.querySelector(".sl-plus-plans");
+ assert.equal(plan.querySelector(".sl-plus-grid").firstElementChild.classList.contains("is-plus"),true);
+ delete d.documentElement.dataset.slPhone;
  plan.querySelector('[data-months="12"]').click();
  assert.match(plan.querySelector(".is-plus .sl-plus-price").textContent,/1,799/);
  plan.querySelector(".is-plus .sl-plus-action").click();

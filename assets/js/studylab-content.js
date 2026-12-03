@@ -17,6 +17,8 @@
   const segment = location.pathname.split("/").filter(Boolean).pop() || "index";
   const pageKey = segment.replace(/\.html$/i, "").toLowerCase();
   const page = canonicalPages[pageKey] || segment;
+  const phone = document.documentElement.hasAttribute('data-sl-phone');
+  const mobileSetting = item => /^studylab-phone-settings-(content|sections|ads)$/.test(item.id);
   function safeURL(raw, image = false) {
     try {
       raw = String(raw || "").trim();
@@ -266,10 +268,11 @@
     // even if their CDN-loaded authentication library failed to initialize.
     const endpoint = "https://zpvatyxdbshjuqgtexzw.supabase.co";
     const publicKey = "sb_publishable_zd8S3PcyicJX6Cgyh0ez8A_sUSTCuiB";
+    const phoneIds = ['content','sections','ads'].map(key => 'studylab-phone-settings-' + key);
     let directError;
     try {
       const query = endpoint + "/rest/v1/studylab_site_content?select=payload&page=eq." +
-        encodeURIComponent(requestedPage) + "&limit=1000";
+        encodeURIComponent(requestedPage) + (phone ? '&id=in.(' + phoneIds.join(',') + ')&limit=3' : '&limit=1000');
       const response = await fetch(query, {
         headers: { apikey: publicKey, Accept: "application/json" },
         cache: "no-store"
@@ -286,8 +289,8 @@
     const client = window.StudyLabAccount?.client ||
       (window.StudyLabPhoneGetClient ? await window.StudyLabPhoneGetClient() : window.supabase?.createClient?.(endpoint, publicKey));
     if (!client) throw directError;
-    const result = await client.from("studylab_site_content")
-      .select("payload").eq("page",requestedPage).limit(1000);
+    const query = client.from("studylab_site_content").select("payload").eq("page",requestedPage);
+    const result = await (phone ? query.in('id', phoneIds).limit(3) : query.limit(1000));
     if (result.error) throw result.error;
     return (result.data || []).map(entry => entry.payload).filter(Boolean);
   }
@@ -313,13 +316,15 @@
   let lastAttemptAt = 0;
   async function start() {
     lastAttemptAt = Date.now();
+    if (phone && page !== "index.html") return;
     let records;
     try {
       records = await readPublished();
       document.querySelector("[data-cms-load-error]")?.remove();
     } catch (error) {
       console.warn("StudyLab published content could not load:",error);
-      showContentLoadError();
+      if (phone) window.StudyLabPhonePublishing?.useDefaults();
+      else showContentLoadError();
       return;
     }
     const client = window.StudyLabAccount?.client ||
@@ -387,7 +392,8 @@
         }
       }
     }
-    apply(records);
+    if (phone) window.StudyLabPhonePublishing?.apply(records.filter(mobileSetting));
+    else apply(records.filter(item => !mobileSetting(item)));
     window.dispatchEvent(new CustomEvent("studylab-content-applied",{
       detail:{page,records:records.length}
     }));
@@ -396,19 +402,10 @@
     void start().catch((error)=>
       console.warn("StudyLab content refresh failed:",error));
   }
-  // Phone resource views reuse the published catalog without opening another
-  // page or exposing the separate private draft preview.
-  if (page === "index.html" && document.documentElement.dataset.slPhone) {
-    const libraryPages = new Set(Object.values(canonicalPages).filter(value => value !== page));
-    window.StudyLabPublishedResources = Object.freeze({
-      read(requestedPage) {
-        if (!libraryPages.has(requestedPage)) return Promise.resolve([]);
-        return readPublished(requestedPage);
-      }
-    });
-  }
-  window.StudyLabContentReady = start().catch(error =>
-    console.warn("StudyLab initial content failed:", error));
+  window.StudyLabContentReady = start().catch(error => {
+    console.warn("StudyLab initial content failed:", error);
+    if (phone) window.StudyLabPhonePublishing?.useDefaults();
+  });
   // Returning from admin or browser back-forward cache should show new
   // published cards without a hard reload. Avoid excessive focus refetches.
   window.addEventListener("pageshow",event=>{

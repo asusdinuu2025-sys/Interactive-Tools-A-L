@@ -70,6 +70,7 @@ async function setup(admin = true, options = {}) {
   for (const f of [
     "studylab-admin-config",
     "studylab-admin-api",
+    "studylab-phone-publishing",
     "studylab-popup-format",
     "studylab-admin",
   ]) {
@@ -96,6 +97,42 @@ async function setup(admin = true, options = {}) {
   assert.equal(w.document.querySelector("#sladmin-mode").hidden,false,
     "Preview-only mode must stay visible so admins don't mistake local messages for live publishing");
   assert.match(w.document.querySelector("#sladmin-mode").textContent,/Preview workspace/);
+  const adminTab = name => [...w.document.querySelectorAll('#sladmin-tabs button')].find(node => node.textContent === name);
+  const deviceTab = name => [...w.document.querySelectorAll('.sladmin-device-scope button')].find(node => node.textContent === name);
+  const originalContent = await w.StudyLabAdminAPI.content();
+  w.StudyLabAdminGrowth = {campaigns(host) { host.append(w.document.createTextNode('Existing PC ads controls')); }};
+  for (const category of ['Content','Sections','StudyLab Ads']) {
+    adminTab(category).click();
+    await wait();
+    assert.equal(deviceTab('PC & tablet').getAttribute('aria-pressed'), 'true');
+    deviceTab('Mobile phones').click();
+    await wait();
+    const form = w.document.querySelector('.sladmin-phone-settings');
+    assert.ok(form, 'Missing phone editor for ' + category);
+    const firstInput = form.querySelector('input');
+    if (firstInput.type === 'checkbox') firstInput.checked = !firstInput.checked;
+    else firstInput.value = 'Begin a focused session';
+    if (category === 'StudyLab Ads') {
+      const setValue = (label, value) => {
+        const field = [...form.querySelectorAll('label')].find(item => item.textContent === label);
+        field.querySelector('input').value = value;
+      };
+      setValue('Carousel title', 'Phone preview ad');
+      setValue('Carousel destination', '/#learn');
+    }
+    form.dispatchEvent(new w.Event('submit', {cancelable:true,bubbles:true}));
+    await wait();
+    assert.match(form.querySelector('[role="status"]').textContent, /Saved in your mobile preview/);
+    deviceTab('PC & tablet').click();
+    await wait();
+    assert.equal(w.document.querySelector('.sladmin-phone-settings'), null);
+  }
+  assert.equal((await w.StudyLabAdminAPI.content('phone')).length, 3);
+  assert.deepEqual(await w.StudyLabAdminAPI.content(), originalContent);
+  assert.ok(!calls.includes('studylab_admin_action_v2'), 'Local preview must not publish phone settings to Supabase');
+  assert.equal(w.document.querySelectorAll('#sladmin-tabs button').length, 16);
+  dom.window.close();
+  ({ dom, w, calls } = await setup());
   // Pop-up markdown is rendered as DOM nodes, never unsanitized HTML.
   const rich = w.document.createElement("p");
   w.StudyLabPopupFormat.render(rich,
@@ -507,7 +544,8 @@ async function setup(admin = true, options = {}) {
       id:"custom-cms-test",kind:"section",page:"index.html",
       title:"Test",description:"Admin section",order:100,
       layout:"cards",hidden:false
-    }]
+    },{id:'studylab-phone-settings-content', kind:'card', page:'index.html', hidden:true, order:0,
+      title:'Phone', url:'/#home-overview', phone_settings:{startLabel:'Phone start'}}]
   }));
   cmsWindow.eval(read("assets/js/studylab-content.js"));
   await wait();
@@ -515,9 +553,41 @@ async function setup(admin = true, options = {}) {
   const more = cmsWindow.document.getElementById("more-learning-resources");
   const custom = cmsWindow.document.getElementById("custom-cms-test");
   assert.ok(custom,"Admin custom section should render");
+  assert.equal(cmsWindow.document.querySelector('[data-cms-id="studylab-phone-settings-content"]'), null);
   assert.equal(free.nextElementSibling,more,"More anchor stays immediately after Lessons");
   assert.equal(more.nextElementSibling,custom,"More scroll reveals the added section");
   cmsDom.window.close();
+  const phoneDom = new JSDOM(read('index.html'), {
+    url:'https://preview.example/#home-overview', runScripts:'outside-only', pretendToBeVisual:true
+  });
+  const phone = phoneDom.window;
+  const phoneDocument = phone.document;
+  phoneDocument.documentElement.dataset.slPhone = 'true';
+  phone.matchMedia = () => ({matches:true});
+  phone.scrollTo = () => {};
+  phone.fetch = async url => {
+    assert.match(String(url), /id=in\.\(studylab-phone-settings-content,studylab-phone-settings-sections,studylab-phone-settings-ads\)/);
+    return {ok:true,json:async()=>[
+      {payload:{id:'custom-cms-test',kind:'section',page:'index.html',title:'PC only'}},
+      {payload:{id:'studylab-phone-settings-content',phone_settings:{startLabel:'Begin phone study',learningTitle:'Phone library',learningLinkLabel:'Mobile revision',learningLink:'/study-tools.html'}}},
+      {payload:{id:'studylab-phone-settings-sections',phone_settings:{dashboardOpen:false,rankings:false}}},
+      {payload:{id:'studylab-phone-settings-ads',phone_settings:{carouselEnabled:true,carouselSponsored:true,carouselTitle:'Phone promotion',carouselLink:'/#learn'}}}
+    ]};
+  };
+  for (const file of ['studylab-phone-publishing','studylab-phone-learn','studylab-phone','studylab-announcements','studylab-content'])
+    phone.eval(read('assets/js/' + file + '.js'));
+  await phone.StudyLabContentReady;
+  assert.equal(phoneDocument.querySelector('[data-sl-phone-start]').textContent,'Begin phone study');
+  assert.equal(phoneDocument.querySelector('#live-study-room').hasAttribute('data-sl-phone-unpublished'),true);
+  assert.equal(phoneDocument.querySelector('.sl-phone-dashboard').open,false);
+  assert.equal(phoneDocument.querySelector('[data-discovery-title]').textContent,'Phone promotion');
+  assert.equal(phoneDocument.querySelector('[data-discovery-badge]').textContent,'SPONSORED');
+  assert.equal(phoneDocument.querySelector('#custom-cms-test'),null);
+  phone.history.replaceState(null,'','#learn');
+  phone.dispatchEvent(new phone.HashChangeEvent('hashchange'));
+  assert.equal(phoneDocument.querySelector('#learn h1').textContent,'Phone library');
+  assert.match(phoneDocument.querySelector('#learn a[href="/study-tools.html"]:last-child').textContent,/Mobile revision/);
+  phoneDom.window.close();
   // One failed API request must not suppress the overview stats or its actions.
   ({ dom, w } = await setup(true, { failOverview: true }));
   assert.equal(w.document.querySelector("#sladmin-workspace").hidden, false);

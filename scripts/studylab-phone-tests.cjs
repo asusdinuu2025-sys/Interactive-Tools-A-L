@@ -91,10 +91,33 @@ function navigate(hash) {
 assert.equal(document.getElementById('studyLabHomeNavigation'), null);
 assert.equal(document.querySelectorAll('.sl-phone-nav').length, 1);
 assert.ok(document.querySelector('#home-overview .sl-phone-greeting #homeGreetingName'));
+const settings = document.querySelector('#phone-more .sl-phone-settings');
+assert.ok(settings.querySelector('button svg'));
+assert.equal(document.querySelector('[data-sl-phone-tab="more"] path').getAttribute('d'), 'M4 6h16M4 12h16M4 18h16');
+const desktopTip = document.querySelector('#live-study-room .sl-phone-desktop-tip');
+assert.ok(desktopTip.previousElementSibling.matches('[data-home-room-ranks]'));
 assert.equal(document.querySelector('#homeGreetingName').textContent,'Student');
 assert.equal(document.querySelector('#homeGreetingTime').textContent,'Good morning');
 const homePanel = document.querySelector('#home-overview .homepage-overview-panel');
-assert.deepEqual([...homePanel.children].map(node => node.classList[0]), ['sl-phone-study-card','sl-home-intro-row','sl-discovery-card','sl-phone-quick-tools','sl-phone-dashboard']);
+assert.deepEqual([...homePanel.children].map(node => node.id || node.classList[0]), ['sl-phone-study-card','live-study-room','sl-home-intro-row','slDiscoveryCarousel','sl-phone-quick-tools','sl-phone-dashboard']);
+const profileCard = homePanel.firstElementChild;
+assert.deepEqual([...profileCard.children].slice(1).map(node => node.classList[0]), [
+  'sl-phone-home-banner','sl-phone-study-time','sl-phone-primary','sl-phone-home-occupancy','sl-phone-home-progress'
+]);
+assert.equal(profileCard.querySelector('[data-sl-phone-start]').textContent, 'Start studying now');
+assert.equal(profileCard.querySelector('.sl-phone-home-progress h2').textContent, 'Profile progress');
+assert.equal(profileCard.querySelector('details, summary'), null);
+assert.equal(homePanel.querySelector('.sl-phone-dashboard').open, true);
+let profileAuthRequests = 0;
+window.StudyLabAuthGateway = {open: () => profileAuthRequests++};
+const guestMetrics = [...profileCard.querySelectorAll('.sl-phone-home-metrics > div:not([hidden])')];
+assert.deepEqual(guestMetrics.map(metric => metric.querySelector('dt').textContent), ['Total XP','Followers','Following']);
+for (const metric of guestMetrics) {
+  const button = metric.querySelector('button');
+  assert.equal(button.textContent, 'Sign in / sign up');
+  button.click();
+}
+assert.equal(profileAuthRequests, 3);
 assert.deepEqual([...homePanel.querySelectorAll('.sl-phone-tile')].map(node => node.firstElementChild.nextSibling.textContent.trim().split('Checking')[0].trim()), ['Past Papers','AI Tutor','Lesson Packs','My Tasks','Live Study Room','Rankings']);
 assert.equal(document.querySelector('#home-top [data-theme-toggle]').classList.contains('sl-phone-header-control'), true);
 assert.equal(document.querySelector('#home-top #installStudyLabButton').classList.contains('sl-phone-header-control'), true);
@@ -227,6 +250,11 @@ function feedIdle() {
     assert.equal(controls.contains(people), true);
     assert.equal(controls.contains(composer), true);
     assert.equal(controls.contains(feed.querySelector('.sl-phone-social-tools')), false);
+    const toolbar = feed.querySelector('.sl-phone-social-tools');
+    const friends = toolbar.querySelector('.sl-phone-friends');
+    assert.deepEqual([...toolbar.children].map(item => item.textContent.trim()), ['Chat', 'Friends']);
+    assert.equal(friends.getAttribute('aria-controls'), people.id);
+    assert.equal(friends.getAttribute('aria-expanded'), 'false');
     let viewportHeight = 400;
     Object.defineProperties(stream, {
       scrollHeight: { value: 1200 },
@@ -242,7 +270,18 @@ function feedIdle() {
     scroll(120);
     assert.equal(collapsed(), true);
     assert.equal(controls.hasAttribute('inert'), true);
-    scroll(119);
+    friends.click();
+    await new Promise(resolve => people.addEventListener('toggle', resolve, {once: true}));
+    assert.equal(people.open, true);
+    assert.equal(friends.getAttribute('aria-expanded'), 'true');
+    assert.equal(collapsed(), false);
+    assert.equal(controls.hasAttribute('inert'), false);
+    friends.click();
+    assert.equal(people.open, false);
+    assert.equal(friends.getAttribute('aria-expanded'), 'false');
+    scroll(130);
+    assert.equal(collapsed(), true);
+    scroll(129);
     assert.equal(collapsed(), true);
     scroll(100);
     assert.equal(collapsed(), false);
@@ -270,7 +309,46 @@ function feedIdle() {
     assert.equal(editor.textContent, 'Synthetic unsent draft');
     console.log('PASS: phone isolation, preview scope, Social route loads, retries after an error, reuses the loaded feed, and collapses phone feed controls safely.');
 
-    console.log('PASS: phone isolation, preview scope, Social route loads, retries after an error, and reuses the loaded feed.');
+
+    const keyboardDom = fixture({ua: iphone, width: 320, height: 770, touch: true});
+    const keyboardWindow = keyboardDom.window;
+    try {
+      const keyboardDocument = keyboardWindow.document;
+      const keyboardRoot = keyboardDocument.documentElement;
+      const viewport = new keyboardWindow.EventTarget();
+      const layoutHeight = keyboardWindow.innerHeight;
+      Object.assign(viewport, {height: layoutHeight, offsetTop: 0, scale: 1});
+      Object.defineProperty(keyboardWindow, 'visualViewport', {value: viewport});
+      keyboardWindow.eval(learnScript);
+      keyboardWindow.eval(shellScript);
+      const chatPanel = keyboardDocument.createElement('section');
+      chatPanel.dataset.chatPanel = '';
+      chatPanel.innerHTML = '<div data-chat-list></div><textarea></textarea>';
+      keyboardDocument.body.append(chatPanel);
+      const input = chatPanel.querySelector('textarea');
+      const messages = chatPanel.querySelector('[data-chat-list]');
+      Object.defineProperties(messages, {scrollHeight: {value: 700}, clientHeight: {value: 300}});
+      messages.scrollTop = 398;
+      input.focus();
+      viewport.height = layoutHeight - 250;
+      viewport.offsetTop = 35;
+      viewport.dispatchEvent(new keyboardWindow.Event('resize'));
+      assert.equal(keyboardRoot.hasAttribute('data-sl-phone-keyboard'), true);
+      assert.equal(keyboardRoot.style.getPropertyValue('--sl-phone-viewport-top'), '35px');
+      assert.equal(keyboardRoot.style.getPropertyValue('--sl-phone-keyboard'), '215px');
+      await new Promise(resolve => keyboardWindow.requestAnimationFrame(resolve));
+      assert.equal(messages.scrollTop, 700);
+      messages.scrollTop = 101;
+      viewport.height -= 20;
+      viewport.dispatchEvent(new keyboardWindow.Event('resize'));
+      await new Promise(resolve => keyboardWindow.requestAnimationFrame(resolve));
+      assert.equal(messages.scrollTop, 101);
+      input.blur();
+      await new Promise(resolve => keyboardWindow.requestAnimationFrame(resolve));
+      assert.equal(keyboardRoot.hasAttribute('data-sl-phone-keyboard'), false);
+      assert.equal(keyboardRoot.style.getPropertyValue('--sl-phone-viewport-top'), '0px');
+    } finally { keyboardWindow.close(); }
+    console.log('PASS: phone Chat fits the visible viewport and preserves the scroll position of older messages.');
     const timerDom = fixture({ua: iphone, width: 390, height: 844, touch: true});
     const timerWindow = timerDom.window;
     let timerUser = {id:'timer-fixture',is_anonymous:false};
@@ -335,15 +413,86 @@ function feedIdle() {
     const originalStart=roomDoc.getElementById('joinStudy');
     const manual=roomDoc.createElement('button'); manual.id='slManualOpen'; manual.append(roomDoc.createElement('span'),roomDoc.createElement('small'));
     roomDoc.querySelector('.room-session-actions').after(manual);
+    const chatControl=roomDoc.createElement('button');
+    chatControl.setAttribute('data-chat-button','');
+    chatControl.innerHTML='<span class="study-chat-button-icon"><svg viewBox="0 0 24 24"></svg></span>';
+    const miniControl=roomDoc.createElement('button');
+    miniControl.id='slMiniTimerLauncher';
+    miniControl.innerHTML='<img alt=""><span>Mini timer</span>';
+    roomDoc.body.append(chatControl,miniControl);
     try {
       roomWin.eval(shellScript);
-      assert.equal(roomDoc.querySelector('.sl-session-column').firstElementChild,originalTimer);
+      const timerPanel=roomDoc.getElementById('timerSection');
+      const segments=roomDoc.querySelector('.sl-phone-segments');
+      const timerCard=timerPanel.querySelector('.sl-session-column');
+      const timeCard=timerCard.nextElementSibling;
+      assert.equal(timerCard.firstElementChild,originalTimer);
       assert.equal(roomDoc.getElementById('joinStudy'),originalStart);
-      assert.equal(roomDoc.getElementById('timerSection').nextElementSibling.className,'sl-phone-segments');
-      assert.equal(roomDoc.querySelector('.sl-phone-room-shortcuts #slManualOpen'),manual);
+      assert.equal(segments.nextElementSibling,roomDoc.querySelector('.room-layout'));
+      assert.deepEqual([...segments.children].map(tab=>tab.textContent),['Timer','People','Reports','Tasks','Ranks','Progress']);
+      assert.equal(timeCard.querySelector('#slManualOpen'),manual);
+      assert.equal(timeCard.nextElementSibling.className,'sl-phone-room-tools');
+      assert.deepEqual([...timeCard.nextElementSibling.children],[chatControl,miniControl]);
+      assert.ok(chatControl.querySelector('svg path'));
+      assert.ok(miniControl.querySelector('svg path'));
       assert.equal(roomDoc.querySelectorAll('#sessionTimer').length,1);
-      console.log('PASS: original Study Room timer, start button and manual controls preserved in refined phone layout.');
+      assert.equal(roomDoc.querySelectorAll('#targetHours,#targetMinutes').length,2);
+      assert.equal(roomDoc.querySelector('.room-top').hidden,true);
+      segments.querySelector('[href="#leaderboardSection"]').click();
+      assert.ok(timerPanel.hasAttribute('data-sl-phone-inactive'));
+      assert.equal(segments.querySelector('[aria-current]').textContent,'Ranks');
+      segments.querySelector('[href="#timerSection"]').click();
+      assert.equal(timerPanel.hasAttribute('data-sl-phone-inactive'),false);
+      console.log('PASS: original Study Room timer, mini timer, Chat and manual controls follow the phone card order and route state.');
     } finally {roomWin.close();}
+
+    const guestDom=fixture({ua:iphone,width:390,height:844,touch:true,hash:'#phone-room:timerSection'});
+    const guestWindow=guestDom.window;
+    let guest=null, profile=null, gatewayOpens=0;
+    guestWindow.StudyLabAccount={
+      startup:Promise.resolve(false),
+      ready:new Promise(()=>{}),
+      getUser:()=>guest,
+      getProfile:async()=>profile
+    };
+    guestWindow.StudyLabAuthGateway={open(){gatewayOpens++;}};
+    const settle=()=>new Promise(resolve=>setTimeout(resolve,10));
+    try{
+      guestWindow.eval(shellScript);
+      const fallback=guestWindow.document.querySelector('.sl-phone-room-fallback');
+      const [signIn,complete]=fallback.querySelectorAll('button');
+      await settle();
+      assert.equal(fallback.hidden,false);
+      assert.equal(signIn.hidden,false);
+      assert.equal(complete.hidden,true);
+      signIn.click();
+      assert.equal(gatewayOpens,1);
+      guest={id:'guest-fixture',is_anonymous:true};
+      guestWindow.dispatchEvent(new guestWindow.Event('studylab-home-entered'));
+      await settle();
+      assert.equal(fallback.hidden,false);
+      assert.equal(signIn.hidden,true);
+      assert.equal(complete.hidden,false);
+      assert.equal(guestWindow.document.querySelector('iframe.sl-phone-room-frame'),null);
+      complete.click();
+      await settle();
+      assert.match(guestWindow.document.querySelector('iframe.sl-phone-room-frame').src,/completeProfile=1.*phoneEmbed=1#timerSection$/);
+    }finally{guestWindow.close();}
+
+    const returningDom=fixture({ua:iphone,width:390,height:844,touch:true,hash:'#phone-room:leaderboardSection'});
+    const returningWindow=returningDom.window;
+    returningWindow.StudyLabAccount={
+      startup:Promise.resolve(true),
+      getUser:()=>({id:'completed-guest-fixture',is_anonymous:true}),
+      getProfile:async()=>({profile_completed_at:'2026-12-03T04:30:00Z'})
+    };
+    try{
+      returningWindow.eval(shellScript);
+      await settle();
+      assert.match(returningWindow.document.querySelector('iframe.sl-phone-room-frame').src,/phoneEmbed=1#leaderboardSection$/);
+      assert.equal(returningWindow.document.querySelector('.sl-phone-room-fallback').hidden,true);
+      console.log('PASS: signed-out and Guest Room entry use the offline account and profile fixtures.');
+    }finally{returningWindow.close();}
 
   } finally { dom.window.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

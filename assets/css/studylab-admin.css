@@ -1184,3 +1184,15 @@ html[data-theme="light"] .sladmin-publish {
 .sladmin-popup-recipient-selected{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .sladmin-popup-recipient-selected button{max-width:100%;overflow-wrap:anywhere}
 @media(max-width:500px){.sladmin-popup-recipient-picker{grid-template-columns:minmax(0,1fr)}}
+
+.sladmin-device-scope { margin-bottom: 12px; }
+.sladmin-device-scope button { min-height: 44px; }
+.sladmin-device-scope button[aria-pressed="true"] { background: var(--ad-active, #445fbd); color: white; }
+.sladmin-phone-settings { display: grid; gap: 12px; max-width: 44rem; }
+.sladmin-phone-settings > :is(h3,p) { margin: 0; }
+.sladmin-phone-settings label { display: grid; gap: 5px; }
+.sladmin-phone-settings .sladmin-phone-checkbox {
+  display: flex; flex-direction: row-reverse; align-items: center; justify-content: start; gap: 9px; min-height: 40px;
+}
+.sladmin-phone-settings input[type="checkbox"] { width: 18px; height: 18px; flex: none; }
+.sladmin-phone-settings button { justify-self: start; min-height: 44px; }

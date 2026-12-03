@@ -25,7 +25,9 @@
 
   form.innerHTML = `
     <button class="sl-feed-create-trigger" type="button" aria-label="Click here to bigger view">
-      <span aria-hidden="true">✎</span><span>Create a post · expand editor</span>
+      ${phoneFeed
+        ? '<span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m11 16-4 1 1-4 9.5-9.5a2.1 2.1 0 1 1 3 3z"/></svg></span>'
+        : '<span aria-hidden="true">✎</span>'}<span>Create a post · expand editor</span>
     </button>
     <div class="sl-feed-compose-expanded-head">
       <strong>Create a post</strong>
@@ -569,9 +571,20 @@
     let controls = panel.querySelector(".sl-feed-sortbar");
     if (controls) return controls;
     controls = make("div", "sl-feed-sortbar");
+    if (phoneFeed) {
+      controls.innerHTML = '<span class="sl-feed-sort-label">Community feed</span><select aria-label="Sort posts"><option value="newest" data-feed-sort="newest">Newest</option><option value="popular" data-feed-sort="popular">Popular</option></select>';
+      const sort = controls.querySelector("select");
+      sort.value = sortMode;
+      sort.addEventListener("change", () => {
+        sortMode = sort.value;
+        loadFeed();
+      });
+      stream.before(controls);
+      return controls;
+    }
     controls.innerHTML = '<span class="sl-feed-sort-label">Community feed</span><div role="group" aria-label="Sort posts"><button type="button" data-feed-sort="newest" aria-pressed="true">Newest</button><button type="button" data-feed-sort="popular" aria-pressed="false">Popular</button></div>';
     stream.before(controls);
-    const community=make("button","sl-feed-action sl-social-featured-trigger","Community");community.type="button";community.onclick=()=>openCommunityProfiles();if (!phoneFeed) controls.querySelector("[role=group]").prepend(community);
+    const community=make("button","sl-feed-action sl-social-featured-trigger","Community");community.type="button";community.onclick=()=>openCommunityProfiles();controls.querySelector("[role=group]").prepend(community);
     controls.querySelectorAll("[data-feed-sort]").forEach(button => button.addEventListener("click", () => {
       sortMode = button.dataset.feedSort;
       controls.querySelectorAll("[data-feed-sort]").forEach(item => {
@@ -1613,6 +1626,9 @@
   });
 
   if (phoneControls) {
+    phonePeople?.addEventListener("toggle", () => {
+      if (phonePeople.open) setPhoneControlsCollapsed(false);
+    });
     window.addEventListener("studylab:social-visibility", event => {
       if (event.detail?.open) {
         previousFeedScrollTop = stream.scrollTop;

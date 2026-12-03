@@ -130,12 +130,26 @@
     const toolbar = document.createElement("div");
     toolbar.className = "sl-phone-social-tools";
     toolbar.setAttribute("aria-label", "Social tools");
-    toolbar.append(chat);
+    const friends = document.createElement("button");
+    friends.className = "sl-phone-friends";
+    friends.type = "button";
+    friends.textContent = "Friends";
+    friends.setAttribute("aria-expanded", "false");
+    friends.setAttribute("aria-controls", "slPhoneSocialFriends");
+    toolbar.append(chat, friends);
     feedHead.after(toolbar);
     const community = document.createElement("details");
     community.className = "sl-phone-community";
+    community.id = "slPhoneSocialFriends";
     const summary = document.createElement("summary");
     summary.textContent = "People";
+    summary.hidden = true;
+    const syncFriends = () => friends.setAttribute("aria-expanded", String(community.open));
+    friends.addEventListener("click", () => {
+      community.open = !community.open;
+      syncFriends();
+    });
+    community.addEventListener("toggle", syncFriends);
     const controls = document.createElement("div");
     controls.className = "sl-phone-feed-controls";
     const clip = document.createElement("div");

@@ -59,6 +59,7 @@
 
   const rankRoot = document.querySelector("[data-home-room-ranks]");
   const occupancyNodes = [...document.querySelectorAll("[data-home-room-occupancy]")];
+  const phoneOccupancy = document.querySelector("[data-sl-phone-room-occupancy]");
   const socialButton = document.querySelector("[data-open-home-social]");
 
   socialButton?.addEventListener("click", () => {
@@ -117,6 +118,7 @@
       if (shownInRoom) present.add(row.user_id);
     }
     const count = present.size;
+    if (phoneOccupancy) phoneOccupancy.textContent = count + (count === 1 ? " student studying now" : " students studying now");
     setOccupancy(count === 0
       ? "Be the first to study"
       : count === 1
@@ -125,26 +127,36 @@
   }
   function showUnavailable(message) {
     setOccupancy("Live count unavailable");
+    if (phoneOccupancy) phoneOccupancy.textContent = "Live count unavailable";
     [todayName, weekName].forEach(el => { if (el) el.textContent = message; });
     [todayTime, weekTime].forEach(el => { if (el) el.textContent = "Live ranking unavailable right now"; });
     rankRoot.dataset.rankState = "unavailable";
+    showPhoneWeeklyRank(0);
   }
-  function renderRank(rows, period) {
+  function showPhoneWeeklyRank(position) {
+    const value = document.querySelector("[data-sl-phone-weekly-rank]");
+    if (!value) return;
+    value.textContent = position > 0 ? "#" + position : "";
+    value.parentElement.hidden = !position;
+  }
+  function rankRows(rows, period) {
     const isToday = period === "today";
     const expected = isToday ? dayKey(new Date()) : weekStart(new Date());
     const field = isToday ? "today_seconds" : "week_seconds";
     const bucket = isToday ? "today_date" : "week_start";
     const boundary = startOfDay(expected);
-    const ranked = (rows || []).map(row => ({
+    return (rows || []).map(row => ({
       row,
       score: (row[bucket] === expected ? Number(row[field]) || 0 : 0) +
         ((row.is_studying || row.session_presence_state === "away") ? pendingSeconds(row, boundary) : 0)
     })).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
-    return ranked[0] || null;
   }
   function render(rows) {
     renderOccupancy(rows);
     const personalTime = document.querySelector("[data-sl-phone-today]");
+    const [today] = rankRows(rows, "today");
+    const weekly = rankRows(rows, "week");
+    const [week] = weekly;
     if (personalTime) {
       const user = window.StudyLabAccount?.getUser?.();
       const own = user && !user.is_anonymous && rows.find(row => row.user_id === user.id);
@@ -152,10 +164,21 @@
       const tracked = own ? (own.today_date === day ? Number(own.today_seconds) || 0 : 0) + pendingSeconds(own, startOfDay(day)) : 0;
       personalTime.textContent = user && !user.is_anonymous ? duration(tracked) : "—";
       const start = document.querySelector("[data-sl-phone-start]");
-      if (start) start.textContent = own?.session_active || own?.is_studying ? "Continue studying" : "Start studying";
+      if (start) {
+        const running = Boolean(own?.session_active || own?.is_studying);
+        start.dataset.sessionActive = String(running);
+        start.textContent = running ? "Continue studying" : (start.dataset.idleLabel || "Start studying now");
+      }
+      if (document.querySelector("[data-sl-phone-weekly-rank]")) {
+        // Match the live Study Room's tie order while keeping the existing
+        // Home leader cards and withholding a personal rank until it is earned.
+        const ownRank = own ? weekly.sort((a, b) => b.score - a.score ||
+          String(a.row.display_name || "").localeCompare(String(b.row.display_name || ""), "en", {sensitivity: "base"}) ||
+          String(a.row.user_id || "").localeCompare(String(b.row.user_id || "")))
+          .findIndex(item => item.row.user_id === user.id) + 1 : 0;
+        showPhoneWeeklyRank(ownRank);
+      }
     }
-    const today = renderRank(rows, "today");
-    const week = renderRank(rows, "week");
     if (todayName) {
       todayName.textContent = today?.row?.display_name || fallbackName;
       window.StudyLabNameMark?.decorate(todayName, today?.row?.user_id);

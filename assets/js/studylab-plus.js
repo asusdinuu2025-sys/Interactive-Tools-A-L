@@ -106,7 +106,8 @@ function trackExpiry(expectedUser,expiresAt){
   else {invalidatePublicStyle(expectedUser);changed();}
  },Math.min(delay+100,2147483647));
 }
-function changed(){d.dispatchEvent(new Event("studylab:plus-changed"));}
+let ownAppearanceRead;
+function changed(){ownAppearanceRead=undefined;d.dispatchEvent(new Event("studylab:plus-changed"));}
 function setDemo(on){const u=root.StudyLabAccount?.getUser?.();if(!preview||!eligible(u))return;if(on&&demoUser!==u.id)demoAppearance=appearance(null);demoUser=on?u.id:null;persistDemo();changed();}
 async function adFree(){return false;}
 async function profileState(id){
@@ -122,7 +123,22 @@ async function saveAppearance(cover,frame,extras={},prior){
  if(preview)throw Error("Preview is read-only for real membership. Switch to demo mode.");
  const r=await a.client.rpc("studylab_plus_save_appearance",{p_cover:next.cover,p_frame:next.frame,p_effect:next.effect,p_bubble:next.bubble,p_pet:next.pet,p_timer:next.timer,p_details:next.details,p_pattern:next.pattern,p_card_pattern:next.cardPattern,p_card_glow:next.cardGlow,p_chat_font:next.chatFont});if(r.error||a.getUser()?.id!==u.id)throw Error(r.error?.message||"Session changed.");invalidatePublicStyle(u.id);changed();
 }
-async function ownAppearance(){const a=root.StudyLabAccount;await a?.ready;const state=await profileState(a?.getUser?.()?.id);if(state.active&&!preview)void status();return state;}
+async function ownAppearance(){
+ const a=root.StudyLabAccount;await a?.ready;const id=a?.getUser?.()?.id;
+ if(preview||!id)return profileState(id);
+ if(ownAppearanceRead?.id===id)return ownAppearanceRead.promise;
+ const promise=profileState(id).then(state=>{
+  if(state.active)void status();
+  return state;
+ });
+ ownAppearanceRead={id,promise};
+ try{return await promise;}finally{if(ownAppearanceRead?.promise===promise)ownAppearanceRead=undefined;}
+}
+async function paintOwnAppearance(cover,avatar,isCurrent){
+ const state=await ownAppearance();
+ await loadWallpaper(state.cover);
+ if(isCurrent())paintAppearance(cover,avatar,state);
+}
 async function savePreference(key,value){const s=await ownAppearance();if(!s.active){await open("Premium customization");return false;}const allowed={pet:pets,timer:timerModes,effect:effects,bubble:bubbles};if(!allowed[key]?.includes(value))return false;await saveAppearance(s.cover,s.frame,{[key]:value});return true;}
 function paintFrame(avatar,state){
  avatar.dataset.plusActive=String(state.active);
@@ -542,7 +558,8 @@ async function open(feature){
  const sub=E("p",feature?"Unlock "+String(feature):"All your learning tools stay free. Plus adds more ways to personalize.");
  const banner=E("p",guest?"Browse plans for free. Create an account or sign in before purchasing.":state.active?(state.expires_at?"Plus · Expires "+new Date(state.expires_at).toLocaleDateString():"Complimentary · No expiry"):preview?"Test mode · No real payments or membership changes":"Purchases not available yet.","sl-plus-notice");
  const grid=E("div",null,"sl-plus-grid");
- for(const plus of [false,true]){
+ const planOrder = document.documentElement.hasAttribute('data-sl-phone') ? [true,false] : [false,true];
+ for(const plus of planOrder){
   const card=E("section",null,"sl-plus-plan"+(plus?" is-plus":""));card.append(E("h3",plus?"✦ StudyLab Plus":"StudyLab Free"),E("strong",plus?"Rs. 199 / month":"Rs. 0","sl-plus-price"),E("p",plus?"Choose your billing period":"All essential learning tools"));
   if (plus) {
     const choices = E("div", null, "sl-plus-duration-grid");
@@ -696,5 +713,5 @@ account?.client?.auth?.onAuthStateChange?.((event,session)=>{
 });
 
 async function attachMenu(menu,closeMenu,reposition){const anchor=menu.querySelector('[data-account-action="profile"]');const account=root.StudyLabAccount;const user=account?.getUser?.();if(!anchor||!user?.id)return;const guest=Boolean(user.is_anonymous);const state=guest?normalize(null):preview?await ownAppearance():await status();if(!anchor.isConnected||account.getUser()?.id!==user.id)return;const b=E("button");b.type="button";b.setAttribute("role","menuitem");b.className="sl-plus-menu-entry";const icon=E("span","✦","account-menu-icon");icon.setAttribute("aria-hidden","true");const copy=E("span",null,"account-menu-copy");copy.append(E("strong",state.active?"Plus Studio Customizations":"Explore StudyLab Plus"),E("small",state.active?"Customize your StudyLab appearance":guest?"Preview designs and compare plans":"Explore membership plans"));b.append(icon,copy);b.onclick=()=>{closeMenu();if(state.active)void openStudio("cover");else void open();};anchor.after(b);reposition?.();}
-root.StudyLabPlus=Object.freeze({attachMenu,status,sync,open,adFree,filterSponsored,refreshProfile,clearProfile,decorateName,ownAppearance,savePreference,openStudio,paintPet});
+root.StudyLabPlus=Object.freeze({attachMenu,status,sync,open,adFree,filterSponsored,refreshProfile,clearProfile,decorateName,ownAppearance,paintOwnAppearance,savePreference,openStudio,paintPet});
 })(typeof window!=="undefined"?window:globalThis);

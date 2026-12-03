@@ -126,6 +126,7 @@
   }
   function say(text, isError = false) {
     notice.textContent = text;
+    notice.removeAttribute('data-sl-phone-room-connected');
     notice.style.borderColor = isError ? 'rgba(255,105,105,.35)' : '';
     notice.style.color = isError ? '#ef4444' : '';
   }
@@ -238,13 +239,17 @@
       targetHours.querySelector('option[data-legacy-target="true"]')?.remove();
     }
     hadActiveSession = hasSession;
-    join.textContent = sessionAction === 'start' ? "Starting…" : "Start";
+    join.textContent = sessionAction === 'start' ? "Starting…" :
+      document.documentElement.hasAttribute('data-sl-phone') ? "Start studying" : "Start";
     pause.textContent = sessionAction === 'continue' ? "Continuing…" :
       sessionAction === 'pause' ? "Pausing…" :
       hasSession && !isRunning && !isAway ? "Continue" : "Pause";
     leave.textContent = "End";
     status.textContent = isAway ? "Away" : isRunning ? "Studying" : hasSession ? "Paused" : "Not studying";
     panel.classList.toggle("is-studying", isRunning);
+    if (document.documentElement.hasAttribute('data-sl-phone')) {
+      label.toggleAttribute('data-sl-phone-idle', !hasSession);
+    }
     label.textContent = isAway
       ? "Away · timer continues until the selected target, then pauses"
       : isRunning
@@ -276,7 +281,26 @@
   function setLiveText(node, value) {
     const label = String(value ?? '');
     if (!node) return;
-    if(node.matches('.room-person-card-name')){let text=node.querySelector(":scope > .sl-plus-name-text");if(!text){for(const child of [...node.childNodes])if(child.nodeType===3)child.remove();text=document.createElement("span");text.className="sl-plus-name-text";node.prepend(text);}if(text.textContent!==label)text.textContent=label;return;}if(node.matches('.room-rank-info strong')){let text=[...node.childNodes].find(n=>n.nodeType===3);if(!text){text=document.createTextNode(label);node.prepend(text);}else if(text.nodeValue!==label)text.nodeValue=label;return;}
+    const rankName = node.matches('.room-rank-info strong');
+    const phoneRankName = rankName && document.documentElement.hasAttribute('data-sl-phone');
+    if (phoneRankName || node.matches('.room-person-card-name')) {
+      const className = phoneRankName ? 'sl-phone-rank-name' : 'sl-plus-name-text';
+      let text = node.querySelector(':scope > .' + className);
+      if (!text) {
+        for (const child of [...node.childNodes]) if (child.nodeType === 3) child.remove();
+        text = document.createElement('span');
+        text.className = className;
+        node.prepend(text);
+      }
+      if (text.textContent !== label) text.textContent = label;
+      return;
+    }
+    if (rankName) {
+      const text = [...node.childNodes].find(child => child.nodeType === 3);
+      if (!text) node.prepend(document.createTextNode(label));
+      else if (text.nodeValue !== label) text.nodeValue = label;
+      return;
+    }
     if (node.textContent !== label) node.textContent = label;
   }
   window.addEventListener("studylab:follow-error", event => {
@@ -789,6 +813,7 @@
       });
       await heartbeat();
       say('Connected to the shared Study Room. Attendance and leaderboard updates are live.');
+      if (document.documentElement.hasAttribute('data-sl-phone')) notice.setAttribute('data-sl-phone-room-connected', '');
     } catch (e) {
       console.error(e);
       say('Supabase connection failed: ' + e.message + '. Check the project URL/key, anonymous sign-in, and SQL setup.', true);

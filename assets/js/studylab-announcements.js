@@ -7,6 +7,7 @@
   const account=window.StudyLabAccount || window.StudyLabAdminAPI?.adsAccount?.();
   if(!card&&!account)return;
   const client=account?.client;
+  const phonePublishing = document.documentElement.hasAttribute('data-sl-phone') ? window.StudyLabPhonePublishing : null;
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   const BUCKET="studylab-announcements";
   const MAX_SOURCE=8*1024*1024,MAX_FINAL=2*1024*1024;
@@ -115,7 +116,7 @@
     return client.storage.from(BUCKET).getPublicUrl(path).data?.publicUrl||"";
   }
   function kindLabel(item){
-    return item.kind==="paid-sponsor"?"SPONSORED":item.kind==="feature"?"NEW FEATURE":
+    return ['paid-sponsor','mobile-sponsor'].includes(item.kind)?"SPONSORED":item.kind==="feature"?"NEW FEATURE":
       item.kind==="discover"?"DISCOVER STUDYLAB":"STUDYLAB ANNOUNCEMENT";
   }
   function openProfile(){
@@ -177,6 +178,10 @@
     if(url.pathname==="/"&&url.hash==="#profile"){openProfile();return;}
     if(url.pathname==="/"&&url.hash==="#study-chat"){openChat();return;}
     if(url.pathname==="/"&&url.hash==="#about-studylab"){openAbout();return;}
+    if(phonePublishing && /^\/(?:index\.html)?$/i.test(url.pathname) && /^#learn(?:\/|$)/.test(url.hash)){
+      location.hash=url.hash;
+      return;
+    }
     if(url.pathname===location.pathname&&!url.search&&url.hash){
       const section=document.getElementById(decodeURIComponent(url.hash.slice(1)));
       if(section){
@@ -299,7 +304,29 @@
     return result;
   }
   async function loadAnnouncements(){
-    if(!client||!card)return;
+    if(!card)return;
+    if (phonePublishing) {
+      const settings = phonePublishing.current('ads');
+      const defaults = [
+        {id:'phone-telegram', kind:'discover', title:'StudyLab Telegram Channels', body:'Find A/L study channels and learning resources by subject.',
+          cta_label:'Open channels', target_path:'/#learn/channels', art_key:'announcement'},
+        {id:'phone-library', kind:'feature', title:'Explore the StudyLab library', body:'Find past papers, lesson packs, and interactive simulations.',
+          cta_label:'Browse Learn', target_path:'/#learn', art_key:'science'}
+      ];
+      items = settings.carouselEnabled && settings.carouselTitle && safeDestination(settings.carouselLink) ? [{
+        id:'phone-carousel-promo', kind:settings.carouselSponsored ? 'mobile-sponsor' : 'announcement', title:settings.carouselTitle,
+        body:settings.carouselText, cta_label:settings.carouselCTA || 'Explore', target_path:settings.carouselLink,
+        art_key:settings.carouselImage ? 'none' : 'announcement', design:{media_url:settings.carouselImage}
+      }, ...defaults] : defaults;
+      historyItems = items;
+      current = 0;
+      stopTransition();
+      render();
+      scheduleRotation();
+      document.dispatchEvent(new Event('studylab:announcements-ready'));
+      return;
+    }
+    if(!client)return;
     const generation=++loadGeneration;
     const [{data,error}, sponsors] = await Promise.all([
       readBanners(true), window.StudyLabSponsored?.banners(client) || [],
@@ -338,6 +365,7 @@
     reduced.addEventListener?.("change",()=>{interactionUntil=Date.now()+1200;scheduleRotation();});
     document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleRotation();});
     document.addEventListener("studylab:plus-changed",()=>void loadAnnouncements());
+    if (phonePublishing) window.addEventListener('studylab:phone-settings', loadAnnouncements);
     render();loadAnnouncements();
   }
 

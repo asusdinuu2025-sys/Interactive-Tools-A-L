@@ -195,44 +195,11 @@
       (kind !== 'simulations' || !/past[\s_%20-]+papers/i.test(item.url + ' ' + item.title)));
   }
 
-  function mergePublished(items, records, source, kind, subject) {
-    const types = {packs: 'lesson-pack', simulations: 'simulation', channels: 'telegram'};
-    const byId = new Map(items.filter(item => item.id).map(item => [item.id, item]));
-    const additions = [];
-    for (const record of records || []) {
-      const existing = byId.get(record.id);
-      if (record.hidden || record.deleted) {
-        if (existing) existing.hidden = true;
-        continue;
-      }
-      if (!existing && record.resource_type !== types[kind]) continue;
-      const resource = existing || {};
-      const url = safeURL(record.resource_type === 'simulation'
-        ? 'simulation-viewer.html?id=' + encodeURIComponent(record.id) : record.url, source);
-      const title = record.resource_title || record.title;
-      if (!url || !title) continue;
-      Object.assign(resource, {
-        id: record.id, url, title, description: record.description || '',
-        subject: subject || findSubject(kind === 'channels' ? record.telegram_category : record.subject) || resource.subject,
-        cover: safeURL(record.image, source), order: Number(record.order) || 0,
-        sponsored: kind === 'channels' && record.telegram_category === 'sponsored',
-        hidden: false, published: true
-      });
-      if (!existing) additions.push(resource);
-    }
-    const sorted = [...items, ...additions].filter(item => !item.hidden);
-    if (kind === 'packs') return sorted.sort((a, b) => Number(Boolean(b.published)) - Number(Boolean(a.published)) || b.order - a.order);
-    if (kind === 'channels') return sorted.sort((a, b) => Number(Boolean(b.sponsored)) - Number(Boolean(a.sponsored)) || b.order - a.order);
-    return sorted.sort((a, b) => a.order - b.order);
-  }
-
   function loadPage(kind, page, subject) {
     const key = kind + '/' + page;
     if (sourceCache.has(key)) return sourceCache.get(key);
     const request = (async () => {
       const source = new URL(page, document.baseURI);
-      const published = kind === 'papers'
-        ? Promise.resolve([]) : Promise.resolve(window.StudyLabPublishedResources?.read(page)).catch(() => []);
       const response = await fetch(source.href);
       if (!response.ok) throw new Error('StudyLab resource page is unavailable.');
       // The existing static pages are a catalog source. Their markup is parsed
@@ -240,8 +207,10 @@
       const template = document.createElement('template');
       template.innerHTML = await response.text();
       if (kind === 'papers') return paperItems(template.content, source, subject);
-      const items = catalogItems(template.content, source, kind, subject);
-      return mergePublished(items, await published, source, kind, subject);
+      const items = catalogItems(template.content, source, kind, subject).filter(item => !item.hidden);
+      if (kind === 'packs') return items.sort((a, b) => b.order - a.order);
+      if (kind === 'channels') return items.sort((a, b) => Number(b.sponsored) - Number(a.sponsored) || b.order - a.order);
+      return items.sort((a, b) => a.order - b.order);
     })().catch(error => {
       sourceCache.delete(key);
       throw error;
@@ -289,6 +258,13 @@
       ]) {
         const entry = row({title, href, icon});
         entry.dataset.search = title;
+        library.append(entry);
+      }
+      const mobile = window.StudyLabPhonePublishing?.current('content');
+      if (mobile?.learningLink && mobile.learningLinkLabel) {
+        const entry = row({title: mobile.learningLinkLabel, href: mobile.learningLink,
+          description: mobile.learningLinkDescription, icon: 'folder'});
+        entry.dataset.search = mobile.learningLinkLabel + ' ' + mobile.learningLinkDescription;
         library.append(entry);
       }
       const subjectsHeading = node('h2', '', 'Subjects');
@@ -479,7 +455,8 @@
       rendered = hash;
       const token = ++renderToken;
       const {subject, resource} = route;
-      const heading = resource ? resources[resource].name : subject ? subjects[subject].name : 'Learn your way';
+      const heading = resource ? resources[resource].name : subject ? subjects[subject].name :
+        window.StudyLabPhonePublishing?.current('content').learningTitle || 'Learn your way';
       element.replaceChildren(node('h1', '', heading));
       if (resource === 'saved') showSaved();
       else if (resource) resourceView(resource, subject, token);
@@ -487,6 +464,20 @@
       else searchOverview();
       return true;
     }
+    let publishedContent = '';
+    window.addEventListener('studylab:phone-settings', () => {
+      const content = window.StudyLabPhonePublishing?.current('content');
+      const signature = JSON.stringify([content?.learningTitle, content?.learningLink,
+        content?.learningLinkLabel, content?.learningLinkDescription]);
+      if (signature === publishedContent) return;
+      publishedContent = signature;
+      if (rendered === 'learn') {
+        const restoreFocus = element.contains(document.activeElement) && document.activeElement.type === 'search';
+        rendered = '';
+        render('learn');
+        if (restoreFocus) element.querySelector('input[type="search"]')?.focus({preventScroll:true});
+      }
+    });
 
     return Object.freeze({
       element,
