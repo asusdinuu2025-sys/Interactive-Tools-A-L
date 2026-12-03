@@ -116,6 +116,101 @@
   }
 
   if (!admin && !simulator) document.body.append(nav);
+  // Read-only display of the existing server session, never a second timer engine.
+  if (!room && !admin && !simulator) mountOutsideRoomTimer();
+
+  function mountOutsideRoomTimer() {
+    const mini = link('', roomLink('timerSection'), 'sl-phone-mini sl-phone-away-mini');
+    mini.hidden = true;
+    mini.setAttribute('aria-label', 'Return to your Study Room timer');
+    document.body.append(mini);
+    let account, client, currentId, row, sampledAt = 0, generation = 0, busy = false;
+    let refreshInterval, paintInterval;
+    const fields = 'session_active,is_studying,session_presence_state,session_elapsed_seconds,session_target_seconds,last_heartbeat_at';
+    const format = value => [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60]
+      .map(num => String(num).padStart(2, '0')).join(':');
+    function paint() {
+      const user = account?.getUser?.();
+      const valid = user?.id && !user.is_anonymous && user.id === currentId &&
+        row?.session_active && Date.now() - sampledAt <= 75000 && navigator.onLine !== false;
+      mini.hidden = !valid;
+      root.toggleAttribute('data-sl-phone-away-mini', Boolean(valid));
+      const start = find('[data-sl-phone-start]');
+      if (start) start.textContent = valid ? 'Return to study session' : 'Start studying';
+      if (!valid) return;
+      const base = Math.max(0, Math.floor(Number(row.session_elapsed_seconds) || 0));
+      const target = Number(row.session_target_seconds) || 43200;
+      const heartbeat = Date.parse(row.last_heartbeat_at || '');
+      const away = row.session_presence_state === 'away';
+      let elapsed = base;
+      if ((away || row.is_studying) && Number.isFinite(heartbeat)) {
+        const pending = Math.max(0, Math.floor((Date.now() - heartbeat) / 1000));
+        elapsed += away ? Math.min(pending, Math.max(0, target - base)) : pending;
+      }
+      const status = away ? (elapsed >= target ? 'Target reached' : 'Away · estimated')
+        : row.is_studying ? 'Studying · estimated' : 'Paused';
+      mini.textContent = status + ' · ' + format(elapsed);
+    }
+    function clearState() {
+      generation++;
+      row = null;
+      sampledAt = 0;
+      currentId = null;
+      paint();
+    }
+    async function refresh() {
+      const user = account?.getUser?.();
+      if (!user?.id || user.is_anonymous || navigator.onLine === false) { clearState(); return; }
+      if (user.id !== currentId) { clearState(); currentId = user.id; }
+      if (busy || document.hidden) return;
+      const id = user.id, requestGeneration = generation;
+      busy = true;
+      try {
+        const result = await client.from('study_room_live').select(fields).eq('user_id', id).maybeSingle();
+        if (requestGeneration !== generation || account.getUser()?.id !== id) return;
+        if (result.error) throw result.error;
+        row = result.data || null;
+        sampledAt = Date.now();
+      } catch (_) {
+        if (requestGeneration === generation) { row = null; sampledAt = 0; }
+      } finally {
+        busy = false;
+        paint();
+        if (requestGeneration !== generation && !document.hidden && navigator.onLine !== false &&
+            account?.getUser?.()?.id && !account.getUser().is_anonymous) setTimeout(refresh, 0);
+      }
+    }
+    function pausePolling() {
+      clearInterval(refreshInterval);
+      clearInterval(paintInterval);
+      refreshInterval = paintInterval = null;
+    }
+    function wake() {
+      if (document.hidden) { pausePolling(); return; }
+      if (!refreshInterval) refreshInterval = setInterval(refresh, 60000);
+      if (!paintInterval) paintInterval = setInterval(paint, 1000);
+      refresh();
+    }
+    async function initialize() {
+      account = window.StudyLabAccount;
+      if (!account?.ready || !account.client?.from) return;
+      try { await account.ready; } catch (_) { return; }
+      client = account.client;
+      client.auth?.onAuthStateChange?.((event, session) => {
+        if (event === 'SIGNED_OUT' || (currentId && session?.user?.id !== currentId)) clearState();
+        setTimeout(wake, 0);
+      });
+      document.addEventListener('visibilitychange', wake);
+      addEventListener('pageshow', wake);
+      addEventListener('online', wake);
+      addEventListener('offline', clearState);
+      addEventListener('pagehide', pausePolling);
+      wake();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialize, {once: true});
+    else initialize();
+  }
+
   const viewport = window.visualViewport;
   if (viewport) {
     function updateViewport() {

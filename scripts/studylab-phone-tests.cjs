@@ -155,5 +155,36 @@ function feedIdle() {
     assert.equal(document.querySelector('[data-post-id="synthetic-post"]'), card);
     assert.equal(postReads, 2);
     console.log('PASS: phone isolation, preview scope, Social route loads, retries after an error, and reuses the loaded feed.');
+    const timerDom = fixture({ua: iphone, width: 390, height: 844, touch: true});
+    const timerWindow = timerDom.window;
+    let timerUser = {id:'timer-fixture',is_anonymous:false};
+    let authChange, timerReads=0;
+    timerWindow.StudyLabAccount = {
+      ready: Promise.resolve(), getUser: () => timerUser,
+      client: {
+        auth: {onAuthStateChange(fn) {authChange=fn;}},
+        from(table) {
+          assert.equal(table,'study_room_live');
+          return {select(fields){assert.ok(fields.includes('session_active'));return this;},
+            eq(key,value){assert.equal(key,'user_id');assert.equal(value,'timer-fixture');return this;},
+            async maybeSingle(){timerReads++;return {data:{session_active:true,is_studying:false,session_presence_state:'away',
+              session_elapsed_seconds:90,session_target_seconds:120,last_heartbeat_at:new Date(Date.now()-60000).toISOString()}};}};
+        }
+      }
+    };
+    try {
+      timerWindow.eval(shellScript);
+      await new Promise(resolve=>setTimeout(resolve,25));
+      const mini=timerWindow.document.querySelector('.sl-phone-away-mini');
+      assert.ok(mini);
+      assert.equal(mini.hidden,false);
+      assert.match(mini.textContent,/Target reached · 00:02:00/);
+      assert.ok(timerReads>=1);
+      assert.equal(timerWindow.document.querySelector('[data-sl-phone-start]').textContent,'Return to study session');
+      timerUser=null;
+      authChange('SIGNED_OUT',null);
+      assert.equal(mini.hidden,true);
+      assert.equal(timerWindow.document.documentElement.hasAttribute('data-sl-phone-away-mini'),false);
+    } finally {timerWindow.close();}
   } finally { dom.window.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
