@@ -46,8 +46,15 @@
     color-scheme: var(--tab-scheme) !important;
   }
 
-  /* Preserve Home's repeated doodle artwork and all separate illustration
-     layers. Only replace the ambient background colors and ribbon artwork. */
+  /* Clip the root as well as the body: the body's existing overflow rule
+     alone still lets the viewport scroll sideways on tablet Home. */
+  html[data-sl-tablet]:not([data-sl-phone]):has(#studyLabHomeLayout),
+  html[data-sl-tablet]:not([data-sl-phone]) body:has(#studyLabHomeLayout) {
+    overflow-x: hidden !important;
+    overflow-x: clip !important;
+    overscroll-behavior-x: none;
+  }
+  /* Preserve Home's repeated doodle artwork and separate illustration layers. */
   html[data-sl-tablet]:not([data-sl-phone]) body:has(#studyLabHomeLayout) {
     background: var(--tab-bg) var(--tab-doodle) repeat center top / 660px 660px local !important;
   }
