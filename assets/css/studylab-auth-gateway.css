@@ -59,6 +59,8 @@
 #studylab-auth-gateway .auth-google .auth-arrow{width:18px;height:18px;color:#526b84}
 #studylab-auth-gateway .auth-secure{margin:15px 0 0;color:#8fa4bd;font-size:10px;text-align:center}
 #studylab-auth-gateway .auth-status{margin:18px 0 0;padding:11px 13px;border:1px solid #ff808b40;border-radius:12px;background:#ff556814;color:#ffd0d5;font-size:11px;line-height:1.55}
+#studylab-auth-gateway .auth-retry{margin-top:12px}
+#studylab-auth-gateway .auth-retry[hidden]{display:none!important}
 #studylab-auth-gateway .auth-status[data-type="info"]{border-color:#70cbff38;background:#52acff14;color:#c5eaff}
 #studylab-auth-gateway .auth-footer{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:32px;color:#7188a4;font-size:8px;font-weight:800;letter-spacing:.16em;white-space:nowrap}
 #studylab-auth-gateway .auth-footer i{width:22px;height:1px;background:#9dbce033}

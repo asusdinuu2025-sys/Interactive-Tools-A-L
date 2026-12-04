@@ -242,7 +242,11 @@ async function checkPetPosition() {
     pointer('pointerdown',328,160);
     pointer('pointermove',204,620);
     pointer('pointerup',204,620);
-    const restingTransform = pet.style.transform;
+    const location = () => [pet.style.left,pet.style.top].join(',');
+    assert.equal(pet.style.transform,'translate(-50%, -50%) scale(var(--pet-size, 1))');
+    assert.ok(Number.parseFloat(pet.style.left)>0 && Number.parseFloat(pet.style.top)>0);
+    assert.equal(doc.querySelectorAll('#studylabPetStage > .sl-pet-character').length,1);
+    const restingTransform = location();
     const positionKey = 'studylab-phone-pet-position';
     const savedPosition = w.localStorage.getItem(positionKey);
     assert.ok(savedPosition);
@@ -252,32 +256,40 @@ async function checkPetPosition() {
     themeButton.focus();
     themeButton.click();
     await afterPaint();
-    assert.equal(pet.style.transform,restingTransform);
+    assert.equal(location(),restingTransform);
     for (const hash of ['#learn','#home-overview','#phone-more']) {
       doc.querySelector(`.sl-phone-nav a[href="${hash}"]`).click();
       await afterPaint();
-      assert.equal(pet.style.transform,restingTransform);
+      assert.equal(location(),restingTransform);
     }
 
     panel.getBoundingClientRect = () => rect(500,290);
     launcher.click();
     await afterPaint();
     assert.equal(panel.hidden,false);
-    assert.notEqual(pet.style.transform,restingTransform);
+    assert.notEqual(location(),restingTransform);
     launcher.click();
     await afterPaint();
-    assert.equal(pet.style.transform,restingTransform);
+    assert.equal(location(),restingTransform);
 
     viewport.height = 465;
     viewport.dispatchEvent(new w.Event('resize'));
     await afterPaint();
-    assert.notEqual(pet.style.transform,restingTransform);
+    assert.notEqual(location(),restingTransform);
     assert.equal(w.localStorage.getItem(positionKey),savedPosition);
     viewport.height = 844;
     viewport.dispatchEvent(new w.Event('resize'));
     await afterPaint();
-    assert.equal(pet.style.transform,restingTransform);
-    console.log('PASS: phone pet stays where dragged after clicks and navigation, and restores after the settings panel and keyboard.');
+    assert.equal(location(),restingTransform);
+    const petCss=readFileSync('assets/css/studylab-pet.css','utf8');
+    const stylesheet = doc.createElement('style');
+    stylesheet.textContent = petCss;
+    doc.head.append(stylesheet);
+    assert.notEqual(w.getComputedStyle(pet.parentElement).display,'none');
+    assert.equal(location(),restingTransform);
+    assert.match(petCss,/html\[data-sl-phone\] #studylabPetStage > \.sl-pet-character\s*\{\s*view-transition-name: none !important/);
+    assert.match(petCss,/html\[data-sl-phone\] #studylabPetStage:not\(\.is-disabled\) > \.sl-pet-character\[data-plus-appearance-pending="true"\]/);
+    console.log('PASS: phone pet uses explicit screen coordinates, avoids a separate transition snapshot, preserves drag placement and restores after keyboard/panels.');
   } finally { petDom.window.close(); }
 }
 

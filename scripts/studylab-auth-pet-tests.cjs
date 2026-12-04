@@ -2,6 +2,132 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { JSDOM } = require("jsdom");
 
+const accountSource = fs.readFileSync("assets/js/studylab-account.js", "utf8");
+const gatewaySource = fs.readFileSync("assets/js/studylab-auth-gateway.js", "utf8");
+const intentKey = "studylab-auth-intent";
+const member = {id: "01234567-0000-4000-8000-000000000001", is_anonymous: false};
+const guestUser = {...member, is_anonymous: true};
+const memberProfile = {id: member.id, display_name: "Test student"};
+
+async function checkReturn(options, verify) {
+  const dom = new JSDOM("<!doctype html><body></body>", {
+    url: "https://studylab.example/" + options.path,
+    runScripts: "outside-only",
+    pretendToBeVisual: true
+  });
+  const w = dom.window;
+  const calls = {reads: 0, writes: 0, signOut: [], launch: []};
+  let user = options.user;
+  const client = {
+    auth: {
+      async getSession() {
+        if (new w.URLSearchParams(w.location.hash.slice(1)).has("access_token")) {
+          w.history.replaceState(null, "", w.location.pathname + w.location.search);
+        }
+        return {data: {session: user ? {user} : null}, error: null};
+      },
+      onAuthStateChange() {},
+      async signOut(settings) { calls.signOut.push(settings.scope); user = null; return {error: null}; },
+      async signInWithOAuth(request) { calls.launch.push(["oauth", request]); return {data:{url:"#mock-google"}}; },
+      async linkIdentity(request) { calls.launch.push(["link", request]); return {data:{url:"#mock-google"}}; }
+    },
+    from(table) {
+      assert.equal(table, "studylab_profiles");
+      return {
+        select() { return this; },
+        eq(field, id) { assert.equal(field, "id"); assert.equal(id, user.id); return this; },
+        async maybeSingle() {
+          ++calls.reads;
+          return options.readError && calls.reads === 1
+            ? {data: null, error: Error("Fixture connection lost")}
+            : {data: options.profile || null, error: null};
+        },
+        upsert(row) { assert.equal(row.id, user.id); ++calls.writes; return this; },
+        async single() { return {data: {id: user.id, display_name: "Student1234"}, error: null}; }
+      };
+    }
+  };
+  try {
+    if (options.intent) w.sessionStorage.setItem(intentKey, options.intent);
+    w.supabase = {createClient: () => client};
+    w.console.warn = () => {};
+    w.eval(accountSource);
+    w.eval(gatewaySource);
+    const account = w.StudyLabAccount;
+    const ok = await account.startup;
+    const gateway = w.document.getElementById("studylab-auth-gateway");
+    const status = gateway.querySelector(".auth-status");
+    await verify({w, account, ok, gateway, status, calls});
+  } finally {
+    w.close();
+  }
+}
+
+async function checkAuthReturns() {
+  const lastStep = "#access_token=fixture-only";
+  await checkReturn({path: lastStep, intent: "login", user: member, profile: memberProfile},
+    async ({w, account, ok, gateway, calls}) => {
+      assert.equal(ok, true);
+      assert.equal((await account.ready).id, member.id);
+      assert.equal(gateway.hidden, true);
+      assert.equal(w.sessionStorage.getItem(intentKey), null);
+      assert.equal(calls.reads, 1);
+      assert.equal(calls.writes, 0);
+    });
+  await checkReturn({path: lastStep, intent: "signup", user: member}, ({account, ok, gateway, calls}) => {
+    assert.equal(ok, true);
+    assert.equal(account.getAuthIntent(), "signup", "new profiles retain the onboarding intent");
+    assert.equal(gateway.hidden, true);
+    assert.equal(calls.writes, 1);
+  });
+  await checkReturn({path: lastStep, intent: "signup", user: member, profile: memberProfile},
+    ({account, ok, calls}) => {
+      assert.equal(ok, true);
+      assert.equal(account.getUser().id, guestUser.id);
+      assert.equal(calls.writes, 0, "upgraded Guests keep their cloud profile");
+    });
+  await checkReturn({path: lastStep, intent: "login", user: member, readError: true},
+    async ({ok, gateway, status, calls}) => {
+      assert.equal(ok, false);
+      assert.match(status.textContent, /retry/i);
+      const retry = gateway.querySelector('[data-action="retry"]');
+      assert.equal(retry.hidden, false);
+      retry.click();
+      await new Promise(resolve => setImmediate(resolve));
+      assert.match(status.textContent, /does not have a StudyLab profile/);
+      assert.equal(calls.writes, 0, "retry cannot create a profile from Existing User");
+      assert.deepEqual(calls.signOut, ["local"]);
+    });
+  await checkReturn({path: "?error=access_denied#error_code=access_denied", intent: "login"},
+    ({w, ok, gateway, status}) => {
+      assert.equal(ok, false);
+      assert.equal(gateway.querySelector('[data-screen="login"]').hidden, false);
+      assert.match(status.textContent, /cancelled/);
+      assert.equal(w.location.href, "https://studylab.example/");
+      assert.equal(w.sessionStorage.getItem(intentKey), null);
+    });
+  await checkReturn({path: "#error_code=identity_already_exists", intent: "signup", user: guestUser, profile: memberProfile},
+    async ({w, account, ok, gateway, status, calls}) => {
+      assert.equal(ok, true);
+      assert.equal(gateway.querySelector('[data-screen="signup"]').hidden, false);
+      assert.match(status.textContent, /already connected.*Existing User/);
+      assert.equal(account.getUser().is_anonymous, true);
+      assert.equal(calls.writes, 0);
+      await account.signInWithGoogle("signup");
+      assert.equal(calls.launch[0][0], "link");
+      assert.equal(calls.launch[0][1].options.redirectTo, w.location.origin + "/");
+      await account.signInWithGoogle("login");
+      assert.equal(calls.launch[1][0], "oauth");
+      assert.equal(w.location.hash, "#mock-google");
+    });
+  await checkReturn({path: lastStep, intent: "login"}, ({ok, gateway, status}) => {
+    assert.equal(ok, false);
+    assert.equal(gateway.querySelector('[data-screen="login"]').hidden, false);
+    assert.match(status.textContent, /same browser/);
+  });
+  console.log("PASS: shared Google returns, onboarding, Guest linking, cancellation, local sign-out, and safe profile retry.");
+}
+
 async function main() {
   const dom = new JSDOM("<!doctype html><body><div id='studylabPetStage'><span>Roaming pet speech</span></div></body>", {
     url: "https://studylab.example/",
@@ -20,7 +146,7 @@ async function main() {
       getUser: () => guest,
       signInWithGoogle: async intent => googleIntents.push(intent)
     };
-    w.eval(fs.readFileSync("assets/js/studylab-auth-gateway.js", "utf8"));
+    w.eval(gatewaySource);
     await w.StudyLabAccount.startup;
 
     const gateway = w.document.getElementById("studylab-auth-gateway");
@@ -57,6 +183,18 @@ async function main() {
       click("google-" + screen);
     }
     assert.deepEqual(googleIntents, ["login", "signup"]);
+    w.dispatchEvent(new w.PageTransitionEvent("pageshow", {persisted: true}));
+    assert.equal(gateway.querySelector('[data-action="google-signup"]').disabled, false);
+    assert.match(gateway.querySelector(".auth-status").textContent, /didn’t finish/);
+
+    const iframe = w.document.createElement("iframe");
+    iframe.src = "/study-room.html?phoneEmbed=1";
+    w.document.body.append(iframe);
+    iframe.contentWindow.StudyLabAccount = w.StudyLabAccount;
+    iframe.contentWindow.eval(gatewaySource);
+    iframe.contentWindow.StudyLabAuthGateway.open("login");
+    assert.equal(iframe.contentDocument.getElementById("studylab-auth-gateway"), null);
+    assert.equal(gateway.querySelector('[data-screen="login"]').hidden, false);
 
     w.localStorage.setItem("studylab-pet-bubble", "false");
     w.localStorage.setItem("studylab-pet-eye", "pink");
@@ -83,7 +221,7 @@ async function main() {
   console.log("PASS: account labels and icons, login and signup routing, scroll themes, dismiss placement and pet visibility.");
 }
 
-main().catch(error => {
+main().then(checkAuthReturns).catch(error => {
   console.error(error);
   process.exitCode = 1;
 });

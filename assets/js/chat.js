@@ -267,10 +267,10 @@
   }
   function markChatSeen(){const timestamps=[...messagesById.values()].map(r=>Date.parse(r.created_at)).filter(Number.isFinite);notificationState.seen=Math.max(notificationState.seen,...timestamps, timestamps.length?0:(notificationState.seen||Date.now()));saveNotifications();setUnread(0);clearToasts();}
   function reconcileUnread(rows){if(!notificationState.enabled||isOpen&&!document.hidden){markChatSeen();return;}setUnread(rows.filter(r=>r.user_id!==userId&&Date.parse(r.created_at)>notificationState.seen).length);}
-  function pumpToasts(){if(!notificationState.enabled||document.hidden||isOpen||document.documentElement.dataset.slFocus==="on"){clearToasts();return;}
+  function pumpToasts(){if(!notificationState.enabled||document.hidden||isOpen){clearToasts();return;}
     while(toastTimers.size<2&&toastQueue.length){const row=toastQueue.shift(),item=document.createElement("button");item.type="button";item.className="sl-chat-toast";item.dataset.chatToastId=String(row.id);const name=document.createElement("strong"),body=document.createElement("span");name.textContent=String(row.nickname||"Student");body.textContent=String(row.message||"New attachment");item.append(name,body);item.onclick=()=>setOpen(true);toastHost.append(item);const timer=setTimeout(()=>{toastTimers.delete(row.id);item.remove();pumpToasts();},3000);toastTimers.set(row.id,timer);}
   }
-  function canPreview(){return notificationState.enabled&&!document.hidden&&!isOpen&&document.documentElement.dataset.slFocus!=="on"&&window.StudyLabAccount?.getUser?.()?.id===notificationUser;}
+  function canPreview(){return notificationState.enabled&&!document.hidden&&!isOpen&&window.StudyLabAccount?.getUser?.()?.id===notificationUser;}
   function schedulePreview(delay=0){if(previewTimer||previewBusy||!previewPending.size||!canPreview())return;previewTimer=setTimeout(()=>{previewTimer=0;void flushPreviews();},delay);}
   async function flushPreviews(){
     if(!canPreview()||!client){clearToasts();return;}
@@ -290,7 +290,6 @@
   paintMute();
   muteButton?.addEventListener("click",()=>{if(!notificationUser)return;notificationState.enabled=!notificationState.enabled;markChatSeen();paintMute();});
   window.addEventListener("storage",e=>{if(notificationUser&&e.key===notifyKey()){readNotificationState();clearToasts();reconcileUnread([...messagesById.values()]);}});
-  window.addEventListener("studylab-workspace-settings",()=>{if(document.documentElement.dataset.slFocus==="on")clearToasts();});
   document.addEventListener("visibilitychange",()=>{clearToasts();if(!document.hidden){if(isOpen)markChatSeen();else if(client)void syncChatSnapshot();}});
   let lastSentAt = 0;
   let messagesById = new Map();
