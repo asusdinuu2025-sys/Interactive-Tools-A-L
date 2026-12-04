@@ -524,7 +524,7 @@
       if (api.connectedPreview) feedback.textContent += " · Use the live dashboard to make changes";
       rows.replaceChildren();
       for (const setting of services) {
-        const labels={chat:["Live Chat","Control platform messaging"],social:["StudyLab Social","Control community posts and interactions"],manual_study:["Add Missed Study Time","Pause new manual study entries and edits for all users. Existing reports and the live timer are unaffected."]};
+        const labels={entry_account_prompt:["Welcome sign-in prompt","Show sign-in and sign-up on first entry. When disabled, visitors enter with Guest access and can still sign in from the account menu."],entry_profile_prompt:["Home profile completion prompt","Show the automatic profile prompt on Home. Students can still complete or edit their profile, and Study Room keeps its existing entry requirements."],chat:["Live Chat","Control platform messaging"],social:["StudyLab Social","Control community posts and interactions"],manual_study:["Add Missed Study Time","Pause new manual study entries and edits for all users. Existing reports and the live timer are unaffected."]};
         const [name,description]=labels[setting.feature]||[setting.feature,"Platform service"];
         const row = element("section", null, "slgrowth-control");
         const label = element("div");
@@ -543,7 +543,7 @@
         action.setAttribute("aria-label",(setting.enabled?"Disable ":"Enable ")+name);
         action.addEventListener("click", async () => {
           let message = "";
-          if (setting.enabled) {
+          if (setting.enabled && !setting.feature.startsWith("entry_")) {
             message = window.prompt("Disable " + name + "? Enter an optional maintenance message, then select OK.",setting.feature==="manual_study"?"This service is temporarily disabled.":"");
             if (message === null) return;
             if (message.length > 300) {

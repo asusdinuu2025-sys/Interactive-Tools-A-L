@@ -221,6 +221,18 @@ async function setup(admin = true, options = {}) {
   click("Enable");
   await wait();
   assert.ok((await w.StudyLabAdminAPI.platformStatus()).every(setting => setting.enabled));
+  for (const [label, feature, other] of [
+    ["Welcome sign-in prompt", "entry_account_prompt", "entry_profile_prompt"],
+    ["Home profile completion prompt", "entry_profile_prompt", "entry_account_prompt"]
+  ]) {
+    w.document.querySelector('[aria-label="Disable ' + label + '"]').click();
+    await wait();
+    const settings = await w.StudyLabAdminAPI.platformStatus();
+    assert.equal(settings.find(s => s.feature === feature).enabled, false);
+    assert.equal(settings.find(s => s.feature === other).enabled, true);
+    w.document.querySelector('[aria-label="Enable ' + label + '"]').click();
+    await wait();
+  }
   const manualAction=()=>w.document.querySelector('[aria-label$="Add Missed Study Time"]');assert.ok(manualAction());manualAction().click();await wait();assert.equal((await w.StudyLabAdminAPI.platformStatus()).find(s=>s.feature==="manual_study").enabled,false);assert.equal((await w.StudyLabAdminAPI.platformStatus()).find(s=>s.feature==="chat").enabled,true);manualAction().click();await wait();assert.equal((await w.StudyLabAdminAPI.platformStatus()).find(s=>s.feature==="manual_study").enabled,true);assert.ok(!calls.includes("studylab_admin_set_feature"));
   click("Content");
   await wait();

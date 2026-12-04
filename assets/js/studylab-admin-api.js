@@ -19,6 +19,8 @@
     {feature: "chat", enabled: true, message: ""},
     {feature: "social", enabled: true, message: ""},
     {feature: "manual_study", enabled: true, message: ""},
+    {feature: "entry_account_prompt", enabled: true, message: ""},
+    {feature: "entry_profile_prompt", enabled: true, message: ""},
     ...Object.keys(homeDashboardCards).map(feature => ({feature, enabled: true, message: ""})),
   ];
   let state, user, seed, livePreviewStats = null, livePreviewError = null;
@@ -732,7 +734,8 @@
     homeDashboardCards,
     platformStatus: async () => {
       requireAccess();
-      if (preview) return clone(state.platformFeatures || defaultPlatformFeatures);
+      if (preview) return clone(defaultPlatformFeatures.map(setting =>
+        state.platformFeatures?.find(saved => saved.feature === setting.feature) || setting));
       const { data, error } = await client.rpc("studylab_platform_status");
       if (error?.code === "PGRST202" || error?.code === "42883") {
         throw Error("Chat and Social controls need the platform-controls migration on this database.");
@@ -757,8 +760,8 @@
       if (maintenanceMessage.length > 300) throw Error("Use a maintenance message of 300 characters or fewer.");
       if (connectedPreview) throw Error("Feature controls require the live dashboard.");
       if (preview) {
-        state.platformFeatures = (state.platformFeatures || defaultPlatformFeatures).map(setting =>
-          setting.feature === feature ? {feature, enabled, message: maintenanceMessage} : setting);
+        state.platformFeatures = [...(state.platformFeatures || defaultPlatformFeatures).filter(setting =>
+          setting.feature !== feature), {feature, enabled, message: maintenanceMessage}];
         audit(enabled ? "Enable feature" : "Disable feature",feature);
         persist();
         return;

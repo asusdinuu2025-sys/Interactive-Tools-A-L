@@ -949,7 +949,8 @@
       if (requireFullProfile && !isFullComplete(p)) {
         await openModal();
         showStudyRoomGateToast();
-      } else if (!requireFullProfile && !isBasicComplete(p)) {
+      } else if (!requireFullProfile && !isBasicComplete(p) &&
+          await window.StudyLabAuthGateway?.promptEnabled?.("entry_profile_prompt") !== false) {
         await openModal();
       }
       onboardingAuthIntent = "";

@@ -13,8 +13,12 @@ if (window.parent !== window && new URLSearchParams(location.search).get("phoneE
 }
 const root=document.createElement("div");root.id="studylab-auth-gateway";root.hidden=true;
 const systemTheme=window.matchMedia?window.matchMedia("(prefers-color-scheme: light)"):null;
-function syncAuthTheme(){root.dataset.authTheme=systemTheme&&systemTheme.matches?"light":"dark";}
+function syncAuthTheme(){
+  root.dataset.authTheme=document.documentElement.dataset.theme ||
+    (systemTheme?.matches ? "light" : "dark");
+}
 syncAuthTheme();
+new MutationObserver(syncAuthTheme).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
 if(systemTheme){if(systemTheme.addEventListener)systemTheme.addEventListener("change",syncAuthTheme);else if(systemTheme.addListener)systemTheme.addListener(syncAuthTheme);}
 const authIcon = (className, path) => `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
 const backIcon = authIcon("auth-button-icon", "m10 6-6 6 6 6m-6-6h15");
@@ -186,6 +190,28 @@ function open(intent){
   show();
   view(intent==="signup"||intent==="login"?intent:"welcome");
 }
-window.StudyLabAuthGateway={open};
-if(account.startup&&typeof account.startup.then==="function")account.startup.then(ok=>{if(!ok||account.getAuthReturn?.())showStartup();});else showStartup();
+let entrySettings;
+function promptEnabled(feature){
+  entrySettings ||= Promise.race([
+    Promise.resolve().then(()=>account.client?.rpc("studylab_platform_status"))
+      .then(result=>Array.isArray(result?.data)&&!result.error?result.data:[])
+      .catch(()=>[]),
+    new Promise(resolve=>setTimeout(()=>resolve([]),1800))
+  ]);
+  return entrySettings.then(settings=>settings.find(setting=>setting.feature===feature)?.enabled!==false);
+}
+window.StudyLabAuthGateway={open,promptEnabled};
+if(account.startup&&typeof account.startup.then==="function")account.startup.then(async ok=>{
+  if(ok&&!account.getAuthReturn?.())return;
+  if(!account.getAuthReturn?.()&&!account.getStartupError?.() &&
+      /^\/(?:index\.html)?$/i.test(location.pathname) &&
+      !(await promptEnabled("entry_account_prompt")) && root.hidden){
+    try{
+      if(!account.getUser?.()?.id)await account.continueAsGuest();
+      if(root.hidden)window.dispatchEvent(new Event("studylab-home-entered"));
+      return;
+    }catch(_){/* Keep manual account entry available if Guest access fails. */}
+  }
+  showStartup();
+});else showStartup();
 })();
