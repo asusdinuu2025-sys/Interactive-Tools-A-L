@@ -249,8 +249,8 @@
   const styleLink = document.createElement("link");
   styleLink.rel = "stylesheet";
   styleLink.href = document.currentScript
-    ? new URL("../css/studylab-pet.css?v=phone-render-v3", document.currentScript.src).href
-    : new URL("assets/css/studylab-pet.css?v=phone-render-v3", document.baseURI).href;
+    ? new URL("../css/studylab-pet.css?v=phone-render-v4", document.currentScript.src).href
+    : new URL("assets/css/studylab-pet.css?v=phone-render-v4", document.baseURI).href;
   document.head.appendChild(styleLink);
   }
 

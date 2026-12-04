@@ -1331,6 +1331,9 @@ body.study-room-page #studylabPetLauncher { display:none !important; visibility:
 
 /* Phone-only: avoid a separate view-transition/GPU snapshot for the moving
    character. The bubble and body share the same stage and screen coordinates. */
+html[data-sl-phone][data-sl-focus="on"] #studylabPetStage {
+  display: none !important;
+}
 html[data-sl-phone] #studylabPetStage > .sl-pet-character {
   view-transition-name: none !important;
   will-change: auto;
