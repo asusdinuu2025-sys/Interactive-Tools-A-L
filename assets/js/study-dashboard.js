@@ -853,6 +853,7 @@
         focusSearch();
       }
     });
+    window.dispatchEvent(new Event("studylab:quick-access-ready"));
   }
 
   function makeQuickItem(item, type) {

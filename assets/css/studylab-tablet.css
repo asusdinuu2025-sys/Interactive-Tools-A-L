@@ -63,6 +63,103 @@
     filter: none !important;
   }
 
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar .sl-home-quick-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px !important;
+    padding-top: 8px;
+    border-top: 1px solid var(--tab-line);
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar .sl-tablet-sidebar-tool {
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 5px 10px !important;
+    gap: 8px !important;
+    border: 1px solid var(--tab-line) !important;
+    border-radius: 11px !important;
+    background: var(--tab-secondary) !important;
+    color: var(--tab-text) !important;
+    box-shadow: var(--tab-edge) !important;
+    font: 700 .83rem/1.2 system-ui, sans-serif !important;
+    cursor: pointer;
+    transform: none !important;
+    animation: none !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar .sl-tablet-sidebar-tool > :first-child {
+    display: grid !important;
+    place-items: center;
+    flex: 0 0 20px !important;
+    inline-size: 20px !important;
+    block-size: 20px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    color: var(--tab-accent) !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-tablet-sidebar-tool svg {
+    width: 19px !important;
+    height: 19px !important;
+    stroke: currentColor;
+    filter: none !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar:not(.is-collapsed) .sl-tablet-sidebar-tool > :nth-child(2) {
+    display: block !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar.is-collapsed .sl-tablet-sidebar-tool {
+    justify-content: center !important;
+    padding-inline: 0 !important;
+    gap: 0 !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar.is-collapsed .sl-tablet-sidebar-tool > :nth-child(2) {
+    display: none !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-tablet-sidebar-tool[aria-expanded="true"] {
+    border-color: var(--tab-accent) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-tablet-sidebar-tool:focus-visible {
+    outline: 2px solid var(--tab-accent);
+    outline-offset: -2px;
+  }
+
+  html[data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, .85fr) !important;
+    align-items: start;
+    min-height: 0;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row:not(:has(.slws-home-continue:not([hidden]))) > .sl-home-intro-copy,
+  html[data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row > .sl-discovery-card {
+    grid-column: 1 / -1;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row > .slws-home-continue {
+    width: min(100%, 340px);
+    justify-self: end;
+    margin: 0;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) #home-overview .slws-home-continue .slws-resource {
+    background: var(--tab-secondary) !important;
+    border-color: var(--tab-line) !important;
+  }
+  @media (max-width: 610px) {
+    html[data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    html[data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row > .slws-home-continue {
+      justify-self: start;
+    }
+  }
+
   /* Disable backdrop sampling for the whole tablet shell, including overlays
      inserted after page load. The doodles use separate SVGs, masks and filters. */
   html[data-sl-tablet]:not([data-sl-phone]),

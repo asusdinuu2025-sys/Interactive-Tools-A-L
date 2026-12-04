@@ -29,7 +29,7 @@
   if (!forceTablet && !(touch && (iPad || androidTablet))) return;
   if (preview && view === 'phone') return;
 
-  const styles = ['studylab-tablet.css?v=2'];
+  const styles = ['studylab-tablet.css?v=3'];
   if (location.pathname === '/' || /(?:^|\/)index(?:\.html)?\/?$/i.test(location.pathname)) {
     styles.push('studylab-phone-social.css?v=4');
   }
