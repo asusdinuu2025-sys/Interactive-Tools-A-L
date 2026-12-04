@@ -12,6 +12,17 @@
    Inlined into the document head; no external CSS, canvas, GIF or runtime animation library. */
 html { background: #061226; }
 html[data-theme="light"] { background: #d9eaf6; }
+html[data-sl-phone][data-sl-phone-mounting] body > :not(#sl-boot-loader):not(#studylabLoader):not(script):not(style) {
+  visibility: hidden !important;
+}
+html[data-sl-phone].sl-booting::before { background: #0e1527; }
+html[data-sl-phone][data-theme="light"].sl-booting::before { background: #f3f6fb; }
+html[data-sl-phone].sl-booting #sl-boot-loader::before {
+  background: #0e1527;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-sl-phone][data-theme="light"].sl-booting #sl-boot-loader::before { background: #f3f6fb; }
 
 /* The website stays mounted underneath the translucent blur rather than being hidden. */
 html::before {

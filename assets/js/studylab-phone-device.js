@@ -56,6 +56,9 @@
   };
 
   root.dataset.slPhone = 'true';
+  // Keep the shared desktop markup out of the first phone paint. The phone
+  // shell releases this gate after its route and navigation have been mounted.
+  root.dataset.slPhoneMounting = 'true';
   const viewport = document.querySelector('meta[name=viewport]');
   if (viewport && !viewport.content.includes('viewport-fit')) viewport.content += ', viewport-fit=cover';
   const styles = ['studylab-phone.css?v=18'];
