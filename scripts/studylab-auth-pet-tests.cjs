@@ -9,6 +9,50 @@ const member = {id: "01234567-0000-4000-8000-000000000001", is_anonymous: false}
 const guestUser = {...member, is_anonymous: true};
 const memberProfile = {id: member.id, display_name: "Test student"};
 
+async function checkEntryPrompts() {
+  for (const [welcome, profile] of [[false, true], [true, false], [false, false]]) {
+    const dom = new JSDOM('<html data-theme="light"><body></body></html>', {
+      url: "https://studylab.example/", runScripts: "outside-only", pretendToBeVisual: true
+    });
+    const w = dom.window;
+    let guest = null;
+    let policyReads = 0;
+    let entered = 0;
+    w.matchMedia = () => ({matches: false, addEventListener() {}});
+    w.addEventListener("studylab-home-entered", () => entered++);
+    w.StudyLabAccount = {
+      startup: Promise.resolve(false),
+      getUser: () => guest,
+      async continueAsGuest() { guest = guestUser; },
+      client: {async rpc(name) {
+        assert.equal(name, "studylab_platform_status");
+        ++policyReads;
+        return {data:[
+          {feature:"entry_account_prompt", enabled:welcome},
+          {feature:"entry_profile_prompt", enabled:profile}
+        ]};
+      }}
+    };
+    try {
+      w.eval(gatewaySource);
+      await new Promise(resolve => setImmediate(resolve));
+      const gateway = w.document.getElementById("studylab-auth-gateway");
+      assert.equal(gateway.dataset.authTheme, "light");
+      assert.equal(gateway.hidden, !welcome);
+      assert.equal(entered, welcome ? 0 : 1);
+      assert.equal(Boolean(guest), !welcome);
+      assert.equal(await w.StudyLabAuthGateway.promptEnabled("entry_profile_prompt"), profile);
+      assert.equal(policyReads, 1);
+      w.StudyLabAuthGateway.open("login");
+      assert.equal(gateway.querySelector('[data-screen="login"]').hidden, false);
+      w.StudyLabAuthGateway.open("signup");
+      assert.equal(gateway.querySelector('[data-screen="signup"]').hidden, false);
+    } finally {
+      w.close();
+    }
+  }
+}
+
 async function checkReturn(options, verify) {
   const dom = new JSDOM("<!doctype html><body></body>", {
     url: "https://studylab.example/" + options.path,
@@ -64,6 +108,7 @@ async function checkReturn(options, verify) {
 }
 
 async function checkAuthReturns() {
+  await checkEntryPrompts();
   const lastStep = "#access_token=fixture-only";
   await checkReturn({path: lastStep, intent: "login", user: member, profile: memberProfile},
     async ({w, account, ok, gateway, calls}) => {
@@ -148,6 +193,7 @@ async function main() {
     };
     w.eval(gatewaySource);
     await w.StudyLabAccount.startup;
+    await new Promise(resolve => setImmediate(resolve));
 
     const gateway = w.document.getElementById("studylab-auth-gateway");
     const roamingPet = w.document.getElementById("studylabPetStage");

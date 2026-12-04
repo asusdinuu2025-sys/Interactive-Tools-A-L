@@ -192,12 +192,15 @@ function open(intent){
 }
 let entrySettings;
 function promptEnabled(feature){
-  entrySettings ||= Promise.race([
-    Promise.resolve().then(()=>account.client?.rpc("studylab_platform_status"))
-      .then(result=>Array.isArray(result?.data)&&!result.error?result.data:[])
-      .catch(()=>[]),
-    new Promise(resolve=>setTimeout(()=>resolve([]),1800))
-  ]);
+  if(!entrySettings) {
+    let deadline;
+    entrySettings = Promise.race([
+      Promise.resolve().then(()=>account.client?.rpc("studylab_platform_status"))
+        .then(result=>Array.isArray(result?.data)&&!result.error?result.data:[])
+        .catch(()=>[]),
+      new Promise(resolve=>{deadline=setTimeout(()=>resolve([]),1800);})
+    ]).finally(()=>clearTimeout(deadline));
+  }
   return entrySettings.then(settings=>settings.find(setting=>setting.feature===feature)?.enabled!==false);
 }
 window.StudyLabAuthGateway={open,promptEnabled};
@@ -212,6 +215,6 @@ if(account.startup&&typeof account.startup.then==="function")account.startup.the
       return;
     }catch(_){/* Keep manual account entry available if Guest access fails. */}
   }
-  showStartup();
+  if(root.hidden)showStartup();
 });else showStartup();
 })();
