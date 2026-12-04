@@ -29,15 +29,13 @@ assert.ok(!analytics.includes("exportStudyHistory"),"Removed CSV export handler 
 assert.ok(!analytics.includes('anchor.download="studylab-study-history.csv"'));
 assert.ok(!analytics.includes("cloudSessions.slice(0,25)"));
 
-// 3. Long names and five-phone-item nav cannot resize or wrap cards.
+// 3. Long names and the five-item horizontal nav must fit without wrapping.
 assert.ok(roomCss.includes("text-overflow:ellipsis!important"));
 assert.ok(roomCss.includes("white-space:nowrap!important"));
 assert.ok(roomCss.includes(".room-person-card-name-row .room-person-card-name"));
 assert.ok(room.includes("liveName.title=r.display_name||'Student'"),
   "Full long name must still be available in tooltip");
-assert.ok(roomCss.includes("@media(max-width:600px)"));
-assert.ok(roomCss.includes("grid-template-columns:repeat(5,minmax(0,1fr))!important"));
-assert.ok(roomCss.includes("grid-auto-flow:column!important"));
+assert.match(roomCss, /@media\(max-width:760px\)\s*\{\s*body\.study-room-page \.room-layout\.sl-room-shell \.sl-room-nav\s*\{[^}]*grid-template-columns:repeat\(5,minmax\(0,1fr\)\)!important;[^}]*grid-auto-flow:column!important/);
 
 // 4. Account deletion: one anonymized profile row retained, not login or data.
 assert.ok(archive.includes("drop constraint if exists studylab_profiles_id_fkey"),

@@ -12,6 +12,17 @@
    Inlined into the document head; no external CSS, canvas, GIF or runtime animation library. */
 html { background: #061226; }
 html[data-theme="light"] { background: #d9eaf6; }
+html[data-sl-phone][data-sl-phone-mounting] body > :not(#sl-boot-loader):not(#studylabLoader):not(script):not(style) {
+  visibility: hidden !important;
+}
+html[data-sl-phone].sl-booting::before { background: #0e1527; }
+html[data-sl-phone][data-theme="light"].sl-booting::before { background: #f3f6fb; }
+html[data-sl-phone].sl-booting #sl-boot-loader::before {
+  background: #0e1527;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-sl-phone][data-theme="light"].sl-booting #sl-boot-loader::before { background: #f3f6fb; }
 
 /* The website stays mounted underneath the translucent blur rather than being hidden. */
 html::before {
@@ -233,8 +244,9 @@ html.sl-first-intro #sl-boot-loader {
 </script>
 <!-- /StudyLab early appearance/loading -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <script src="assets/js/studylab-phone-device.js?v=15"></script>
-  <script src="assets/js/studylab-phone.js?v=14" defer></script>
+  <script src="assets/js/studylab-tablet-device.js?v=1"></script>
+  <script src="assets/js/studylab-phone-device.js?v=19"></script>
+  <script src="assets/js/studylab-phone.js?v=18" defer></script>
   <title>General English Past Papers — Study-Lab</title>
   <meta name="description" content="G.C.E A/L General English past papers linked to ALapiEdu." />
   <link rel="stylesheet" href="assets/css/main.css" />

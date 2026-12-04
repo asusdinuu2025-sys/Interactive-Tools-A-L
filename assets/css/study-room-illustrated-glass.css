@@ -727,8 +727,8 @@ body.study-room-page[data-room-theme] .room-people-grid .room-person-card-name-r
   flex:0 0 auto;
 }
 
-/* Five navigation buttons, including Home, one row on phones only. */
-@media(max-width:600px){
+/* The horizontal rail has five buttons, including Home. */
+@media(max-width:760px){
   body.study-room-page .room-layout.sl-room-shell .sl-room-nav{
     display:grid!important;
     grid-template-columns:repeat(5,minmax(0,1fr))!important;

@@ -43,7 +43,7 @@ const plusCode=fs.readFileSync(path.join(__dirname,"../assets/js/studylab-plus.j
 const plusCss=fs.readFileSync(path.join(__dirname,"../assets/css/studylab-plus.css"),"utf8");
 for (const cover of covers.slice(1)) {
   const file=wallpaperFiles.find(file=>path.parse(file).name===cover);
-  const source=file ? `url("../img/profile-wallpapers/${file}")` : "linear-gradient(";
+  const source=file ? `url("/assets/img/profile-wallpapers/${file}")` : "linear-gradient(";
   assert.ok(plusCss.includes(`[data-plus-cover="${cover}"]{--sl-plus-wallpaper:${source}`));
 }
 assert.match(plusCode,/sl-plus-plans/);

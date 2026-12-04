@@ -15,6 +15,8 @@ let currentUser = {id: own, is_anonymous: true};
 let roomRefresh;
 let trackedResult;
 let occupancyFails = false;
+let authOpened = 0;
+const connectionRequests = [];
 const now = new Date();
 const today = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -32,8 +34,10 @@ document.documentElement.dataset.slPhone = 'true';
 window.matchMedia = () => ({matches: false});
 window.scrollTo = () => {};
 window.console.warn = () => {};
+window.StudyLabAuthGateway = {open() { authOpened++; }};
 window.StudyLabAccount = {
   ready: Promise.resolve(), getUser: () => currentUser,
+  getProfile: async () => ({display_name:'Zara', username:'zara'}),
   client: {
     auth: {onAuthStateChange(fn) { authListeners.push(fn); }},
     from(table) {
@@ -48,21 +52,27 @@ window.StudyLabAccount = {
       switch (name) {
         case 'studylab_platform_status': return {data: []};
         case 'studylab_xp_totals': return {data: {[own]: '44'}};
-        case 'studylab_profile_study_seconds': return new Promise(resolve => { trackedResult = resolve; });
+        case 'studylab_profile_study_seconds': return trackedResult ? {data: '8700'}
+          : new Promise(resolve => { trackedResult = resolve; });
         default: throw Error('Unexpected RPC: ' + name);
       }
     }
   }
 };
 window.StudyLabFollow = {
-  stats: async id => { assert.equal(id, own); return {followers: 0, following: 4}; }
+  stats: async id => { assert.equal(id, own); return {followers: 0, following: 4}; },
+  list: async (type, id) => { assert.equal(id, own); connectionRequests.push(type); return []; }
 };
 window.StudyLabPlus = {
+  clearProfile() {},
+  async sync() {},
+  async refreshProfile() {},
   paintOwnAppearance: async (cover, avatar, valid) => {
     if (valid()) { cover.dataset.plusCover = 'sky-lagoon'; avatar.dataset.plusFrame = 'violet'; }
   }
 };
 window.StudyLabAvatar = {
+  async get() { return null; },
   decorate(node, id) { assert.equal(id, own); node.dataset.slAvatarUser = id; }
 };
 
@@ -95,6 +105,23 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   assert.equal(metric('Total XP').querySelector('dd').textContent, '44');
   assert.equal(metric('Followers').querySelector('dd').textContent, '0');
   assert.equal(metric('Following').querySelector('dd').textContent, '4');
+  assert.equal(metric('Followers').querySelector('.sl-phone-home-hit').hidden, false);
+  assert.equal(metric('Following').querySelector('.sl-phone-home-hit').hidden, false);
+  document.querySelector('.sl-phone-home-banner button').click();
+  await tick();
+  assert.ok(document.querySelector('.sl-pv-dialog').textContent.includes('Zara'));
+  document.querySelector('.sl-pv-dialog .sl-pv-close').click();
+  for (const label of ['Followers', 'Following']) {
+    metric(label).querySelector('.sl-phone-home-hit').click();
+    await tick();
+    assert.equal(document.querySelector('.sl-pv-list-heading strong').textContent, label);
+    document.querySelector('.sl-pv-list-close').click();
+    document.querySelector('.sl-pv-dialog .sl-pv-close').click();
+  }
+  assert.deepEqual(connectionRequests, ['followers', 'following']);
+  rank.parentElement.querySelector('button').click();
+  assert.equal(window.location.hash, '#phone-room:leaderboardSection');
+  window.history.replaceState(null, '', '#home-overview');
   trackedResult({data: '8700'});
   await tick();
   assert.equal(metric('Tracked total').querySelector('dd').textContent, '2h 25m');
@@ -111,5 +138,8 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   assert.equal(document.querySelector('.sl-phone-home-cover').dataset.plusCover, undefined);
   assert.equal(document.querySelector('.sl-phone-home-avatar').dataset.slAvatarUser, undefined);
   assert.equal(metric('Total XP').querySelector('button').textContent, 'Sign in / sign up');
+  assert.equal(metric('Followers').querySelector('.sl-phone-home-hit').hidden, true);
+  metric('Followers').querySelector('.sl-phone-home-sign-in').click();
+  assert.equal(authOpened, 1);
   console.log('PASS: phone Home real-data profile metrics, retained guest gating, rank, occupancy, and sign-out cleanup.');
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => window.close());

@@ -56,11 +56,14 @@
   };
 
   root.dataset.slPhone = 'true';
+  // Keep the shared desktop markup out of the first phone paint. The phone
+  // shell releases this gate after its route and navigation have been mounted.
+  root.dataset.slPhoneMounting = 'true';
   const viewport = document.querySelector('meta[name=viewport]');
   if (viewport && !viewport.content.includes('viewport-fit')) viewport.content += ', viewport-fit=cover';
-  const styles = ['studylab-phone.css?v=18'];
+  const styles = ['studylab-phone.css?v=20'];
   if (location.pathname === '/' || /(?:^|\/)index(?:\.html)?\/?$/i.test(location.pathname)) {
-    styles.push('studylab-phone-learn.css?v=2', 'studylab-phone-social.css?v=3');
+    styles.push('studylab-phone-learn.css?v=2', 'studylab-phone-social.css?v=4');
   }
   for (const path of styles) {
     const sheet = document.createElement('link');

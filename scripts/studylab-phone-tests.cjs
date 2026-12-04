@@ -53,6 +53,7 @@ for (const [ua, width, height, touch, expected] of [
   const dom = fixture({ua, width, height, touch});
   const {document} = dom.window;
   assert.equal(document.documentElement.hasAttribute('data-sl-phone'), expected);
+  assert.equal(document.documentElement.hasAttribute('data-sl-phone-mounting'), expected);
   assert.equal(Boolean(document.querySelector('link[href*="studylab-phone.css"]')), expected);
   if (!expected) {
     const sidebar = document.getElementById('studyLabHomeNavigation');
@@ -85,6 +86,8 @@ const launcher = document.getElementById('live-study-room-section');
 const advertise = document.querySelector('[data-advertiser-launch]');
 window.eval(learnScript);
 window.eval(shellScript);
+document.dispatchEvent(new window.Event('DOMContentLoaded'));
+assert.equal(document.documentElement.hasAttribute('data-sl-phone-mounting'), false);
 window.eval(feedScript);
 
 function navigate(hash) {
@@ -125,7 +128,7 @@ window.StudyLabAuthGateway = {open: () => profileAuthRequests++};
 const guestMetrics = [...profileCard.querySelectorAll('.sl-phone-home-metrics > div:not([hidden])')];
 assert.deepEqual(guestMetrics.map(metric => metric.querySelector('dt').textContent), ['Total XP','Followers','Following']);
 for (const metric of guestMetrics) {
-  const button = metric.querySelector('button');
+  const button = metric.querySelector('.sl-phone-home-sign-in');
   assert.equal(button.textContent, 'Sign in / sign up');
   button.click();
 }

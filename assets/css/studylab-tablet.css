@@ -1,0 +1,322 @@
+/* The phone Home/Study palette, applied to the existing tablet layout.
+   Important declarations in this layer take priority over the older glass styles
+   regardless of where each page loads them. */
+@layer studylab-tablet {
+  html[data-sl-tablet]:not([data-sl-phone]) {
+    --tab-bg: #0e1527;
+    --tab-card: #1b2741;
+    --tab-secondary: #192336;
+    --tab-line: #34425c;
+    --tab-text: #f4f6fb;
+    --tab-muted: #9daac1;
+    --tab-accent: #a0b4ff;
+    --tab-primary: #445fbd;
+    --tab-edge: inset 0 1px 0 rgb(255 255 255 / 8%);
+    --tab-doodle: url("../images/studylab-edu-doodles-dark.svg");
+    --tab-scheme: dark;
+  }
+
+  html[data-sl-tablet]:not([data-sl-phone]):is([data-theme="light"], [data-room-mode="light"]:not([data-theme])) {
+    --tab-bg: #f3f6fb;
+    --tab-card: #fff;
+    --tab-secondary: #eaf0f9;
+    --tab-line: #d8e1ef;
+    --tab-text: #17243c;
+    --tab-muted: #60718a;
+    --tab-accent: #455fc2;
+    --tab-primary: #425fc4;
+    --tab-edge: inset 0 1px 0 rgb(255 255 255 / 75%);
+    --tab-doodle: url("../images/studylab-edu-doodles-light.svg");
+    --tab-scheme: light;
+  }
+
+  html[data-sl-tablet]:not([data-sl-phone]),
+  html[data-sl-tablet]:not([data-sl-phone]) body {
+    --bg-deep: var(--tab-bg) !important;
+    --bg-mid: var(--tab-secondary) !important;
+    --card-bg: var(--tab-card) !important;
+    --card-border: var(--tab-line) !important;
+    --text-primary: var(--tab-text) !important;
+    --text-secondary: var(--tab-muted) !important;
+    --text-muted: var(--tab-muted) !important;
+    --accent-blue: var(--tab-primary) !important;
+    --accent-cyan: var(--tab-accent) !important;
+    background: var(--tab-bg) !important;
+    color: var(--tab-text) !important;
+    color-scheme: var(--tab-scheme) !important;
+  }
+
+  /* Clip the root as well as the body: the body's existing overflow rule
+     alone still lets the viewport scroll sideways on tablet Home. */
+  html[data-sl-tablet]:not([data-sl-phone]):has(#studyLabHomeLayout),
+  html[data-sl-tablet]:not([data-sl-phone]) body:has(#studyLabHomeLayout) {
+    overflow-x: hidden !important;
+    overflow-x: clip !important;
+    overscroll-behavior-x: none;
+  }
+  /* Preserve Home's repeated doodle artwork and separate illustration layers. */
+  html[data-sl-tablet]:not([data-sl-phone]) body:has(#studyLabHomeLayout) {
+    background: var(--tab-bg) var(--tab-doodle) repeat center top / 660px 660px local !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) body::before {
+    --bg-mid: var(--tab-bg) !important;
+    --bg-glow-1: transparent !important;
+    --bg-glow-2: transparent !important;
+    --bg-glow-3: transparent !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) body:has(#studyLabHomeLayout)::before,
+  html[data-sl-tablet]:not([data-sl-phone]) body:has(#studyLabHomeLayout)::after {
+    background: none !important;
+    filter: none !important;
+  }
+
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar .sl-home-quick-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px !important;
+    padding-top: 8px;
+    border-top: 1px solid var(--tab-line);
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar .sl-tablet-sidebar-tool {
+    position: relative !important;
+    inset: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 5px 10px !important;
+    gap: 8px !important;
+    border: 1px solid var(--tab-line) !important;
+    border-radius: 11px !important;
+    background: var(--tab-secondary) !important;
+    color: var(--tab-text) !important;
+    box-shadow: var(--tab-edge) !important;
+    font: 700 .83rem/1.2 system-ui, sans-serif !important;
+    cursor: pointer;
+    transform: none !important;
+    animation: none !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar .sl-tablet-sidebar-tool > :first-child {
+    display: grid !important;
+    place-items: center;
+    flex: 0 0 20px !important;
+    inline-size: 20px !important;
+    block-size: 20px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    color: var(--tab-accent) !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-tablet-sidebar-tool svg {
+    width: 19px !important;
+    height: 19px !important;
+    stroke: currentColor;
+    filter: none !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar:not(.is-collapsed) .sl-tablet-sidebar-tool > :nth-child(2) {
+    display: block !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar.is-collapsed .sl-tablet-sidebar-tool {
+    justify-content: center !important;
+    padding-inline: 0 !important;
+    gap: 0 !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar.is-collapsed .sl-tablet-sidebar-tool > :nth-child(2) {
+    display: none !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-tablet-sidebar-tool[aria-expanded="true"] {
+    border-color: var(--tab-accent) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-tablet-sidebar-tool:focus-visible {
+    outline: 2px solid var(--tab-accent);
+    outline-offset: -2px;
+  }
+
+  html[data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, .85fr) !important;
+    align-items: start;
+    min-height: 0;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row:not(:has(.slws-home-continue:not([hidden]))) > .sl-home-intro-copy,
+  html[data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row > .sl-discovery-card {
+    grid-column: 1 / -1;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row > .slws-home-continue {
+    width: min(100%, 340px);
+    justify-self: end;
+    margin: 0;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) #home-overview .slws-home-continue .slws-resource {
+    background: var(--tab-secondary) !important;
+    border-color: var(--tab-line) !important;
+  }
+  @media (max-width: 610px) {
+    html[data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    html[data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row > .slws-home-continue {
+      justify-self: start;
+    }
+  }
+
+  /* Disable backdrop sampling for the whole tablet shell, including overlays
+     inserted after page load. The doodles use separate SVGs, masks and filters. */
+  html[data-sl-tablet]:not([data-sl-phone]),
+  html[data-sl-tablet]:not([data-sl-phone]) *,
+  html[data-sl-tablet]:not([data-sl-phone]) *::before,
+  html[data-sl-tablet]:not([data-sl-phone]) *::after,
+  html[data-sl-tablet]:not([data-sl-phone]) *::backdrop {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  html[data-sl-tablet]:not([data-sl-phone]) :is(
+    .site-header, .site-footer, .sl-home-sidebar, .sl-home-section, .homepage-overview-panel,
+    .homepage-utility-row, .live-card, .study-room-launcher, .student-milestone,
+    .sl-home-room-panel, .sl-home-feature-card,
+    .sl-home-rank-card, .subject-card, .sl-subject-intro-panel, .tool-card, .page-header,
+    .tool-panel, .examhub-section, .examhub-card, .utility-card, .lab-hero, .lab-panel,
+    .sl-lesson-publisher-card, .resource-link, .paper-item, .audio-empty-state, .telegram-subject,
+    .telegram-all, .telegram-featured-channel, .telegram-channel, .telegram-all-channel,
+    .telegram-footer, [data-sl-neon-page] main.container > section[aria-label],
+    .room-hero, .room-panel, .sl-room-nav, .room-appearance-menu, .room-subject-options,
+    .study-chat-panel, .sl-feed-profile-dialog,
+    .studylab-ai-panel, .study-quick-panel, .study-feedback-panel, .sl-pet-panel,
+    .profile-dialog, .profile-menu, .sl-pv-dialog, .sl-plus-dialog, .sl-mini-timer-panel,
+    .sl-global-search-panel, #studylab-auth-gateway .auth-panel,
+    .sladmin-top, .sladmin-tabs, .sladmin-notice, .sladmin-card, .sladmin-list,
+    .sladmin-toolbar, .sladmin-stat, .sladmin-row, .sladmin-dialog, .sladmin-publish,
+    .sladmin-device-scope, .sladmin-phone-settings, .sl-mini-window .mini
+  ) {
+    background: var(--tab-card) !important;
+    border-color: var(--tab-line) !important;
+    color: var(--tab-text) !important;
+    box-shadow: var(--tab-edge) !important;
+  }
+
+  html[data-sl-tablet]:not([data-sl-phone]) :is(
+    .room-stat, .room-session, .room-goal, .room-notice, .slr-toolbar, .slr-focus-card,
+    .room-person-card:is(:not([data-plus-cover]), [data-plus-cover="default"]), .room-person,
+    .room-field, .slws-tab-body textarea, .slws-room .sl-form input, .slws-room .sl-form select,
+    .profile-input, .profile-select, .sladmin-fields input:not([type="checkbox"], [type="radio"], [type="color"]),
+    .sladmin-fields textarea, .sladmin-fields select
+  ) {
+    background: var(--tab-secondary) !important;
+    border-color: var(--tab-line) !important;
+    color: var(--tab-text) !important;
+  }
+
+  /* The slight glass edge is painted onto opaque buttons, so moving content
+     behind them carries no blur cost. Keep selected and primary states clear. */
+  html[data-sl-tablet]:not([data-sl-phone]) :is(
+    .header-actions button, .sl-home-sidebar button, .sl-home-sidebar-nav a,
+    .card-cta, .open-tool-btn, .back-button, .room-action:not(.leave),
+    .room-tab, .sl-nav-link, .room-appearance-trigger, .room-mode-control, .room-doodles-toggle,
+    .slws-tabs button, .slws-task-filter button, .sladmin-device-scope button, .sladmin-button,
+    .theme-toggle, .study-feedback-button, .study-quick-button, .study-chat-button, .studylab-ai-button
+  ):not(.sladmin-danger) {
+    background: var(--tab-secondary) !important;
+    border-color: var(--tab-line) !important;
+    color: var(--tab-text) !important;
+    box-shadow: var(--tab-edge) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) :is(
+    .sl-home-sidebar-nav a, .card-cta, .open-tool-btn, .room-tab, .sl-nav-link,
+    .room-appearance-trigger, .slws-tabs button, .slws-task-filter button
+  ):is(:hover, :focus-visible) {
+    border-color: var(--tab-accent) !important;
+    color: var(--tab-accent) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) :is(
+    #joinStudy, .slws-room .sl-form button, .sladmin-primary, .sl-feed-post-button,
+    .sl-home-social-button,
+    .sl-home-sidebar-nav a[aria-current], .room-tab.active, .sl-nav-link.active,
+    .slws-tabs button[aria-pressed="true"], .slws-task-filter button[aria-pressed="true"],
+    .sladmin-device-scope button[aria-pressed="true"]
+  ) {
+    background: var(--tab-primary) !important;
+    border-color: var(--tab-primary) !important;
+    color: #fff !important;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 24%) !important;
+  }
+
+  html[data-sl-tablet]:not([data-sl-phone]) .study-room-page {
+    --room-page-bg: var(--tab-bg) !important;
+    --room-hero-bg: var(--tab-card) !important;
+    --room-panel-bg: var(--tab-card) !important;
+    --room-card: var(--tab-card) !important;
+    --room-chip: var(--tab-secondary) !important;
+    --room-input: var(--tab-secondary) !important;
+    --room-menu-bg: var(--tab-card) !important;
+    --room-border: var(--tab-line) !important;
+    --room-text: var(--tab-text) !important;
+    --room-muted: var(--tab-muted) !important;
+    --room-secondary: var(--tab-muted) !important;
+    --room-button-text: #fff !important;
+    --room-option-hover: var(--tab-secondary) !important;
+    --mini-base: var(--tab-bg) !important;
+    --mini-ink: var(--tab-text) !important;
+    --mini-muted: var(--tab-muted) !important;
+    --mini-accent: var(--tab-accent) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-mini-window {
+    --mini-base: var(--tab-bg) !important;
+    --mini-ink: var(--tab-text) !important;
+    --mini-muted: var(--tab-muted) !important;
+    --mini-accent: var(--tab-accent) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .study-room-page :is(#sessionTimer, .room-rank-number, .room-kicker) {
+    color: var(--tab-accent) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .study-room-page .sl-analytics .sl-pie::before {
+    background: var(--tab-card) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-admin-page {
+    --sladmin-text: var(--tab-text) !important;
+    --sladmin-muted: var(--tab-muted) !important;
+    --sladmin-line: var(--tab-line) !important;
+    --sladmin-glass: var(--tab-card) !important;
+    --sladmin-field: var(--tab-secondary) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) #studylab-auth-gateway {
+    background: var(--tab-bg) !important;
+    color: var(--tab-text) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) #studylab-auth-gateway :is(.auth-brand, .auth-story h1, .auth-screen h2, .auth-option b) {
+    color: var(--tab-text) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) #studylab-auth-gateway :is(.auth-eyebrow, .auth-step, .auth-story h1 em, .auth-story-subtitle, .auth-stat strong) {
+    background: none;
+    color: var(--tab-accent) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) #studylab-auth-gateway :is(
+    .auth-story-description, .auth-features, .auth-desc, .auth-option small,
+    .auth-note, .auth-secure, .auth-footer, .auth-panel-brand, .auth-stat span
+  ) {
+    color: var(--tab-muted) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) #studylab-auth-gateway :is(.auth-option, .auth-guest, .auth-back, .auth-stat) {
+    background: var(--tab-secondary) !important;
+    color: var(--tab-text) !important;
+    border-color: var(--tab-line) !important;
+    box-shadow: var(--tab-edge) !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) #studylab-auth-gateway :is(.auth-glow, .auth-pointer-glow, .auth-panel-shine) {
+    display: none !important;
+  }
+  html[data-sl-tablet]:not([data-sl-phone]) body:has(#frame):has(#feedback) {
+    --back: var(--tab-bg) !important;
+    --panel: var(--tab-card) !important;
+    --line: var(--tab-line) !important;
+    --text: var(--tab-text) !important;
+    --muted: var(--tab-muted) !important;
+  }
+}

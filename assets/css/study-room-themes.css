@@ -83,10 +83,6 @@ body.study-room-page[data-room-theme] .study-chat-input::placeholder{color:var(-
 body.study-room-page[data-room-theme] .study-chat-send{background:var(--room-accent)!important;color:var(--room-button-text,#10151c)!important;border-color:transparent!important}
 body.study-room-page[data-room-theme] .study-chat-panel p,body.study-room-page[data-room-theme] .study-chat-panel small,body.study-room-page[data-room-theme] .study-chat-panel .study-chat-muted{color:var(--room-muted)}
 /* The pet's body remains black. Only its launcher icon, eye shapes and mouth use theme accents. */
-body.study-room-page[data-room-theme] .sl-pet-character:not([data-plus-pet-custom=true]){background:color-mix(in srgb,var(--room-pet-accent) 16%,#030507)!important;border-color:color-mix(in srgb,var(--room-pet-accent) 45%,transparent)!important}
-body.study-room-page[data-room-theme] .sl-pet-character:not([data-plus-pet-custom=true]) .sl-pet-eye>i{background:var(--room-pet-accent)!important;box-shadow:0 0 10px color-mix(in srgb,var(--room-pet-accent) 82%,transparent),0 0 23px color-mix(in srgb,var(--room-pet-accent) 30%,transparent)!important}
-body.study-room-page[data-room-theme] .sl-pet-character:not([data-plus-pet-custom=true]) .sl-pet-mouth{border-color:var(--room-pet-accent)!important}
-body.study-room-page[data-room-theme] .sl-pet-character:not([data-plus-pet-custom=true])[data-state="angry"] .sl-pet-mouth{border-color:var(--room-pet-accent)!important;box-shadow:0 0 7px color-mix(in srgb,var(--room-pet-accent) 34%,transparent)!important}
 body.study-room-page[data-room-theme] .profile-dialog{background:var(--room-panel-bg)!important;border-color:var(--room-border)!important;color:var(--room-text)!important}
 body.study-room-page[data-room-theme] .profile-dialog h2,body.study-room-page[data-room-theme] .profile-field label{color:var(--room-text)!important}
 body.study-room-page[data-room-theme] .profile-subtitle,body.study-room-page[data-room-theme] .profile-optional,body.study-room-page[data-room-theme] .profile-hint,body.study-room-page[data-room-theme] .profile-privacy{color:var(--room-muted)!important}

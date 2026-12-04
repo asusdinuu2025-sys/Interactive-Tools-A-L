@@ -15,7 +15,15 @@
   const shade = layout.querySelector(".sl-home-nav-shade");
   if (!sidebar || !menuButton || !shade) return;
   const quickActions = sidebar.querySelector(".sl-home-quick-actions");
-  const dockItems = [document.getElementById("studylabPetLauncher"), document.querySelector(".studylab-ai-tools-row [data-ai-launcher]"), document.querySelector("[data-study-chat] [data-chat-button]"), document.querySelector("[data-sidebar-plus]"), document.querySelector("[data-advertiser-launch]")].filter(Boolean);
+  const tablet = document.documentElement.hasAttribute("data-sl-tablet") &&
+    !document.documentElement.hasAttribute("data-sl-phone");
+  const dockItems = [
+    ...(tablet ? [] : [document.getElementById("studylabPetLauncher"),
+      document.querySelector(".studylab-ai-tools-row [data-ai-launcher]"),
+      document.querySelector("[data-study-chat] [data-chat-button]")]),
+    document.querySelector("[data-sidebar-plus]"),
+    document.querySelector("[data-advertiser-launch]")
+  ].filter(Boolean);
   const dockPlaceholders = dockItems.map(element => {
     const marker = document.createComment("StudyLab quick action position");
     element.parentNode.insertBefore(marker, element);
@@ -28,6 +36,34 @@
       if (desktopDock.matches || expanded === true) quickActions.appendChild(element);
       else if (marker.parentNode) marker.parentNode.insertBefore(element, marker);
     });
+  }
+  if (tablet) {
+    const shortcuts = [
+      ["#studylabPetLauncher", "Pet"],
+      ["[data-ai-launcher]", "AI"],
+      ["[data-chat-button]", "Chat"],
+      ["[data-feedback-button]", "Suggest"],
+      [".sl-feed-floating-shortcut", "Social"],
+      ["#studyQuickButton", "Quick"]
+    ];
+    function dockTabletShortcuts() {
+      const ordered = shortcuts.map(([selector, label]) => {
+        const button = document.querySelector(selector);
+        if (!button) return null;
+        button.classList.add("sl-tablet-sidebar-tool");
+        button.title = label;
+        button.setAttribute("aria-label", label);
+        if (label === "Suggest") button.lastElementChild.textContent = label;
+        return button;
+      }).filter(Boolean);
+      ordered.forEach((button, index) => {
+        const at = quickActions.children[index];
+        if (at !== button) quickActions.insertBefore(button, at || null);
+      });
+      scheduleScrollRegionUpdate();
+    }
+    window.addEventListener("studylab:quick-access-ready", dockTabletShortcuts);
+    document.addEventListener("DOMContentLoaded", dockTabletShortcuts, {once: true});
   }
   const plusButton = document.querySelector("[data-sidebar-plus]");
   if (plusButton) {
@@ -286,7 +322,7 @@
     document.body.classList.remove("is-footer-near-floating-controls");
 
     // The desktop rail keeps its navigation visible and fades only its own quick-action dock.
-    if (!desktopDock.matches) {
+    if (tablet || !desktopDock.matches) {
       sidebar.style.removeProperty("--sl-home-footer-opacity");
       sidebar.classList.remove("is-footer-hidden");
       return;

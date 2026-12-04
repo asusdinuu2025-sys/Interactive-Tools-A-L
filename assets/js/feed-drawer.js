@@ -9,6 +9,8 @@
   if (!header || !main) return;
 
   const phoneToggle = document.querySelector('[data-sl-phone-tab="social"]');
+  const tabletSocial = document.documentElement.hasAttribute("data-sl-tablet") && !phoneToggle;
+  const compactFeed = Boolean(phoneToggle || tabletSocial);
   const existingLayout = main.closest("#studyLabHomeLayout");
   const layout = existingLayout || document.createElement("div");
   layout.classList.add("sl-home-layout");
@@ -20,7 +22,7 @@
   const panel = document.createElement("aside");
   panel.className = "sl-feed-panel";
   panel.id = "studyLabFeedPanel";
-  if (phoneToggle) panel.dataset.phoneFeed = "true";
+  if (compactFeed) panel.dataset.phoneFeed = "true";
   panel.setAttribute("aria-label", "StudyLab Social");
   panel.setAttribute("aria-hidden", "true");
   panel.inert = true;
@@ -61,7 +63,7 @@
   const feedHead = feedInner.querySelector(".sl-feed-head");
   const headBrand = feedHead.querySelector(".sl-feed-head-brand");
   const headActions = feedHead.querySelector(".sl-feed-head-actions");
-  if (phoneToggle) headBrand.querySelector("strong").textContent = "Social";
+  if (compactFeed) headBrand.querySelector("strong").textContent = "Social";
   const notificationToggle = document.createElement("button");
   notificationToggle.className = "sl-feed-notifications-toggle";
   notificationToggle.type = "button";
@@ -121,12 +123,20 @@
     floatingShortcut.addEventListener("click", () => toggle.click());
     document.body.append(floatingShortcut);
   }
-  if (phoneToggle) {
+  if (compactFeed) {
     const chat = document.createElement("a");
     chat.className = "sl-phone-community-chat";
     chat.href = "#study-chat";
     chat.textContent = "Chat";
     chat.setAttribute("aria-label", "Open StudyLab Chat");
+    if (tabletSocial) chat.addEventListener("click", event => {
+      const launcher = document.querySelector("[data-chat-button]");
+      if (!launcher) return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeFeed();
+      if (launcher.getAttribute("aria-expanded") !== "true") launcher.click();
+    });
     const toolbar = document.createElement("div");
     toolbar.className = "sl-phone-social-tools";
     toolbar.setAttribute("aria-label", "Social tools");
@@ -200,11 +210,11 @@
     }
     layout.classList.toggle("is-feed-open", open);
     document.body.classList.toggle("sl-community-open", open);
-    backdrop.hidden = !open || Boolean(phoneToggle);
+    backdrop.hidden = !open || compactFeed;
     toggle.setAttribute("aria-expanded", String(open));
     panel.setAttribute("aria-hidden", String(!open));
     panel.inert = !open;
-    if (phoneToggle) content.inert = open;
+    if (compactFeed) content.inert = open;
     window.dispatchEvent(new CustomEvent("studylab:social-visibility",{detail:{open}}));
     if (open) {
       previousFocus = document.activeElement;
