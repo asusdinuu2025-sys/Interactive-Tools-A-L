@@ -84,7 +84,7 @@
     .telegram-all, .telegram-featured-channel, .telegram-channel, .telegram-all-channel,
     .telegram-footer, [data-sl-neon-page] main.container > section[aria-label],
     .room-hero, .room-panel, .sl-room-nav, .room-appearance-menu, .room-subject-options,
-    .study-chat-panel, .sl-feed-panel, .sl-feed-inner, .sl-feed-post, .sl-feed-profile-dialog,
+    .study-chat-panel, .sl-feed-profile-dialog,
     .studylab-ai-panel, .study-quick-panel, .study-feedback-panel, .sl-pet-panel,
     .profile-dialog, .profile-menu, .sl-pv-dialog, .sl-plus-dialog, .sl-mini-timer-panel,
     .sl-global-search-panel, #studylab-auth-gateway .auth-panel,

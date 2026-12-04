@@ -29,10 +29,17 @@
   if (!forceTablet && !(touch && (iPad || androidTablet))) return;
   if (preview && view === 'phone') return;
 
-  const sheet = document.createElement('link');
-  sheet.rel = 'stylesheet';
-  sheet.href = new URL('../css/studylab-tablet.css?v=1', document.currentScript.src).href;
-  sheet.setAttribute('blocking', 'render');
+  const styles = ['studylab-tablet.css?v=2'];
+  if (location.pathname === '/' || /(?:^|\/)index(?:\.html)?\/?$/i.test(location.pathname)) {
+    styles.push('studylab-phone-social.css?v=4');
+  }
+  const scriptURL = document.currentScript.src;
   root.dataset.slTablet = 'true';
-  document.head.append(sheet);
+  for (const style of styles) {
+    const sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = new URL('../css/' + style, scriptURL).href;
+    sheet.setAttribute('blocking', 'render');
+    document.head.append(sheet);
+  }
 })();
