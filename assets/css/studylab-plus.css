@@ -60,33 +60,33 @@ html[data-theme=light] .sl-plus-dialog{color-scheme:light;scrollbar-color:#7487a
  .sl-plus-plans .sl-plus-plan li{margin:3px 0}
 }
 /* Original, lightweight banner-like artwork; no external images or tracking. */
-[data-plus-cover="arcade"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/arcade.jpg")}
-[data-plus-cover="aurora"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/aurora.jpg")}
-[data-plus-cover="celebration"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/celebration.jpg")}
-[data-plus-cover="chalkboard"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/chalkboard.jpg")}
-[data-plus-cover="citrus"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/citrus.jpg")}
-[data-plus-cover="crystal"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/crystal.jpg")}
-[data-plus-cover="deep-space"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/deep-space.jpg")}
-[data-plus-cover="fairy-sunset"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/fairy-sunset.jpg")}
-[data-plus-cover="forest"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/forest.jpg")}
-[data-plus-cover="galaxy"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/galaxy.jpg")}
-[data-plus-cover="golden"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/golden.jpg")}
-[data-plus-cover="lavender"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/lavender.jpg")}
-[data-plus-cover="midnight"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/midnight.jpg")}
-[data-plus-cover="mist"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/mist.jpg")}
-[data-plus-cover="moonbase"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/moonbase.jpg")}
-[data-plus-cover="nebula"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/nebula.jpg")}
-[data-plus-cover="ocean"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/ocean.jpg")}
-[data-plus-cover="paris-gold"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/paris-gold.jpg")}
-[data-plus-cover="paris-sky"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/paris-sky.jpg")}
-[data-plus-cover="prism"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/prism.jpg")}
-[data-plus-cover="sakura"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/sakura.jpg")}
-[data-plus-cover="starlight"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/starlight.jpg")}
-[data-plus-cover="sunset"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/sunset.jpg")}
-[data-plus-cover="tropical"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/tropical.jpg")}
-[data-plus-cover="twilight"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/twilight.jpg")}
-[data-plus-cover="violet-fairy"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/violet-fairy.jpg")}
-:is(.sl-pv-cover,.sl-plus-appearance-sample,.sl-plus-tile-swatch)[data-plus-cover]:not([data-plus-cover="default"]){background:var(--sl-plus-wallpaper) center/cover no-repeat!important}
+[data-plus-cover="arcade"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/arcade.jpg")}
+[data-plus-cover="aurora"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/aurora.jpg")}
+[data-plus-cover="celebration"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/celebration.jpg")}
+[data-plus-cover="chalkboard"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/chalkboard.jpg")}
+[data-plus-cover="citrus"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/citrus.jpg")}
+[data-plus-cover="crystal"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/crystal.jpg")}
+[data-plus-cover="deep-space"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/deep-space.jpg")}
+[data-plus-cover="fairy-sunset"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/fairy-sunset.jpg")}
+[data-plus-cover="forest"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/forest.jpg")}
+[data-plus-cover="galaxy"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/galaxy.jpg")}
+[data-plus-cover="golden"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/golden.jpg")}
+[data-plus-cover="lavender"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/lavender.jpg")}
+[data-plus-cover="midnight"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/midnight.jpg")}
+[data-plus-cover="mist"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/mist.jpg")}
+[data-plus-cover="moonbase"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/moonbase.jpg")}
+[data-plus-cover="nebula"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/nebula.jpg")}
+[data-plus-cover="ocean"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/ocean.jpg")}
+[data-plus-cover="paris-gold"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/paris-gold.jpg")}
+[data-plus-cover="paris-sky"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/paris-sky.jpg")}
+[data-plus-cover="prism"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/prism.jpg")}
+[data-plus-cover="sakura"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/sakura.jpg")}
+[data-plus-cover="starlight"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/starlight.jpg")}
+[data-plus-cover="sunset"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/sunset.jpg")}
+[data-plus-cover="tropical"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/tropical.jpg")}
+[data-plus-cover="twilight"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/twilight.jpg")}
+[data-plus-cover="violet-fairy"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/violet-fairy.jpg")}
+:is(.sl-pv-cover,.sl-plus-appearance-sample,.sl-plus-tile-swatch)[data-plus-cover]:not([data-plus-cover="default"]){background:var(--sl-plus-wallpaper) center/cover no-repeat #26324b!important}
 .sl-pv-study-time:not([hidden]){display:inline-block;margin-top:4px;font-size:.82rem;font-weight:650;font-variant-numeric:tabular-nums}
 .sl-plus-floats{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:-1;color:#d7dbff}
 .sl-plus-floats span{position:absolute;display:block;inline-size:1em;block-size:1em;line-height:1;opacity:.32;font-size:22px;animation:sl-plus-float 11s ease-in-out infinite alternate}
@@ -447,27 +447,27 @@ body[data-room-mode=light] .room-person-card>.sl-plus-floats{color:#335b92}
   .sl-plus-dialog[open] { animation: none; }
 }
 
-[data-plus-cover="space-blue"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/space-blue.webp")}
-[data-plus-cover="space-mint"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/space-mint.jpg")}
-[data-plus-cover="ceramic"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/ceramic.jpg")}
-[data-plus-cover="maker"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/maker.jpg")}
-[data-plus-cover="space-lime"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/space-lime.webp")}
-[data-plus-cover="sunset-sketch"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/sunset-sketch.jpg")}
-[data-plus-cover="notebook"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/notebook.jpg")}
-[data-plus-cover="neon-science"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/neon-science.jpg")}
-[data-plus-cover="charcoal"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/charcoal.jpg")}
-[data-plus-cover="paper"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/paper.jpg")}
-[data-plus-cover="cream"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/cream.jpg")}
-[data-plus-cover="cotton-candy"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/cotton-candy.jpg")}
-[data-plus-cover="ink"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/ink.jpg")}
-[data-plus-cover="pastel"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/pastel.jpg")}
-[data-plus-cover="enchanted"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/enchanted.jpg")}
-[data-plus-cover="silver-quest"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/silver-quest.jpg")}
-[data-plus-cover="math-night"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/math-night.jpg")}
-[data-plus-cover="math-sky"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/math-sky.jpg")}
-[data-plus-cover="sage-quest"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/sage-quest.jpg")}
-[data-plus-cover="indigo"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/indigo.jpg")}
-[data-plus-cover="night-safari"]{--sl-plus-wallpaper:url("../img/profile-wallpapers/night-safari.jpg")}
+[data-plus-cover="space-blue"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/space-blue.webp")}
+[data-plus-cover="space-mint"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/space-mint.jpg")}
+[data-plus-cover="ceramic"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/ceramic.jpg")}
+[data-plus-cover="maker"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/maker.jpg")}
+[data-plus-cover="space-lime"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/space-lime.webp")}
+[data-plus-cover="sunset-sketch"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/sunset-sketch.jpg")}
+[data-plus-cover="notebook"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/notebook.jpg")}
+[data-plus-cover="neon-science"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/neon-science.jpg")}
+[data-plus-cover="charcoal"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/charcoal.jpg")}
+[data-plus-cover="paper"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/paper.jpg")}
+[data-plus-cover="cream"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/cream.jpg")}
+[data-plus-cover="cotton-candy"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/cotton-candy.jpg")}
+[data-plus-cover="ink"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/ink.jpg")}
+[data-plus-cover="pastel"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/pastel.jpg")}
+[data-plus-cover="enchanted"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/enchanted.jpg")}
+[data-plus-cover="silver-quest"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/silver-quest.jpg")}
+[data-plus-cover="math-night"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/math-night.jpg")}
+[data-plus-cover="math-sky"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/math-sky.jpg")}
+[data-plus-cover="sage-quest"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/sage-quest.jpg")}
+[data-plus-cover="indigo"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/indigo.jpg")}
+[data-plus-cover="night-safari"]{--sl-plus-wallpaper:url("/assets/img/profile-wallpapers/night-safari.jpg")}
 [data-plus-cover="peach-sorbet"]{--sl-plus-wallpaper:linear-gradient(120deg,#ffe7a7,#ffb7be)}
 [data-plus-cover="sky-lagoon"]{--sl-plus-wallpaper:linear-gradient(125deg,#abf7df,#95cfff)}
 [data-plus-cover="lilac-light"]{--sl-plus-wallpaper:linear-gradient(120deg,#e8c6ff,#ffe1ef)}
@@ -624,8 +624,8 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
   inset:0;
   background:var(--pet-art) center/contain no-repeat;
 }
-.sl-pet-character[data-plus-model="orbit"]{--pet-art:url("../icon/pet-droplet-body.png")}
-.sl-pet-character[data-plus-model="cloud"]{--pet-art:url("../icon/pet-cloud-body.png")}
+.sl-pet-character[data-plus-model="orbit"]{--pet-art:url("/assets/icon/pet-droplet-body.png")}
+.sl-pet-character[data-plus-model="cloud"]{--pet-art:url("/assets/icon/pet-cloud-body.png")}
 .sl-pet-character:is([data-plus-model="orbit"],[data-plus-model="cloud"])[data-plus-shell^="#"] .sl-pet-visual::before{
   background:var(--sl-plus-pet-body);
   mask:var(--pet-art) center/contain no-repeat;
@@ -640,10 +640,10 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
 .sl-pet-character[data-plus-model="orbit"][data-plus-glow="spark"] .sl-pet-visual{filter:drop-shadow(0 0 8px #f9cf80aa)}
 .sl-pet-character[data-plus-model="orbit"] .sl-pet-eye{width:20%;height:36%}
 .sl-pet-character[data-plus-model="orbit"] .sl-pet-eye.left{
-  left:40%;top:44%;width:21%;height:37%;--eye-art:url("../icon/pet-droplet-eye-left.png");
+  left:40%;top:44%;width:21%;height:37%;--eye-art:url("/assets/icon/pet-droplet-eye-left.png");
 }
 .sl-pet-character[data-plus-model="orbit"] .sl-pet-eye.right{
-  left:68%;right:auto;top:40%;width:17.5%;height:33%;--eye-art:url("../icon/pet-droplet-eye-right.png");
+  left:68%;right:auto;top:40%;width:17.5%;height:33%;--eye-art:url("/assets/icon/pet-droplet-eye-right.png");
 }
 .sl-pet-character[data-plus-model="orbit"]:not([data-state="sleeping"],[data-blink="true"]) .sl-pet-eye>i{
   width:100%!important;
@@ -658,24 +658,24 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
   box-shadow:none!important;
 }
 .sl-pet-character:is([data-plus-model="orbit"],[data-plus-model="cloud"]) .sl-pet-mouth{visibility:hidden}
-.sl-pet-character[data-plus-model="ghost"]{--pet-art:url("../icon/pet-ghost.svg")}
-.sl-pet-character[data-plus-model="ghost"][data-plus-shell="#ffffff"]{--pet-art:url("../icon/pet-ghost-white.svg")}
-.sl-pet-character[data-plus-model="hood"]{--pet-art:url("../icon/pet-hood.svg?v=2")}
-.sl-pet-character[data-plus-model="tempo"]{--pet-art:url("../icon/pet-tempo.svg")}
+.sl-pet-character[data-plus-model="ghost"]{--pet-art:url("/assets/icon/pet-ghost.svg")}
+.sl-pet-character[data-plus-model="ghost"][data-plus-shell="#ffffff"]{--pet-art:url("/assets/icon/pet-ghost-white.svg")}
+.sl-pet-character[data-plus-model="hood"]{--pet-art:url("/assets/icon/pet-hood.svg?v=2")}
+.sl-pet-character[data-plus-model="tempo"]{--pet-art:url("/assets/icon/pet-tempo.svg")}
 .sl-pet-character[data-plus-model="ghost"][data-plus-cap="on"] .sl-pet-visual {
-  background-image:url("../icon/pet-ghost-cap.svg"),var(--pet-art);
+  background-image:url("/assets/icon/pet-ghost-cap.svg"),var(--pet-art);
 }
 .sl-pet-character[data-plus-model="ghost"][data-plus-cap="witch"] .sl-pet-visual::before{
   content:"";
   position:absolute;
   inset:-15% 8% 65%;
-  background:url("../icon/pet-ghost-witch.png") center/contain no-repeat;
+  background:url("/assets/icon/pet-ghost-witch.png") center/contain no-repeat;
 }
 .sl-pet-character[data-plus-model="ghost"][data-plus-sunglasses="on"] .sl-pet-visual::after{
   content:"";
   position:absolute;
   inset:33% 21% 46% 12%;
-  background:url("../icon/pet-ghost-sunglasses.png") center/contain no-repeat;
+  background:url("/assets/icon/pet-ghost-sunglasses.png") center/contain no-repeat;
 }
 .sl-pet-character[data-plus-model="ghost"][data-plus-sunglasses="on"]:not([data-danger="true"]) .sl-pet-eye{display:none}
 .sl-pet-character[data-plus-model="ghost"][data-plus-sunglasses="on"][data-danger="true"] .sl-pet-visual::after{content:none}
@@ -806,3 +806,24 @@ body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-
 html[data-theme=light] .sl-plus-guest-icon{color:#245b8f;background:#4279b81a;border-color:#4279b84d}
 html[data-theme=light] .sl-plus-guest-choice[data-intent=login] .sl-plus-guest-icon{color:#6743aa}
 @media(max-width:380px){.sl-plus-guest-auth .sl-plus-guest-choice{grid-template-columns:34px minmax(0,1fr) 16px;gap:8px;padding:10px}.sl-plus-guest-icon{width:34px;height:34px}.sl-plus-guest-icon svg{width:20px;height:20px}}
+
+/* Keep the chosen cover and Study card visible while browsing on a phone. */
+@media (max-width: 680px) and (min-height: 580px) {
+  html[data-sl-phone] .sl-plus-studio-layout:has(.sl-plus-appearance-sample:not([hidden]), .sl-plus-live-sample:not([hidden])) {
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+  html[data-sl-phone] .sl-plus-studio-layout:has(.sl-plus-appearance-sample:not([hidden]), .sl-plus-live-sample:not([hidden])) .sl-plus-studio-controls {
+    align-self: stretch;
+    min-height: 0;
+    overflow: auto;
+  }
+  html[data-sl-phone] .sl-plus-studio-preview:has(.sl-plus-appearance-sample:not([hidden]), .sl-plus-live-sample:not([hidden])) {
+    grid-row: 1;
+    gap: 4px;
+    padding: 8px;
+  }
+  html[data-sl-phone] .sl-plus-studio-preview > :is(.sl-plus-appearance-sample, .sl-plus-live-sample) {
+    min-height: 104px !important;
+  }
+}

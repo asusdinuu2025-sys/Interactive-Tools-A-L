@@ -133,6 +133,13 @@
   }
 
   if (!admin && !simulator && !embeddedRoom) document.body.append(nav);
+  // Release only after the synchronous shell is in place. Home has one final
+  // DOM-ready pass that moves shared controls into their phone positions.
+  if (home && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => root.removeAttribute('data-sl-phone-mounting'), {once: true});
+  } else {
+    root.removeAttribute('data-sl-phone-mounting');
+  }
   // Read-only display of the existing server session, never a second timer engine.
   if (!room && !admin && !simulator) mountOutsideRoomTimer();
 

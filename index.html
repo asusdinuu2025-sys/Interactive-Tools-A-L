@@ -19,6 +19,17 @@
    Inlined into the document head; no external CSS, canvas, GIF or runtime animation library. */
 html { background: #061226; }
 html[data-theme="light"] { background: #d9eaf6; }
+html[data-sl-phone][data-sl-phone-mounting] body > :not(#sl-boot-loader):not(#studylabLoader):not(script):not(style) {
+  visibility: hidden !important;
+}
+html[data-sl-phone].sl-booting::before { background: #0e1527; }
+html[data-sl-phone][data-theme="light"].sl-booting::before { background: #f3f6fb; }
+html[data-sl-phone].sl-booting #sl-boot-loader::before {
+  background: #0e1527;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-sl-phone][data-theme="light"].sl-booting #sl-boot-loader::before { background: #f3f6fb; }
 
 /* The website stays mounted underneath the translucent blur rather than being hidden. */
 html::before {
@@ -2000,7 +2011,7 @@ html.sl-first-intro #sl-boot-loader {
   <link rel="stylesheet" href="assets/css/studylab-name-mark.css?v=20261114-selected-v1-study-metrics">
   <link rel="stylesheet" href="assets/css/studylab-profile-view.css?v=guest-plus-v1-dec1">
 <link rel="stylesheet" href="assets/css/studylab-xp.css?v=sl-xp-v1">
-  <link rel="stylesheet" href="assets/css/studylab-plus.css?v=pr130-guest-ads-fix-v2-follow-back-pet-life-v2-combined">
+  <link rel="stylesheet" href="assets/css/studylab-plus.css?v=pr130-guest-ads-fix-v2-follow-back-pet-life-v2-combined-studio-art-v1">
   <link rel="stylesheet" href="assets/css/studylab-avatar.css?v=20261116-manual-crop-v1">
   <link rel="stylesheet" href="assets/css/studylab-follow.css?v=20261116-follow-colors-v2-follow-back-contrast">
 
@@ -3674,7 +3685,7 @@ html.sl-first-intro #sl-boot-loader {
   <script src="assets/js/studylab-avatar.js?v=20261116-manual-crop-v1"></script>
   <script src="assets/js/studylab-follow.js?v=20261114-follow-v1-follow-back-contrast"></script>
   <script src="assets/js/studylab-xp.js?v=sl-xp-v1-phone-details"></script>
-<script src="assets/js/studylab-plus.js?v=pr130-guest-ads-fix-v2-manual-v1-early-ranks-v1-pet-life-v2-combined-phone-details"></script>
+<script src="assets/js/studylab-plus.js?v=pr130-guest-ads-fix-v2-manual-v1-early-ranks-v1-pet-life-v2-combined-phone-details-studio-art-v1"></script>
   <script src="assets/js/studylab-name-mark.js?v=20261114-selected-v1-own-v1-plus-9-study-metrics"></script>
   <script src="assets/js/studylab-profile-view.js?v=guest-plus-v1-dec1-follow-back-pet-life-v2-phone-details"></script>
   <script src="assets/js/studylab-auth-gateway.js?v=pr130-guest-ads-fix-v2-auth-controls-v1-account-focus-v1"></script>
