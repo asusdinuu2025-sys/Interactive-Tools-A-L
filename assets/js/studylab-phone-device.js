@@ -2,21 +2,26 @@
 (function () {
   'use strict';
 
-  // A single release switch for the phone presentation. Device identity is
-  // stable when rotating, opening the keyboard, or resizing a desktop window.
+  // A single release switch for the phone presentation. Keep the initial
+  // shell stable when rotating or opening the keyboard.
   const enabled = true;
   const root = document.documentElement;
   const onPreview = /^deploy-preview-\d+--studylablk\.netlify\.app$/.test(location.hostname) ||
     ['localhost', '127.0.0.1'].includes(location.hostname);
   let forcePhone = false;
+  let forceTablet = false;
   if (onPreview) {
     const view = new URLSearchParams(location.search).get('view');
     const key = 'studylab-preview-phone-view';
     forcePhone = view === 'phone';
+    forceTablet = view === 'tablet';
     try {
       if (view === 'phone') sessionStorage.setItem(key, 'phone');
       if (view === 'default') sessionStorage.removeItem(key);
-      if (view === null) forcePhone = sessionStorage.getItem(key) === 'phone';
+      if (view === null) {
+        forcePhone = sessionStorage.getItem(key) === 'phone';
+        forceTablet = sessionStorage.getItem('studylab-preview-tablet-view') === 'tablet';
+      }
     } catch (_) {}
   }
   const ua = navigator.userAgent;
@@ -24,7 +29,18 @@
     (/Android/i.test(ua) && (navigator.userAgentData?.mobile ?? /\bMobile\b/i.test(ua)));
   const shortSide = Math.min(screen.width, screen.height);
   const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
-  if (!enabled || (!forcePhone && (!phone || /iPad/i.test(ua) || shortSide > 600 || !touch))) return;
+  // Use the CSS layout viewport as a fallback for desktop browsers, split
+  // windows and emulators that do not report mobile touch or user-agent hints.
+  // Select at startup only: changing a mounted phone shell needs explicit
+  // teardown/state preservation and is handled separately.
+  const width = root.clientWidth || window.innerWidth;
+  const height = root.clientHeight || window.innerHeight;
+  const compactViewport = width > 0 && height > 0 &&
+    (width < 600 || (width < 1024 && height <= 500));
+  const nativePhone = phone && !/iPad/i.test(ua) && shortSide <= 600 && touch;
+  if (!enabled || (!forcePhone && (forceTablet || (!nativePhone && !compactViewport)))) return;
+  // The phone shell and tablet presentation must never compete.
+  root.removeAttribute('data-sl-tablet');
   if (forcePhone) root.dataset.slPhonePreview = 'true';
   // Resource-only pages do not all load the shared account UI. Reuse a single
   // SDK client on those pages, and never create a second client if the account
@@ -61,6 +77,7 @@
   root.dataset.slPhoneMounting = 'true';
   const viewport = document.querySelector('meta[name=viewport]');
   if (viewport && !viewport.content.includes('viewport-fit')) viewport.content += ', viewport-fit=cover';
+  const scriptURL = document.currentScript?.src;
   const styles = ['studylab-phone.css?v=20'];
   if (location.pathname === '/' || /(?:^|\/)index(?:\.html)?\/?$/i.test(location.pathname)) {
     styles.push('studylab-phone-learn.css?v=2', 'studylab-phone-social.css?v=4');
@@ -68,7 +85,7 @@
   for (const path of styles) {
     const sheet = document.createElement('link');
     sheet.rel = 'stylesheet';
-    sheet.href = 'assets/css/' + path;
+    sheet.href = scriptURL ? new URL('../css/' + path, scriptURL).href : 'assets/css/' + path;
     sheet.setAttribute('blocking', 'render');
     document.head.append(sheet);
   }
