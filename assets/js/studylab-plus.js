@@ -93,7 +93,16 @@ function guestAccountPrompt(){
  node.append(header,message,choices,cancel,status);d.body.append(node);
  node.addEventListener("close",()=>{if(guestAuthDialog===node)guestAuthDialog=null;node.remove();},{once:true});node.showModal();
 }
-function currentDemo(){const u=root.StudyLabAccount?.getUser?.();if(!preview||!eligible(u))return false;if(demoUser===u.id)return true;try{const saved=JSON.parse(root.sessionStorage.getItem("sl-plus-demo")||"null");if(saved?.user===u.id){demoUser=u.id;demoAppearance=appearance(saved.appearance);return true;}}catch(_){}return false;}
+function currentDemo(){
+ const u=root.StudyLabAccount?.getUser?.();
+ if(!preview||!eligible(u))return false;
+ try{
+  const saved=JSON.parse(root.sessionStorage.getItem("sl-plus-demo")||"null");
+  demoUser=saved?.user===u.id?u.id:null;
+  demoAppearance=appearance(demoUser?saved.appearance:null);
+ }catch(_){}
+ return demoUser===u.id;
+}
 function persistDemo(){try{if(demoUser)root.sessionStorage.setItem("sl-plus-demo",JSON.stringify({user:demoUser,appearance:demoAppearance}));else root.sessionStorage.removeItem("sl-plus-demo");}catch(_){}}
 let expiryTimer;
 function trackExpiry(expectedUser,expiresAt){
@@ -107,8 +116,30 @@ function trackExpiry(expectedUser,expiresAt){
  },Math.min(delay+100,2147483647));
 }
 let ownAppearanceRead;
-function changed(){ownAppearanceRead=undefined;d.dispatchEvent(new Event("studylab:plus-changed"));}
-function setDemo(on){const u=root.StudyLabAccount?.getUser?.();if(!preview||!eligible(u))return;if(on&&demoUser!==u.id)demoAppearance=appearance(null);demoUser=on?u.id:null;persistDemo();changed();}
+function changed(){
+ ownAppearanceRead=undefined;
+ d.dispatchEvent(new Event("studylab:plus-changed"));
+}
+function notifyAppearanceSaved(userId){
+ changed();
+ // Phone Home and its embedded Study Room are separate documents in one tab.
+ const refresh=target=>{
+  try{
+   if(target?.location.origin===root.location.origin&&target.StudyLabAccount?.getUser?.()?.id===userId){
+    target.document.dispatchEvent(new target.Event("studylab:plus-refresh-from-room"));
+   }
+  }catch(_){}
+ };
+ if(root.parent!==root&&new URLSearchParams(root.location.search).get("phoneEmbed")==="1")refresh(root.parent);
+ else refresh(d.querySelector("iframe.sl-phone-room-frame")?.contentWindow);
+}
+d.addEventListener("studylab:plus-refresh-from-room",()=>{
+ const id=root.StudyLabAccount?.getUser?.()?.id;
+ if(!id)return;
+ invalidatePublicStyle(id);
+ changed();
+});
+function setDemo(on){const u=root.StudyLabAccount?.getUser?.();if(!preview||!eligible(u))return;if(on&&demoUser!==u.id)demoAppearance=appearance(null);demoUser=on?u.id:null;persistDemo();notifyAppearanceSaved(u.id);}
 async function adFree(){return false;}
 async function profileState(id){
  const a=root.StudyLabAccount;if(!a?.getUser?.()?.id)await a?.ready;const u=a?.getUser?.();if(!u?.id||!id)return appearance(null);
@@ -118,10 +149,10 @@ async function profileState(id){
 async function saveAppearance(cover,frame,extras={},prior){
  if(!covers.includes(cover)||!validFrame(frame))throw Error("Choose a valid appearance.");
  const a=root.StudyLabAccount;if(!a?.getUser?.()?.id)await a?.ready;const u=a?.getUser?.();if(!eligible(u))throw Error("Sign in first.");
- prior??=await profileState(u.id);if(a.getUser()?.id!==u.id)throw Error("Session changed.");const next=appearance({...prior,...extras,active:true,cover,frame});if(currentDemo()){demoAppearance=next;persistDemo();changed();return;}
+ prior??=await profileState(u.id);if(a.getUser()?.id!==u.id)throw Error("Session changed.");const next=appearance({...prior,...extras,active:true,cover,frame});if(currentDemo()){demoAppearance=next;persistDemo();notifyAppearanceSaved(u.id);return;}
  const state=await status();if(!state.active||a.getUser()?.id!==u.id)throw Error("Active Plus required.");
  if(preview)throw Error("Preview is read-only for real membership. Switch to demo mode.");
- const r=await a.client.rpc("studylab_plus_save_appearance",{p_cover:next.cover,p_frame:next.frame,p_effect:next.effect,p_bubble:next.bubble,p_pet:next.pet,p_timer:next.timer,p_details:next.details,p_pattern:next.pattern,p_card_pattern:next.cardPattern,p_card_glow:next.cardGlow,p_chat_font:next.chatFont});if(r.error||a.getUser()?.id!==u.id)throw Error(r.error?.message||"Session changed.");invalidatePublicStyle(u.id);changed();
+ const r=await a.client.rpc("studylab_plus_save_appearance",{p_cover:next.cover,p_frame:next.frame,p_effect:next.effect,p_bubble:next.bubble,p_pet:next.pet,p_timer:next.timer,p_details:next.details,p_pattern:next.pattern,p_card_pattern:next.cardPattern,p_card_glow:next.cardGlow,p_chat_font:next.chatFont});if(r.error||a.getUser()?.id!==u.id)throw Error(r.error?.message||"Session changed.");invalidatePublicStyle(u.id);notifyAppearanceSaved(u.id);
 }
 async function ownAppearance(){
  const a=root.StudyLabAccount;await a?.ready;const id=a?.getUser?.()?.id;
