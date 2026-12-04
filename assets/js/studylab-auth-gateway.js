@@ -1,6 +1,16 @@
 (function () {
 "use strict";
 const account=window.StudyLabAccount;if(!account)return;
+// Google only works in the top-level window. The embedded phone Study Room
+// uses its parent's existing account gateway and leaves the timer in place.
+if (window.parent !== window && new URLSearchParams(location.search).get("phoneEmbed") === "1") {
+  try {
+    if (window.parent.location.origin === location.origin) {
+      window.StudyLabAuthGateway = {open: intent => window.parent.StudyLabAuthGateway?.open(intent)};
+      return;
+    }
+  } catch (_) {}
+}
 const root=document.createElement("div");root.id="studylab-auth-gateway";root.hidden=true;
 const systemTheme=window.matchMedia?window.matchMedia("(prefers-color-scheme: light)"):null;
 function syncAuthTheme(){root.dataset.authTheme=systemTheme&&systemTheme.matches?"light":"dark";}
@@ -34,10 +44,11 @@ root.innerHTML=`
 <div class="auth-or"><span>OR</span></div><button class="auth-guest" data-action="guest"><span>Continue as Guest</span><i aria-hidden="true">◉</i></button><p class="auth-note">Guest access stays available. Your session is remembered on this browser.</p></div>
 <div class="auth-screen" data-screen="signup" hidden><button type="button" class="auth-back" data-action="back">${backIcon}<span>Back</span></button><p class="auth-step">NEW TO STUDYLAB</p><h2 id="auth-signup-heading">Create your account</h2><p class="auth-desc">Choose your Google account to get started. Your student profile comes next.</p><button type="button" class="auth-google" data-action="google-signup">${googleMark}<span>Sign up with Google</span>${forwardIcon}</button><p class="auth-secure">Secure sign-in powered by Google</p></div>
 <div class="auth-screen" data-screen="login" hidden><button type="button" class="auth-back" data-action="back">${backIcon}<span>Back</span></button><p class="auth-step">WELCOME BACK</p><h2 id="auth-login-heading">Log in to StudyLab</h2><p class="auth-desc">Continue with the Google account you used when joining StudyLab.</p><button type="button" class="auth-google" data-action="google-login">${googleMark}<span>Sign in with Google</span>${forwardIcon}</button><p class="auth-secure">Your account and profile stay together</p></div>
-<div class="auth-status" role="status" aria-live="polite" hidden></div><footer class="auth-footer"><i></i> STUDY SMART. STAY CURIOUS. <i></i></footer>
+<div class="auth-status" role="status" aria-live="polite" hidden></div><button type="button" class="auth-guest auth-retry" data-action="retry" hidden>Retry connecting</button><footer class="auth-footer"><i></i> STUDY SMART. STAY CURIOUS. <i></i></footer>
 </section></main>`;
 document.body.appendChild(root);
 const status=root.querySelector(".auth-status"),screens=[...root.querySelectorAll("[data-screen]")],buttons=[...root.querySelectorAll("[data-action]")],panel=root.querySelector(".auth-panel");
+const retryButton=root.querySelector(".auth-retry");
 const pet=root.querySelector(".auth-pet"),petBubble=pet.querySelector(".auth-pet-bubble");
 function syncPetPreferences(){
   try {
@@ -67,7 +78,7 @@ if(finePointer){
     panel.style.setProperty("--auth-tilt-y","0deg");
   });
 }
-function view(name){screens.forEach(x=>x.hidden=x.dataset.screen!==name);panel.setAttribute("aria-labelledby",name==="signup"?"auth-signup-heading":name==="login"?"auth-login-heading":"auth-heading");status.hidden=true;status.textContent="";}
+function view(name){screens.forEach(x=>x.hidden=x.dataset.screen!==name);panel.setAttribute("aria-labelledby",name==="signup"?"auth-signup-heading":name==="login"?"auth-login-heading":"auth-heading");status.hidden=true;status.textContent="";retryButton.hidden=true;}
 function message(s,type="error"){status.textContent=s;status.dataset.type=type;status.hidden=!s;}
 function busy(v){buttons.forEach(b=>b.disabled=v);}
 function close(){
@@ -80,45 +91,82 @@ function close(){
     window.dispatchEvent(new Event("studylab-home-entered"));
   },280);
 }
-function authErrorMessage(error,intent){
-  const raw=String(error?.message||error?.error_description||error?.msg||"").trim();
-  const detail=raw.toLowerCase();
-  if(/manual linking is disabled|manual linking.*disabled|linking.*disabled/.test(detail)){
-    return "Guest account linking is disabled in Supabase. Enable Authentication → Settings → Allow manual linking, then try Create StudyLab account again.";
+function authErrorMessage(error){
+  const detail = [error?.code, error?.message].join(" ");
+  if (/identity_already_exists|already.*linked|already.*connected/i.test(detail)) {
+    return "This Google account is already connected to StudyLab. Go back and choose Existing User (Sign in).";
   }
-  if(/provider.*not enabled|unsupported provider|google.*not enabled/.test(detail)){
-    return "Google sign-in is not enabled for this Supabase project. Enable Authentication → Sign In / Providers → Google.";
+  if (/manual linking|linking.*disabled/i.test(detail)) {
+    return "StudyLab couldn’t connect Google to this Guest profile. Try again later.";
   }
-  if(/redirect.*(allow|url)|url.*not.*allowed|invalid redirect/.test(detail)){
-    return "Supabase rejected this website's return address. Add this site's URL to Authentication → URL Configuration → Redirect URLs.";
+  if (/network|fetch|load failed|timeout/i.test(detail)) {
+    return "A connection error stopped Google sign-in. Check your connection and try again.";
   }
-  if(/network|fetch failed|failed to fetch|load failed|timeout/.test(detail)){
-    return "A network error stopped Google sign-in. Check your connection and try again.";
-  }
-  if(/already.*linked|identity.*exists/.test(detail)){
-    return "That Google account is already linked to another StudyLab account. Choose Sign In to use it.";
-  }
-  if(raw) return "Google sign-in could not start: "+raw.slice(0,220);
-  return intent==="signup"
-    ?"StudyLab could not start Google account creation. Check the Supabase Google provider and Guest account-linking settings."
-    :"StudyLab could not start Google login. Check the Supabase Google provider and redirect URL settings.";
+  return "StudyLab couldn’t open Google sign-in. Please try again.";
 }
+let pendingGoogle = "";
 async function google(intent){
+  pendingGoogle = intent;
   busy(true);
   message("Connecting securely to Google…","info");
   try{
     await account.signInWithGoogle(intent);
-  }catch(e){
-    console.warn("StudyLab Google sign-in:",e);
+  }catch(error){
+    pendingGoogle = "";
     busy(false);
-    message(authErrorMessage(e,intent));
+    message(authErrorMessage(error));
   }
 }
+async function retry(){
+  busy(true);
+  message("Reconnecting to StudyLab…","info");
+  const ok = await account.retryStartup();
+  busy(false);
+  if (ok) close();
+  else showStartup();
+}
+window.addEventListener("pageshow", event => {
+  if (!event.persisted || !pendingGoogle) return;
+  const intent = pendingGoogle;
+  pendingGoogle = "";
+  account.clearAuthIntent?.();
+  open(intent);
+  message("Google sign-in didn’t finish. You can try again.","info");
+});
 async function guest(){if(account.getUser?.()?.is_anonymous){close();return;}busy(true);message("Preparing your Guest session…","info");try{await account.continueAsGuest();close();}catch(e){console.warn("StudyLab Guest sign-in:",e);busy(false);message("Guest access could not start. Check your connection and try again.");}}
-root.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b||b.disabled)return;switch(b.dataset.action){case"signup":view("signup");break;case"login":view("login");break;case"back":view("welcome");break;case"dismiss":if(account.getUser?.()?.id)close();break;case"guest":guest();break;case"google-signup":google("signup");break;case"google-login":google("login");break;}});
+root.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b||b.disabled)return;switch(b.dataset.action){case"signup":view("signup");break;case"login":view("login");break;case"back":view("welcome");break;case"dismiss":if(account.getUser?.()?.id)close();break;case"guest":guest();break;case"retry":retry();break;case"google-signup":google("signup");break;case"google-login":google("login");break;}});
 let countersAnimated=false;
 function animateCounters(){if(countersAnimated)return;countersAnimated=true;const nodes=[...root.querySelectorAll("[data-count-to]")];const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;const duration=850;const start=performance.now();function frame(now){const progress=reduced?1:Math.min(1,(now-start)/duration);const eased=1-Math.pow(1-progress,3);nodes.forEach(node=>{const target=Number(node.dataset.countTo)||0;node.textContent=new Intl.NumberFormat().format(Math.round(target*eased))+(node.dataset.countSuffix||"");});if(progress<1)requestAnimationFrame(frame);}requestAnimationFrame(frame);}
-function show(){syncPetPreferences();root.hidden=false;root.classList.remove("auth-leaving");animateCounters();requestAnimationFrame(()=>root.classList.add("auth-visible"));if(account.getStartupError?.()==="no-profile"){view("login");message("This Google account does not have a StudyLab profile yet. Choose New User to create one.","info");}else if(account.getStartupError?.()){message("StudyLab could not restore your saved session. Check your connection and choose an option to continue.");}if(new URLSearchParams(location.search).has("error_description"))message("Google sign-in was cancelled or could not be completed. Please try again.");}
+function show(){
+  syncPetPreferences();
+  root.hidden=false;
+  root.classList.remove("auth-leaving");
+  animateCounters();
+  requestAnimationFrame(()=>root.classList.add("auth-visible"));
+}
+function showStartup(){
+  const returned = account.getAuthReturn?.();
+  const error = account.getStartupError?.();
+  if (error === "no-profile") {
+    open("login");
+    message("This Google account does not have a StudyLab profile yet. Go back and choose New User (Sign up).","info");
+  } else if (returned) {
+    open(returned.intent);
+    if (returned.issue === "already-linked") {
+      message("This Google account is already connected to StudyLab. Go back and choose Existing User (Sign in).");
+    } else if (returned.issue === "cancelled") {
+      message("Google sign-in was cancelled. You can try again.","info");
+    } else {
+      message("StudyLab couldn’t finish Google sign-in. Please try again in the same browser.");
+    }
+  } else {
+    open();
+    if (error) {
+      message("StudyLab couldn’t load your account. Check your connection and retry.");
+      retryButton.hidden = typeof account.retryStartup !== "function";
+    }
+  }
+}
 function open(intent){
   const guest=Boolean(account.getUser?.()?.is_anonymous);
   root.querySelector(".auth-upgrade-dismiss").hidden=!account.getUser?.()?.id;
@@ -139,5 +187,5 @@ function open(intent){
   view(intent==="signup"||intent==="login"?intent:"welcome");
 }
 window.StudyLabAuthGateway={open};
-if(account.startup&&typeof account.startup.then==="function")account.startup.then(ok=>{if(!ok)show();});else show();
+if(account.startup&&typeof account.startup.then==="function")account.startup.then(ok=>{if(!ok||account.getAuthReturn?.())showStartup();});else showStartup();
 })();

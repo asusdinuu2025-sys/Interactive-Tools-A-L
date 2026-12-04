@@ -52,6 +52,21 @@
     }
   }
 
+  // Capture the return before Supabase removes its auth parameters.
+  const callbackUrl = new URL(window.location.href);
+  const callbackSearch = callbackUrl.searchParams;
+  const callbackHash = new URLSearchParams(callbackUrl.hash.slice(1));
+  const hasGoogleReturn = callbackSearch.has("code") || callbackHash.has("access_token");
+  const errorParams = [callbackSearch, callbackHash].find(params =>
+    params.has("error_description") || params.has("error_code") || params.has("error")
+  );
+  const errorDetails = errorParams
+    ? [errorParams.get("error"), errorParams.get("error_code"), errorParams.get("error_description")].join(" ")
+    : "";
+  const callbackError = !errorParams ? "" :
+    /identity_already_exists|already.*linked|already.*connected/i.test(errorDetails) ? "already-linked" :
+    /access_denied|cancelled|canceled/i.test(errorDetails) ? "cancelled" : "failed";
+
   const client = window.supabase.createClient(
     CONFIG.url,
     CONFIG.publishableKey,
@@ -259,12 +274,26 @@
   let activationPromise = null;
   let startupError = null;
   let authIntent = "";
+  let authReturn = null;
   try {
     const stored = sessionStorage.getItem("studylab-auth-intent");
     if (stored === "signup" || stored === "login") authIntent = stored;
   } catch (_) {}
 
+  const returningIntent = authIntent;
   const ready = new Promise(resolve => { resolveReady = resolve; });
+
+  function clearCallbackError() {
+    if (!errorParams) return;
+    const url = new URL(window.location.href);
+    const hash = new URLSearchParams(url.hash.slice(1));
+    for (const key of ["error", "error_code", "error_description"]) {
+      if (callbackSearch.has(key)) url.searchParams.delete(key);
+      if (callbackHash.has(key)) hash.delete(key);
+    }
+    if (["error", "error_code", "error_description"].some(key => callbackHash.has(key))) url.hash = hash.toString();
+    history.replaceState(history.state, "", url.href);
+  }
 
   function setAuthIntent(value) {
     authIntent = value === "signup" || value === "login" ? value : "";
@@ -281,6 +310,14 @@
     activationPromise = (async function () {
       user = session.user;
       await loadProfile();
+      if (options.existingOnly && !profile) {
+        const { error } = await client.auth.signOut({ scope: "local" });
+        if (error) throw error;
+        user = null;
+        startupError = "no-profile";
+        setAuthIntent("");
+        return null;
+      }
       // Only anonymous Guest sessions may absorb the old local-only profile.
       if (!profile && options.migrateLegacy && user.is_anonymous) {
         try {
@@ -320,27 +357,22 @@
     setAuthIntent(intent);
     const options = {
       redirectTo: window.location.origin + "/",
-      queryParams: { prompt: "select_account" }
+      queryParams: { prompt: "select_account" },
+      skipBrowserRedirect: true
     };
-    // Link Google to the current anonymous identity for Guest account creation.
-    // This preserves the same user ID and the Guest's cloud profile/activity.
-    if (intent === "signup" && user?.is_anonymous) {
-      const { error } = await client.auth.linkIdentity({ provider: "google", options });
-      if (error) {
-        setAuthIntent("");
-        const detail = String(error.message || "");
-        if (/identity.*already|already.*linked/i.test(detail)) {
-          throw new Error("That Google account is already connected to a StudyLab account. Choose Sign In instead.");
-        }
-        if (/manual linking|linking.*disabled|enable.*linking/i.test(detail)) {
-          throw new Error("Guest account conversion is not enabled yet. Enable Manual Linking in Supabase Authentication settings, then try again.");
-        }
-        throw error;
-      }
-      return;
+    try {
+      const request = { provider: "google", options };
+      // Guest conversion uses the same identity and preserves its cloud data.
+      const { data, error } = intent === "signup" && user?.is_anonymous
+        ? await client.auth.linkIdentity(request)
+        : await client.auth.signInWithOAuth(request);
+      if (error) throw error;
+      if (!data?.url) throw new Error("Google did not return a sign-in address.");
+      window.location.assign(data.url);
+    } catch (error) {
+      setAuthIntent("");
+      throw error;
     }
-    const { error } = await client.auth.signInWithOAuth({ provider: "google", options });
-    if (error) { setAuthIntent(""); throw error; }
   }
 
   async function signOut() {
@@ -354,33 +386,40 @@
 
   async function retryStartup() {
     startupError = null;
-    const session = await restoreSession();
-    if (!session) return false;
-    await activateSession(session, { migrateLegacy: true });
-    return true;
+    if (callbackError) {
+      authReturn = { intent: returningIntent, issue: callbackError };
+      setAuthIntent("");
+    }
+    try {
+      const session = await restoreSession();
+      clearCallbackError();
+      if (hasGoogleReturn && (!session?.user || session.user.is_anonymous)) {
+        authReturn = { intent: returningIntent, issue: "failed" };
+        setAuthIntent("");
+      } else if (!session && authIntent) {
+        authReturn = { intent: returningIntent, issue: "cancelled" };
+        setAuthIntent("");
+      }
+      if (!session) return false;
+      // Existing User may use an existing profile only, including after retry.
+      const activeUser = await activateSession(session, {
+        migrateLegacy: true,
+        existingOnly: authIntent === "login" && !session.user.is_anonymous
+      });
+      if (activeUser) {
+        // Profile onboarding can still read this intent for the current page.
+        try { sessionStorage.removeItem("studylab-auth-intent"); } catch (_) {}
+      }
+      return Boolean(activeUser);
+    } catch (error) {
+      startupError = error;
+      if (hasGoogleReturn && !user) authReturn ||= { intent: returningIntent, issue: "failed" };
+      console.warn("StudyLab session restore:", error);
+      return false;
+    }
   }
 
-  const startup = (async function () {
-    const session = await restoreSession();
-    if (!session) return false;
-    // OAuth login is sign-in only at the StudyLab UI level. If Supabase created
-    // a new identity for an unknown Google account, don't create its profile.
-    if (authIntent === "login" && !session.user.is_anonymous) {
-      await loadProfile();
-      if (!profile) {
-        await client.auth.signOut();
-        user = null; profile = null;
-        startupError = "no-profile";
-        return false;
-      }
-    }
-    await activateSession(session, { migrateLegacy: true });
-    return true;
-  })().catch(error => {
-    startupError = error;
-    console.warn("StudyLab session restore:", error);
-    return false;
-  });
+  const startup = retryStartup();
 
   client.auth.onAuthStateChange((event, session) => {
     if (session?.user) {
@@ -394,6 +433,7 @@
   window.StudyLabAccount = {
     client, ready, startup, continueAsGuest, signInWithGoogle, signOut, retryStartup,
     getStartupError: () => startupError,
+    getAuthReturn: () => authReturn,
     getAuthIntent: () => authIntent,
     clearAuthIntent: () => setAuthIntent(""),
     getSuggestedDisplayName: () => {

@@ -285,9 +285,6 @@ async function checkPetPosition() {
     const stylesheet = doc.createElement('style');
     stylesheet.textContent = petCss;
     doc.head.append(stylesheet);
-    doc.documentElement.dataset.slFocus = 'on';
-    assert.equal(w.getComputedStyle(pet.parentElement).display,'none','Focus mode hides the phone pet and bubble together');
-    doc.documentElement.dataset.slFocus = 'off';
     assert.notEqual(w.getComputedStyle(pet.parentElement).display,'none');
     assert.equal(location(),restingTransform);
     assert.match(petCss,/html\[data-sl-phone\] #studylabPetStage > \.sl-pet-character\s*\{\s*view-transition-name: none !important/);

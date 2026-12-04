@@ -938,8 +938,8 @@
 
   (async function boot() {
     try {
-      onboardingAuthIntent = window.StudyLabAccount?.getAuthIntent?.() || "";
       const p = await getCloudProfile();
+      onboardingAuthIntent = window.StudyLabAccount?.getAuthIntent?.() || "";
       setButtonProfile(p);
       const params = new URLSearchParams(window.location.search);
       const returnTo = params.get("returnTo") || "";
@@ -952,7 +952,6 @@
       } else if (!requireFullProfile && !isBasicComplete(p)) {
         await openModal();
       }
-      window.StudyLabAccount?.clearAuthIntent?.();
       onboardingAuthIntent = "";
     } catch (error) {
       console.warn("StudyLab profile startup:", error);
