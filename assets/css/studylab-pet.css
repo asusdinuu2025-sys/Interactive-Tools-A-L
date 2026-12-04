@@ -1328,3 +1328,20 @@ body.study-room-page #studylabPetLauncher { display:none !important; visibility:
 #studylabPetStage.sl-pet-elevated .sl-pet-character,#studylabPetStage.sl-pet-elevated .sl-pet-thought{pointer-events:none!important}
 #studylabPetStage.sl-pet-elevated.is-disabled{display:none!important}
 @media(prefers-reduced-motion:no-preference){#studylabPetStage:not(.is-disabled) .sl-pet-character{view-transition-name:sl-pet-character}::view-transition-group(sl-pet-character){animation-duration:.16s}::view-transition-old(sl-pet-character){animation:none;opacity:0}::view-transition-new(sl-pet-character){animation:none;opacity:1}}
+
+/* Phone-only: avoid a separate view-transition/GPU snapshot for the moving
+   character. The bubble and body share the same stage and screen coordinates. */
+html[data-sl-phone] #studylabPetStage > .sl-pet-character {
+  view-transition-name: none !important;
+  will-change: auto;
+  transition: left 180ms ease-out, top 180ms ease-out;
+}
+html[data-sl-phone] #studylabPetStage > .sl-pet-character.is-dragging { transition: none !important; }
+/* The default body must remain visible while an optional Plus style loads.
+   This does not override disabled/auth/loading states on the parent stage. */
+html[data-sl-phone] #studylabPetStage:not(.is-disabled) > .sl-pet-character[data-plus-appearance-pending="true"] {
+  visibility: visible !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  html[data-sl-phone] #studylabPetStage > .sl-pet-character { transition: none !important; }
+}

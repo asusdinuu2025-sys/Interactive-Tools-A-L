@@ -249,8 +249,8 @@
   const styleLink = document.createElement("link");
   styleLink.rel = "stylesheet";
   styleLink.href = document.currentScript
-    ? new URL("../css/studylab-pet.css?v=pet-life-v2", document.currentScript.src).href
-    : new URL("assets/css/studylab-pet.css", document.baseURI).href;
+    ? new URL("../css/studylab-pet.css?v=phone-render-v3", document.currentScript.src).href
+    : new URL("assets/css/studylab-pet.css?v=phone-render-v3", document.baseURI).href;
   document.head.appendChild(styleLink);
   }
 
@@ -470,8 +470,16 @@
     state.x = clamp(x, half, window.innerWidth - half);
     state.y = clamp(y, bounds.min, bounds.max);
 
-    character.style.transform =
-      "translate3d(" + state.x + "px, " + state.y + "px, 0) translate(-50%, -50%) scale(var(--pet-size, 1))";
+    if (phoneLayout) {
+      // Keep mobile geometry in the same coordinate space as the message box.
+      // Avoid a separately composited translate3d layer on touch browsers.
+      character.style.left = state.x + "px";
+      character.style.top = state.y + "px";
+      character.style.transform = "translate(-50%, -50%) scale(var(--pet-size, 1))";
+    } else {
+      character.style.transform =
+        "translate3d(" + state.x + "px, " + state.y + "px, 0) translate(-50%, -50%) scale(var(--pet-size, 1))";
+    }
 
     if (thought.classList.contains("is-visible")) {
       positionThought();
