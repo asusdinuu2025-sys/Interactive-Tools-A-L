@@ -1614,9 +1614,29 @@ html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[hidden] {
 }
 html[data-sl-phone] #home-overview .sl-phone-home-metrics > div {
   display: grid;
+  position: relative;
   align-content: start;
   gap: 2px;
   min-width: 0;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-hit:not([hidden]) {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-hit:focus-visible {
+  outline: 2px solid var(--ph-accent);
+  outline-offset: -2px;
 }
 html[data-sl-phone] #home-overview .sl-phone-home-metrics dt {
   color: var(--ph-muted);

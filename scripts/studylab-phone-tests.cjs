@@ -128,7 +128,7 @@ window.StudyLabAuthGateway = {open: () => profileAuthRequests++};
 const guestMetrics = [...profileCard.querySelectorAll('.sl-phone-home-metrics > div:not([hidden])')];
 assert.deepEqual(guestMetrics.map(metric => metric.querySelector('dt').textContent), ['Total XP','Followers','Following']);
 for (const metric of guestMetrics) {
-  const button = metric.querySelector('button');
+  const button = metric.querySelector('.sl-phone-home-sign-in');
   assert.equal(button.textContent, 'Sign in / sign up');
   button.click();
 }

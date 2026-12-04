@@ -295,6 +295,10 @@
   }
 
   function homeProfileCard(greeting) {
+    async function openProfile(listType) {
+      const opened = await window.StudyLabProfileView?.open(listType ? {listType} : {});
+      if (!opened) window.StudyLabAuthGateway?.open();
+    }
     const element = make('section', {class: 'sl-phone-study-card'});
     const cover = make('div', {class: 'sl-phone-home-cover', 'aria-hidden': 'true'});
     const banner = make('div', {class: 'sl-phone-home-banner'});
@@ -302,17 +306,33 @@
     const avatar = make('span', {class: 'sl-pv-avatar sl-phone-home-avatar', 'aria-hidden': 'true'});
     avatar.append(icon('account'));
     identity.append(avatar, greeting);
-    banner.append(cover, identity);
+    const profileAction = action('', () => openProfile(), 'sl-phone-home-hit');
+    profileAction.setAttribute('aria-label', 'View your profile');
+    banner.append(cover, identity, profileAction);
     const progress = make('div', {class: 'sl-phone-home-progress'});
     const metrics = make('dl', {class: 'sl-phone-home-metrics'});
     progress.append(make('h2', {}, 'Profile progress'), metrics);
     const values = new Map();
+    const followActions = [];
     const guestMetrics = new Set(['points', 'followers', 'following']);
     for (const [key, label] of [['level', 'Level'], ['points', 'Total XP'], ['rank', 'Weekly rank'],
       ['time', 'Tracked total'], ['followers', 'Followers'], ['following', 'Following']]) {
       const metric = make('div');
+      const term = make('dt', {}, label);
       const value = make('dd', key === 'rank' ? {'data-sl-phone-weekly-rank': ''} : {});
-      metric.append(make('dt', {}, label), value);
+      if (key === 'rank' || key === 'followers' || key === 'following') {
+        const open = key === 'rank'
+          ? () => { location.hash = inShellRoom('leaderboardSection'); }
+          : () => openProfile(key);
+        const button = action('', open, 'sl-phone-home-hit');
+        button.setAttribute('aria-label', key === 'rank' ? 'View Study Room ranks' : 'View your ' + key);
+        if (key !== 'rank') {
+          button.hidden = true;
+          followActions.push(button);
+        }
+        term.append(button);
+      }
+      metric.append(term, value);
       metrics.append(metric);
       values.set(key, value);
     }
@@ -372,6 +392,7 @@
       const hadAccount = Boolean(id);
       id = next;
       const revision = ++accountRevision;
+      for (const button of followActions) button.hidden = !next;
       delete cover.dataset.plusCover;
       delete avatar.dataset.plusFrame;
       delete avatar.dataset.plusActive;
