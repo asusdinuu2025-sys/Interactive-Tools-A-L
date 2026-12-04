@@ -17,7 +17,7 @@
   const segment = location.pathname.split("/").filter(Boolean).pop() || "index";
   const pageKey = segment.replace(/\.html$/i, "").toLowerCase();
   const page = canonicalPages[pageKey] || segment;
-  const phone = document.documentElement.hasAttribute('data-sl-phone');
+  const phone = page === 'index.html' && document.documentElement.hasAttribute('data-sl-phone');
   const mobileSetting = item => /^studylab-phone-settings-(content|sections|ads)$/.test(item.id);
   function safeURL(raw, image = false) {
     try {
@@ -316,7 +316,6 @@
   let lastAttemptAt = 0;
   async function start() {
     lastAttemptAt = Date.now();
-    if (phone && page !== "index.html") return;
     let records;
     try {
       records = await readPublished();

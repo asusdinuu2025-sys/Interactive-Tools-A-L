@@ -14,7 +14,7 @@
   const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
   const panel = document.getElementById("studyLabFeedPanel");
   if (!panel) return;
-  const phoneFeed = panel.dataset.phoneFeed === "true";
+  const isCompactFeed = () => panel.dataset.phoneFeed === "true";
 
   const form = panel.querySelector(".sl-feed-compose");
   let textarea = form?.querySelector("textarea");
@@ -24,10 +24,8 @@
   if (!form || !textarea || !postButton || !stream) return;
 
   form.innerHTML = `
-    <button class="sl-feed-create-trigger" type="button" aria-label="Click here to bigger view">
-      ${phoneFeed
-        ? '<span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m11 16-4 1 1-4 9.5-9.5a2.1 2.1 0 1 1 3 3z"/></svg></span>'
-        : '<span aria-hidden="true">✎</span>'}<span>Create a post · expand editor</span>
+    <button class="sl-feed-create-trigger" type="button">
+      <span aria-hidden="true"></span><span>Create a post · expand editor</span>
     </button>
     <div class="sl-feed-compose-expanded-head">
       <strong>Create a post</strong>
@@ -79,11 +77,16 @@
   const formatToolbar = form.querySelector(".sl-feed-format-toolbar");
   const phoneFeedMedia = window.matchMedia("(max-width: 600px)");
   const createTrigger = form.querySelector(".sl-feed-create-trigger");
+  const createTriggerIcon = createTrigger?.firstElementChild;
   const createTriggerLabel = createTrigger?.querySelector("span:last-child");
   function syncPhoneComposerLabel() {
-    const phoneLabel = "Create a post";
-    if (createTriggerLabel) createTriggerLabel.textContent = (phoneFeed || phoneFeedMedia.matches) ? phoneLabel : "Create a post · expand editor";
-    createTrigger?.setAttribute("aria-label", (phoneFeed || phoneFeedMedia.matches) ? phoneLabel : "Create a post · expand editor");
+    const compact = isCompactFeed();
+    const label = compact || phoneFeedMedia.matches ? "Create a post" : "Create a post · expand editor";
+    if (createTriggerIcon) createTriggerIcon.innerHTML = compact
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m11 16-4 1 1-4 9.5-9.5a2.1 2.1 0 1 1 3 3z"/></svg>'
+      : "✎";
+    if (createTriggerLabel) createTriggerLabel.textContent = label;
+    createTrigger?.setAttribute("aria-label", label);
   }
   syncPhoneComposerLabel();
   phoneFeedMedia.addEventListener?.("change", syncPhoneComposerLabel);
@@ -568,10 +571,13 @@
     return new Intl.RelativeTimeFormat(undefined,{numeric:"auto"}).format(Math.round(seconds / pair[1]),pair[0]);
   }
   function ensureFeedControls() {
-    let controls = panel.querySelector(".sl-feed-sortbar");
-    if (controls) return controls;
-    controls = make("div", "sl-feed-sortbar");
-    if (phoneFeed) {
+    const previous = panel.querySelector(".sl-feed-sortbar");
+    const compact = isCompactFeed();
+    if (previous?.dataset.compact === String(compact)) return previous;
+    const restoreFocus = previous?.contains(document.activeElement);
+    const controls = make("div", "sl-feed-sortbar");
+    controls.dataset.compact = String(compact);
+    if (compact) {
       controls.innerHTML = '<span class="sl-feed-sort-label">Community feed</span><select aria-label="Sort posts"><option value="newest" data-feed-sort="newest">Newest</option><option value="popular" data-feed-sort="popular">Popular</option></select>';
       const sort = controls.querySelector("select");
       sort.value = sortMode;
@@ -579,21 +585,30 @@
         sortMode = sort.value;
         loadFeed();
       });
+      previous?.remove();
       stream.before(controls);
+      if (restoreFocus) sort.focus({preventScroll: true});
       return controls;
     }
     controls.innerHTML = '<span class="sl-feed-sort-label">Community feed</span><div role="group" aria-label="Sort posts"><button type="button" data-feed-sort="newest" aria-pressed="true">Newest</button><button type="button" data-feed-sort="popular" aria-pressed="false">Popular</button></div>';
+    previous?.remove();
     stream.before(controls);
     const community=make("button","sl-feed-action sl-social-featured-trigger","Community");community.type="button";community.onclick=()=>openCommunityProfiles();controls.querySelector("[role=group]").prepend(community);
-    controls.querySelectorAll("[data-feed-sort]").forEach(button => button.addEventListener("click", () => {
-      sortMode = button.dataset.feedSort;
-      controls.querySelectorAll("[data-feed-sort]").forEach(item => {
+    const sortButtons = controls.querySelectorAll("[data-feed-sort]");
+    function syncSortButtons() {
+      sortButtons.forEach(item => {
         const active = item.dataset.feedSort === sortMode;
         item.classList.toggle("is-active",active);
         item.setAttribute("aria-pressed",String(active));
       });
+    }
+    sortButtons.forEach(button => button.addEventListener("click", () => {
+      sortMode = button.dataset.feedSort;
+      syncSortButtons();
       loadFeed();
     }));
+    syncSortButtons();
+    if (restoreFocus) controls.querySelector('[aria-pressed="true"]')?.focus({preventScroll: true});
     return controls;
   }
   function renderImagePreviews(files) {
@@ -1295,7 +1310,7 @@
 
   function setupSocialNotifications(client, userId) {
     ensureSocialNotificationUI();
-    if (phoneFeed) panel.dispatchEvent(new Event("studylab:social-notifications-ready"));
+    if (isCompactFeed()) panel.dispatchEvent(new Event("studylab:social-notifications-ready"));
     if (socialNotificationUserId === userId && socialNotificationChannel) {
       loadSocialNotifications(client, userId);
       return;
@@ -1427,7 +1442,7 @@
     const wasInMaintenance = Boolean(socialMaintenance);
     if (await checkSocialMaintenance(client)) return;
     if (wasInMaintenance) await loadFeed();
-    else if (feedHasLoaded && !phoneFeed) await refreshCommunityProfiles();
+    else if (feedHasLoaded && !isCompactFeed()) await refreshCommunityProfiles();
   }
 
   window.addEventListener("studylab:social-visibility", event => {
@@ -1435,12 +1450,13 @@
     if (event.detail?.open) {
       communityTimer = setInterval(refreshOpenSocial, 30000);
       if (feedHasLoaded || socialMaintenance) void refreshOpenSocial();
-      else if (phoneFeed) void loadFeed();
+      else void loadFeed();
     } else communityDialog?.close();
   });
 
   async function loadFeed() {
     if (feedLoadCount > 0) return;
+    const compactFeed = isCompactFeed();
     feedLoadCount++;
     const refreshButton = panel.querySelector(".sl-feed-refresh");
     refreshButton?.classList.add("is-refreshing");
@@ -1470,7 +1486,7 @@
 
       setupSocialNotifications(account.client, user.id);
       const adminRequest = account.client.rpc("studylab_social_is_admin");
-      const postsRequest = phoneFeed ? getPostRows(account.client, user.id) : null;
+      const postsRequest = compactFeed ? getPostRows(account.client, user.id) : null;
       const [adminResult, phonePosts] = await Promise.all([adminRequest, postsRequest]);
       isAdmin = !adminResult.error && adminResult.data === true;
       const heading = panel.querySelector(".sl-feed-heading");
@@ -1491,12 +1507,12 @@
           .catch(error => console.warn("Following status unavailable:", error));
         const avatars = () => window.StudyLabAvatar?.prefetch(authors)
           .catch(error => console.warn("Social profile pictures unavailable:", error));
-        if (phoneFeed) await Promise.all([follow(), avatars()]);
+        if (compactFeed) await Promise.all([follow(), avatars()]);
         else { await follow(); await avatars(); }
         if (account.getUser()?.id === user.id) updateCommunityProfiles(posts);
       };
       const authorsReady = prefetchAuthors();
-      if (!phoneFeed) await authorsReady;
+      if (!compactFeed) await authorsReady;
       const approvedIds = posts.filter(post => post.status === "approved").map(post => post.id);
       const likesByPost = new Map();
       const commentCountsByPost = new Map();
@@ -1568,14 +1584,14 @@
       feedHasLoaded = true;
     } catch (error) {
       console.error("StudyLab Social:", error);
-      if (!phoneFeed) emptyState("Social is temporarily unavailable");
+      if (!compactFeed) emptyState("Social is temporarily unavailable");
       else if (!feedHasLoaded) stream.replaceChildren(make("p", "sl-social-modal-copy", "Social is temporarily unavailable."));
       if (note) {
         note.hidden = false;
-        note.textContent = phoneFeed ? "Could not load posts. Tap Refresh to try again."
+        note.textContent = compactFeed ? "Could not load posts. Tap Refresh to try again."
           : error.message || "Could not connect to StudyLab Social. Please try again.";
       }
-      if (!phoneFeed) feedHasLoaded = true;
+      if (!compactFeed) feedHasLoaded = true;
       lastFeedLoadedAt = Date.now();
     } finally {
       feedLoadCount = Math.max(0, feedLoadCount - 1);
@@ -1624,12 +1640,12 @@
   }
 
   stream.addEventListener("scroll", () => {
-    if (phoneControls) {
+    if (phoneControls && isCompactFeed()) {
       updatePhoneControls();
       return;
     }
     const currentFeedScrollTop = stream.scrollTop;
-    if (phoneFeed || phoneFeedMedia.matches || panel.dataset.size !== "full" || form.contains(document.activeElement)) {
+    if (phoneFeedMedia.matches || panel.dataset.size !== "full" || form.contains(document.activeElement)) {
       panel.classList.remove("is-feed-scrolled");
       previousFeedScrollTop = currentFeedScrollTop;
       return;
@@ -1644,6 +1660,13 @@
   phoneFeedMedia.addEventListener?.("change", event => {
     if (!event.matches) panel.classList.remove("is-feed-scrolled");
     previousFeedScrollTop = stream.scrollTop;
+  });
+  window.addEventListener("studylab:layout-change", () => {
+    syncPhoneComposerLabel();
+    if (panel.querySelector(".sl-feed-sortbar")) ensureFeedControls();
+    panel.classList.remove("is-feed-scrolled");
+    previousFeedScrollTop = stream.scrollTop;
+    if (phoneControls) setPhoneControlsCollapsed(false);
   });
 
   if (phoneControls) {
@@ -1661,7 +1684,7 @@
   createTrigger?.addEventListener("click", () => setComposerExpanded(true));
   collapseComposer?.addEventListener("click", event => {
     setComposerExpanded(false);
-    if (phoneControls && event.detail === 0) createTrigger?.focus({preventScroll: true});
+    if (isCompactFeed() && event.detail === 0) createTrigger?.focus({preventScroll: true});
   });
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -1764,14 +1787,8 @@
   });
 
 
-  document.addEventListener("click", event => {
-    const toggle = event.target.closest(".sl-feed-toggle");
-    // Load once on first open. Reopening the panel must not rebuild or refetch
-    // a feed that is already in memory; the refresh button remains explicit.
-    if (!phoneFeed && toggle?.getAttribute("aria-expanded") === "true" && !feedHasLoaded) loadFeed();
-  });
   window.addEventListener("studylab-social-refresh", () => loadFeed());
-  if (phoneFeed) window.addEventListener("studylab-home-entered", () => {
+  window.addEventListener("studylab-home-entered", () => {
     if (!feedHasLoaded && panel.getAttribute("aria-hidden") === "false") void loadFeed();
   });
   panel.querySelector("[data-feed-close]")?.addEventListener("click", () => {});

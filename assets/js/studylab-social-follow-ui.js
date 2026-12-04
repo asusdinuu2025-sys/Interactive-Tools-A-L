@@ -39,10 +39,16 @@
   unread.hidden=true;
   alertsToggle.append(unread);
   // Place Search directly beside the existing likes/comments bell.
-  const firstToggle = panel.dataset.phoneFeed === "true" ? searchToggle : alertsToggle;
-  const secondToggle = firstToggle === searchToggle ? alertsToggle : searchToggle;
-  actions.insertBefore(firstToggle,bell);
-  actions.insertBefore(secondToggle,bell);
+  function syncToggleOrder(){
+    const firstToggle=panel.dataset.phoneFeed==="true"?searchToggle:alertsToggle;
+    const secondToggle=firstToggle===searchToggle?alertsToggle:searchToggle;
+    const focused=document.activeElement;
+    if(bell.previousElementSibling!==secondToggle)actions.insertBefore(secondToggle,bell);
+    if(secondToggle.previousElementSibling!==firstToggle)actions.insertBefore(firstToggle,secondToggle);
+    if((focused===firstToggle||focused===secondToggle)&&document.activeElement!==focused)focused.focus({preventScroll:true});
+  }
+  syncToggleOrder();
+  window.addEventListener("studylab:layout-change",syncToggleOrder);
 
   const searchPanel=el("section","sl-follow-popover sl-follow-search-panel");
   const searchHead=el("div","sl-follow-popover-head");

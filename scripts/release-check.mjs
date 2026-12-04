@@ -17,6 +17,8 @@ const syntaxFiles = [
   "assets/js/studylab-avatar.js",
   "assets/js/chat.js",
   "assets/js/studylab-popups.js",
+  "assets/js/studylab-layout.js",
+  "assets/js/studylab-phone.js",
   "assets/js/studylab-pet.js",
   "assets/js/profile.js",
   "assets/js/studylab-announcements.js",
@@ -114,6 +116,32 @@ for (const page of requiredPages) {
       fail(page + " references a missing local " + (tag === "script" ? "script" : "asset") + ": " + reference);
     }
   }
+}
+
+// Shared-layout resources and the mini timer retain their standalone markup.
+const standalonePages = ["study-room-mini.html", ...readdirSync("tools", { recursive: true })
+  .filter(file => file.endsWith(".html"))
+  .map(file => path.join("tools", file))];
+for (const page of standalonePages) {
+  const html = read(page);
+  if (page !== "study-room-mini.html" && !html.includes("/assets/js/main.js")) continue;
+
+  const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] || "";
+  const viewport = head.match(/<meta\s+name=["']viewport["'][^>]*>/i);
+  const selectors = [...head.matchAll(/<script\b([^>]*)>/gi)].filter(match =>
+    /(?:^|\/)assets\/js\/studylab-layout\.js\?v=\d+$/.test(attribute(match[1], "src")));
+  if (selectors.length !== 1 || !viewport || viewport.index >= selectors[0].index) {
+    fail(page + " must load one versioned layout selector after its viewport meta tag.");
+    continue;
+  }
+
+  const attrs = selectors[0][1];
+  if (!/\sdata-sl-layout-standalone(?:\s|$)/.test(attrs) ||
+      /\s(?:async|defer)(?:\s|=|$)/i.test(attrs) || attribute(attrs, "type") === "module") {
+    fail(page + " must load its standalone layout selector synchronously.");
+  }
+  const reference = attribute(attrs, "src");
+  if (!existsSync(localFile(page, reference))) fail(page + " references a missing layout selector: " + reference);
 }
 
 // Check the JavaScript files changed by the final Study Room and Social work.

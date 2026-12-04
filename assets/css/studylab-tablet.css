@@ -2,6 +2,10 @@
    Important declarations in this layer take priority over the older glass styles
    regardless of where each page loads them. */
 @layer studylab-tablet {
+  @media (max-width: 940px) {
+    html[data-sl-tablet] #home-top .theme-toggle-label { display: none; }
+  }
+
   html[data-sl-tablet]:not([data-sl-phone]) {
     --tab-bg: #0e1527;
     --tab-card: #1b2741;

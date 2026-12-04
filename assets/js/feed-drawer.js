@@ -9,8 +9,7 @@
   if (!header || !main) return;
 
   const phoneToggle = document.querySelector('[data-sl-phone-tab="social"]');
-  const tabletSocial = document.documentElement.hasAttribute("data-sl-tablet") && !phoneToggle;
-  const compactFeed = Boolean(phoneToggle || tabletSocial);
+  const isTablet = () => !phoneToggle && document.documentElement.hasAttribute("data-sl-tablet");
   const existingLayout = main.closest("#studyLabHomeLayout");
   const layout = existingLayout || document.createElement("div");
   layout.classList.add("sl-home-layout");
@@ -22,7 +21,6 @@
   const panel = document.createElement("aside");
   panel.className = "sl-feed-panel";
   panel.id = "studyLabFeedPanel";
-  if (compactFeed) panel.dataset.phoneFeed = "true";
   panel.setAttribute("aria-label", "StudyLab Social");
   panel.setAttribute("aria-hidden", "true");
   panel.inert = true;
@@ -63,7 +61,7 @@
   const feedHead = feedInner.querySelector(".sl-feed-head");
   const headBrand = feedHead.querySelector(".sl-feed-head-brand");
   const headActions = feedHead.querySelector(".sl-feed-head-actions");
-  if (compactFeed) headBrand.querySelector("strong").textContent = "Social";
+  const brandName = headBrand.querySelector("strong");
   const notificationToggle = document.createElement("button");
   notificationToggle.className = "sl-feed-notifications-toggle";
   notificationToggle.type = "button";
@@ -123,13 +121,18 @@
     floatingShortcut.addEventListener("click", () => toggle.click());
     document.body.append(floatingShortcut);
   }
-  if (compactFeed) {
+  const stream = feedInner.querySelector(".sl-feed-stream");
+  const community = document.createElement("details");
+  const controls = document.createElement("div");
+  const clip = document.createElement("div");
+  {
     const chat = document.createElement("a");
     chat.className = "sl-phone-community-chat";
     chat.href = "#study-chat";
     chat.textContent = "Chat";
     chat.setAttribute("aria-label", "Open StudyLab Chat");
-    if (tabletSocial) chat.addEventListener("click", event => {
+    chat.addEventListener("click", event => {
+      if (!isTablet()) return;
       const launcher = document.querySelector("[data-chat-button]");
       if (!launcher) return;
       event.preventDefault();
@@ -147,7 +150,6 @@
     friends.setAttribute("aria-expanded", "false");
     friends.setAttribute("aria-controls", "slPhoneSocialFriends");
     toolbar.append(chat, friends);
-    const community = document.createElement("details");
     community.className = "sl-phone-community";
     community.id = "slPhoneSocialFriends";
     const summary = document.createElement("summary");
@@ -159,12 +161,10 @@
       syncFriends();
     });
     community.addEventListener("toggle", syncFriends);
-    const controls = document.createElement("div");
     controls.className = "sl-phone-feed-controls";
-    const clip = document.createElement("div");
     clip.className = "sl-phone-feed-controls-clip";
-    community.append(summary, rightRail);
-    clip.append(toolbar, leftRail, community);
+    community.append(summary);
+    clip.append(toolbar, community);
     controls.append(clip);
     feedStage.prepend(controls);
   }
@@ -184,7 +184,48 @@
   layout.insertBefore(backdrop, panel);
 
   let previousFocus = null;
+  let compactFeed;
   panel.dataset.size = "full";
+  function syncFeedLayout() {
+    const next = Boolean(phoneToggle || isTablet());
+    if (compactFeed === next) return;
+    compactFeed = next;
+    const open = toggle.getAttribute("aria-expanded") === "true";
+    const scrollTop = stream.scrollTop;
+    const focused = document.activeElement;
+    const selection = composer.contains(focused) ? document.getSelection() : null;
+    const anchor = selection?.anchorNode;
+    const focus = selection?.focusNode;
+    const anchorOffset = selection?.anchorOffset;
+    const focusOffset = selection?.focusOffset;
+    if (compactFeed) {
+      panel.dataset.phoneFeed = "true";
+      controls.hidden = false;
+      clip.insertBefore(leftRail, community);
+      community.append(rightRail);
+    } else {
+      delete panel.dataset.phoneFeed;
+      feedStage.insertBefore(leftRail, center);
+      feedStage.append(rightRail);
+      controls.hidden = true;
+    }
+    brandName.textContent = compactFeed ? "Social" : "StudyLab Social Network";
+    content.inert = open && compactFeed;
+    backdrop.hidden = !open || compactFeed;
+    stream.scrollTop = scrollTop;
+
+    if (!open || !panel.contains(focused)) return;
+    if (focused.closest("[hidden]") || (compactFeed && rightRail.contains(focused) && !community.open)) {
+      panel.querySelector("[data-feed-close]").focus({preventScroll: true});
+    } else if (document.activeElement !== focused) {
+      focused.focus({preventScroll: true});
+      if (anchor && focus && composer.contains(anchor) && composer.contains(focus)) {
+        selection.setBaseAndExtent(anchor, anchorOffset, focus, focusOffset);
+      }
+    }
+  }
+  syncFeedLayout();
+  window.addEventListener("studylab:layout-change", syncFeedLayout);
   panel.querySelector(".sl-feed-refresh")?.addEventListener("click", () => {
     window.dispatchEvent(new CustomEvent("studylab-social-refresh"));
   });
@@ -214,7 +255,7 @@
     toggle.setAttribute("aria-expanded", String(open));
     panel.setAttribute("aria-hidden", String(!open));
     panel.inert = !open;
-    if (compactFeed) content.inert = open;
+    content.inert = open && compactFeed;
     window.dispatchEvent(new CustomEvent("studylab:social-visibility",{detail:{open}}));
     if (open) {
       previousFocus = document.activeElement;
@@ -253,7 +294,8 @@
     if (event.key !== "Tab" || !isOpen || phoneToggle) return;
     const focusable = [...panel.querySelectorAll(
       'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    )].filter(element => !element.hidden && element.getAttribute("aria-hidden") !== "true");
+    )].filter(element => !element.closest("[hidden],[inert],[aria-hidden='true']") &&
+      (!element.closest("details:not([open])") || Boolean(element.closest("summary"))));
     if (!focusable.length) {
       event.preventDefault();
       panel.querySelector("[data-feed-close]")?.focus();

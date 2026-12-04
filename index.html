@@ -251,11 +251,10 @@ html.sl-first-intro #sl-boot-loader {
 </script>
 <!-- /StudyLab early appearance/loading -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <script src="assets/js/studylab-tablet-device.js?v=4"></script>
-  <script src="assets/js/studylab-phone-device.js?v=20"></script>
+  <script src="assets/js/studylab-layout.js?v=1" data-sl-layout-stable-shell></script>
   <script src="assets/js/studylab-phone-publishing.js?v=3"></script>
   <script src="assets/js/studylab-phone-learn.js?v=3" defer></script>
-  <script src="assets/js/studylab-phone.js?v=18" defer></script>
+  <script src="assets/js/studylab-phone.js?v=19" defer></script>
 
   <meta name="monetag" content="9a8a848108d8b944dbc0f0e1520c8959">
 
@@ -2559,6 +2558,12 @@ html.sl-first-intro #sl-boot-loader {
           font-size: 9px;
         }
 
+        @media (1180px <= width <= 1450px) {
+          .homepage-utility-row .countdown-grid { gap: 4px; }
+          .homepage-utility-row .countdown-box { padding-inline: 2px; }
+          .homepage-utility-row .countdown-label { font-size: 8px; white-space: nowrap; }
+        }
+
         .homepage-utility-row .countdown-note {
           margin-top: 7px;
           font-size: 9px;
@@ -2772,7 +2777,7 @@ html.sl-first-intro #sl-boot-loader {
           position: absolute;
           z-index: -1;
           pointer-events: none;
-          inset: -150px -9vw -100px;
+          inset: -150px 0 -100px;
           background:
             radial-gradient(ellipse 38% 30% at 15% 18%, rgba(0, 190, 255, .19), transparent 72%),
             radial-gradient(ellipse 34% 36% at 82% 22%, rgba(104, 94, 255, .17), transparent 74%),
@@ -3693,7 +3698,7 @@ html.sl-first-intro #sl-boot-loader {
   <script src="assets/js/profile.js?v=ads-workspace-v1-social-verification-v1-account-focus-v1-entry-prompts"></script>
   <script src="assets/js/main.js?v=20261117-smooth-load-phone-v1"></script>
   <script src="assets/js/studylab-global-search.js?v=pr102-guided-v1"></script>
-  <script src="assets/js/studylab-workspace.js?v=workspace-v1-activity-v2-sl-xp-v1-polish1-study-metrics-room-tabs-v2-phone-v1-account-focus-v1-tablet"></script>
+  <script src="assets/js/studylab-workspace.js?v=workspace-v1-activity-v2-sl-xp-v1-polish1-study-metrics-room-tabs-v2-phone-v1-account-focus-v1-tablet-universal-v1"></script>
   <script src="assets/js/study-dashboard.js?v=20261114-global-search-v1-workspace-v1-activity-v2-tablet"></script>
   <script src="assets/js/student-milestone.js"></script>
   <script src="assets/js/live-layer.js?v=pr102-year-choice-v1-workspace-v1-activity-v2-phone-polish"></script>
@@ -3787,7 +3792,7 @@ html.sl-first-intro #sl-boot-loader {
 <script src="assets/js/ai-response-renderer.js?v=math-style-ready-v1" defer></script>
 <script src="assets/js/ai-tutor.js?v=20261114-richtext-v1" defer></script>
   <script src="assets/js/studylab-pet-layer.js?v=pet-layer-v1" defer></script>
-  <script src="assets/js/studylab-pet.js?v=20261117-smooth-load-plus-9-stable-pet-layer-v1-pet-life-v2-phone-v1-phone-polish-combined-overlay-fix-phone-visible-stable-position-phone-render-v4-account-focus-v1" defer></script>
+  <script src="assets/js/studylab-pet.js?v=20261117-smooth-load-plus-9-stable-pet-layer-v1-pet-life-v2-phone-v1-phone-polish-combined-overlay-fix-phone-visible-stable-position-phone-render-v4-account-focus-v1-universal-v1" defer></script>
 
 
 
@@ -3807,14 +3812,14 @@ html.sl-first-intro #sl-boot-loader {
 </style>
 <script src="assets/js/home-card-glow.js?v=20261117-smooth-load-phone-v1" defer></script>
   <script src="assets/js/pwa.js?v=1.0.1"></script>
-  <script src="assets/js/feed-drawer.js?v=23-compact-tablet-social" defer></script>
+  <script src="assets/js/feed-drawer.js?v=23-compact-tablet-social-universal-v1" defer></script>
   <script src="assets/js/studylab-social-tools.js?v=social-v3" defer></script>
-  <script src="assets/js/studylab-social-own-profile.js?v=4-social-verification-phone-polish-phone-toolbar" defer></script>
-  <script src="assets/js/studylab-social-follow-ui.js?v=20261114-follow-v1-social-v1-phone-polish-combined-phone-details" defer></script>
-  <script src="assets/js/home-sidebar.js?v=sidebar-scroll-v1-combined-tablet" defer></script>
+  <script src="assets/js/studylab-social-own-profile.js?v=4-social-verification-phone-polish-phone-toolbar-universal-v1" defer></script>
+  <script src="assets/js/studylab-social-follow-ui.js?v=20261114-follow-v1-social-v1-phone-polish-combined-phone-details-universal-v1" defer></script>
+  <script src="assets/js/home-sidebar.js?v=sidebar-scroll-v1-combined-tablet-universal-v1" defer></script>
   <script src="assets/js/home-popup-clearance.js?v=1" defer></script>
   <script src="assets/js/home-panels.js?v=home-dashboard-visibility-v1-phone-v1-phone-details" defer></script>
-  <script src="assets/js/studylab-social.js?v=guardian-live-v1-social-v2-controls-polish1-spacing2-verification-v1-phone-polish-combined-phone-details-phone-toolbar-contrast-overlay-fix" defer></script>
+  <script src="assets/js/studylab-social.js?v=guardian-live-v1-social-v2-controls-polish1-spacing2-verification-v1-phone-polish-combined-phone-details-phone-toolbar-contrast-overlay-fix-universal-v1" defer></script>
   <script src="assets/js/studylab-ad-media.js?v=1" defer></script>
   <script src="assets/js/studylab-sponsored.js?v=studio-phase2-v2-ad-media-v1-phone-details-contrast-shared" defer></script>
   <script src="assets/js/studylab-campaign-time.js?v=1" defer></script>
@@ -3852,7 +3857,7 @@ html.sl-first-intro #sl-boot-loader {
 
   <script src="assets/js/studylab-admin-config.js?v=pr115-host-verified-v1"></script>
   <script src="assets/js/studylab-special-resources.js?v=pr102-public-visibility-v2"></script>
-  <script src="assets/js/studylab-content.js?v=pr114-custom-sections-v1-plus-9-combined-phone-details-shared"></script>
+  <script src="assets/js/studylab-content.js?v=pr114-custom-sections-v1-plus-9-combined-phone-details-shared-universal-v1"></script>
   <!-- Site-wide one-time announcements and account moderation checks. -->
   <script src="assets/js/studylab-ban-guard.js?v=20261116-v1"></script>
   <script src="assets/js/studylab-popup-format.js?v=20261116-v1"></script>

@@ -76,11 +76,17 @@ if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",resumePanel,{o
 function mountQuick(panel){if(panel.querySelector(".slws-quick-extra"))return;const c=E("section",null,"study-quick-section slws-continue"),list=E("div");list.dataset.slwsContinue="";c.append(E("div","Continue activity","study-quick-section-title"),list);panel.insertBefore(c,panel.querySelector(".study-quick-progress"));const extra=E("section",null,"study-quick-section slws-quick-extra"),s=E("details"),n=E("details");s.append(E("summary","Workspace settings"));settings(s);n.dataset.slwsNotes="";n.append(E("summary","Quick Notes"));notes(n);extra.append(s,n);panel.append(extra);refreshContinue();}
 function mountHome(){
  const copy=d.querySelector(".sl-home-intro-copy");
+ if(!copy)return;
+ const row=copy.closest(".sl-home-intro-row")||copy;
  const tablet=d.documentElement.hasAttribute("data-sl-tablet")&&!d.documentElement.hasAttribute("data-sl-phone");
- const host=tablet?copy?.closest(".sl-home-intro-row"):copy;
- if(!host||host.querySelector(".slws-home-continue"))return;
+ const existing=row.querySelector(".slws-home-continue");
+ if(existing){
+  if(tablet&&row!==copy&&existing.parentNode!==row)copy.after(existing);
+  else if(!tablet&&existing.parentNode!==copy)copy.append(existing);
+  return;
+ }
  const h=E("div",null,"slws-home-continue");h.dataset.slwsContinue="";h.hidden=true;
- if(tablet)copy.after(h);else host.append(h);
+ if(tablet&&row!==copy)copy.after(h);else copy.append(h);
  refreshContinue();
 }
 function mountRoom(panel,tasks){
@@ -94,5 +100,6 @@ function mountRoom(panel,tasks){
 function openQuick(note=false){const w=d.getElementById("slStudyWorkspace");if(w){w.dispatchEvent(new CustomEvent("studylab-workspace-open",{detail:note?"Notes":"Tasks"}));return true;}const p=d.getElementById("studyQuickAccessPanel"),b=d.getElementById("studyQuickButton");if(!p||!b)return false;if(p.hidden)b.click();if(note){const n=p.querySelector("[data-slws-notes]");if(n){n.open=true;requestAnimationFrame(()=>{n.scrollIntoView?.({block:"nearest"});n.querySelector("textarea")?.focus();});}}return true;}
 d.addEventListener("keydown",e=>{if(e.defaultPrevented||e.repeat||e.isComposing||e.shiftKey||e.target?.closest?.("input,textarea,select,[contenteditable]:not([contenteditable=false])"))return;const k=String(e.key).toLowerCase();let handled=false;if((e.ctrlKey||e.metaKey)&&!e.altKey&&k==="k"){const b=d.getElementById("studyHeaderSearchButton");if(b){if(b.getAttribute("aria-expanded")!=="true")b.click();else d.querySelector("#studyHeaderSearchPanel input")?.focus();handled=true;}else handled=!!root.StudyLabResourceDashboard?.focusSearch();}else if(e.altKey&&!e.ctrlKey&&!e.metaKey){if(k==="q")handled=openQuick();if(k==="n")handled=openQuick(true);if(k==="c"){const b=d.querySelector("[data-chat-button]");if(b){if(b.getAttribute("aria-expanded")!=="true")b.click();handled=true;}}if(k==="l"){setPreference("lite",!prefs.lite);handled=true;}}if(handled)e.preventDefault();});
 root.addEventListener("studylab-resource-dashboard-change",refreshContinue);
+root.addEventListener("studylab:layout-change",mountHome);
 root.StudyLabWorkspace=Object.freeze({deviceType,aggregatePresence,mountQuick,mountHome,mountRoom,setPreference});
 })(typeof window!=="undefined"?window:globalThis);

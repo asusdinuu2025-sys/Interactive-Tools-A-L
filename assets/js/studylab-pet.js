@@ -10,7 +10,7 @@
   if (document.documentElement.hasAttribute("data-sl-phone-embedded") || window.__StudyLabLivingPetPR30) return;
   window.__StudyLabLivingPetPR30 = true;
 
-  const phoneLayout = Boolean(document.documentElement.dataset.slPhone);
+  let phoneLayout = document.documentElement.hasAttribute("data-sl-phone");
   const phonePositionKey = "studylab-phone-pet-position";
   const IDLE_MS = 7000;
   const KEY = {
@@ -50,7 +50,6 @@
   }
 
   function readPhonePosition() {
-    if (!phoneLayout) return null;
     try {
       const value = JSON.parse(read(phonePositionKey, "null"));
       if (value && [value.x, value.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) return value;
@@ -69,13 +68,14 @@
   let profileGender = "male";
   let plusActive = false;
   let idleTimer = 0;
+  const widePosition = {x: Number(read(KEY.x, 0)), y: Number(read(KEY.y, 0))};
   const state = {
     enabled: readBool(KEY.enabled, true),
     eye: "cyan",
     bubbleEnabled: readBool(KEY.bubble, true),
 
-    x: Number(read(KEY.x, Math.round(window.innerWidth * 0.72))) || window.innerWidth * 0.72,
-    y: Number(read(KEY.y, Math.round(window.innerHeight * 0.53))) || window.innerHeight * 0.53,
+    x: widePosition.x || Math.round(window.innerWidth * 0.72),
+    y: widePosition.y || Math.round(window.innerHeight * 0.53),
 
     velocityX: 0,
     velocityY: 0,
@@ -412,16 +412,29 @@
     "angry", "scared", "annoyed", "delighted", "surprised", "shy", "sly", "cute", "hit", "dizzy"
   ];
 
-  function safeX() {
-    return (phoneLayout || window.innerWidth <= 720 ? 41 : 45) * Number(slider.value) / 100;
+  let petWidth = character.offsetWidth;
+  let petHeight = character.offsetHeight;
+
+  function visibleViewport() {
+    const viewport = window.visualViewport;
+    return {
+      left: viewport?.offsetLeft || 0,
+      top: viewport?.offsetTop || 0,
+      width: viewport?.width || window.innerWidth,
+      height: viewport?.height || window.innerHeight
+    };
   }
 
-  function safeY() {
+  function safeX() {
+    const width = petWidth || (window.innerWidth <= 720 ? 82 : 90);
+    return width * Number(slider.value) / 200;
+  }
+
+  function safeY({top, height} = visibleViewport()) {
+    const verticalRadius = petHeight * Number(slider.value) / 200;
+    const radius = Math.min(Math.max(safeX(), verticalRadius), height / 2);
+    let bottom = top + height;
     if (phoneLayout) {
-      const viewport = window.visualViewport;
-      const top = viewport?.offsetTop || 0;
-      let bottom = top + (viewport?.height || window.innerHeight);
-      const radius = safeX();
       let headerBottom = top;
       const headers = ".sl-phone-header, .study-room-page .sl-phone-segments, .sl-feed-panel[data-phone-feed] .sl-feed-head, .study-chat-panel:not([hidden]) .study-chat-head";
       for (const header of document.querySelectorAll(headers)) {
@@ -438,10 +451,9 @@
       const max = Math.max(top + radius, bottom - radius - 6);
       return {min: Math.min(headerBottom + radius, max), max};
     }
-    return {
-      min: 74,
-      max: Math.max(94, window.innerHeight - 82)
-    };
+    const min = top + Math.max(74, radius);
+    const max = bottom - Math.max(82, radius);
+    return min <= max ? {min, max} : {min: top + radius, max: bottom - radius};
   }
 
   function visualDirection(dx, dy) {
@@ -456,19 +468,25 @@
     // Route changes and temporary viewport bounds never replace the saved anchor.
     const x = (preferredPhonePosition?.x ?? .84) * innerWidth;
     const y = (preferredPhonePosition?.y ?? .19) * innerHeight;
-    const bounds = safeY();
+    setPosition(x, y);
     if (goalCelebrationUntil) {
-      goalBounceOriginX = x;
-      goalBounceOriginY = clamp(y, bounds.min, bounds.max);
+      goalBounceOriginX = state.x;
+      goalBounceOriginY = state.y;
     }
-    setPosition(x, y, bounds);
   }
 
-  function setPosition(x, y, bounds = safeY()) {
-    const half = safeX();
+  function setPosition(x, y, rememberWidePosition = true) {
+    const viewport = visibleViewport();
+    const half = Math.min(safeX(), viewport.width / 2);
+    const bounds = safeY(viewport);
 
-    state.x = clamp(x, half, window.innerWidth - half);
+    state.x = clamp(x, viewport.left + half, viewport.left + viewport.width - half);
     state.y = clamp(y, bounds.min, bounds.max);
+
+    if (!phoneLayout && rememberWidePosition && state.pointerId === null) {
+      widePosition.x = state.x;
+      widePosition.y = state.y;
+    }
 
     if (phoneLayout) {
       // Keep mobile geometry in the same coordinate space as the message box.
@@ -506,19 +524,24 @@
   }
 
   function positionThought() {
+    const viewport = visibleViewport();
     const width = window.innerWidth <= 720 ? 98 : 108;
     thought.style.left = clamp(
       state.x - width * 0.52 + 7,
-      8,
-      Math.max(8, window.innerWidth - width - 8)
+      viewport.left + 8,
+      viewport.left + Math.max(8, viewport.width - width - 8)
     ) + "px";
-    thought.style.top = Math.max(54, state.y - 40) + "px";
+    thought.style.top = clamp(
+      state.y - 40,
+      viewport.top + Math.min(54, viewport.height),
+      viewport.top + viewport.height
+    ) + "px";
   }
 
   function savePosition() {
     if (phoneLayout) return;
-    save(KEY.x, Math.round(state.x));
-    save(KEY.y, Math.round(state.y));
+    save(KEY.x, Math.round(widePosition.x || state.x));
+    save(KEY.y, Math.round(widePosition.y || state.y));
   }
 
   window.addEventListener("pagehide", savePosition);
@@ -1255,7 +1278,7 @@
 
   let dragSample, dizzyUntil = 0, fastTurns = 0;
   function startDrag(event) {
-    if (!state.enabled || state.angerUntil > now() || state.enableAnimationFrame) return;
+    if (state.pointerId !== null || !state.enabled || state.angerUntil > now() || state.enableAnimationFrame) return;
 
     stopNormalMove();
 
@@ -1319,23 +1342,35 @@
     if (event.pointerId !== state.pointerId) return false;
 
     const dragged = state.dragging || state.pointerMoved;
+    const completed = event.type === "pointerup";
 
     state.dragging = false;
     state.pointerId = null;
     state.pointerMoved = false;
     character.classList.remove("is-dragging");
 
-    character.releasePointerCapture?.(event.pointerId);
+    if (character.hasPointerCapture?.(event.pointerId)) character.releasePointerCapture(event.pointerId);
 
     if (phoneLayout) {
-      if (dragged && event.type !== "pointercancel") {
-        preferredPhonePosition = {x: state.x / innerWidth, y: state.y / innerHeight};
+      if (dragged && completed) {
+        preferredPhonePosition = {
+          x: clamp(state.x / innerWidth, 0, 1),
+          y: clamp(state.y / innerHeight, 0, 1)
+        };
         save(phonePositionKey, JSON.stringify(preferredPhonePosition));
       }
       if (dragged) restorePhonePosition();
-    } else savePosition();
+    } else if (dragged) {
+      if (completed) {
+        widePosition.x = state.x;
+        widePosition.y = state.y;
+        savePosition();
+      } else {
+        setPosition(state.pressX - state.dragOffsetX, state.pressY - state.dragOffsetY, false);
+      }
+    }
 
-    if (!dragged && event.type !== "pointercancel") {
+    if (!dragged && completed) {
       const bounds = character.getBoundingClientRect();
       registerTap(bounds.height > 0 && state.pressY < bounds.top + bounds.height * .44);
     }
@@ -1931,6 +1966,7 @@
   });
 
   character.addEventListener("pointercancel", endDrag);
+  character.addEventListener("lostpointercapture", endDrag);
 
   character.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" && event.key !== " ") return;
@@ -2033,26 +2069,59 @@
     scheduleLife();
   });
 
-  if (phoneLayout) {
-    let positionFrame = 0;
-    const schedulePosition = () => {
-      if (positionFrame) return;
-      positionFrame = requestAnimationFrame(() => {
-        positionFrame = 0;
+  let positionFrame = 0;
+  function schedulePosition() {
+    if (positionFrame) return;
+    positionFrame = requestAnimationFrame(() => {
+      positionFrame = 0;
+      const nextPhoneLayout = document.documentElement.hasAttribute("data-sl-phone");
+      const layoutChanged = nextPhoneLayout !== phoneLayout;
+      if (layoutChanged) {
+        if (state.pointerId !== null) endDrag({type: "pointercancel", pointerId: state.pointerId});
+        stopNormalMove();
+        stopAngerEvade();
+        cancelEnableAnimation();
+
+        phoneLayout = nextPhoneLayout;
+        if (!phoneLayout) {
+          character.style.removeProperty("left");
+          character.style.removeProperty("top");
+        }
+      }
+
+      if (state.pointerId !== null) {
+        setPosition(state.x, state.y);
+      } else if (phoneLayout) {
         restorePhonePosition();
-      });
-    };
-    window.addEventListener("resize", schedulePosition, {passive: true});
-    window.visualViewport?.addEventListener("resize", schedulePosition, {passive: true});
-    window.visualViewport?.addEventListener("scroll", schedulePosition, {passive: true});
-    window.addEventListener("hashchange", schedulePosition);
-    window.addEventListener("pageshow", schedulePosition);
-    slider.addEventListener("input", schedulePosition);
-    const observer = new MutationObserver(schedulePosition);
-    observer.observe(panel, {attributeFilter:["hidden"]});
-    observer.observe(document.documentElement, {attributeFilter:["data-sl-phone-view", "data-sl-phone-away-mini", "data-sl-phone-keyboard"]});
-  } else {
-    window.addEventListener("resize", () => setPosition(state.x, state.y), {passive: true});
+      } else {
+        // Keyboard and zoom can move the visible rectangle without changing the anchor.
+        setPosition(
+          widePosition.x || Math.round(innerWidth * .72),
+          widePosition.y || Math.round(innerHeight * .53),
+          false
+        );
+        if (layoutChanged && goalCelebrationUntil) {
+          goalBounceOriginX = state.x;
+          goalBounceOriginY = state.y;
+        }
+      }
+    });
+  }
+  window.addEventListener("resize", schedulePosition, {passive: true});
+  window.visualViewport?.addEventListener("resize", schedulePosition, {passive: true});
+  window.visualViewport?.addEventListener("scroll", schedulePosition, {passive: true});
+  window.addEventListener("hashchange", schedulePosition);
+  window.addEventListener("pageshow", schedulePosition);
+  slider.addEventListener("input", schedulePosition);
+  const observer = new MutationObserver(schedulePosition);
+  observer.observe(panel, {attributeFilter:["hidden"]});
+  observer.observe(document.documentElement, {attributeFilter:["data-sl-phone", "data-sl-phone-view", "data-sl-phone-away-mini", "data-sl-phone-keyboard"]});
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      petWidth = character.offsetWidth;
+      petHeight = character.offsetHeight;
+      schedulePosition();
+    }).observe(character, {box: "border-box"});
   }
 
   let lifeFrame = 0;

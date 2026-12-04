@@ -1,8 +1,15 @@
 
-(() => {
+(function mountPhone() {
   'use strict';
   const root = document.documentElement;
-  if (!root.dataset.slPhone) return;
+  if (!root.dataset.slPhone) {
+    window.addEventListener('studylab:layout-change', function enterPhone() {
+      if (!root.dataset.slPhone) return;
+      window.removeEventListener('studylab:layout-change', enterPhone);
+      mountPhone();
+    });
+    return;
+  }
 
   const home = document.getElementById('studyLabHomeLayout');
   const room = document.querySelector('.room-page');
@@ -114,25 +121,34 @@
       }, 'sl-phone-dismiss')
     );
     host.prepend(notice);
+    return notice;
   }
 
+  let resourceNotice;
   if (home) mountHome();
   else if (room) mountRoom();
   else {
     root.dataset.slPhonePage = admin ? 'admin' : simulator ? 'simulator' : 'learn';
-    if (simulator) simulationNotice(main);
+    if (simulator && main) resourceNotice = simulationNotice(main);
     else if (!admin) {
       const header = find('.sl-subject-topbar');
       header?.classList.add('sl-phone-header');
       setTab('learn');
       const page = location.pathname.split('/').pop();
       if (['maths.html', 'physics.html', 'chemistry.html', 'biology.html', 'study-tools.html'].includes(page)) {
-        simulationNotice(main);
+        if (main) resourceNotice = simulationNotice(main);
       }
     }
   }
 
   if (!admin && !simulator && !embeddedRoom) document.body.append(nav);
+  if (!home && !room) {
+    window.addEventListener('studylab:layout-change', () => {
+      const active = Boolean(root.dataset.slPhone);
+      nav.hidden = !active;
+      if (resourceNotice) resourceNotice.hidden = !active;
+    });
+  }
   // Release only after the synchronous shell is in place. Home has one final
   // DOM-ready pass that moves shared controls into their phone positions.
   if (home && document.readyState === 'loading') {
@@ -154,6 +170,11 @@
     const format = value => [Math.floor(value / 3600), Math.floor(value / 60) % 60, value % 60]
       .map(num => String(num).padStart(2, '0')).join(':');
     function paint() {
+      if (!root.dataset.slPhone) {
+        mini.hidden = true;
+        root.removeAttribute('data-sl-phone-away-mini');
+        return;
+      }
       const user = account?.getUser?.();
       const frameState = user?.id && !user.is_anonymous && frameTimerState?.userId === user.id && Date.now() - frameTimerState.at < 5000 ? frameTimerState.state : null;
       if (frameState?.ready && navigator.onLine !== false) {
@@ -161,7 +182,7 @@
         mini.hidden = !active;
         root.toggleAttribute('data-sl-phone-away-mini', active);
         const start = find('[data-sl-phone-start]');
-        if (start) start.textContent = active ? 'Return to study session' : 'Start studying';
+        if (start) start.textContent = active ? 'Return to study session' : start.dataset.idleLabel || 'Start studying now';
         if (active) mini.textContent = frameState.status + ' · ' + format(Math.max(0, Math.floor(Number(frameState.elapsedSeconds) || 0)));
         return;
       }
@@ -170,7 +191,7 @@
       mini.hidden = !valid;
       root.toggleAttribute('data-sl-phone-away-mini', Boolean(valid));
       const start = find('[data-sl-phone-start]');
-      if (start) start.textContent = valid ? 'Return to study session' : 'Start studying';
+      if (start) start.textContent = valid ? 'Return to study session' : start.dataset.idleLabel || 'Start studying now';
       if (!valid) return;
       const base = Math.max(0, Math.floor(Number(row.session_elapsed_seconds) || 0));
       const target = Number(row.session_target_seconds) || 43200;
@@ -220,7 +241,7 @@
       refreshInterval = paintInterval = null;
     }
     function wake() {
-      if (document.hidden) { pausePolling(); return; }
+      if (document.hidden || !root.dataset.slPhone) { pausePolling(); paint(); return; }
       if (!refreshInterval) refreshInterval = setInterval(refresh, 60000);
       if (!paintInterval) paintInterval = setInterval(paint, 1000);
       refresh();
@@ -251,6 +272,7 @@
       });
       document.addEventListener('visibilitychange', wake);
       addEventListener('pageshow', wake);
+      addEventListener('studylab:layout-change', wake);
       addEventListener('online', wake);
       addEventListener('offline', clearState);
       addEventListener('pagehide', pausePolling);

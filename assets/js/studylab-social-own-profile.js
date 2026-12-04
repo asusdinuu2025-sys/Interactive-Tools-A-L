@@ -151,6 +151,7 @@ async function showProfile(options={}){mobileDialog?.close();const ok=await wind
       if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(refresh, 0);
     });
     void refresh();
+    return card;
   }
 async function render(host){
  const token=++serial,account=window.StudyLabAccount;versions.set(host,token);host.replaceChildren(E("p","Loading your profile…"));
@@ -195,20 +196,40 @@ function mount(){
  const rail=d.querySelector(".sl-feed-right-rail");
  if(!rail||rail.hasAttribute("data-sl-own-profile-mounted"))return;
  rail.setAttribute("data-sl-own-profile-mounted", "");
- const phone=Boolean(rail.closest(".sl-phone-community"));
- const verificationHost=phone?rail:d.querySelector(".sl-feed-left-rail");
- if(verificationHost)mountVerification(verificationHost,phone);
- const host=phone?null:E("section",null,"sl-feed-members-card sl-social-own-profile");
- if(host)rail.prepend(host);
- const head=d.querySelector(".sl-phone-social-tools")||d.querySelector(".sl-feed-panel [data-feed-close]")?.parentElement;
- if(head){const button=B("My profile",()=>openMobile(phone));button.classList.add("sl-social-profile-shortcut");head.prepend(button);}
- if(host){
-  window.addEventListener("studylab:social-visibility",event=>{if(event.detail?.open)void render(host);});
-  if(d.body.classList.contains("sl-community-open"))void render(host);
+ const isCompact=()=>Boolean(rail.closest(".sl-phone-community"));
+ const left=d.querySelector(".sl-feed-left-rail");
+ const compactHead=d.querySelector(".sl-phone-social-tools");
+ const wideHead=d.querySelector(".sl-feed-panel [data-feed-close]")?.parentElement;
+ const verificationHost=isCompact()?rail:left;
+ const verification=verificationHost?mountVerification(verificationHost,isCompact()):null;
+ const host=E("section",null,"sl-feed-members-card sl-social-own-profile");
+ const button=B("My profile",()=>openMobile(isCompact()));
+ button.classList.add("sl-social-profile-shortcut");
+ function syncProfilePlacement(){
+  const compact=isCompact();
+  const focused=d.activeElement;
+  const head=compact?compactHead:wideHead;
+  if(head&&button.parentNode!==head)head.prepend(button);
+  if(compact){
+   if(verification&&verification.parentNode!==rail)rail.prepend(verification);
+   host.remove();
+   if(host.contains(focused))button.focus({preventScroll:true});
+  }else{
+   if(verification&&left&&verification.parentNode!==left)left.append(verification);
+   if(host.parentNode!==rail){
+    rail.prepend(host);
+    if(d.body.classList.contains("sl-community-open"))void render(host);
+   }
+  }
+  if((focused===button||verification?.contains(focused))&&d.activeElement!==focused&&
+     !focused.closest("[hidden],details:not([open])"))focused.focus({preventScroll:true});
  }
+ syncProfilePlacement();
+ window.addEventListener("studylab:layout-change",syncProfilePlacement);
+ window.addEventListener("studylab:social-visibility",event=>{if(event.detail?.open&&host.isConnected)void render(host);});
  for(const event of ["studylab-profile-updated","studylab:follow-changed","studylab-avatar-updated"])window.addEventListener(event,()=>{
   if(!d.body.classList.contains("sl-community-open"))return;
-  if(host)void render(host);
+  if(host.isConnected)void render(host);
   if(mobileHost)void render(mobileHost);
  });
 }

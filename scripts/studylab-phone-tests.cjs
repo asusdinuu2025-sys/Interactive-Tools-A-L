@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { JSDOM } = require('jsdom');
 
-const deviceScript = readFileSync('assets/js/studylab-phone-device.js', 'utf8');
+const deviceScript = readFileSync('assets/js/studylab-layout.js', 'utf8');
 const learnScript = readFileSync('assets/js/studylab-phone-learn.js', 'utf8');
 const shellScript = readFileSync('assets/js/studylab-phone.js', 'utf8');
 const petScript = readFileSync('assets/js/studylab-pet.js', 'utf8');
@@ -27,8 +27,10 @@ function fixture({ua, width, height, touch, viewportWidth, viewportHeight, hash 
     maxTouchPoints: {value: touch ? 5 : 0}
   });
   Object.defineProperties(window.screen, {width: {value: width}, height: {value: height}});
-  if (viewportWidth !== undefined) Object.defineProperty(window, 'innerWidth', {value: viewportWidth});
-  if (viewportHeight !== undefined) Object.defineProperty(window, 'innerHeight', {value: viewportHeight});
+  Object.defineProperties(window, {
+    innerWidth: {value: viewportWidth ?? width},
+    innerHeight: {value: viewportHeight ?? height}
+  });
   window.matchMedia = () => ({matches: false});
   window.scrollTo = () => {};
   window.eval(deviceScript);
@@ -44,12 +46,12 @@ for (const [ua, width, height, touch, expected] of [
   [iphone, 320, 640, true, true],
   [iphone, 844, 390, true, true],
   [android, 430, 932, true, true],
-  [android, 430, 932, false, false],
+  [android, 430, 932, false, true],
   [android, 800, 1280, true, false],
   [ipad, 768, 1024, true, false],
   [mac, 1180, 820, true, false],
-  [desktop, 390, 844, false, false],
-  [desktop, 390, 844, true, false],
+  [desktop, 390, 844, false, true],
+  [desktop, 390, 844, true, true],
   [desktop, 1440, 900, false, false]
 ]) {
   const dom = fixture({ua, width, height, touch});
@@ -90,10 +92,10 @@ const previewWindow = preview.window;
 assert.equal(previewWindow.document.documentElement.dataset.slPhonePreview, 'true');
 previewWindow.history.replaceState(null, '', '/exam-hub.html');
 previewWindow.eval(deviceScript);
-assert.equal(previewWindow.sessionStorage.getItem('studylab-preview-phone-view'), 'phone');
+assert.equal(previewWindow.sessionStorage.getItem('studylab-preview-layout'), 'phone');
 previewWindow.history.replaceState(null, '', '/index.html?view=default');
 previewWindow.eval(deviceScript);
-assert.equal(previewWindow.sessionStorage.getItem('studylab-preview-phone-view'), null);
+assert.equal(previewWindow.sessionStorage.getItem('studylab-preview-layout'), null);
 previewWindow.close();
 const production = fixture({...desktopPreview, host: 'studylablk.netlify.app'});
 assert.equal(production.window.document.documentElement.hasAttribute('data-sl-phone'), false);
