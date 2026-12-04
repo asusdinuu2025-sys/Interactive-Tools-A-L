@@ -15,7 +15,7 @@ const roomHtml = readFileSync('study-room.html', 'utf8');
 const roomRuntime = readFileSync('assets/js/study-room-realtime.js', 'utf8');
 const manualScript = readFileSync('assets/js/study-room-manual.js', 'utf8');
 
-function fixture({ua, width, height, touch, hash = '', host = 'studylab.invalid', search = ''}) {
+function fixture({ua, width, height, touch, viewportWidth, viewportHeight, hash = '', host = 'studylab.invalid', search = ''}) {
   const dom = new JSDOM(home, {
     url: 'https://' + host + '/index.html' + search + hash,
     runScripts: 'outside-only',
@@ -27,6 +27,8 @@ function fixture({ua, width, height, touch, hash = '', host = 'studylab.invalid'
     maxTouchPoints: {value: touch ? 5 : 0}
   });
   Object.defineProperties(window.screen, {width: {value: width}, height: {value: height}});
+  if (viewportWidth !== undefined) Object.defineProperty(window, 'innerWidth', {value: viewportWidth});
+  if (viewportHeight !== undefined) Object.defineProperty(window, 'innerHeight', {value: viewportHeight});
   window.matchMedia = () => ({matches: false});
   window.scrollTo = () => {};
   window.eval(deviceScript);
@@ -63,6 +65,24 @@ for (const [ua, width, height, touch, expected] of [
   }
   dom.window.close();
 }
+
+// Emulators and narrow browser windows can retain a desktop UA and screen.
+for (const [viewportWidth, viewportHeight, expected] of [
+  [320, 640, true], [390, 844, true], [844, 390, true],
+  [599, 900, true], [600, 900, false], [820, 1180, false],
+  [1024, 500, false], [1366, 768, false], [1920, 1080, false]
+]) {
+  const simulated = fixture({ua: desktop, width: 1920, height: 1080, touch: false,
+    viewportWidth, viewportHeight});
+  const root = simulated.window.document.documentElement;
+  assert.equal(root.hasAttribute('data-sl-phone'), expected, 'viewport ' + viewportWidth + 'x' + viewportHeight);
+  assert.equal(Boolean(simulated.window.document.querySelector('link[href*="studylab-phone.css"]')), expected);
+  simulated.window.close();
+}
+const forcedTablet = fixture({ua: desktop, width: 1920, height: 1080, touch: false,
+  viewportWidth: 390, viewportHeight: 844, host: 'deploy-preview-134--studylablk.netlify.app', search: '?view=tablet'});
+assert.equal(forcedTablet.window.document.documentElement.hasAttribute('data-sl-phone'), false);
+forcedTablet.window.close();
 
 const desktopPreview = {ua: desktop, width: 1440, height: 900, touch: false, search: '?view=phone'};
 const preview = fixture({...desktopPreview, host: 'deploy-preview-134--studylablk.netlify.app'});
