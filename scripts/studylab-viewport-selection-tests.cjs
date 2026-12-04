@@ -8,9 +8,11 @@ const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_4 like Mac OS X) Mobile/15
 const ipad = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Version/18 Safari/605.1.15';
 
 function start({w, h, ua = desktop, touch = 0, screenWidth = 1920, screenHeight = 1080,
-  host = 'studylablk.netlify.app', query = '', hasMeta = true, storage = new Map(), standalone = false, stable = false}) {
+  host = 'studylablk.netlify.app', query = '', hasMeta = true, storage = new Map(), standalone = false,
+  stable = false, path = '/index.html', deferStyles = false}) {
   const root = {dataset: {}};
   const links = [];
+  const pendingStyles = new Map();
   const events = [];
   const windowHandlers = new Map();
   const documentHandlers = new Map();
@@ -27,14 +29,18 @@ function start({w, h, ua = desktop, touch = 0, screenWidth = 1920, screenHeight 
       src: 'https://' + host + '/assets/js/studylab-layout.js',
       hasAttribute: name => name === 'data-sl-layout-stable-shell' ? stable : standalone
     },
-    head: {append(node) { links.push(node.href); }},
-    createElement: () => ({setAttribute() {}}),
+    head: {append(node) {
+      links.push(node.href);
+      if (deferStyles) pendingStyles.set(new URL(node.href).pathname.split('/').pop(), node);
+      else node.load();
+    }},
+    createElement: () => ({setAttribute() {}, addEventListener(name, listener) {this[name] = listener;}, remove() {}}),
     querySelector: () => hasMeta ? viewport : null,
     addEventListener: (type, fn) => documentHandlers.set(type, fn)
   };
   vm.runInNewContext(script, {
     document, window, navigator: {userAgent: ua, maxTouchPoints: touch},
-    location: {hostname: host, search: query, pathname: '/index.html'},
+    location: {hostname: host, search: query, pathname: path},
     screen: {width: screenWidth, height: screenHeight},
     matchMedia: () => ({matches: touch > 0}),
     requestAnimationFrame(fn) { callback = fn; return 1; },
@@ -51,7 +57,8 @@ function start({w, h, ua = desktop, touch = 0, screenWidth = 1920, screenHeight 
     callback?.();
     callback = null;
   }
-  return {root, links, events, resize};
+  return {root, links, events, resize,
+    settle(file, event = 'load') {pendingStyles.get(file)[event]();}};
 }
 
 const pick = options => start(options).root.dataset.slLayout;
@@ -102,4 +109,28 @@ const mountedWide = start({w: 1366, h: 768, stable: true});
 mountedWide.resize(820, 1180);
 mountedWide.resize(390, 844);
 assert.equal(mountedWide.root.dataset.slTablet, 'true', 'retain shared Home/Room DOM');
-console.log('PASS: viewport families, rotations, keyboard guard, standalone resources, resize and preview persistence');
+async function checkDelayedStyles() {
+  const page = start({w: 1366, h: 768, path: '/maths.html', deferStyles: true});
+  page.resize(820, 1180);
+  assert.equal(page.root.dataset.slLayout, 'laptop', 'keep the existing layout until CSS arrives');
+  page.resize(390, 844);
+  page.settle('studylab-tablet.css');
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(page.events.length, 0, 'ignore styles that loaded for an earlier viewport');
+  page.settle('studylab-phone.css', 'error');
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(page.root.dataset.slLayout, 'laptop', 'keep the existing layout on CSS failure');
+  page.resize(391, 844);
+  page.settle('studylab-phone.css');
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(page.root.dataset.slLayout, 'phone');
+  assert.equal(page.links.filter(href => href.includes('studylab-phone.css')).length, 2);
+  assert.deepEqual(page.events.map(event => event.layout), ['phone']);
+}
+
+checkDelayedStyles().then(() => {
+  console.log('PASS: viewport families, keyboard guard, preview persistence and delayed layout CSS');
+}).catch(error => {console.error(error); process.exitCode = 1;});

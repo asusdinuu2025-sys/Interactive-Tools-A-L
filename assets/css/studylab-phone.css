@@ -93,6 +93,14 @@ html[data-sl-phone] .sl-phone-tab {
   font-weight: 700;
 }
 html[data-sl-phone] .sl-phone-tab[aria-current] { color: var(--ph-accent); background: var(--ph-secondary); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-sl-phone]:not([data-sl-lite="on"], [data-sl-performance="lite"]) .sl-phone-tab svg {
+    transition: transform 140ms ease-out;
+  }
+  html[data-sl-phone]:not([data-sl-lite="on"], [data-sl-performance="lite"]) .sl-phone-tab:active svg {
+    transform: scale(.9);
+  }
+}
 html[data-sl-phone][data-sl-phone-keyboard] :is(.sl-phone-nav,.sl-phone-mini),
 html[data-sl-phone] body:has(#studylab-auth-gateway:not([hidden])) .sl-phone-nav {
   visibility: hidden;

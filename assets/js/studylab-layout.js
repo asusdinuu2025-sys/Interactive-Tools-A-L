@@ -59,7 +59,7 @@
     return width >= 1600 ? 'desktop' : 'laptop';
   }
 
-  const sheets = new Set();
+  const sheets = new Map();
   // Resource pages can reuse the signed-in session without creating a second
   // client when the shared account runtime is present.
   let phoneClientPromise;
@@ -88,13 +88,36 @@
   }
 
   function loadStyle(file, initial) {
-    if (sheets.has(file)) return;
-    sheets.add(file);
+    if (sheets.has(file)) return sheets.get(file);
     const sheet = document.createElement('link');
+    const entry = {loaded: false};
+    entry.ready = new Promise(resolve => {
+      sheet.addEventListener('load', () => {
+        entry.loaded = true;
+        resolve(true);
+      }, {once: true});
+      sheet.addEventListener('error', () => {
+        sheets.delete(file);
+        sheet.remove();
+        resolve(false);
+      }, {once: true});
+    });
+    sheets.set(file, entry);
     sheet.rel = 'stylesheet';
     sheet.href = script?.src ? new URL('../css/' + file, script.src).href : 'assets/css/' + file;
     if (initial) sheet.setAttribute('blocking', 'render');
     document.head.append(sheet);
+    return entry;
+  }
+
+  function loadLayoutStyles(layout, initial) {
+    const files = [];
+    const phone = layout === 'phone' && !standalone;
+    if (phone) files.push('studylab-phone.css?v=22');
+    if (phone && home) files.push('studylab-phone-learn.css?v=2');
+    if (layout === 'tablet') files.push('studylab-tablet.css?v=5');
+    if (home && (phone || layout === 'tablet')) files.push('studylab-phone-social.css?v=5');
+    return files.map(file => loadStyle(file, initial));
   }
 
   function apply(layout, initial = false) {
@@ -112,16 +135,13 @@
       window.StudyLabPhoneGetClient = getPhoneClient;
       if (initial) root.dataset.slPhoneMounting = 'true';
       if (viewport && !viewport.content.includes('viewport-fit')) viewport.content += ', viewport-fit=cover';
-      loadStyle('studylab-phone.css?v=21', initial);
-      if (home) loadStyle('studylab-phone-learn.css?v=2', initial);
     }
-    if (layout === 'tablet') loadStyle('studylab-tablet.css?v=5', initial);
-    if (home && (phone || layout === 'tablet')) loadStyle('studylab-phone-social.css?v=5', initial);
     if (!initial) window.dispatchEvent(new CustomEvent('studylab:layout-change', {detail: {layout, previous}}));
   }
 
   let size = measure();
   const initialLayout = select(size);
+  loadLayoutStyles(initialLayout, true);
   apply(initialLayout, true);
   if (root.dataset.slPhoneMounting) {
     // Reveal the original markup if the deferred phone runtime fails to load.
@@ -130,6 +150,8 @@
     }, {once: true});
   }
   let frame;
+  let requestedLayout = initialLayout;
+  let revision = 0;
   function resize() {
     if (frame) return;
     frame = requestAnimationFrame(() => {
@@ -141,10 +163,25 @@
       if (next.width === size.width && editing) return;
       size = next;
       const layout = select(size);
+      if (layout === requestedLayout) return;
+      requestedLayout = layout;
+      const request = ++revision;
       // Home and Study Room currently mount different DOM for phone. Retain
       // the mounted shell and its live iframe, auth, and draft state.
       if (stableShell && ((layout === 'phone') !== (initialLayout === 'phone'))) return;
-      apply(layout);
+      if (layout === root.dataset.slLayout) return;
+      const styles = loadLayoutStyles(layout, false);
+      if (styles.every(style => style.loaded)) {
+        apply(layout);
+        return;
+      }
+      // Keep the existing layout while its replacement loads. An older request
+      // may finish after another resize and must never override the latest size.
+      void Promise.all(styles.map(style => style.ready)).then(loaded => {
+        if (request !== revision) return;
+        if (loaded.every(Boolean)) apply(layout);
+        else requestedLayout = root.dataset.slLayout;
+      });
     });
   }
   if (!override && !embedded) {

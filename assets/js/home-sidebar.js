@@ -17,6 +17,8 @@
   const quickActions = sidebar.querySelector(".sl-home-quick-actions");
   const root = document.documentElement;
   const isTablet = () => root.hasAttribute("data-sl-tablet") && !root.hasAttribute("data-sl-phone");
+  const scrollBehavior = () => root.dataset.slLite === "on" || root.dataset.slPerformance === "lite" ||
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
   const planActions = [
     document.querySelector("[data-sidebar-plus]"),
     document.querySelector("[data-advertiser-launch]")
@@ -328,7 +330,7 @@
 
     if (item.offsetTop < nav.scrollTop || item.offsetTop + item.offsetHeight > nav.scrollTop + nav.clientHeight) {
       const targetTop = Math.max(0, item.offsetTop - nav.offsetTop - (nav.clientHeight - item.offsetHeight) / 2);
-      nav.scrollTo({ top: targetTop, behavior: "smooth" });
+      nav.scrollTo({ top: targetTop, behavior: scrollBehavior() });
     }
   }
 
@@ -447,9 +449,8 @@
       setActive(id);
       closeResponsiveNavigation(presentation==="drawer");
 
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       target.scrollIntoView({
-        behavior: reducedMotion ? "auto" : "smooth",
+        behavior: scrollBehavior(),
         block: "start"
       });
 

@@ -102,10 +102,14 @@
     else node.removeAttribute('aria-current');
   });
 
+  let paneAnimation;
   function animate(node) {
-    if (!node?.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    node.animate([{opacity: .65, transform: 'translateY(5px)'}, {opacity: 1, transform: 'none'}], {
-      duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)'
+    paneAnimation?.cancel();
+    paneAnimation = null;
+    if (!node?.animate || root.dataset.slLite === 'on' || root.dataset.slPerformance === 'lite' ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    paneAnimation = node.animate([{opacity: .9, transform: 'translateY(4px)'}, {opacity: 1, transform: 'none'}], {
+      duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)'
     });
   }
 
