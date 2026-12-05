@@ -18,7 +18,8 @@ const extraLinks = {
 function configuredLinks() {
   const result = { ...links };
   for (const [command, [text, variable]] of Object.entries(extraLinks)) {
-    const value = process.env[variable]?.trim();
+    const value = process.env[variable]?.trim() ||
+      (command === "announcements" ? "https://t.me/studylablk" : "");
     if (!value) continue;
     try {
       const url = new URL(value);
