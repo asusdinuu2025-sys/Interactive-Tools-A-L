@@ -3,6 +3,7 @@ const { timingSafeEqual } = require("node:crypto");
 const site = "https://studylablk.netlify.app/";
 const links = {
   site: { text: "Open StudyLab", url: site },
+  simulations: { text: "Practical Simulations", url: new URL("#practical-simulations", site).href },
   papers: { text: "Exam Hub", url: new URL("exam-hub.html", site).href },
   lessons: { text: "Lesson Packs", url: new URL("lesson-packs.html", site).href },
   tools: { text: "Study Tools", url: new URL("study-tools.html", site).href },
@@ -10,17 +11,15 @@ const links = {
 };
 
 const extraLinks = {
-  app: ["Download Android App", "STUDYLAB_TELEGRAM_ANDROID_URL"],
-  contact: ["Contact Admins", "STUDYLAB_TELEGRAM_CONTACT_URL"],
-  announcements: ["Announcements & Offers", "STUDYLAB_TELEGRAM_CHANNEL_URL"],
+  app: ["Install StudyLab on Android", "STUDYLAB_TELEGRAM_ANDROID_URL", new URL("install", site).href],
+  contact: ["Contact Admin", "STUDYLAB_TELEGRAM_CONTACT_URL", "https://t.me/dinusha_official"],
+  announcements: ["Join Telegram Channel", "STUDYLAB_TELEGRAM_CHANNEL_URL", "https://t.me/studylablk"],
 };
 
 function configuredLinks() {
   const result = { ...links };
-  for (const [command, [text, variable]] of Object.entries(extraLinks)) {
-    const value = process.env[variable]?.trim() ||
-      (command === "announcements" ? "https://t.me/studylablk" : "");
-    if (!value) continue;
+  for (const [command, [text, variable, defaultUrl]] of Object.entries(extraLinks)) {
+    const value = process.env[variable]?.trim() || defaultUrl;
     try {
       const url = new URL(value);
       if (url.protocol === "https:" && !url.username && !url.password) {
@@ -64,16 +63,17 @@ exports.handler = async (event) => {
   const destinations = configuredLinks();
   const link = Object.hasOwn(destinations, command) ? destinations[command] : undefined;
   const mainRow = [destinations.site, destinations.app].filter(Boolean);
+  const simulationRow = [destinations.simulations];
   const contactRow = [destinations.contact, destinations.announcements].filter(Boolean);
   const menu = [
     mainRow,
+    simulationRow,
     [destinations.papers, destinations.lessons],
     [destinations.tools, destinations.room],
   ];
   if (contactRow.length) menu.push(contactRow);
 
-  const help = "Choose an option below.\n\nCommands: " +
-    Object.keys(destinations).map((name) => `/${name}`).join(", ");
+  const help = "Choose an option below, or open Menu to see all commands.";
   const text = command === "start"
     ? "Welcome to StudyLab! Find study resources for Sri Lankan G.C.E. A/L students.\n\n" + help
     : link ? "Use the button below." : help;
