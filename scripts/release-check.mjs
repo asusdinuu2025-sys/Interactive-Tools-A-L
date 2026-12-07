@@ -312,7 +312,7 @@ if (sitemap) {
     seen.add(location);
     try {
       const url = new URL(location);
-      if (url.origin !== "https://studylablk.netlify.app") {
+      if (url.origin !== "https://studylablk.com") {
         fail("Unexpected sitemap origin: " + url.origin);
         continue;
       }
