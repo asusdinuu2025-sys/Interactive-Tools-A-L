@@ -56,3 +56,271 @@
   for = "/*.html"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# Stage 1: public educational pages only. Preserve legacy homepage,
+# OAuth return, PWA start URL, account features, API and preview hosts.
+# No wildcard redirects; full origin cutover requires live compatibility tests.
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/study-room-guide.html"
+  to = "https://studylablk.com/study-room-guide.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/study-room-guide.html"
+  to = "https://studylablk.com/study-room-guide.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/study-room-guide"
+  to = "https://studylablk.com/study-room-guide.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/study-room-guide"
+  to = "https://studylablk.com/study-room-guide.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/exam-hub.html"
+  to = "https://studylablk.com/exam-hub.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/exam-hub.html"
+  to = "https://studylablk.com/exam-hub.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/exam-hub"
+  to = "https://studylablk.com/exam-hub.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/exam-hub"
+  to = "https://studylablk.com/exam-hub.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/generalenglish.html"
+  to = "https://studylablk.com/generalenglish.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/generalenglish.html"
+  to = "https://studylablk.com/generalenglish.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/generalenglish"
+  to = "https://studylablk.com/generalenglish.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/generalenglish"
+  to = "https://studylablk.com/generalenglish.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/generalknowledge.html"
+  to = "https://studylablk.com/generalknowledge.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/generalknowledge.html"
+  to = "https://studylablk.com/generalknowledge.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/generalknowledge"
+  to = "https://studylablk.com/generalknowledge.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/generalknowledge"
+  to = "https://studylablk.com/generalknowledge.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/git.html"
+  to = "https://studylablk.com/git.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/git.html"
+  to = "https://studylablk.com/git.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/git"
+  to = "https://studylablk.com/git.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/git"
+  to = "https://studylablk.com/git.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/Audio_Books.html"
+  to = "https://studylablk.com/Audio_Books.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/Audio_Books.html"
+  to = "https://studylablk.com/Audio_Books.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/Audio_Books"
+  to = "https://studylablk.com/Audio_Books.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/Audio_Books"
+  to = "https://studylablk.com/Audio_Books.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/smk-physics-lessons.html"
+  to = "https://studylablk.com/smk-physics-lessons.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/smk-physics-lessons.html"
+  to = "https://studylablk.com/smk-physics-lessons.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/smk-physics-lessons"
+  to = "https://studylablk.com/smk-physics-lessons.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/smk-physics-lessons"
+  to = "https://studylablk.com/smk-physics-lessons.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/Biology_Past_Papers.html"
+  to = "https://studylablk.com/tools/Biology/Biology_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/Biology_Past_Papers.html"
+  to = "https://studylablk.com/tools/Biology/Biology_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/Biology_Past_Papers"
+  to = "https://studylablk.com/tools/Biology/Biology_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/Biology_Past_Papers"
+  to = "https://studylablk.com/tools/Biology/Biology_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Maths_Past_Papers.html"
+  to = "https://studylablk.com/tools/Maths/Maths_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Maths_Past_Papers.html"
+  to = "https://studylablk.com/tools/Maths/Maths_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Maths_Past_Papers"
+  to = "https://studylablk.com/tools/Maths/Maths_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Maths_Past_Papers"
+  to = "https://studylablk.com/tools/Maths/Maths_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/Chemistry_Past_Papers.html"
+  to = "https://studylablk.com/tools/chemistry/Chemistry_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/Chemistry_Past_Papers.html"
+  to = "https://studylablk.com/tools/chemistry/Chemistry_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/Chemistry_Past_Papers"
+  to = "https://studylablk.com/tools/chemistry/Chemistry_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/Chemistry_Past_Papers"
+  to = "https://studylablk.com/tools/chemistry/Chemistry_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/Physics_Past_Papers.html"
+  to = "https://studylablk.com/tools/physics/Physics_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/Physics_Past_Papers.html"
+  to = "https://studylablk.com/tools/physics/Physics_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/Physics_Past_Papers"
+  to = "https://studylablk.com/tools/physics/Physics_Past_Papers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/Physics_Past_Papers"
+  to = "https://studylablk.com/tools/physics/Physics_Past_Papers.html"
+  status = 301
+  force = true
