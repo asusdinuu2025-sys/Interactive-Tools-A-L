@@ -324,3 +324,2156 @@
   to = "https://studylablk.com/tools/physics/Physics_Past_Papers.html"
   status = 301
   force = true
+
+# Stage 2: exact legacy page URLs only, including the homepage and Live Study Room.
+# This deliberately moves browser sessions to the canonical origin. Existing legacy
+# login state and installed PWAs do not migrate automatically. See cutover checklist.
+# API endpoints, assets, service workers, admin and preview hosts remain untouched.
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/Telegram_Channels.html"
+  to = "https://studylablk.com/Telegram_Channels.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/Telegram_Channels.html"
+  to = "https://studylablk.com/Telegram_Channels.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/Telegram_Channels"
+  to = "https://studylablk.com/Telegram_Channels.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/Telegram_Channels"
+  to = "https://studylablk.com/Telegram_Channels.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/biology.html"
+  to = "https://studylablk.com/biology.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/biology.html"
+  to = "https://studylablk.com/biology.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/biology"
+  to = "https://studylablk.com/biology.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/biology"
+  to = "https://studylablk.com/biology.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/chemistry.html"
+  to = "https://studylablk.com/chemistry.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/chemistry.html"
+  to = "https://studylablk.com/chemistry.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/chemistry"
+  to = "https://studylablk.com/chemistry.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/chemistry"
+  to = "https://studylablk.com/chemistry.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/"
+  to = "https://studylablk.com/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/"
+  to = "https://studylablk.com/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/index.html"
+  to = "https://studylablk.com/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/index.html"
+  to = "https://studylablk.com/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/index"
+  to = "https://studylablk.com/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/index"
+  to = "https://studylablk.com/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/study-tools.html"
+  to = "https://studylablk.com/study-tools.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/study-tools.html"
+  to = "https://studylablk.com/study-tools.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/study-tools"
+  to = "https://studylablk.com/study-tools.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/study-tools"
+  to = "https://studylablk.com/study-tools.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/lesson-packs.html"
+  to = "https://studylablk.com/lesson-packs.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/lesson-packs.html"
+  to = "https://studylablk.com/lesson-packs.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/lesson-packs"
+  to = "https://studylablk.com/lesson-packs.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/lesson-packs"
+  to = "https://studylablk.com/lesson-packs.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/maths.html"
+  to = "https://studylablk.com/maths.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/maths.html"
+  to = "https://studylablk.com/maths.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/maths"
+  to = "https://studylablk.com/maths.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/maths"
+  to = "https://studylablk.com/maths.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/physics.html"
+  to = "https://studylablk.com/physics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/physics.html"
+  to = "https://studylablk.com/physics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/physics"
+  to = "https://studylablk.com/physics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/physics"
+  to = "https://studylablk.com/physics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/accessory_glands_simulation.html"
+  to = "https://studylablk.com/tools/Biology/accessory_glands_simulation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/accessory_glands_simulation.html"
+  to = "https://studylablk.com/tools/Biology/accessory_glands_simulation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/accessory_glands_simulation"
+  to = "https://studylablk.com/tools/Biology/accessory_glands_simulation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/accessory_glands_simulation"
+  to = "https://studylablk.com/tools/Biology/accessory_glands_simulation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/atp-enzymes-lab.html"
+  to = "https://studylablk.com/tools/Biology/atp-enzymes-lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/atp-enzymes-lab.html"
+  to = "https://studylablk.com/tools/Biology/atp-enzymes-lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/atp-enzymes-lab"
+  to = "https://studylablk.com/tools/Biology/atp-enzymes-lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/atp-enzymes-lab"
+  to = "https://studylablk.com/tools/Biology/atp-enzymes-lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/circulatory.html"
+  to = "https://studylablk.com/tools/Biology/circulatory.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/circulatory.html"
+  to = "https://studylablk.com/tools/Biology/circulatory.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/circulatory"
+  to = "https://studylablk.com/tools/Biology/circulatory.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/circulatory"
+  to = "https://studylablk.com/tools/Biology/circulatory.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/circulatory_system_sinhala.html"
+  to = "https://studylablk.com/tools/Biology/circulatory_system_sinhala.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/circulatory_system_sinhala.html"
+  to = "https://studylablk.com/tools/Biology/circulatory_system_sinhala.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/circulatory_system_sinhala"
+  to = "https://studylablk.com/tools/Biology/circulatory_system_sinhala.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/circulatory_system_sinhala"
+  to = "https://studylablk.com/tools/Biology/circulatory_system_sinhala.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/digestive-system-simulation.html"
+  to = "https://studylablk.com/tools/Biology/digestive-system-simulation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/digestive-system-simulation.html"
+  to = "https://studylablk.com/tools/Biology/digestive-system-simulation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/digestive-system-simulation"
+  to = "https://studylablk.com/tools/Biology/digestive-system-simulation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/digestive-system-simulation"
+  to = "https://studylablk.com/tools/Biology/digestive-system-simulation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/endocrine_system%20(1).html"
+  to = "https://studylablk.com/tools/Biology/endocrine_system%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/endocrine_system%20(1).html"
+  to = "https://studylablk.com/tools/Biology/endocrine_system%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/endocrine_system%20(1)"
+  to = "https://studylablk.com/tools/Biology/endocrine_system%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/endocrine_system%20(1)"
+  to = "https://studylablk.com/tools/Biology/endocrine_system%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/female_reproductive_system.html"
+  to = "https://studylablk.com/tools/Biology/female_reproductive_system.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/female_reproductive_system.html"
+  to = "https://studylablk.com/tools/Biology/female_reproductive_system.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/female_reproductive_system"
+  to = "https://studylablk.com/tools/Biology/female_reproductive_system.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/female_reproductive_system"
+  to = "https://studylablk.com/tools/Biology/female_reproductive_system.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/gas-exchange%20(1).html"
+  to = "https://studylablk.com/tools/Biology/gas-exchange%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/gas-exchange%20(1).html"
+  to = "https://studylablk.com/tools/Biology/gas-exchange%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/gas-exchange%20(1)"
+  to = "https://studylablk.com/tools/Biology/gas-exchange%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/gas-exchange%20(1)"
+  to = "https://studylablk.com/tools/Biology/gas-exchange%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/immune_system_al_biology%20(1).html"
+  to = "https://studylablk.com/tools/Biology/immune_system_al_biology%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/immune_system_al_biology%20(1).html"
+  to = "https://studylablk.com/tools/Biology/immune_system_al_biology%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/immune_system_al_biology%20(1)"
+  to = "https://studylablk.com/tools/Biology/immune_system_al_biology%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/immune_system_al_biology%20(1)"
+  to = "https://studylablk.com/tools/Biology/immune_system_al_biology%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/index%20(2).html"
+  to = "https://studylablk.com/tools/Biology/index%20(2).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/index%20(2).html"
+  to = "https://studylablk.com/tools/Biology/index%20(2).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/index%20(2)"
+  to = "https://studylablk.com/tools/Biology/index%20(2).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/index%20(2)"
+  to = "https://studylablk.com/tools/Biology/index%20(2).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/jeerana_paddathiya_notes.html"
+  to = "https://studylablk.com/tools/Biology/jeerana_paddathiya_notes.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/jeerana_paddathiya_notes.html"
+  to = "https://studylablk.com/tools/Biology/jeerana_paddathiya_notes.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/jeerana_paddathiya_notes"
+  to = "https://studylablk.com/tools/Biology/jeerana_paddathiya_notes.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/jeerana_paddathiya_notes"
+  to = "https://studylablk.com/tools/Biology/jeerana_paddathiya_notes.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/male_reproduction.html"
+  to = "https://studylablk.com/tools/Biology/male_reproduction.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/male_reproduction.html"
+  to = "https://studylablk.com/tools/Biology/male_reproduction.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/male_reproduction"
+  to = "https://studylablk.com/tools/Biology/male_reproduction.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/male_reproduction"
+  to = "https://studylablk.com/tools/Biology/male_reproduction.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/nervous_system.html"
+  to = "https://studylablk.com/tools/Biology/nervous_system.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/nervous_system.html"
+  to = "https://studylablk.com/tools/Biology/nervous_system.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/nervous_system"
+  to = "https://studylablk.com/tools/Biology/nervous_system.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/nervous_system"
+  to = "https://studylablk.com/tools/Biology/nervous_system.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/osmoregulation-interactive.html"
+  to = "https://studylablk.com/tools/Biology/osmoregulation-interactive.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/osmoregulation-interactive.html"
+  to = "https://studylablk.com/tools/Biology/osmoregulation-interactive.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/osmoregulation-interactive"
+  to = "https://studylablk.com/tools/Biology/osmoregulation-interactive.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/osmoregulation-interactive"
+  to = "https://studylablk.com/tools/Biology/osmoregulation-interactive.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/plant_diversity_app.html"
+  to = "https://studylablk.com/tools/Biology/plant_diversity_app.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/plant_diversity_app.html"
+  to = "https://studylablk.com/tools/Biology/plant_diversity_app.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/plant_diversity_app"
+  to = "https://studylablk.com/tools/Biology/plant_diversity_app.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/plant_diversity_app"
+  to = "https://studylablk.com/tools/Biology/plant_diversity_app.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/plant_lifecycles.html"
+  to = "https://studylablk.com/tools/Biology/plant_lifecycles.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/plant_lifecycles.html"
+  to = "https://studylablk.com/tools/Biology/plant_lifecycles.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/plant_lifecycles"
+  to = "https://studylablk.com/tools/Biology/plant_lifecycles.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/plant_lifecycles"
+  to = "https://studylablk.com/tools/Biology/plant_lifecycles.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/samasthithiya.html"
+  to = "https://studylablk.com/tools/Biology/samasthithiya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/samasthithiya.html"
+  to = "https://studylablk.com/tools/Biology/samasthithiya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/samasthithiya"
+  to = "https://studylablk.com/tools/Biology/samasthithiya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/samasthithiya"
+  to = "https://studylablk.com/tools/Biology/samasthithiya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/sandharanaya-ha-chalanaya.html"
+  to = "https://studylablk.com/tools/Biology/sandharanaya-ha-chalanaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/sandharanaya-ha-chalanaya.html"
+  to = "https://studylablk.com/tools/Biology/sandharanaya-ha-chalanaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/sandharanaya-ha-chalanaya"
+  to = "https://studylablk.com/tools/Biology/sandharanaya-ha-chalanaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/sandharanaya-ha-chalanaya"
+  to = "https://studylablk.com/tools/Biology/sandharanaya-ha-chalanaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/sensory-structures.html"
+  to = "https://studylablk.com/tools/Biology/sensory-structures.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/sensory-structures.html"
+  to = "https://studylablk.com/tools/Biology/sensory-structures.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/sensory-structures"
+  to = "https://studylablk.com/tools/Biology/sensory-structures.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/sensory-structures"
+  to = "https://studylablk.com/tools/Biology/sensory-structures.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/%E0%B7%83%E0%B6%B1%E0%B7%8A%E0%B6%B0%E0%B7%8F%E0%B6%BB%E0%B6%AB%E0%B6%BA_%E0%B7%84%E0%B7%8F_%E0%B6%A0%E0%B6%BD%E0%B6%B1%E0%B6%BA_%E0%B6%89%E0%B6%9C%E0%B7%99%E0%B6%B1%E0%B7%94%E0%B6%B8_%E0%B7%80%E0%B7%9A%E0%B6%AF%E0%B7%92%E0%B6%9A%E0%B7%8F%E0%B7%80.html"
+  to = "https://studylablk.com/tools/Biology/%E0%B7%83%E0%B6%B1%E0%B7%8A%E0%B6%B0%E0%B7%8F%E0%B6%BB%E0%B6%AB%E0%B6%BA_%E0%B7%84%E0%B7%8F_%E0%B6%A0%E0%B6%BD%E0%B6%B1%E0%B6%BA_%E0%B6%89%E0%B6%9C%E0%B7%99%E0%B6%B1%E0%B7%94%E0%B6%B8_%E0%B7%80%E0%B7%9A%E0%B6%AF%E0%B7%92%E0%B6%9A%E0%B7%8F%E0%B7%80.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/%E0%B7%83%E0%B6%B1%E0%B7%8A%E0%B6%B0%E0%B7%8F%E0%B6%BB%E0%B6%AB%E0%B6%BA_%E0%B7%84%E0%B7%8F_%E0%B6%A0%E0%B6%BD%E0%B6%B1%E0%B6%BA_%E0%B6%89%E0%B6%9C%E0%B7%99%E0%B6%B1%E0%B7%94%E0%B6%B8_%E0%B7%80%E0%B7%9A%E0%B6%AF%E0%B7%92%E0%B6%9A%E0%B7%8F%E0%B7%80.html"
+  to = "https://studylablk.com/tools/Biology/%E0%B7%83%E0%B6%B1%E0%B7%8A%E0%B6%B0%E0%B7%8F%E0%B6%BB%E0%B6%AB%E0%B6%BA_%E0%B7%84%E0%B7%8F_%E0%B6%A0%E0%B6%BD%E0%B6%B1%E0%B6%BA_%E0%B6%89%E0%B6%9C%E0%B7%99%E0%B6%B1%E0%B7%94%E0%B6%B8_%E0%B7%80%E0%B7%9A%E0%B6%AF%E0%B7%92%E0%B6%9A%E0%B7%8F%E0%B7%80.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Biology/%E0%B7%83%E0%B6%B1%E0%B7%8A%E0%B6%B0%E0%B7%8F%E0%B6%BB%E0%B6%AB%E0%B6%BA_%E0%B7%84%E0%B7%8F_%E0%B6%A0%E0%B6%BD%E0%B6%B1%E0%B6%BA_%E0%B6%89%E0%B6%9C%E0%B7%99%E0%B6%B1%E0%B7%94%E0%B6%B8_%E0%B7%80%E0%B7%9A%E0%B6%AF%E0%B7%92%E0%B6%9A%E0%B7%8F%E0%B7%80"
+  to = "https://studylablk.com/tools/Biology/%E0%B7%83%E0%B6%B1%E0%B7%8A%E0%B6%B0%E0%B7%8F%E0%B6%BB%E0%B6%AB%E0%B6%BA_%E0%B7%84%E0%B7%8F_%E0%B6%A0%E0%B6%BD%E0%B6%B1%E0%B6%BA_%E0%B6%89%E0%B6%9C%E0%B7%99%E0%B6%B1%E0%B7%94%E0%B6%B8_%E0%B7%80%E0%B7%9A%E0%B6%AF%E0%B7%92%E0%B6%9A%E0%B7%8F%E0%B7%80.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Biology/%E0%B7%83%E0%B6%B1%E0%B7%8A%E0%B6%B0%E0%B7%8F%E0%B6%BB%E0%B6%AB%E0%B6%BA_%E0%B7%84%E0%B7%8F_%E0%B6%A0%E0%B6%BD%E0%B6%B1%E0%B6%BA_%E0%B6%89%E0%B6%9C%E0%B7%99%E0%B6%B1%E0%B7%94%E0%B6%B8_%E0%B7%80%E0%B7%9A%E0%B6%AF%E0%B7%92%E0%B6%9A%E0%B7%8F%E0%B7%80"
+  to = "https://studylablk.com/tools/Biology/%E0%B7%83%E0%B6%B1%E0%B7%8A%E0%B6%B0%E0%B7%8F%E0%B6%BB%E0%B6%AB%E0%B6%BA_%E0%B7%84%E0%B7%8F_%E0%B6%A0%E0%B6%BD%E0%B6%B1%E0%B6%BA_%E0%B6%89%E0%B6%9C%E0%B7%99%E0%B6%B1%E0%B7%94%E0%B6%B8_%E0%B7%80%E0%B7%9A%E0%B6%AF%E0%B7%92%E0%B6%9A%E0%B7%8F%E0%B7%80.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Binomial_Expansion.html"
+  to = "https://studylablk.com/tools/Maths/Binomial_Expansion.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Binomial_Expansion.html"
+  to = "https://studylablk.com/tools/Maths/Binomial_Expansion.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Binomial_Expansion"
+  to = "https://studylablk.com/tools/Maths/Binomial_Expansion.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Binomial_Expansion"
+  to = "https://studylablk.com/tools/Maths/Binomial_Expansion.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Complex%20Numbers.html"
+  to = "https://studylablk.com/tools/Maths/Complex%20Numbers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Complex%20Numbers.html"
+  to = "https://studylablk.com/tools/Maths/Complex%20Numbers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Complex%20Numbers"
+  to = "https://studylablk.com/tools/Maths/Complex%20Numbers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Complex%20Numbers"
+  to = "https://studylablk.com/tools/Maths/Complex%20Numbers.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Differentiation.html"
+  to = "https://studylablk.com/tools/Maths/Differentiation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Differentiation.html"
+  to = "https://studylablk.com/tools/Maths/Differentiation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Differentiation"
+  to = "https://studylablk.com/tools/Maths/Differentiation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Differentiation"
+  to = "https://studylablk.com/tools/Maths/Differentiation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Functions_Graphs.html"
+  to = "https://studylablk.com/tools/Maths/Functions_Graphs.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Functions_Graphs.html"
+  to = "https://studylablk.com/tools/Maths/Functions_Graphs.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Functions_Graphs"
+  to = "https://studylablk.com/tools/Maths/Functions_Graphs.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Functions_Graphs"
+  to = "https://studylablk.com/tools/Maths/Functions_Graphs.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Integration.html"
+  to = "https://studylablk.com/tools/Maths/Integration.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Integration.html"
+  to = "https://studylablk.com/tools/Maths/Integration.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Integration"
+  to = "https://studylablk.com/tools/Maths/Integration.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Integration"
+  to = "https://studylablk.com/tools/Maths/Integration.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Permutations_Combinations.html"
+  to = "https://studylablk.com/tools/Maths/Permutations_Combinations.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Permutations_Combinations.html"
+  to = "https://studylablk.com/tools/Maths/Permutations_Combinations.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Permutations_Combinations"
+  to = "https://studylablk.com/tools/Maths/Permutations_Combinations.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Permutations_Combinations"
+  to = "https://studylablk.com/tools/Maths/Permutations_Combinations.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Probability.html"
+  to = "https://studylablk.com/tools/Maths/Probability.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Probability.html"
+  to = "https://studylablk.com/tools/Maths/Probability.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Probability"
+  to = "https://studylablk.com/tools/Maths/Probability.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Probability"
+  to = "https://studylablk.com/tools/Maths/Probability.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Quadratic_Functions.html"
+  to = "https://studylablk.com/tools/Maths/Quadratic_Functions.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Quadratic_Functions.html"
+  to = "https://studylablk.com/tools/Maths/Quadratic_Functions.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Quadratic_Functions"
+  to = "https://studylablk.com/tools/Maths/Quadratic_Functions.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Quadratic_Functions"
+  to = "https://studylablk.com/tools/Maths/Quadratic_Functions.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Series.html"
+  to = "https://studylablk.com/tools/Maths/Series.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Series.html"
+  to = "https://studylablk.com/tools/Maths/Series.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Series"
+  to = "https://studylablk.com/tools/Maths/Series.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Series"
+  to = "https://studylablk.com/tools/Maths/Series.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Straight_Line.html"
+  to = "https://studylablk.com/tools/Maths/Straight_Line.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Straight_Line.html"
+  to = "https://studylablk.com/tools/Maths/Straight_Line.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Straight_Line"
+  to = "https://studylablk.com/tools/Maths/Straight_Line.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Straight_Line"
+  to = "https://studylablk.com/tools/Maths/Straight_Line.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Trigonometry.html"
+  to = "https://studylablk.com/tools/Maths/Trigonometry.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Trigonometry.html"
+  to = "https://studylablk.com/tools/Maths/Trigonometry.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Trigonometry"
+  to = "https://studylablk.com/tools/Maths/Trigonometry.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Trigonometry"
+  to = "https://studylablk.com/tools/Maths/Trigonometry.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Vectors.html"
+  to = "https://studylablk.com/tools/Maths/Vectors.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Vectors.html"
+  to = "https://studylablk.com/tools/Maths/Vectors.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/Maths/Vectors"
+  to = "https://studylablk.com/tools/Maths/Vectors.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/Maths/Vectors"
+  to = "https://studylablk.com/tools/Maths/Vectors.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio1.html"
+  to = "https://studylablk.com/tools/audios/Audio1.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio1.html"
+  to = "https://studylablk.com/tools/audios/Audio1.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio1"
+  to = "https://studylablk.com/tools/audios/Audio1.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio1"
+  to = "https://studylablk.com/tools/audios/Audio1.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio2.html"
+  to = "https://studylablk.com/tools/audios/Audio2.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio2.html"
+  to = "https://studylablk.com/tools/audios/Audio2.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio2"
+  to = "https://studylablk.com/tools/audios/Audio2.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio2"
+  to = "https://studylablk.com/tools/audios/Audio2.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio3.html"
+  to = "https://studylablk.com/tools/audios/Audio3.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio3.html"
+  to = "https://studylablk.com/tools/audios/Audio3.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio3"
+  to = "https://studylablk.com/tools/audios/Audio3.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio3"
+  to = "https://studylablk.com/tools/audios/Audio3.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio4.html"
+  to = "https://studylablk.com/tools/audios/Audio4.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio4.html"
+  to = "https://studylablk.com/tools/audios/Audio4.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio4"
+  to = "https://studylablk.com/tools/audios/Audio4.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio4"
+  to = "https://studylablk.com/tools/audios/Audio4.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio5I.html"
+  to = "https://studylablk.com/tools/audios/Audio5I.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio5I.html"
+  to = "https://studylablk.com/tools/audios/Audio5I.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio5I"
+  to = "https://studylablk.com/tools/audios/Audio5I.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio5I"
+  to = "https://studylablk.com/tools/audios/Audio5I.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio5II.html"
+  to = "https://studylablk.com/tools/audios/Audio5II.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio5II.html"
+  to = "https://studylablk.com/tools/audios/Audio5II.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio5II"
+  to = "https://studylablk.com/tools/audios/Audio5II.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio5II"
+  to = "https://studylablk.com/tools/audios/Audio5II.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio6.html"
+  to = "https://studylablk.com/tools/audios/Audio6.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio6.html"
+  to = "https://studylablk.com/tools/audios/Audio6.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio6"
+  to = "https://studylablk.com/tools/audios/Audio6.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio6"
+  to = "https://studylablk.com/tools/audios/Audio6.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio7-1.html"
+  to = "https://studylablk.com/tools/audios/Audio7-1.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio7-1.html"
+  to = "https://studylablk.com/tools/audios/Audio7-1.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio7-1"
+  to = "https://studylablk.com/tools/audios/Audio7-1.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio7-1"
+  to = "https://studylablk.com/tools/audios/Audio7-1.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio7-2.html"
+  to = "https://studylablk.com/tools/audios/Audio7-2.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio7-2.html"
+  to = "https://studylablk.com/tools/audios/Audio7-2.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio7-2"
+  to = "https://studylablk.com/tools/audios/Audio7-2.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio7-2"
+  to = "https://studylablk.com/tools/audios/Audio7-2.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio8.html"
+  to = "https://studylablk.com/tools/audios/Audio8.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio8.html"
+  to = "https://studylablk.com/tools/audios/Audio8.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/audios/Audio8"
+  to = "https://studylablk.com/tools/audios/Audio8.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/audios/Audio8"
+  to = "https://studylablk.com/tools/audios/Audio8.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/Chalakarasayanaya.html"
+  to = "https://studylablk.com/tools/chemistry/Chalakarasayanaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/Chalakarasayanaya.html"
+  to = "https://studylablk.com/tools/chemistry/Chalakarasayanaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/Chalakarasayanaya"
+  to = "https://studylablk.com/tools/chemistry/Chalakarasayanaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/Chalakarasayanaya"
+  to = "https://studylablk.com/tools/chemistry/Chalakarasayanaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/Dblock.html"
+  to = "https://studylablk.com/tools/chemistry/Dblock.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/Dblock.html"
+  to = "https://studylablk.com/tools/chemistry/Dblock.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/Dblock"
+  to = "https://studylablk.com/tools/chemistry/Dblock.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/Dblock"
+  to = "https://studylablk.com/tools/chemistry/Dblock.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/Kalapa%20Samathulithathawaya.html"
+  to = "https://studylablk.com/tools/chemistry/Kalapa%20Samathulithathawaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/Kalapa%20Samathulithathawaya.html"
+  to = "https://studylablk.com/tools/chemistry/Kalapa%20Samathulithathawaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/Kalapa%20Samathulithathawaya"
+  to = "https://studylablk.com/tools/chemistry/Kalapa%20Samathulithathawaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/Kalapa%20Samathulithathawaya"
+  to = "https://studylablk.com/tools/chemistry/Kalapa%20Samathulithathawaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/analyticalchem.html"
+  to = "https://studylablk.com/tools/chemistry/analyticalchem.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/analyticalchem.html"
+  to = "https://studylablk.com/tools/chemistry/analyticalchem.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/analyticalchem"
+  to = "https://studylablk.com/tools/chemistry/analyticalchem.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/analyticalchem"
+  to = "https://studylablk.com/tools/chemistry/analyticalchem.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/colors.html"
+  to = "https://studylablk.com/tools/chemistry/colors.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/colors.html"
+  to = "https://studylablk.com/tools/chemistry/colors.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/colors"
+  to = "https://studylablk.com/tools/chemistry/colors.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/colors"
+  to = "https://studylablk.com/tools/chemistry/colors.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/energetics.html"
+  to = "https://studylablk.com/tools/chemistry/energetics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/energetics.html"
+  to = "https://studylablk.com/tools/chemistry/energetics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/energetics"
+  to = "https://studylablk.com/tools/chemistry/energetics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/energetics"
+  to = "https://studylablk.com/tools/chemistry/energetics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/h2so4_samaga_anayana.html"
+  to = "https://studylablk.com/tools/chemistry/h2so4_samaga_anayana.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/h2so4_samaga_anayana.html"
+  to = "https://studylablk.com/tools/chemistry/h2so4_samaga_anayana.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/h2so4_samaga_anayana"
+  to = "https://studylablk.com/tools/chemistry/h2so4_samaga_anayana.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/h2so4_samaga_anayana"
+  to = "https://studylablk.com/tools/chemistry/h2so4_samaga_anayana.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/iondetect.html"
+  to = "https://studylablk.com/tools/chemistry/iondetect.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/iondetect.html"
+  to = "https://studylablk.com/tools/chemistry/iondetect.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/iondetect"
+  to = "https://studylablk.com/tools/chemistry/iondetect.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/iondetect"
+  to = "https://studylablk.com/tools/chemistry/iondetect.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/kaanda_wishleshanaya.html"
+  to = "https://studylablk.com/tools/chemistry/kaanda_wishleshanaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/kaanda_wishleshanaya.html"
+  to = "https://studylablk.com/tools/chemistry/kaanda_wishleshanaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/kaanda_wishleshanaya"
+  to = "https://studylablk.com/tools/chemistry/kaanda_wishleshanaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/kaanda_wishleshanaya"
+  to = "https://studylablk.com/tools/chemistry/kaanda_wishleshanaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/nh3-cations.html"
+  to = "https://studylablk.com/tools/chemistry/nh3-cations.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/nh3-cations.html"
+  to = "https://studylablk.com/tools/chemistry/nh3-cations.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/nh3-cations"
+  to = "https://studylablk.com/tools/chemistry/nh3-cations.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/nh3-cations"
+  to = "https://studylablk.com/tools/chemistry/nh3-cations.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/organic_chemistry.html"
+  to = "https://studylablk.com/tools/chemistry/organic_chemistry.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/organic_chemistry.html"
+  to = "https://studylablk.com/tools/chemistry/organic_chemistry.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/chemistry/organic_chemistry"
+  to = "https://studylablk.com/tools/chemistry/organic_chemistry.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/chemistry/organic_chemistry"
+  to = "https://studylablk.com/tools/chemistry/organic_chemistry.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/AL_Physics_Fields_Revision.html"
+  to = "https://studylablk.com/tools/physics/AL_Physics_Fields_Revision.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/AL_Physics_Fields_Revision.html"
+  to = "https://studylablk.com/tools/physics/AL_Physics_Fields_Revision.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/AL_Physics_Fields_Revision"
+  to = "https://studylablk.com/tools/physics/AL_Physics_Fields_Revision.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/AL_Physics_Fields_Revision"
+  to = "https://studylablk.com/tools/physics/AL_Physics_Fields_Revision.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/Dhara%20Widyuthaya%20saha%20Padarthaye%20Yanthrika%20guna.html"
+  to = "https://studylablk.com/tools/physics/Dhara%20Widyuthaya%20saha%20Padarthaye%20Yanthrika%20guna.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/Dhara%20Widyuthaya%20saha%20Padarthaye%20Yanthrika%20guna.html"
+  to = "https://studylablk.com/tools/physics/Dhara%20Widyuthaya%20saha%20Padarthaye%20Yanthrika%20guna.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/Dhara%20Widyuthaya%20saha%20Padarthaye%20Yanthrika%20guna"
+  to = "https://studylablk.com/tools/physics/Dhara%20Widyuthaya%20saha%20Padarthaye%20Yanthrika%20guna.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/Dhara%20Widyuthaya%20saha%20Padarthaye%20Yanthrika%20guna"
+  to = "https://studylablk.com/tools/physics/Dhara%20Widyuthaya%20saha%20Padarthaye%20Yanthrika%20guna.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/Matter%20saha%20Radiation.html"
+  to = "https://studylablk.com/tools/physics/Matter%20saha%20Radiation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/Matter%20saha%20Radiation.html"
+  to = "https://studylablk.com/tools/physics/Matter%20saha%20Radiation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/Matter%20saha%20Radiation"
+  to = "https://studylablk.com/tools/physics/Matter%20saha%20Radiation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/Matter%20saha%20Radiation"
+  to = "https://studylablk.com/tools/physics/Matter%20saha%20Radiation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/P6EQUATION.html"
+  to = "https://studylablk.com/tools/physics/P6EQUATION.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/P6EQUATION.html"
+  to = "https://studylablk.com/tools/physics/P6EQUATION.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/P6EQUATION"
+  to = "https://studylablk.com/tools/physics/P6EQUATION.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/P6EQUATION"
+  to = "https://studylablk.com/tools/physics/P6EQUATION.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/current-electricity.html"
+  to = "https://studylablk.com/tools/physics/current-electricity.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/current-electricity.html"
+  to = "https://studylablk.com/tools/physics/current-electricity.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/current-electricity"
+  to = "https://studylablk.com/tools/physics/current-electricity.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/current-electricity"
+  to = "https://studylablk.com/tools/physics/current-electricity.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/doppler-effect.html"
+  to = "https://studylablk.com/tools/physics/doppler-effect.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/doppler-effect.html"
+  to = "https://studylablk.com/tools/physics/doppler-effect.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/doppler-effect"
+  to = "https://studylablk.com/tools/physics/doppler-effect.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/doppler-effect"
+  to = "https://studylablk.com/tools/physics/doppler-effect.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/electronics-al-physics.html"
+  to = "https://studylablk.com/tools/physics/electronics-al-physics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/electronics-al-physics.html"
+  to = "https://studylablk.com/tools/physics/electronics-al-physics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/electronics-al-physics"
+  to = "https://studylablk.com/tools/physics/electronics-al-physics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/electronics-al-physics"
+  to = "https://studylablk.com/tools/physics/electronics-al-physics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/heat.html"
+  to = "https://studylablk.com/tools/physics/heat.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/heat.html"
+  to = "https://studylablk.com/tools/physics/heat.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/heat"
+  to = "https://studylablk.com/tools/physics/heat.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/heat"
+  to = "https://studylablk.com/tools/physics/heat.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/hydrostatics.html"
+  to = "https://studylablk.com/tools/physics/hydrostatics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/hydrostatics.html"
+  to = "https://studylablk.com/tools/physics/hydrostatics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/hydrostatics"
+  to = "https://studylablk.com/tools/physics/hydrostatics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/hydrostatics"
+  to = "https://studylablk.com/tools/physics/hydrostatics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/ice_latent_heat.html"
+  to = "https://studylablk.com/tools/physics/ice_latent_heat.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/ice_latent_heat.html"
+  to = "https://studylablk.com/tools/physics/ice_latent_heat.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/ice_latent_heat"
+  to = "https://studylablk.com/tools/physics/ice_latent_heat.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/ice_latent_heat"
+  to = "https://studylablk.com/tools/physics/ice_latent_heat.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/latent-heat-vaporization-practical.html"
+  to = "https://studylablk.com/tools/physics/latent-heat-vaporization-practical.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/latent-heat-vaporization-practical.html"
+  to = "https://studylablk.com/tools/physics/latent-heat-vaporization-practical.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/latent-heat-vaporization-practical"
+  to = "https://studylablk.com/tools/physics/latent-heat-vaporization-practical.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/latent-heat-vaporization-practical"
+  to = "https://studylablk.com/tools/physics/latent-heat-vaporization-practical.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/mechanics-revision%20(1).html"
+  to = "https://studylablk.com/tools/physics/mechanics-revision%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/mechanics-revision%20(1).html"
+  to = "https://studylablk.com/tools/physics/mechanics-revision%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/mechanics-revision%20(1)"
+  to = "https://studylablk.com/tools/physics/mechanics-revision%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/mechanics-revision%20(1)"
+  to = "https://studylablk.com/tools/physics/mechanics-revision%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/meter_bridge.html"
+  to = "https://studylablk.com/tools/physics/meter_bridge.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/meter_bridge.html"
+  to = "https://studylablk.com/tools/physics/meter_bridge.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/meter_bridge"
+  to = "https://studylablk.com/tools/physics/meter_bridge.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/meter_bridge"
+  to = "https://studylablk.com/tools/physics/meter_bridge.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/optics-summary.html"
+  to = "https://studylablk.com/tools/physics/optics-summary.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/optics-summary.html"
+  to = "https://studylablk.com/tools/physics/optics-summary.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/optics-summary"
+  to = "https://studylablk.com/tools/physics/optics-summary.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/optics-summary"
+  to = "https://studylablk.com/tools/physics/optics-summary.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/oscillations-waves.html"
+  to = "https://studylablk.com/tools/physics/oscillations-waves.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/oscillations-waves.html"
+  to = "https://studylablk.com/tools/physics/oscillations-waves.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/oscillations-waves"
+  to = "https://studylablk.com/tools/physics/oscillations-waves.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/oscillations-waves"
+  to = "https://studylablk.com/tools/physics/oscillations-waves.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/pendulum_lab.html"
+  to = "https://studylablk.com/tools/physics/pendulum_lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/pendulum_lab.html"
+  to = "https://studylablk.com/tools/physics/pendulum_lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/pendulum_lab"
+  to = "https://studylablk.com/tools/physics/pendulum_lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/pendulum_lab"
+  to = "https://studylablk.com/tools/physics/pendulum_lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/physics_heat_practical.html"
+  to = "https://studylablk.com/tools/physics/physics_heat_practical.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/physics_heat_practical.html"
+  to = "https://studylablk.com/tools/physics/physics_heat_practical.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/physics_heat_practical"
+  to = "https://studylablk.com/tools/physics/physics_heat_practical.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/physics_heat_practical"
+  to = "https://studylablk.com/tools/physics/physics_heat_practical.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/practical31_dry_cell_EMF_simulator.html"
+  to = "https://studylablk.com/tools/physics/practical31_dry_cell_EMF_simulator.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/practical31_dry_cell_EMF_simulator.html"
+  to = "https://studylablk.com/tools/physics/practical31_dry_cell_EMF_simulator.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/practical31_dry_cell_EMF_simulator"
+  to = "https://studylablk.com/tools/physics/practical31_dry_cell_EMF_simulator.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/practical31_dry_cell_EMF_simulator"
+  to = "https://studylablk.com/tools/physics/practical31_dry_cell_EMF_simulator.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/pressure_law_sim.html"
+  to = "https://studylablk.com/tools/physics/pressure_law_sim.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/pressure_law_sim.html"
+  to = "https://studylablk.com/tools/physics/pressure_law_sim.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/pressure_law_sim"
+  to = "https://studylablk.com/tools/physics/pressure_law_sim.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/pressure_law_sim"
+  to = "https://studylablk.com/tools/physics/pressure_law_sim.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/prism_practical.html"
+  to = "https://studylablk.com/tools/physics/prism_practical.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/prism_practical.html"
+  to = "https://studylablk.com/tools/physics/prism_practical.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/prism_practical"
+  to = "https://studylablk.com/tools/physics/prism_practical.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/prism_practical"
+  to = "https://studylablk.com/tools/physics/prism_practical.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/resonance_tube_sinhala.html"
+  to = "https://studylablk.com/tools/physics/resonance_tube_sinhala.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/resonance_tube_sinhala.html"
+  to = "https://studylablk.com/tools/physics/resonance_tube_sinhala.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/resonance_tube_sinhala"
+  to = "https://studylablk.com/tools/physics/resonance_tube_sinhala.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/resonance_tube_sinhala"
+  to = "https://studylablk.com/tools/physics/resonance_tube_sinhala.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/sonometer_lab%20(1).html"
+  to = "https://studylablk.com/tools/physics/sonometer_lab%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/sonometer_lab%20(1).html"
+  to = "https://studylablk.com/tools/physics/sonometer_lab%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/sonometer_lab%20(1)"
+  to = "https://studylablk.com/tools/physics/sonometer_lab%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/sonometer_lab%20(1)"
+  to = "https://studylablk.com/tools/physics/sonometer_lab%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/spectrometer.html"
+  to = "https://studylablk.com/tools/physics/spectrometer.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/spectrometer.html"
+  to = "https://studylablk.com/tools/physics/spectrometer.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/spectrometer"
+  to = "https://studylablk.com/tools/physics/spectrometer.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/spectrometer"
+  to = "https://studylablk.com/tools/physics/spectrometer.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/spectrometer_practical%20(1).html"
+  to = "https://studylablk.com/tools/physics/spectrometer_practical%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/spectrometer_practical%20(1).html"
+  to = "https://studylablk.com/tools/physics/spectrometer_practical%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/spectrometer_practical%20(1)"
+  to = "https://studylablk.com/tools/physics/spectrometer_practical%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/spectrometer_practical%20(1)"
+  to = "https://studylablk.com/tools/physics/spectrometer_practical%20(1).html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/spring.html"
+  to = "https://studylablk.com/tools/physics/spring.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/spring.html"
+  to = "https://studylablk.com/tools/physics/spring.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/spring"
+  to = "https://studylablk.com/tools/physics/spring.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/spring"
+  to = "https://studylablk.com/tools/physics/spring.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/u-tube-praktikaya.html"
+  to = "https://studylablk.com/tools/physics/u-tube-praktikaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/u-tube-praktikaya.html"
+  to = "https://studylablk.com/tools/physics/u-tube-praktikaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/u-tube-praktikaya"
+  to = "https://studylablk.com/tools/physics/u-tube-praktikaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/u-tube-praktikaya"
+  to = "https://studylablk.com/tools/physics/u-tube-praktikaya.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/vibhava-manaya-lab.html"
+  to = "https://studylablk.com/tools/physics/vibhava-manaya-lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/vibhava-manaya-lab.html"
+  to = "https://studylablk.com/tools/physics/vibhava-manaya-lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/tools/physics/vibhava-manaya-lab"
+  to = "https://studylablk.com/tools/physics/vibhava-manaya-lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/tools/physics/vibhava-manaya-lab"
+  to = "https://studylablk.com/tools/physics/vibhava-manaya-lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/study-room.html"
+  to = "https://studylablk.com/study-room.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/study-room.html"
+  to = "https://studylablk.com/study-room.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://studylablk.netlify.app/study-room"
+  to = "https://studylablk.com/study-room.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://studylablk.netlify.app/study-room"
+  to = "https://studylablk.com/study-room.html"
+  status = 301
+  force = true
