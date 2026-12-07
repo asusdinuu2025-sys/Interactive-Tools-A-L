@@ -1,6 +1,6 @@
 const { timingSafeEqual } = require("node:crypto");
 
-const site = "https://studylablk.netlify.app/";
+const site = "https://studylablk.com/";
 const links = {
   site: { text: "Open StudyLab", url: site },
   simulations: { text: "Practical Simulations", url: new URL("#practical-simulations", site).href },
