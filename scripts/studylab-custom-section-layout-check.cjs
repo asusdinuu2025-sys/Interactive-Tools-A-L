@@ -98,8 +98,12 @@ w.eval(read("assets/js/studylab-content.js"));
   const adminMode=read("assets/js/studylab-admin-config.js");
   assert(adminMode.includes('"114"') && adminMode.includes('"115"'),
     "Merged PR114 and approved PR115 must both resolve to connected Admin mode");
-  assert(adminMode.includes('host==="studylablk.netlify.app"'),
-    "Production must use live Admin mode even if a previous deploy skipped config generation");
+  for (const hostname of ["studylablk.netlify.app","studylablk.com"]) {
+    const runtime={location:{hostname}};
+    require("node:vm").runInNewContext(adminMode,{window:runtime},{timeout:1000});
+    assert.equal(runtime.StudyLabAdminConfig.mode,"live",
+      "Production must use live Admin mode even if a previous deploy skipped config generation");
+  }
   w.close();
   console.log("PASS: custom sections preserve glass, responsive list rows, grid, badges and live config");
 })().catch(error=>{console.error(error);process.exitCode=1;dom.window.close()});

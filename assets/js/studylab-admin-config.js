@@ -7,7 +7,8 @@
   const match=/^deploy-preview-([0-9]+)--studylablk\.netlify\.app$/.exec(host);
   const reviewId=match?match[1]:null;
   const approved=["102","110","114","115"];
-  const mode=host==="studylablk.netlify.app"?"live":
+  const productionHosts=["studylablk.com","studylablk.netlify.app"];
+  const mode=productionHosts.includes(host)?"live":
     reviewId&&approved.includes(reviewId)?"connected":"preview";
   window.StudyLabAdminConfig=Object.freeze({mode,reviewId});
 })();

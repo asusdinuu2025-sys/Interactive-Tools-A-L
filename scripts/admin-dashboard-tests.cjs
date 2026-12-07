@@ -680,8 +680,8 @@ async function setup(admin = true, options = {}) {
   assert.match(adminMarkup, /studylab-admin-guardian[.]js[?]v=polish-v1/);
   assert.match(adminMarkup, /studylab-admin-guardian[.]css[?]v=polish-v1/);
   assert.match(adminMarkup, /Loading dashboard/);
-  assert.match(adminMarkup, /pr115-host-verified-v1/);
-  assert.match(adminMarkup, /studylab-admin-config[.]js[?]v=pr115-host-verified-v1/);
+  assert.match(adminMarkup, /studylab-admin-config[.]js[?]v=production-domain-v2/);
+  assert.match(read("index.html"), /studylab-admin-config[.]js[?]v=production-domain-v2/);
   assert.match(read("index.html"), /studylab-popups[.]js[?]v=pr130-guest-ads-fix-v2-targeting-v1"/);
   assert.match(read("index.html"), /studylab-content[.]js[?]v=pr114-custom-sections-v1/);
   assert.match(adminMarkup,

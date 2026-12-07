@@ -72,7 +72,7 @@ const md5=x=>createHash("md5").update(x).digest("hex").toUpperCase();
   assert.equal((await start()).statusCode,503);
 
   const testBuyer="00000000-0000-0000-0000-000000000011";
-  Object.assign(process.env,{URL:"https://studylablk.netlify.app",STUDYLAB_PAYHERE_TEST_ENABLED:"true",
+  Object.assign(process.env,{URL:"https://studylablk.com",STUDYLAB_PAYHERE_TEST_ENABLED:"true",
     STUDYLAB_PAYHERE_TEST_BUYER:testBuyer,STUDYLAB_PAYHERE_TEST_MERCHANT_ID:"test-merchant",
     STUDYLAB_PAYHERE_TEST_MERCHANT_SECRET:"test-secret",STUDYLAB_PAYHERE_TEST_APP_ID:"test-app",
     STUDYLAB_PAYHERE_TEST_APP_SECRET:"test-app-secret"});
@@ -96,7 +96,26 @@ const md5=x=>createHash("md5").update(x).digest("hex").toUpperCase();
   assert.equal(testPayment.endpoint,"https://sandbox.payhere.lk/pay/checkout");
   assert.equal(testPayment.fields.email,"checkout-test@example.com");
   assert.equal(testPayment.fields.amount,"199.00");
-  assert.equal(testPayment.fields.notify_url,"https://studylablk.netlify.app/.netlify/functions/payhere-test?notify=1");
+  assert.equal(testPayment.fields.return_url,"https://studylablk.com/");
+  assert.equal(testPayment.fields.cancel_url,"https://studylablk.com/");
+  assert.equal(testPayment.fields.notify_url,"https://studylablk.com/.netlify/functions/payhere-test?notify=1");
+  process.env.URL="https://studylablk.netlify.app";
+  const legacyCheckout=await startTest("plus");
+  assert.equal(legacyCheckout.statusCode,200);
+  assert.equal(JSON.parse(legacyCheckout.body).fields.notify_url,testPayment.fields.notify_url);
+  for(const url of ["https://deploy-preview-148--studylablk.netlify.app","https://studylablk.com.example.org","https://unrelated.invalid"]){
+    process.env.URL=url;
+    assert.equal(JSON.parse((await check()).body).enabled,false);
+    assert.equal((await startTest("plus")).statusCode,503);
+  }
+  process.env.URL="https://studylablk.com";
+  process.env.CONTEXT="deploy-preview";
+  assert.equal(JSON.parse((await check()).body).enabled,false);
+  assert.equal((await startTest("plus")).statusCode,503);
+  process.env.CONTEXT="production";
+  process.env.STUDYLAB_PAYHERE_TEST_ENABLED="false";
+  assert.equal(JSON.parse((await check()).body).enabled,false);
+  assert.equal((await startTest("plus")).statusCode,503);
   assert.deepEqual(lastOrder,{p_buyer:testBuyer,p_environment:"sandbox",p_product:"plus",p_details:{months:1}});
   console.log("PASS: in-app checkout only accepts the configured administrator and always uses sandbox payment settings.");
   console.log("PASS: signed sandbox checkout, guest denial, publication and quote errors, receipt verification, live opt-in and preview isolation.");

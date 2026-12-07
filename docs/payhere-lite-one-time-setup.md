@@ -24,12 +24,12 @@ The provider calls `/.netlify/functions/payhere?notify=1`. The server authentica
 
 ## Testing from a signed-in StudyLab account
 
-The **Test Plus checkout** button uses `/.netlify/functions/payhere-test` and is available to one configured StudyLab administrator on `https://studylablk.netlify.app`. It uses the existing session and Plus plan selector, submits sample billing details, and records sandbox orders in the private checkout ledger. Sandbox captures stop before writing Plus entitlements or revenue. The normal checkout has its own endpoint and settings.
+The **Test Plus checkout** button uses `/.netlify/functions/payhere-test` and is available to one configured StudyLab administrator on `https://studylablk.com`. It uses the existing session and Plus plan selector, submits sample billing details, and records sandbox orders in the private checkout ledger. Sandbox captures stop before writing Plus entitlements or revenue. The normal checkout has its own endpoint and settings.
 
 On the live StudyLab Netlify project, add these variables to the Production deploy context for the test function:
 
 - `STUDYLAB_PAYHERE_TEST_BUYER` — the authorized administrator’s StudyLab user ID.
-- `STUDYLAB_PAYHERE_TEST_MERCHANT_ID` and `STUDYLAB_PAYHERE_TEST_MERCHANT_SECRET` — PayHere Sandbox credentials. Use the Merchant Secret PayHere issues for `studylablk.netlify.app`.
+- `STUDYLAB_PAYHERE_TEST_MERCHANT_ID` and `STUDYLAB_PAYHERE_TEST_MERCHANT_SECRET` — PayHere Sandbox credentials. Use the Merchant Secret PayHere issues for `studylablk.com`.
 - `STUDYLAB_PAYHERE_TEST_APP_ID` and `STUDYLAB_PAYHERE_TEST_APP_SECRET` — PayHere Sandbox Retrieval API credentials.
 - `STUDYLAB_PAYHERE_TEST_ENABLED` — `true` once the credentials are ready. Leave this variable unset to keep the button hidden.
 
