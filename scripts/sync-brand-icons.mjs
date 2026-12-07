@@ -25,7 +25,8 @@ function stampIcons(page, html) {
   const icons = [
     '<!-- StudyLab favicons -->',
     '<link rel="icon" type="image/png" sizes="32x32" href="assets/icon/' + png + '.png?v=' + version + '">',
-    '<link rel="icon" type="image/svg+xml" sizes="any" href="assets/icon/' + stem + '.svg?v=' + version + '">',
+    ...(page === 'index.html' ? ['<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon/studylab-192.png">'] : []),
+    '<link rel="icon" type="image/svg+xml" sizes="any" href="/assets/icon/' + stem + '.svg' + (page === 'index.html' ? '' : '?v=' + version) + '">',
     '<!-- /StudyLab favicons -->'
   ].join('\n  ');
   let next = html;
