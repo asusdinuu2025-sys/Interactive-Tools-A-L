@@ -36,12 +36,19 @@ function publicUrl(relative) {
 function normalizeHead(html, relative) {
   const head = html.match(/<head\b[^>]*>[\s\S]*?<\/head\s*>/i)?.[0];
   if (!head) return null;
-  const tags = [...head.matchAll(/<meta\b[^>]*>/gi)].map(m=>m[0]);
+  // Skip comments and raw-text elements so metadata-like strings in scripts stay intact.
+  const tokens = /<!--[\s\S]*?-->|<(script|style|title|textarea)\b[^>]*>[\s\S]*?<\/\1\s*>|<(meta|link)\b[^>]*>/gi;
+  const tags = [...head.matchAll(tokens)].filter(m => m[2]?.toLowerCase() === "meta").map(m => m[0]);
   if (tags.some(tag => /^(?:robots|googlebot|bingbot)$/i.test(attribute(tag,"name")) && /(?:^|[\s,])(?:noindex|none)(?:$|[\s,])/i.test(attribute(tag,"content")))) return null;
   const canonical = escapeHtml(publicUrl(relative));
-  let next = head.replace(/<link\b[^>]*>/gi, tag => attribute(tag,"rel").toLowerCase().split(/\s+/).includes("canonical") ? "" : tag);
-  next = next.replace(/<meta\b[^>]*>/gi, tag => ["og:url","og:site_name"].includes(attribute(tag,"property").toLowerCase()) ? "" : tag);
-  next = next.replace(/<\/head\s*>/i, '  <link rel="canonical" href="' + canonical + '">\n  <meta property="og:url" content="' + canonical + '">\n  <meta property="og:site_name" content="StudyLab LK">\n</head>');
+  let next = head.replace(/<!-- studylab-public-seo:start -->[\s\S]*?<!-- studylab-public-seo:end -->\r?\n?/gi,"");
+  next = next.replace(tokens,(tag,raw,kind) => {
+    if (kind?.toLowerCase() === "link" && attribute(tag,"rel").toLowerCase().split(/\s+/).includes("canonical")) return "";
+    if (kind?.toLowerCase() === "meta" && ["og:url","og:site_name"].includes(attribute(tag,"property").toLowerCase())) return "";
+    return tag;
+  });
+  const metadata = '<!-- studylab-public-seo:start -->\n  <link rel="canonical" href="' + canonical + '">\n  <meta property="og:url" content="' + canonical + '">\n  <meta property="og:site_name" content="StudyLab LK">\n<!-- studylab-public-seo:end -->\n';
+  next = next.replace(/<\/head\s*>/i, closing => metadata + closing);
   return html.replace(head,()=>next);
 }
 const files = [...new Set([...TOP_LEVEL, ...(await Promise.all(TOOL_ROOTS.map(collect))).flat()])].sort();
