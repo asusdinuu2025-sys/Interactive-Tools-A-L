@@ -1,0 +1,39 @@
+name: StudyLab IndexNow
+on:
+  workflow_dispatch:
+    inputs:
+      initial:
+        description: "First submission only: all public sitemap URLs"
+        type: boolean
+        default: false
+      urls:
+        description: "Changed public URLs or paths, separated by spaces (leave empty for first submission)"
+        type: string
+        default: ""
+      dry_run:
+        description: "Validate only; uncheck to send to IndexNow"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: studylab-indexnow
+  cancel-in-progress: false
+jobs:
+  submit:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run submission safety tests
+        run: node --test scripts/submit-indexnow.test.mjs
+      - name: Validate live site and submit
+        env:
+          INDEXNOW_INITIAL: ${{ inputs.initial }}
+          INDEXNOW_URLS: ${{ inputs.urls }}
+          INDEXNOW_DRY_RUN: ${{ inputs.dry_run }}
+        run: node scripts/submit-indexnow.mjs
