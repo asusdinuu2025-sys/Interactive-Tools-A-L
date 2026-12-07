@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, mkdtempSync, writeFileSync, rmSy
 import path from "node:path";
 import os from "node:os";
 import { spawnSync } from "node:child_process";
+import { runInNewContext } from "node:vm";
 
 const root = process.cwd();
 const errors = [];
@@ -321,6 +322,40 @@ if (sitemap) {
       if (!existsSync(target)) fail("Sitemap target does not exist: " + url.pathname);
     } catch {
       fail("Invalid sitemap URL: " + location);
+    }
+  }
+}
+
+// Both production hostnames must remain live, without opening unapproved previews.
+const adminConfig = read("assets/js/studylab-admin-config.js");
+if (adminConfig) {
+  const adminHosts = [
+    ["studylablk.com", "live", null],
+    ["studylablk.netlify.app", "live", null],
+    ["STUDYLABLK.COM", "live", null],
+    ["deploy-preview-102--studylablk.netlify.app", "connected", "102"],
+    ["deploy-preview-110--studylablk.netlify.app", "connected", "110"],
+    ["deploy-preview-114--studylablk.netlify.app", "connected", "114"],
+    ["deploy-preview-115--studylablk.netlify.app", "connected", "115"],
+    ["deploy-preview-148--studylablk.netlify.app", "preview", "148"],
+    ["localhost", "preview", null],
+    ["127.0.0.1", "preview", null],
+    ["studylablk.com.example.org", "preview", null],
+    ["www.studylablk.com", "preview", null],
+    ["studylab.com", "preview", null],
+    ["", "preview", null],
+  ];
+  for (const [hostname, expectedMode, expectedReviewId] of adminHosts) {
+    try {
+      const window = { location: { hostname } };
+      runInNewContext(adminConfig, { window }, { timeout: 1000 });
+      const result = window.StudyLabAdminConfig;
+      if (result?.mode !== expectedMode || result?.reviewId !== expectedReviewId ||
+          !Object.isFrozen(result)) {
+        fail("Unexpected admin runtime configuration for " + hostname);
+      }
+    } catch (error) {
+      fail("Admin hostname regression for " + hostname + ": " + error.message);
     }
   }
 }
