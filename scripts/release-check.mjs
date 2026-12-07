@@ -326,6 +326,12 @@ if (sitemap) {
   }
 }
 
+// Run mocked checkout tests with dummy credentials; no external payments or writes.
+const checkoutTests = spawnSync(process.execPath, ["scripts/studylab-checkout-http-tests.cjs"], { encoding: "utf8" });
+if (checkoutTests.status !== 0) {
+  fail("StudyLab checkout regression tests failed:\n" + (checkoutTests.stderr || checkoutTests.stdout || "Checkout test failed"));
+}
+
 // Both production hostnames must remain live, without opening unapproved previews.
 const adminConfig = read("assets/js/studylab-admin-config.js");
 if (adminConfig) {
