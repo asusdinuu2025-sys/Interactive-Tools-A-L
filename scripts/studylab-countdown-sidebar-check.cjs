@@ -37,6 +37,9 @@ function dom(html){
     getProfile:async()=>({exam_year:"2028"}),
     client
   };
+  const originalDate=w.Date;
+  w.Date=class extends originalDate{constructor(...args){super(...(args.length?args:["2026-12-09T00:00:00+05:30"]));}static now(){return new originalDate("2026-12-09T00:00:00+05:30").getTime();}};
+  w.eval(js("assets/js/studylab-batches.js"));
   w.eval(js("assets/js/live-layer.js"));
   await wait(55);
   const select=w.document.querySelector("[data-cd-year]");

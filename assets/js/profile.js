@@ -459,7 +459,8 @@
     }
     profileSchool.value = p?.school || "";
     profilePhone.value = p?.phone || "";
-    profileExamYear.value = p?.exam_year || "";
+    if(window.StudyLabBatches)window.StudyLabBatches.selectOptions(profileExamYear,p?.exam_year||"");
+    else profileExamYear.value = p?.exam_year || "";
     profileStream.value = p?.study_stream || "";
     selectedGender = ["male", "female"].includes(p?.gender) ? p.gender : "";
     genderButtons.forEach(button => {
@@ -685,6 +686,7 @@
     updateRequiredFields();
     try {
       const p = await getCloudProfile(true);
+      if(window.StudyLabBatches)await window.StudyLabBatches.refresh(window.StudyLabAccount?.client);
       mandatoryProfile = verificationTrigger ? !isVerificationComplete(p)
         : requireFullProfile && !isFullComplete(p);
       updateRequiredFields();

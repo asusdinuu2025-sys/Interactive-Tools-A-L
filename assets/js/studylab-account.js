@@ -189,7 +189,8 @@
       throw new Error("Please enter your mobile number.");
     }
 
-    if (!["2026", "2027", "2028", "2029", "Other"].includes(examYear)) {
+    if (window.StudyLabBatches) await window.StudyLabBatches.refresh(client);
+    if (window.StudyLabBatches ? !window.StudyLabBatches.allowed(examYear,profile?.exam_year) : !/^(?:\d{4}|Other)$/.test(examYear)) {
       throw new Error("Please choose your A/L examination year.");
     }
     if (!["Physical Science", "Biological Science", "Commerce", "Arts", "Engineering Technology", "Bio Systems Technology", "Other"].includes(studyStream)) {

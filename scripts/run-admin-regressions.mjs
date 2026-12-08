@@ -19,6 +19,7 @@ const cases=[
   "scripts/studylab-guided-publisher-check.cjs",
   "scripts/studylab-publisher-save-test.cjs",
   "scripts/studylab-countdown-sidebar-check.cjs",
+  "scripts/studylab-exam-batches-tests.cjs",
   "scripts/studylab-responsive-navigation-tests.cjs",
   "scripts/studylab-workspace-tests.cjs",
   "scripts/studylab-social-upgrade-tests.cjs",
