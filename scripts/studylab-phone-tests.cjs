@@ -181,7 +181,7 @@ assert.equal(document.querySelector('.sl-phone-nav [aria-current]').textContent,
 assert.ok(document.querySelector('#phone-study a[href$="#leaderboardSection"]'));
 navigate('learn');
 assert.deepEqual([...document.querySelector('.sl-phone-nav').children].map(link => link.textContent),
-  ['Home', 'Learn', 'Study', 'Social', 'More']);
+  ['Home', 'Learn', 'Social', 'Study', 'More']);
 assert.equal(document.getElementById('live-study-room-section'), launcher);
 assert.equal(document.querySelector('#phone-more [data-advertiser-launch]'), advertise);
 assert.equal(document.querySelectorAll('.sl-feed-panel').length, 1);

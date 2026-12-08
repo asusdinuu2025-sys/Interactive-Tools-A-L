@@ -60,6 +60,9 @@
       metricXP: 'M13 2 4 14h7l-1 8 10-12h-7z',
       metricFollowers: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-5-9a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm3-4a4 4 0 0 1 0 8',
       metricFollowing: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm4 4h6m-3-3v6',
+      metricDaily: 'M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M19 5l-3 3m-8 8-3 3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',
+      metricBatchDaily: 'M4 7l8-4 8 4-8 4-8-4zm3 2v5c3 3 7 3 10 0V9m3-2v8',
+      metricBatchWeekly: 'M5 4h14v17H5zm3-2v4m8-4v4M5 9h14m-10 4h6m-6 4h4',
       settings: 'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4',
       exit: 'M11 4H5v16h6m3-12 4 4-4 4m4-4H9',
       search: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 6 6'
@@ -91,8 +94,8 @@
   const tabs = [
     ['home', 'Home', home ? '#home-overview' : 'index.html'],
     ['learn', 'Learn', home ? '#learn' : 'index.html#learn'],
-    ['study', 'Study', room ? '#timerSection' : home ? inShellRoom('timerSection') : 'index.html' + inShellRoom('timerSection')],
     ['social', 'Social', home ? '#study-social' : 'index.html#study-social'],
+    ['study', 'Study', room ? '#timerSection' : home ? inShellRoom('timerSection') : 'index.html' + inShellRoom('timerSection')],
     ['more', 'More', home ? '#phone-more' : 'index.html#phone-more']
   ];
   const tabLinks = new Map(tabs.map(([name, label, href]) => {
@@ -107,12 +110,12 @@
   });
 
   let paneAnimation;
-  function animate(node) {
+  function animate(node, direction = 0) {
     paneAnimation?.cancel();
     paneAnimation = null;
     if (!node?.animate || root.dataset.slLite === 'on' || root.dataset.slPerformance === 'lite' ||
         matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    paneAnimation = node.animate([{opacity: .9, transform: 'translateY(4px)'}, {opacity: 1, transform: 'none'}], {
+    paneAnimation = node.animate([{opacity: .85, transform: direction ? 'translateX(' + (direction * 22) + 'px)' : 'translateY(4px)'}, {opacity: 1, transform: 'none'}], {
       duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)'
     });
   }
@@ -344,25 +347,30 @@
     progress.append(make('h2', {}, 'Profile progress'), metrics);
     const values = new Map();
     const accountMetricActions = [];
-    const metricIcons = {level:'metricLevel', points:'metricXP', rank:'ranks', time:'study', followers:'metricFollowers', following:'metricFollowing'};
+    const metricIcons = {level:'metricLevel', points:'metricXP', rank:'ranks', time:'study', followers:'metricFollowers', following:'metricFollowing', daily:'metricDaily', batchDaily:'metricBatchDaily', batchWeekly:'metricBatchWeekly', tasks:'tasks'};
     const guestMetrics = new Set(['points', 'followers', 'following']);
     for (const [key, label] of [['level', 'Level'], ['points', 'Total XP'], ['rank', 'Weekly rank'],
-      ['time', 'Tracked total'], ['followers', 'Followers'], ['following', 'Following']]) {
+      ['time', 'Tracked total'], ['followers', 'Followers'], ['following', 'Following'],
+      ['daily', 'Daily rank'], ['batchDaily', 'Batch daily'], ['batchWeekly', 'Batch weekly'], ['tasks', 'Total tasks']]) {
       const metric = make('div', {'data-phone-metric':key});
       const term = make('dt', {}, label);
       const graphic = icon(metricIcons[key]);
       graphic.classList.add('sl-phone-metric-icon');
       term.prepend(graphic);
-      const value = make('dd', key === 'rank' ? {'data-sl-phone-weekly-rank': ''} : {});
-      const open = key === 'rank'
+      const value = make('dd', key === 'rank' ? {'data-sl-phone-weekly-rank': ''} : key === 'daily' ? {'data-sl-phone-daily-rank': ''} : {});
+      const batchMetric = key === 'batchDaily' || key === 'batchWeekly';
+      const open = key === 'rank' || key === 'daily'
         ? () => { location.hash = inShellRoom('leaderboardSection'); }
-        : key === 'time'
-          ? () => { location.hash = inShellRoom('slLocalStudyAnalytics'); }
+        : key === 'time' || key === 'tasks'
+          ? () => { location.hash = inShellRoom(key === 'tasks' ? 'slStudyWorkspace' : 'slLocalStudyAnalytics'); }
           : () => openProfile(key === 'followers' || key === 'following' ? key : undefined);
       const button = action('', open, 'sl-phone-home-hit');
       button.setAttribute('aria-label', key === 'rank' ? 'View Study Room ranks' :
         key === 'time' ? 'View study reports' : 'View your ' + label.toLowerCase());
-      if (key !== 'rank') {
+      if (batchMetric) {
+        button.hidden = true;
+        metric.title = 'Batch ranking details are planned; this tile shows your batch position when available.';
+      } else if (key !== 'rank' && key !== 'daily') {
         button.hidden = true;
         accountMetricActions.push(button);
       }
@@ -396,6 +404,35 @@
     let accountRevision = 0;
     let appearanceRevision = 0;
     let followRevision = 0;
+    let extrasPending = false, extrasAt = 0, batchUnavailable = false;
+    async function refreshExtras() {
+      const expected = id, revision = accountRevision;
+      if (!isCurrent(expected, revision) || extrasPending || Date.now() - extrasAt < 60000) return;
+      extrasPending = true; extrasAt = Date.now();
+      try {
+        const client = window.StudyLabAccount?.client;
+        const tasks = Promise.resolve().then(() => window.StudyLabXP?.rpc?.('studylab_xp_tasks')).then(list => {
+          if (isCurrent(expected, revision) && Array.isArray(list)) setMetric('tasks', list.length.toLocaleString('en-US'));
+        }).catch(() => {});
+        const batch = batchUnavailable ? Promise.resolve() : Promise.resolve().then(async () => {
+          const {data,error} = await client.rpc('studylab_own_batch_study_ranks');
+          if (!isCurrent(expected, revision)) return;
+          if (error) {
+            if (error.code === 'PGRST202' || error.code === '42883') batchUnavailable = true;
+            return;
+          }
+          if (data && typeof data === 'object') {
+            for (const [key,field] of [['batchDaily','daily_rank'],['batchWeekly','weekly_rank']]) {
+              const rank = Number(data[field]);
+              setMetric(key, Number.isSafeInteger(rank) && rank > 0 ? '#' + rank : '—');
+              const tile = values.get(key).parentElement;
+              tile.title = data.exam_year ? String(data.exam_year) + ' A/L batch · ' + (field === 'daily_rank' ? 'today' : 'this week') : 'Exam year not set';
+            }
+          }
+        }).catch(() => {});
+        await Promise.all([tasks,batch]);
+      } finally { if (accountRevision === revision) extrasPending = false; }
+    }
     const isCurrent = (expectedId, revision) => expectedId && id === expectedId &&
       accountRevision === revision && ownId() === expectedId && element.isConnected;
 
@@ -427,6 +464,7 @@
       const hadAccount = Boolean(id);
       id = next;
       const revision = ++accountRevision;
+      extrasAt = 0; extrasPending = false; batchUnavailable = false;
       for (const button of accountMetricActions) button.hidden = !next;
       delete cover.dataset.plusCover;
       delete avatar.dataset.plusFrame;
@@ -436,13 +474,16 @@
       avatar.classList.remove('sl-avatar-has-image');
       avatar.replaceChildren(icon('account'));
       for (const key of values.keys()) {
-        if (key !== 'rank' || hadAccount) resetMetric(key, !next);
+        if (!['rank','daily'].includes(key) || hadAccount) resetMetric(key, !next);
       }
       if (hadAccount) {
+        element.dispatchEvent(new CustomEvent('studylab:phone-goal-reset'));
         find('[data-sl-phone-today]', element).textContent = '—';
         find('[data-sl-phone-start]', element).textContent = 'Start studying now';
       }
       if (!next) return;
+      for (const key of ['batchDaily','batchWeekly','tasks']) setMetric(key, '—');
+      void refreshExtras();
       window.StudyLabAvatar?.decorate(avatar, next);
       refreshAppearance();
       void refreshFollows();
@@ -461,7 +502,7 @@
     }
     document.addEventListener('studylab:plus-changed', refreshAppearance);
     window.addEventListener('studylab:follow-changed', () => void refreshFollows());
-    return {element, progress, sync};
+    return {element, progress, sync, refreshExtras};
   }
 
   function mountHome() {
@@ -505,8 +546,29 @@
     startLink.dataset.slPhoneStart = '';
     const studyTime = make('div', {class: 'sl-phone-study-time'});
     studyTime.append(dailyLabel, daily);
+    const goal = make('div', {class:'sl-phone-home-goal'});
+    const goalTrack = make('div', {class:'sl-phone-home-goal-track',role:'progressbar','aria-label':'Study session target','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'0'});
+    const goalFill = make('span'); goalTrack.append(goalFill);
+    const goalText = make('span', {class:'sl-phone-home-goal-text'}, 'Set a study target');
+    goal.append(goalTrack, goalText);
+    function paintGoal(state) {
+      const user = window.StudyLabAccount?.getUser?.();
+      const valid = user?.id && state?.userId === user.id && Number(state.targetSeconds) > 0;
+      const elapsed = valid ? Math.max(0,Number(state.elapsedSeconds)||0) : 0;
+      const target = valid ? Number(state.targetSeconds) : 0;
+      const percent = target ? Math.min(100,Math.floor(elapsed/target*100)) : 0;
+      const fmt = seconds => { const minutes = Math.floor(seconds/60); return (minutes>=60 ? Math.floor(minutes/60)+'h ' : '') + (minutes%60)+'m'; };
+      goalFill.style.width = percent+'%';
+      goalTrack.setAttribute('aria-valuenow',String(percent));
+      goalText.textContent = target ? fmt(elapsed)+' / '+fmt(target)+' session target' : 'Set a study target';
+    }
+    start.addEventListener('studylab:phone-goal-reset', () => paintGoal(null));
+    addEventListener('studylab:phone-home-progress', event => {
+      paintGoal(event.detail);
+      if (root.dataset.slPhoneView === 'home') void profileCard.refreshExtras();
+    });
     const currentStudents = make('p', {class: 'sl-phone-home-occupancy', 'data-sl-phone-room-occupancy': ''}, 'Checking live room…');
-    start.append(studyTime, startLink, currentStudents, profileCard.progress);
+    start.append(studyTime, goal, startLink, currentStudents, profileCard.progress);
     const shortcuts = make('div', {class: 'sl-phone-shortcuts', 'aria-label': 'Study shortcuts'});
     const learnView = window.StudyLabPhoneLearn?.mount({main, openSaved: () => byId('studyQuickButton')?.click()});
     shortcuts.append(iconLink('papers', 'Past Papers', learnView ? '#learn/papers' : 'exam-hub.html', 'sl-phone-tile'),
@@ -736,7 +798,11 @@
                 !node.contentWindow.StudyLabPhoneOpenRoomSection) throw Error('Room layout unavailable');
             const frameWindow = node.contentWindow;
             const updateSnapshot = event => {
-              if (frame === node && frameUser === user.id) frameTimerState = {userId:user.id, at:Date.now(), state:event?.detail || frameWindow.StudyRoomTimer?.getState?.()};
+              if (frame === node && frameUser === user.id) {
+                const state = event?.detail || frameWindow.StudyRoomTimer?.getState?.();
+                frameTimerState = {userId:user.id, at:Date.now(), state};
+                paintGoal(state?.sessionActive ? {userId:user.id,targetSeconds:state.targetSeconds,elapsedSeconds:state.elapsedSeconds} : null);
+              }
             };
             frameWindow.addEventListener('studylab:study-room-timer', updateSnapshot);
             updateSnapshot();
@@ -849,7 +915,42 @@
     const simulation = byId('practical-simulations');
     if (simulation) simulationNotice(simulation);
 
-    let previousPane, previousRoute;
+    let previousPane, previousRoute, swipeDirection = 0;
+    const swipeTabs = ['home','learn','social','study','more'];
+    const swipeRoutes = ['home-overview','learn','study-social','phone-study','phone-more'];
+    let gesture = null;
+    const gestureBlocked = target => {
+      if (!target?.closest || target.closest('input,textarea,select,button,a,[contenteditable],iframe,dialog,[role="dialog"],.sl-discovery-card,.sl-phone-nav,.sl-phone-header,[data-no-swipe],#studylabPetLauncher,#studylabPetPanel,#studyLabFeedPanel img')) return true;
+      for (let n=target; n && n!==document.body; n=n.parentElement) {
+        const overflow = getComputedStyle(n).overflowX;
+        if ((overflow==='auto'||overflow==='scroll') && n.scrollWidth>n.clientWidth+5) return true;
+      }
+      return false;
+    };
+    document.addEventListener('touchstart', event => {
+      gesture = null;
+      const view = root.dataset.slPhoneView;
+      if (!root.dataset.slPhone || !swipeTabs.includes(view) || event.touches.length !== 1 || gestureBlocked(event.target)) return;
+      const t = event.touches[0];
+      if (t.clientX < 20 || t.clientX > innerWidth-20) return;
+      if (document.querySelector('dialog[open],#studylab-auth-gateway:not([hidden]),.sl-pv-dialog:not([hidden]),.sl-plus-dialog:not([hidden])')) return;
+      gesture = {x:t.clientX,y:t.clientY,time:Date.now(),view,vertical:false};
+    }, {passive:true});
+    document.addEventListener('touchmove', event => {
+      if (!gesture || event.touches.length!==1) { gesture=null; return; }
+      const t=event.touches[0];
+      if (Math.abs(t.clientY-gesture.y)>20 && Math.abs(t.clientY-gesture.y)>Math.abs(t.clientX-gesture.x)) gesture.vertical=true;
+    }, {passive:true});
+    document.addEventListener('touchcancel', () => {gesture=null;}, {passive:true});
+    document.addEventListener('touchend', event => {
+      const start=gesture; gesture=null;
+      if (!start || start.vertical || root.dataset.slPhoneView!==start.view || Date.now()-start.time>800 || event.changedTouches.length!==1) return;
+      const t=event.changedTouches[0], dx=t.clientX-start.x, dy=t.clientY-start.y;
+      if (Math.abs(dx)<65 || Math.abs(dx)<Math.abs(dy)*1.7) return;
+      const direction=dx<0?1:-1, index=swipeTabs.indexOf(start.view)+direction;
+      if (index<0||index>=swipeRoutes.length) return;
+      swipeDirection=direction; location.hash=swipeRoutes[index];
+    }, {passive:true});
     const utilityReturn = new Map();
     function showHomeRoute() {
       const current = route();
@@ -882,8 +983,10 @@
       else ++roomRequest;
       if (previousPane && (previousPane !== pane || (pane === 'learn' && previousRoute !== current))) {
         window.scrollTo(0, 0);
-        animate(pane === 'learn' ? learn : pane === 'study' ? study : pane === 'room' ? roomPane : pane === 'more' ? more : pane === 'home' ? overview : null);
+        animate(pane === 'learn' ? learn : pane === 'study' ? study : pane === 'room' ? roomPane : pane === 'more' ? more : pane === 'home' ? overview : pane === 'social' ? byId('studyLabFeedPanel') : null, swipeDirection);
       }
+      swipeDirection = 0;
+      if (pane === 'home' && previousPane !== 'home') void profileCard.refreshExtras();
       previousPane = pane;
       previousRoute = current;
       if (featured) requestAnimationFrame(() => window.scrollTo(0, 0));

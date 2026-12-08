@@ -113,7 +113,7 @@
   function loadLayoutStyles(layout, initial) {
     const files = [];
     const phone = layout === 'phone' && !standalone;
-    if (phone) files.push('studylab-phone.css?v=24-metric-preview');
+    if (phone) files.push('studylab-phone.css?v=25-metric-preview');
     if (phone && home) files.push('studylab-phone-learn.css?v=2');
     if (layout === 'tablet') files.push('studylab-tablet.css?v=5');
     if (home && (phone || layout === 'tablet')) files.push('studylab-phone-social.css?v=5');

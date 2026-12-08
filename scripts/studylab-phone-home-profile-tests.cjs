@@ -52,6 +52,8 @@ window.StudyLabAccount = {
       switch (name) {
         case 'studylab_platform_status': return {data: []};
         case 'studylab_xp_totals': return {data: {[own]: '44'}};
+        case 'studylab_xp_tasks': return {data: [{id:'task1'},{id:'task2'}]};
+        case 'studylab_own_batch_study_ranks': return {data: {exam_year:'2027',daily_rank:1,weekly_rank:2}};
         case 'studylab_profile_study_seconds': return trackedResult ? {data: '8700'}
           : new Promise(resolve => { trackedResult = resolve; });
         default: throw Error('Unexpected RPC: ' + name);
@@ -98,14 +100,20 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   await tick();
   await roomRefresh();
   assert.equal(rank.textContent, '#2');
+  assert.equal(metric('Daily rank').querySelector('dd').textContent, '#2');
+  assert.equal(metric('Batch daily').querySelector('dd').textContent, '#1');
+  assert.equal(metric('Batch weekly').querySelector('dd').textContent, '#2');
+  assert.equal(metric('Total tasks').querySelector('dd').textContent, '2');
+  window.dispatchEvent(new window.CustomEvent('studylab:phone-home-progress',{detail:{userId:own,targetSeconds:7200,elapsedSeconds:3600}}));
+  assert.equal(document.querySelector('.sl-phone-home-goal-track').getAttribute('aria-valuenow'),'50');
   assert.equal(document.querySelector('[data-sl-phone-today]').textContent, '1h');
   assert.equal(document.querySelector('.sl-phone-home-cover').dataset.plusCover, 'sky-lagoon');
   assert.equal(document.querySelector('.sl-phone-home-avatar').dataset.slAvatarUser, own);
   assert.equal(metric('Level').hidden, true);
   assert.equal(metric('Total XP').querySelector('dd').textContent, '44');
   const decoratedMetrics = [...document.querySelectorAll('.sl-phone-home-metrics > [data-phone-metric]')];
-  assert.equal(decoratedMetrics.length,6);
-  assert.equal(new Set(decoratedMetrics.map(m=>m.querySelector('.sl-phone-metric-icon path').getAttribute('d'))).size,6);
+  assert.equal(decoratedMetrics.length,10);
+  assert.equal(new Set(decoratedMetrics.map(m=>m.querySelector('.sl-phone-metric-icon path').getAttribute('d'))).size,10);
   assert.ok(decoratedMetrics.every(m=>m.querySelector('.sl-phone-metric-icon').getAttribute('aria-hidden')==='true'));
   assert.equal(metric('Total XP').querySelector('.sl-phone-home-hit').hidden,false);
   assert.equal(metric('Tracked total').querySelector('.sl-phone-home-hit').hidden,false);

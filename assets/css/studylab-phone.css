@@ -1707,3 +1707,30 @@ html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]:
 @media (forced-colors:active) {
   html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]::before {border-color:ButtonText;}
 }
+
+/* Phone Home v3: individually tinted tiles, no arrows, same three columns. */
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] {--metric-arrow-space:0px;}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]:has(.sl-phone-home-hit:not([hidden]))::after {display:none;}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric]::before {
+  background:linear-gradient(125deg,color-mix(in srgb,var(--ph-secondary) 84%,var(--metric-accent) 16%),color-mix(in srgb,var(--ph-card) 94%,var(--metric-accent) 6%));
+  border-color:color-mix(in srgb,var(--ph-border) 62%,var(--metric-accent) 38%);
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="level"] {--metric-accent:#a99afa}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="points"] {--metric-accent:#ffc464}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="rank"] {--metric-accent:#ecaa65}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="time"] {--metric-accent:#60dab0}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="followers"] {--metric-accent:#66bfff}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="following"] {--metric-accent:#cb9af5}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="daily"] {--metric-accent:#f5d070}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="batchDaily"] {--metric-accent:#fa89b4}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="batchWeekly"] {--metric-accent:#aaa4ff}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="tasks"] {--metric-accent:#61d3d8}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > [data-phone-metric="daily"] {--metric-accent:#916300}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > [data-phone-metric="batchDaily"] {--metric-accent:#ae386b}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > [data-phone-metric="batchWeekly"] {--metric-accent:#6151b2}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > [data-phone-metric="tasks"] {--metric-accent:#197c83}
+html[data-sl-phone] #home-overview .sl-phone-home-goal {display:grid;gap:4px;min-width:0;}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-track {height:6px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--ph-muted) 22%,transparent);}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-track > span {display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#36bdeb,#a889f8);transition:width 250ms ease;}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-text {font-size:.68rem;color:var(--ph-muted);text-align:end;}
+@media (prefers-reduced-motion:reduce){html[data-sl-phone] #home-overview .sl-phone-home-goal-track > span {transition:none;}}
