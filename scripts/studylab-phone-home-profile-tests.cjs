@@ -107,7 +107,7 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   window.dispatchEvent(new window.CustomEvent('studylab:phone-home-progress',{detail:{userId:own,targetSeconds:7200,elapsedSeconds:3600}}));
   assert.equal(document.querySelector('.sl-phone-home-goal-track').getAttribute('aria-valuenow'),'50');
   assert.equal(document.querySelector('[data-sl-phone-today]').textContent, '1h');
-  assert.equal(document.querySelector('.sl-phone-home-cover').dataset.plusCover, 'sky-lagoon');
+  assert.equal(document.querySelector('#home-overview .sl-phone-study-card').dataset.plusCover, 'sky-lagoon');
   assert.equal(document.querySelector('.sl-phone-home-avatar').dataset.slAvatarUser, own);
   assert.equal(metric('Level').hidden, false);
   assert.equal(metric('Total XP').querySelector('dd').textContent, '44');
@@ -150,7 +150,7 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   for (const listener of authListeners) listener('SIGNED_OUT', null);
   assert.equal(metric('Total Hours').hidden, true);
   assert.equal(document.querySelector('[data-sl-phone-today]').textContent, '—');
-  assert.equal(document.querySelector('.sl-phone-home-cover').dataset.plusCover, undefined);
+  assert.equal(document.querySelector('#home-overview .sl-phone-study-card').dataset.plusCover, undefined);
   assert.equal(document.querySelector('.sl-phone-home-avatar').dataset.slAvatarUser, undefined);
   assert.equal(metric('Total XP').querySelector('button').textContent, 'Sign in / sign up');
   assert.equal(metric('Total XP').querySelector('.sl-phone-home-hit').hidden,true);

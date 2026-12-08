@@ -23,8 +23,16 @@ const source=readFileSync("assets/js/studylab-workspace.js","utf8");
  ws.mountQuick(d.getElementById("studyQuickAccessPanel"));ws.mountHome();ws.mountRoom(d.getElementById("analytics"),before.parentElement);
  await new Promise(resolve=>setTimeout(resolve,25));
  assert.equal(d.documentElement.dataset.slFocus,undefined);assert.equal(d.documentElement.dataset.slLite,"off");
- assert.equal(d.querySelector(".slws-home-continue strong").textContent,"Physics");
- w.dispatchEvent(new w.CustomEvent("studylab:social-visibility",{detail:{open:true}}));assert.equal(d.querySelector(".slws-home-continue strong").textContent,"StudyLab Social");assert.match(d.querySelector(".slws-home-continue a").href,/#study-social$/);assert.equal(d.getElementById("legacyTask"),before);assert.ok(d.getElementById("existingChart"));
+ assert.equal(d.querySelector(".slws-home-continue"),null);
+ assert.equal(d.querySelector("#studyQuickAccessPanel [data-slws-continue] strong").textContent,"Physics");
+ for(const mode of ["phone","tablet","laptop","desktop"]){
+  d.documentElement.dataset.slLayout=mode;
+  d.documentElement.toggleAttribute("data-sl-phone",mode==="phone");
+  d.documentElement.toggleAttribute("data-sl-tablet",mode==="tablet");
+  w.dispatchEvent(new w.CustomEvent("studylab:layout-change"));
+  assert.equal(d.querySelector(".slws-home-continue"),null);
+ }
+ w.dispatchEvent(new w.CustomEvent("studylab:social-visibility",{detail:{open:true}}));assert.equal(d.querySelector(".slws-home-continue"),null);assert.equal(d.querySelector("#studyQuickAccessPanel [data-slws-continue] strong").textContent,"StudyLab Social");assert.match(d.querySelector("#studyQuickAccessPanel [data-slws-continue] a").href,/#study-social$/);assert.equal(d.getElementById("legacyTask"),before);assert.ok(d.getElementById("existingChart"));
  assert.equal(d.querySelectorAll("#slStudyWorkspace").length,1);assert.deepEqual([...d.querySelectorAll("#slStudyWorkspace [data-tab]")].map(b=>b.dataset.tab),["Tasks","Library","Recent","Notes"]);assert.equal(d.querySelector("#slStudyWorkspace [data-tab=Settings]"),null);assert.match(d.getElementById("studyQuickAccessPanel").textContent,/Workspace settings/);assert.equal(d.querySelector('[data-tab="Tasks"]').getAttribute("aria-pressed"),"true");
  d.querySelector('[data-tab="Library"]').click();assert.equal(d.querySelector('[data-tab="Library"]').getAttribute("aria-pressed"),"true");
  assert.equal(d.querySelectorAll("#slStudyWorkspace a").length,2);

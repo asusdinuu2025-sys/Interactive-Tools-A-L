@@ -1,5 +1,5 @@
-/* Desktop Home: reuse existing greeting, carousel, rank summary and account services.
-   No changes to the phone shell, tablet layout, ad sizing or timer persistence. */
+/* Desktop and tablet Home share one personal dashboard and its account services.
+   Phone shell, advertisement component and timer persistence remain independent. */
 (() => {
   "use strict";
   const d=document, root=d.documentElement;
@@ -66,7 +66,7 @@
   batch.append(batchHead,batchGrid);rankPanel.append(island,batch);
   const greetingAnchor=d.createComment('desktop greeting origin'), ranksAnchor=d.createComment('desktop ranking origin');
   greeting.before(greetingAnchor);ranks.before(ranksAnchor);
-  let active=false,id=null,revision=0,appearanceRevision=0,pending=false,lastRead=0,snapshot=null;
+  let active=false,mode=null,id=null,revision=0,appearanceRevision=0,pending=false,lastRead=0,snapshot=null;
   const format=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));if(n>0&&n<60)return '<1m';const h=Math.floor(n/3600),m=Math.floor(n/60)%60;return h?h.toLocaleString('en-US')+'h'+(m?' '+m+'m':''):m+'m';};
   const set=(key,val)=>{values.get(key).textContent=val??'—';};
   const rankText=n=>Number.isSafeInteger(Number(n))&&Number(n)>0?'#'+Number(n):'—';
@@ -100,7 +100,7 @@
     goalText.textContent=target?format(elapsed)+' / '+format(target)+' · '+percent+'%':'Set a study target';
     start.textContent=matching&&state.available&&state.active?'Return to study session':'Start studying now';
   }
-  // Only the desktop dashboard is sampled. Wallpaper assets are local, predefined
+  // Only the personal dashboard is sampled. Wallpaper assets are local, predefined
   // Plus covers; no user profile images, remote images, or extra database reads.
   const coverContrastCache=new Map();
   const linear=v=>{v=v/255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);};
@@ -209,15 +209,20 @@
   let measureFrame=0;
   function measureBanner(){
     if(!active||!carousel||carousel.hidden)return;
-    const attr='data-sl-desktop-home-dashboard';
+    const attr=mode==='tablet'?'data-sl-tablet-home-dashboard':'data-sl-desktop-home-dashboard';
     const enabled=root.hasAttribute(attr);
     if(enabled)root.removeAttribute(attr);
-    let width;
-    try{width=carousel.getBoundingClientRect().width;}
+    let width, rowWidth;
+    try{width=carousel.getBoundingClientRect().width;rowWidth=row.getBoundingClientRect().width;}
     finally{if(enabled)root.setAttribute(attr,'');}
     if(Number.isFinite(width)&&width>0){
       row.style.setProperty('--dhd-banner-width',width+'px');
       overview.style.setProperty('--dhd-banner-width',width+'px');
+    }
+    if(mode==='tablet'){
+      const landscape=window.innerWidth>window.innerHeight;
+      // Only split if the ORIGINAL banner width and a readable ranking panel fit.
+      root.dataset.slTabletHomeArrangement=landscape&&width>0&&rowWidth-width>=292?'split':'stack';
     }
   }
   function scheduleMeasure(){
@@ -227,22 +232,29 @@
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(scheduleMeasure):null;
   const carouselObserver=typeof MutationObserver==='function'&&carousel?new MutationObserver(scheduleMeasure):null;
   function mount(){
-    const desktop=['desktop','laptop'].includes(root.dataset.slLayout)&&!root.dataset.slPhone&&!root.dataset.slTablet;
-    if(desktop===active)return;
-    active=desktop;
+    const nextMode=root.dataset.slPhone?null:root.dataset.slTablet?'tablet':
+      ['desktop','laptop'].includes(root.dataset.slLayout)?'desktop':null;
+    if(nextMode===mode)return;
+    const wasActive=active;
+    mode=nextMode;active=Boolean(mode);
+    root.removeAttribute('data-sl-desktop-home-dashboard');
+    root.removeAttribute('data-sl-tablet-home-dashboard');
+    delete root.dataset.slTabletHomeArrangement;
+    row.style.removeProperty('--dhd-banner-width');
+    overview.style.removeProperty('--dhd-banner-width');
     if(active){
       measureBanner();
-      identCopy.prepend(greeting);island.append(ranks);copy.append(rankPanel);overview.prepend(hero);
-      root.setAttribute('data-sl-desktop-home-dashboard','');sync();
-      observer?.observe(overview);carouselObserver?.observe(carousel,{attributes:true,attributeFilter:['hidden']});
+      if(!wasActive){
+        identCopy.prepend(greeting);island.append(ranks);copy.append(rankPanel);overview.prepend(hero);
+        observer?.observe(overview);if(carousel)carouselObserver?.observe(carousel,{attributes:true,attributeFilter:['hidden']});
+      }
+      root.setAttribute(mode==='tablet'?'data-sl-tablet-home-dashboard':'data-sl-desktop-home-dashboard','');
+      sync();scheduleMeasure();
     }else{
       revision++;appearanceRevision++;id=null;pending=false;lastRead=0;
       observer?.disconnect();carouselObserver?.disconnect();
       if(measureFrame){cancelAnimationFrame(measureFrame);measureFrame=0;}
-      row.style.removeProperty('--dhd-banner-width');
-      overview.style.removeProperty('--dhd-banner-width');
       greetingAnchor.after(greeting);ranksAnchor.after(ranks);hero.remove();rankPanel.remove();
-      root.removeAttribute('data-sl-desktop-home-dashboard');
     }
   }
   window.addEventListener('studylab:desktop-home-snapshot',e=>{snapshot=e.detail;sync();});

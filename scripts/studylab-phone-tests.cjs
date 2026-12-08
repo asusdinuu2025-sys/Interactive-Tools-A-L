@@ -82,8 +82,8 @@ for (const [viewportWidth, viewportHeight, expected] of [
   assert.equal(Boolean(simulated.window.document.querySelector('link[href*="studylab-phone.css"]')), expected);
   simulated.window.close();
 }
-// The new desktop Home reuses the exact existing announcement and rank nodes.
-for(const [width,height,touch,expected] of [[1440,900,false,true],[1920,1080,false,true],[800,1280,true,false],[390,844,true,false]]){
+// Desktop and tablet share one dashboard; phone stays independent.
+for(const [width,height,touch,expected] of [[1440,900,false,true],[1920,1080,false,true],[800,1280,true,true],[1180,820,true,true],[390,844,true,false]]){
   const f=fixture({ua:desktop,width,height,touch});
   const w=f.window,doc=w.document;
   const banner=doc.getElementById('slDiscoveryCarousel'),parent=banner.parentElement;
@@ -108,7 +108,19 @@ for(const [width,height,touch,expected] of [[1440,900,false,true],[1920,1080,fal
     assert.equal(plusButton.textContent,'Try StudyLab Plus');
     let studioTab=null;w.StudyLabPlus={openStudio:tab=>{studioTab=tab;}};
     plusButton.click();assert.equal(studioTab,'cover');
+    const hero=doc.querySelector('.sl-desktop-home-dashboard');
     doc.documentElement.dataset.slLayout='tablet';doc.documentElement.dataset.slTablet='true';
+    w.dispatchEvent(new w.Event('studylab:layout-change'));
+    assert.equal(doc.querySelector('.sl-desktop-home-dashboard'),hero);
+    assert.equal(doc.documentElement.hasAttribute('data-sl-tablet-home-dashboard'),true);
+    assert.equal(doc.documentElement.hasAttribute('data-sl-desktop-home-dashboard'),false);
+    assert.equal(banner.parentElement,parent);
+    doc.documentElement.dataset.slLayout='laptop';delete doc.documentElement.dataset.slTablet;
+    w.dispatchEvent(new w.Event('studylab:layout-change'));
+    assert.equal(doc.querySelector('.sl-desktop-home-dashboard'),hero);
+    assert.equal(doc.documentElement.hasAttribute('data-sl-desktop-home-dashboard'),true);
+    assert.equal(doc.documentElement.hasAttribute('data-sl-tablet-home-dashboard'),false);
+    doc.documentElement.dataset.slLayout='phone';doc.documentElement.dataset.slPhone='true';
     w.dispatchEvent(new w.Event('studylab:layout-change'));
     assert.equal(doc.querySelector('.sl-desktop-home-dashboard'),null);
     assert.equal(ranks.parentElement,origin);
@@ -175,9 +187,15 @@ const homePanel = document.querySelector('#home-overview .homepage-overview-pane
 assert.deepEqual([...homePanel.children].map(node => node.id || node.classList[0]), ['sl-phone-study-card','slDiscoveryCarousel','live-study-room','sl-home-intro-row','sl-phone-quick-tools','sl-phone-dashboard']);
 const profileCard = homePanel.firstElementChild;
 assert.deepEqual([...profileCard.children].slice(1).map(node => node.classList[0]), [
-  'sl-phone-home-banner','sl-phone-study-time','sl-phone-home-goal','sl-phone-primary','sl-phone-home-occupancy','sl-phone-home-progress'
+  'sl-phone-home-banner','sl-phone-study-time','sl-phone-home-goal','sl-phone-primary','sl-phone-home-footer','sl-phone-home-progress'
 ]);
 assert.equal(profileCard.querySelector('[data-sl-phone-start]').textContent, 'Start studying now');
+assert.equal(profileCard.querySelector('.sl-phone-home-footer [data-sl-phone-room-occupancy]').textContent,'Checking live room…');
+const phonePlusButton=profileCard.querySelector('.sl-phone-home-plus-link');
+assert.equal(phonePlusButton.textContent,'Try StudyLab Plus');
+let phoneStudioTab=null;
+window.StudyLabPlus={openStudio:tab=>{phoneStudioTab=tab;}};
+phonePlusButton.click();assert.equal(phoneStudioTab,'cover');
 assert.equal(profileCard.querySelector('.sl-phone-home-progress h2').textContent, 'Profile progress');
 assert.equal(profileCard.querySelector('details, summary'), null);
 assert.equal(homePanel.querySelector('.sl-phone-dashboard').open, true);
