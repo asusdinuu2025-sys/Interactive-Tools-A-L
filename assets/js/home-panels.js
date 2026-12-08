@@ -134,6 +134,7 @@
     showPhoneWeeklyRank(0);
     showPhoneRank("[data-sl-phone-daily-rank]",0);
     if (phoneOverview) window.dispatchEvent(new CustomEvent("studylab:phone-home-progress",{detail:null}));
+    else window.dispatchEvent(new CustomEvent("studylab:desktop-home-snapshot",{detail:{available:false,occupancy:"Live count unavailable"}}));
   }
   function showPhoneWeeklyRank(position) { showPhoneRank("[data-sl-phone-weekly-rank]",position); }
   function showPhoneRank(selector,position) {
@@ -163,6 +164,23 @@
     const [today] = daily;
     const weekly = rankRows(rows, "week");
     const [week] = weekly;
+    if (!phoneOverview) {
+      const user=window.StudyLabAccount?.getUser?.();
+      const userId=user?.id&&!user.is_anonymous?user.id:null;
+      const own=userId&&rows.find(r=>r.user_id===userId);
+      const day=dayKey(new Date());
+      const ranked=list=>own?[...list].sort((a,b)=>b.score-a.score||
+        String(a.row.display_name||"").localeCompare(String(b.row.display_name||""),"en",{sensitivity:"base"})||
+        String(a.row.user_id||"").localeCompare(String(b.row.user_id||""))).findIndex(item=>item.row.user_id===userId)+1:0;
+      const count=new Set(rows.filter(r=>r?.user_id&&((r.is_studying&&r.last_heartbeat_at)||(r.session_active&&r.session_presence_state==="away"))).map(r=>r.user_id)).size;
+      window.dispatchEvent(new CustomEvent("studylab:desktop-home-snapshot",{detail:{
+        available:true,userId,occupancy:count+(count===1?" student studying now":" students studying now"),
+        todaySeconds:own?((own.today_date===day?Number(own.today_seconds)||0:0)+pendingSeconds(own,startOfDay(day))):0,
+        dailyRank:ranked(daily),weeklyRank:ranked(weekly),active:Boolean(own?.session_active||own?.is_studying),
+        targetSeconds:Number(own?.session_target_seconds)||0,
+        elapsedSeconds:Math.max(0,Number(own?.session_elapsed_seconds)||0)+pendingSeconds(own,0)
+      }}));
+    }
     if (personalTime) {
       const user = window.StudyLabAccount?.getUser?.();
       const own = user && !user.is_anonymous && rows.find(row => row.user_id === user.id);
