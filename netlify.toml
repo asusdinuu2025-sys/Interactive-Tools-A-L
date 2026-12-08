@@ -3823,3 +3823,7 @@
   to = "https://studylablk.com/tools/physics/practical31_dry_cell_EMF_simulator.html"
   status = 301
   force = true
+
+# Notify IndexNow after successful production deploys only.
+[[plugins]]
+  package = "./netlify/plugins/indexnow"

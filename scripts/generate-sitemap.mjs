@@ -8,7 +8,7 @@ const TOP_LEVEL = new Set([
   "index.html", "Audio_Books.html", "Telegram_Channels.html",
   "biology.html", "chemistry.html", "exam-hub.html", "generalenglish.html",
   "generalknowledge.html", "git.html", "study-tools.html", "lesson-packs.html",
-  "maths.html", "physics.html", "smk-physics-lessons.html", "study-room-guide.html"
+  "maths.html", "physics.html", "smk-physics-lessons.html", "study-room-guide.html", "install.html"
 ]);
 const TOOL_ROOTS = ["tools/Biology", "tools/Maths", "tools/audios", "tools/chemistry", "tools/physics"];
 const excludedSegment = /^(?:admin|private|auth|account|profile|test|tests|fixtures|draft|preview|sandbox)(?:[._-]|$)/i;

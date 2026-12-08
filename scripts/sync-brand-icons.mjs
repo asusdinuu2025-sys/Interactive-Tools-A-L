@@ -22,10 +22,13 @@ const extraPages = new Set(['study-room-mini.html', 'simulation-viewer.html']);
 function stampIcons(page, html) {
   const stem = byPage.get(page) || main;
   const png = stem === main ? 'studylab-32' : stem + '-32';
-  const icons = [
+  const icons = page === 'index.html' ? [
+    '<!-- StudyLab favicons -->',
+    '<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon/studylab-192.png">',
+    '<!-- /StudyLab favicons -->'
+  ].join('\n  ') : [
     '<!-- StudyLab favicons -->',
     '<link rel="icon" type="image/png" sizes="32x32" href="assets/icon/' + png + '.png?v=' + version + '">',
-    ...(page === 'index.html' ? ['<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon/studylab-192.png">'] : []),
     '<link rel="icon" type="image/svg+xml" sizes="any" href="/assets/icon/' + stem + '.svg' + (page === 'index.html' ? '' : '?v=' + version) + '">',
     '<!-- /StudyLab favicons -->'
   ].join('\n  ');
@@ -35,7 +38,7 @@ function stampIcons(page, html) {
   else if (extraPages.has(page)) next = next.replace(/<\/title>/i, '</title>\n  ' + icons);
   return next
     .replace(/href="\/?assets\/icon\/(?:icon2|apple-touch-icon|studylab-180)\.png(?:\?[^"]*)?"/g,
-      'href="assets/icon/apple-touch-icon.png?v=' + version + '"')
+      'href="/assets/icon/apple-touch-icon.png?v=' + version + '"')
     .replace(/href="\/?manifest\.json(?:\?[^"]*)?"/g,
       'href="manifest.json?v=' + version + '"');
 }
@@ -63,6 +66,26 @@ for (const stem of [main, 'studylab-pwa', ...variantNames]) {
     throw new Error('Missing StudyLab icon: ' + stem + '.svg');
   }
 }
+
+// Provide the conventional root favicon for crawlers and older browsers.
+const icoImages = [32, 192].map(size => ({
+  size, data: readFileSync(join(iconDir, 'studylab-' + size + '.png'))
+}));
+const icoHeader = Buffer.alloc(6 + 16 * icoImages.length);
+icoHeader.writeUInt16LE(1, 2);
+icoHeader.writeUInt16LE(icoImages.length, 4);
+let offset = icoHeader.length;
+for (const [i, image] of icoImages.entries()) {
+  const entry = 6 + i * 16;
+  icoHeader[entry] = image.size;
+  icoHeader[entry + 1] = image.size;
+  icoHeader.writeUInt16LE(1, entry + 4);
+  icoHeader.writeUInt16LE(32, entry + 6);
+  icoHeader.writeUInt32LE(image.data.length, entry + 8);
+  icoHeader.writeUInt32LE(offset, entry + 12);
+  offset += image.data.length;
+}
+writeFileSync(join(root, 'favicon.ico'), Buffer.concat([icoHeader, ...icoImages.map(image => image.data)]));
 
 let updated = 0;
 for (const page of readdirSync(root).filter(name => name.endsWith('.html'))) {
