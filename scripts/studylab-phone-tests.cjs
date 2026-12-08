@@ -82,8 +82,8 @@ for (const [viewportWidth, viewportHeight, expected] of [
   assert.equal(Boolean(simulated.window.document.querySelector('link[href*="studylab-phone.css"]')), expected);
   simulated.window.close();
 }
-// The new desktop Home reuses the exact existing announcement and rank nodes.
-for(const [width,height,touch,expected] of [[1440,900,false,true],[1920,1080,false,true],[800,1280,true,false],[390,844,true,false]]){
+// Desktop and tablet share one dashboard; phone stays independent.
+for(const [width,height,touch,expected] of [[1440,900,false,true],[1920,1080,false,true],[800,1280,true,true],[1180,820,true,true],[390,844,true,false]]){
   const f=fixture({ua:desktop,width,height,touch});
   const w=f.window,doc=w.document;
   const banner=doc.getElementById('slDiscoveryCarousel'),parent=banner.parentElement;
@@ -108,7 +108,19 @@ for(const [width,height,touch,expected] of [[1440,900,false,true],[1920,1080,fal
     assert.equal(plusButton.textContent,'Try StudyLab Plus');
     let studioTab=null;w.StudyLabPlus={openStudio:tab=>{studioTab=tab;}};
     plusButton.click();assert.equal(studioTab,'cover');
+    const hero=doc.querySelector('.sl-desktop-home-dashboard');
     doc.documentElement.dataset.slLayout='tablet';doc.documentElement.dataset.slTablet='true';
+    w.dispatchEvent(new w.Event('studylab:layout-change'));
+    assert.equal(doc.querySelector('.sl-desktop-home-dashboard'),hero);
+    assert.equal(doc.documentElement.hasAttribute('data-sl-tablet-home-dashboard'),true);
+    assert.equal(doc.documentElement.hasAttribute('data-sl-desktop-home-dashboard'),false);
+    assert.equal(banner.parentElement,parent);
+    doc.documentElement.dataset.slLayout='laptop';delete doc.documentElement.dataset.slTablet;
+    w.dispatchEvent(new w.Event('studylab:layout-change'));
+    assert.equal(doc.querySelector('.sl-desktop-home-dashboard'),hero);
+    assert.equal(doc.documentElement.hasAttribute('data-sl-desktop-home-dashboard'),true);
+    assert.equal(doc.documentElement.hasAttribute('data-sl-tablet-home-dashboard'),false);
+    doc.documentElement.dataset.slLayout='phone';doc.documentElement.dataset.slPhone='true';
     w.dispatchEvent(new w.Event('studylab:layout-change'));
     assert.equal(doc.querySelector('.sl-desktop-home-dashboard'),null);
     assert.equal(ranks.parentElement,origin);
