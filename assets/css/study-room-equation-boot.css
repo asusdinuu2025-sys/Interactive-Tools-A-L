@@ -1,0 +1,43 @@
+/* Study Room entry only. Keep the existing boot overlay and lifecycle. */
+#sl-boot-loader > .sl-room-equation-boot {display:none;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader > :is(.sl-boot-orbits,.sl-boot-name) {display:none;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader > .sl-room-equation-boot {
+  display:grid;justify-items:center;gap:18px;text-align:center;position:relative;z-index:2;
+  width:min(100%,360px);padding:16px;box-sizing:border-box;
+  font-family:"Segoe UI",Arial,sans-serif;
+}
+/* Equation Assembly: balanced 240-unit scene; responsive size but fixed
+   internal anchors. Only loader elements animate, never the room itself. */
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-phone-equation-assembly {
+  --eq-cyan:#72d6ef;--eq-violet:#b4a0ff;--eq-formula:#b8c9eb;
+  width:min(272px,62vw,42dvh);aspect-ratio:1;max-width:100%;color:var(--eq-formula);
+}
+html[data-studylab-room]:not([data-sl-phone])[data-theme="light"] #sl-boot-loader .sl-room-equation-boot .sl-phone-equation-assembly {
+  --eq-cyan:#167d9a;--eq-violet:#7053bd;--eq-formula:#435e91;
+}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-phone-equation-scene {display:block;width:100%;height:100%;overflow:hidden;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-cyan {stop-color:var(--eq-cyan);}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-violet {stop-color:var(--eq-violet);}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-aura-center {stop-color:var(--eq-violet);stop-opacity:.19;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-aura-edge {stop-color:var(--eq-violet);stop-opacity:0;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-mark {fill:currentColor;font:500 13px "Segoe UI",Arial,sans-serif;text-anchor:middle;dominant-baseline:middle;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-fragment {animation:sl-room-boot-eq-assemble 2.8s var(--eq-delay) ease-in-out infinite;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-trace {transform-origin:120px 120px;animation:sl-room-boot-eq-orbit 3.2s linear infinite;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-core {transform-origin:120px 120px;animation:sl-room-boot-eq-core 2.8s ease-in-out infinite;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-phone-equation-copy {display:grid;justify-items:center;gap:8px;max-width:340px;line-height:1.4;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-phone-equation-copy strong {font-size:clamp(18px,2.5vw,22px);font-weight:700;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-phone-equation-copy span {font-size:13px;color:inherit;opacity:.78;}
+@keyframes sl-room-boot-eq-assemble {
+  0%,100% {opacity:.42;transform:translate(var(--eq-x),var(--eq-y));}
+  36%,75% {opacity:1;transform:translate(0,0);}
+}
+@keyframes sl-room-boot-eq-orbit {to{transform:rotate(360deg)}}
+@keyframes sl-room-boot-eq-core {0%,100%{transform:scale(.96);opacity:.88}45%,75%{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment,.sl-eq-trace,.sl-eq-core){animation:none;transform:none;opacity:1;}
+}
+html[data-studylab-room]:not([data-sl-phone])[data-sl-lite="on"] #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment,.sl-eq-trace,.sl-eq-core),
+html[data-studylab-room]:not([data-sl-phone])[data-sl-performance="lite"] #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment,.sl-eq-trace,.sl-eq-core){animation:none!important;transform:none;opacity:1;}
+
+/* Hidden/released overlays must not keep animations running. */
+html:not(.sl-booting) #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment,.sl-eq-trace,.sl-eq-core) {animation:none!important;}
