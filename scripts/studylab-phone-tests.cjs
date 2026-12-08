@@ -11,6 +11,7 @@ const sponsoredScript = readFileSync('assets/js/studylab-sponsored.js', 'utf8');
 const socialScript = readFileSync('assets/js/studylab-social.js', 'utf8');
 const feedScript = readFileSync('assets/js/feed-drawer.js', 'utf8');
 const home = readFileSync('index.html', 'utf8');
+const desktopHomeScript=readFileSync('assets/js/studylab-desktop-home.js','utf8');
 const roomHtml = readFileSync('study-room.html', 'utf8');
 const roomRuntime = readFileSync('assets/js/study-room-realtime.js', 'utf8');
 const manualScript = readFileSync('assets/js/study-room-manual.js', 'utf8');
@@ -80,6 +81,41 @@ for (const [viewportWidth, viewportHeight, expected] of [
   assert.equal(root.hasAttribute('data-sl-phone'), expected, 'viewport ' + viewportWidth + 'x' + viewportHeight);
   assert.equal(Boolean(simulated.window.document.querySelector('link[href*="studylab-phone.css"]')), expected);
   simulated.window.close();
+}
+// The new desktop Home reuses the exact existing announcement and rank nodes.
+for(const [width,height,touch,expected] of [[1440,900,false,true],[1920,1080,false,true],[800,1280,true,false],[390,844,true,false]]){
+  const f=fixture({ua:desktop,width,height,touch});
+  const w=f.window,doc=w.document;
+  const banner=doc.getElementById('slDiscoveryCarousel'),parent=banner.parentElement;
+  const greeting=doc.getElementById('homeGreeting'),ranks=doc.querySelector('[data-home-room-ranks]'),origin=ranks.parentElement;
+  w.eval(desktopHomeScript);
+  assert.equal(Boolean(doc.querySelector('.sl-desktop-home-dashboard')),expected);
+  assert.equal(doc.getElementById('slDiscoveryCarousel'),banner);
+  assert.equal(banner.parentElement,parent);
+  assert.equal(doc.getElementById('homeGreeting'),greeting);
+  assert.equal(doc.querySelector('[data-home-room-ranks]'),ranks);
+  if(expected){
+    assert.deepEqual([...doc.querySelectorAll('.sl-dhd-tile')].map(n=>n.dataset.metric),['level','points','time','daily','rank','batchDaily','followers','following','tasks']);
+    assert.equal(doc.querySelector('.sl-dhd-island-ranks [data-home-room-ranks]'),ranks);
+    assert.equal(doc.querySelector('.sl-dhd-island-ranks h2').textContent,'Island Rank');
+    assert.equal(doc.querySelector('.sl-dhd-batch-ranks h2').textContent,'Batch Rank');
+    assert.equal(doc.querySelectorAll('.sl-dhd-batch-leader').length,2);
+    assert.deepEqual([...doc.querySelectorAll('.sl-dhd-batch-leader .sl-home-rank-kicker')].map(n=>n.textContent),['TODAY','THIS WEEK']);
+    assert.ok([...doc.querySelectorAll('.sl-dhd-batch-leader small')].every(n=>n.textContent==='Sign in to view batch leaders'));
+    assert.equal(doc.querySelector('.sl-dhd-rank-panel').parentElement,parent.firstElementChild);
+    assert.equal(doc.querySelector('.sl-dhd-footer .sl-dhd-occupancy').textContent,'Checking live room…');
+    const plusButton=doc.querySelector('.sl-dhd-footer .sl-dhd-plus-link');
+    assert.equal(plusButton.textContent,'Try StudyLab Plus');
+    let studioTab=null;w.StudyLabPlus={openStudio:tab=>{studioTab=tab;}};
+    plusButton.click();assert.equal(studioTab,'cover');
+    doc.documentElement.dataset.slLayout='tablet';doc.documentElement.dataset.slTablet='true';
+    w.dispatchEvent(new w.Event('studylab:layout-change'));
+    assert.equal(doc.querySelector('.sl-desktop-home-dashboard'),null);
+    assert.equal(ranks.parentElement,origin);
+    assert.equal(greeting.parentElement,doc.querySelector('.sl-home-intro-copy'));
+    assert.equal(banner.parentElement,parent);
+  }
+  w.close();
 }
 const forcedTablet = fixture({ua: desktop, width: 1920, height: 1080, touch: false,
   viewportWidth: 390, viewportHeight: 844, host: 'deploy-preview-134--studylablk.netlify.app', search: '?view=tablet'});
