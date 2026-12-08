@@ -455,6 +455,111 @@
     return {element, progress, sync};
   }
 
+  function homeDailyGoal(daily) {
+    const element = make('div', {class: 'sl-phone-study-time'});
+    const heading = make('div', {class: 'sl-phone-goal-row'});
+    const total = make('div', {class: 'sl-phone-goal-row'});
+    const target = make('span', {class: 'sl-phone-muted'});
+    const progress = make('progress', {max: '100', 'aria-label': 'Daily study goal progress'});
+    const percent = make('span', {class: 'sl-phone-muted'});
+    const meter = make('div', {class: 'sl-phone-goal-row'});
+    const status = make('span', {class: 'sl-phone-muted', role: 'status'});
+    const form = make('form', {id: 'sl-phone-goal-form', class: 'sl-phone-goal-row', hidden: ''});
+    const minutes = make('input', {id: 'sl-phone-goal-minutes', type: 'number', min: '0',
+      max: '1440', step: '1', required: ''});
+    const save = make('button', {type: 'submit'}, 'Save');
+    let accountId = null;
+    let ready = false;
+    let goal = 0;
+    let storageError = false;
+    const storageKey = () => 'studylab:daily-study-goal:' + accountId;
+    function closeSettings() {
+      form.hidden = true;
+      settings.setAttribute('aria-expanded', 'false');
+    }
+    const settings = action('', () => {
+      if (!form.hidden) {
+        closeSettings();
+        return;
+      }
+      minutes.value = goal ? String(goal) : '';
+      form.hidden = false;
+      settings.setAttribute('aria-expanded', 'true');
+      minutes.focus();
+    }, 'sl-phone-goal-settings');
+    settings.setAttribute('aria-label', 'Daily study goal settings');
+    settings.setAttribute('aria-controls', form.id);
+    settings.setAttribute('aria-expanded', 'false');
+    settings.append(icon('settings'));
+
+    function paint() {
+      const current = Boolean(accountId && daily.dataset.trackedUser === accountId);
+      const seconds = current && daily.dataset.trackedSeconds ? Number(daily.dataset.trackedSeconds) : null;
+      const hours = Math.floor(goal / 60);
+      const remainder = goal % 60;
+      const goalLabel = [hours ? hours + 'h' : '', remainder ? remainder + 'm' : ''].filter(Boolean).join(' ');
+      target.textContent = goal ? 'of ' + goalLabel : '';
+      settings.hidden = !accountId;
+      meter.hidden = !goal || seconds === null;
+      if (!meter.hidden) {
+        const completion = seconds / (goal * 60) * 100;
+        progress.value = Math.min(100, completion);
+        percent.textContent = Math.floor(completion) + '%';
+      }
+      const message = !ready ? 'Loading study time…'
+        : !accountId ? 'Sign in to set a daily goal'
+        : storageError ? 'Goal storage is unavailable on this browser'
+        : daily.dataset.trackedSeconds === '' ? 'Study time unavailable'
+        : !current ? 'Loading study time…'
+        : !goal ? 'Set a goal to see your progress' : '';
+      if (status.textContent !== message) status.textContent = message;
+    }
+    const field = make('label', {class: 'sl-phone-muted', for: minutes.id}, 'Minutes (0 clears goal)');
+    field.append(minutes);
+    form.append(field, save);
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!accountId || !form.reportValidity()) return;
+      const value = minutes.valueAsNumber;
+      try {
+        if (value) localStorage.setItem(storageKey(), String(value));
+        else localStorage.removeItem(storageKey());
+        goal = value;
+        storageError = false;
+        closeSettings();
+        settings.focus();
+      } catch (_) {
+        storageError = true;
+      }
+      paint();
+    });
+    heading.append(make('span', {class: 'sl-phone-muted'}, 'Daily study goal'), settings);
+    total.append(make('span', {class: 'sr-only'}, 'Tracked today'), daily, target);
+    meter.append(progress, percent);
+    element.append(heading, total, meter, status, form);
+    new MutationObserver(paint).observe(daily, {attributes: true,
+      attributeFilter: ['data-tracked-user', 'data-tracked-seconds']});
+    paint();
+    return {element, sync(user) {
+      const next = user && !user.is_anonymous ? user.id : null;
+      if (ready && accountId === next) return;
+      ready = true;
+      accountId = next;
+      goal = 0;
+      storageError = false;
+      closeSettings();
+      if (accountId) {
+        try {
+          const saved = Number(localStorage.getItem(storageKey()));
+          if (Number.isInteger(saved) && saved > 0 && saved <= 1440) goal = saved;
+        } catch (_) {
+          storageError = true;
+        }
+      }
+      paint();
+    }};
+  }
+
   function mountHome() {
     root.dataset.slPhonePage = 'home';
     find('.science-background')?.remove();
@@ -490,14 +595,12 @@
     const utility = find('.homepage-utility-row', overview);
     const profileCard = homeProfileCard(greeting);
     const start = profileCard.element;
-    const dailyLabel = make('span', {class: 'sl-phone-muted'}, 'Tracked today');
     const daily = make('strong', {class: 'sl-phone-today', 'data-sl-phone-today': ''}, '—');
+    const dailyGoal = homeDailyGoal(daily);
     const startLink = link('Start studying now', roomHref, 'sl-phone-primary');
     startLink.dataset.slPhoneStart = '';
-    const studyTime = make('div', {class: 'sl-phone-study-time'});
-    studyTime.append(dailyLabel, daily);
     const currentStudents = make('p', {class: 'sl-phone-home-occupancy', 'data-sl-phone-room-occupancy': ''}, 'Checking live room…');
-    start.append(studyTime, startLink, currentStudents, profileCard.progress);
+    start.append(dailyGoal.element, startLink, currentStudents, profileCard.progress);
     const shortcuts = make('div', {class: 'sl-phone-shortcuts', 'aria-label': 'Study shortcuts'});
     const learnView = window.StudyLabPhoneLearn?.mount({main, openSaved: () => byId('studyQuickButton')?.click()});
     shortcuts.append(iconLink('papers', 'Past Papers', learnView ? '#learn/papers' : 'exam-hub.html', 'sl-phone-tile'),
@@ -752,12 +855,17 @@
     addEventListener('pageshow', event => { if (event.persisted) retryRoomEntry(); });
     // Preserve the real room document and timer when switching app tabs. No
     // second writable timer is created. Account switches invalidate the frame.
-    document.addEventListener('DOMContentLoaded', () => {
+    function connectHomeAccount() {
       const account = window.StudyLabAccount;
-      void account?.ready?.then(() => profileCard.sync(account.getUser?.()));
+      const syncAccount = user => {
+        profileCard.sync(user);
+        dailyGoal.sync(user);
+      };
+      if (account?.ready) void account.ready.then(() => syncAccount(account.getUser?.()), () => syncAccount(null));
+      else syncAccount(null);
       account?.client?.auth?.onAuthStateChange?.((event, session) => {
-        if (event === 'SIGNED_OUT') profileCard.sync(null);
-        else window.setTimeout(() => profileCard.sync(account.getUser?.()), 0);
+        if (event === 'SIGNED_OUT') syncAccount(null);
+        else window.setTimeout(() => syncAccount(account.getUser?.()), 0);
         if (frameUser && (event === 'SIGNED_OUT' || session?.user?.id !== frameUser)) {
           clearFrame();
           if (root.dataset.slPhoneView === 'room') {
@@ -766,7 +874,12 @@
           }
         }
       });
-    }, {once:true});
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', connectHomeAccount, {once:true});
+    } else {
+      connectHomeAccount();
+    }
     function openRoomLink(url) {
       if (!/\/study-room(?:\.html)?\/?$/i.test(url.pathname)) return false;
       location.hash = inShellRoom(url.hash.slice(1));

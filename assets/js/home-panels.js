@@ -127,6 +127,8 @@
   }
   function showUnavailable(message) {
     setOccupancy("Live count unavailable");
+    const personalTime = document.querySelector("[data-sl-phone-today]");
+    if (personalTime) personalTime.dataset.trackedSeconds = "";
     if (phoneOccupancy) phoneOccupancy.textContent = "Live count unavailable";
     [todayName, weekName].forEach(el => { if (el) el.textContent = message; });
     [todayTime, weekTime].forEach(el => { if (el) el.textContent = "Live ranking unavailable right now"; });
@@ -162,6 +164,8 @@
       const own = user && !user.is_anonymous && rows.find(row => row.user_id === user.id);
       const day = dayKey(new Date());
       const tracked = own ? (own.today_date === day ? Number(own.today_seconds) || 0 : 0) + pendingSeconds(own, startOfDay(day)) : 0;
+      personalTime.dataset.trackedUser = user && !user.is_anonymous ? user.id : "";
+      personalTime.dataset.trackedSeconds = user && !user.is_anonymous ? String(Math.max(0, tracked)) : "";
       personalTime.textContent = user && !user.is_anonymous ? duration(tracked) : "—";
       const start = document.querySelector("[data-sl-phone-start]");
       if (start) {

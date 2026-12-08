@@ -88,6 +88,18 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   const rank = document.querySelector('[data-sl-phone-weekly-rank]');
   const occupancy = document.querySelector('[data-sl-phone-room-occupancy]');
   const start = document.querySelector('[data-sl-phone-start]');
+  const goal = document.querySelector('#home-overview .sl-phone-study-time');
+  const goalSettings = goal.querySelector('.sl-phone-goal-settings');
+  const goalForm = goal.querySelector('form');
+  const goalInput = goal.querySelector('input');
+  const bar = goal.querySelector('progress');
+  const setGoal = value => {
+    goalSettings.click();
+    goalInput.value = String(value);
+    goalForm.requestSubmit();
+  };
+  assert.equal(goalSettings.hidden, true);
+  assert.equal(bar.parentElement.hidden, true);
   assert.equal(occupancy.textContent, '1 student studying now');
   assert.equal(start.textContent, 'Start studying now');
   assert.equal(rank.parentElement.hidden, true);
@@ -99,6 +111,35 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   await roomRefresh();
   assert.equal(rank.textContent, '#2');
   assert.equal(document.querySelector('[data-sl-phone-today]').textContent, '1h');
+  assert.equal(goalSettings.hidden, false);
+  assert.equal(bar.parentElement.hidden, true);
+  setGoal(120);
+  assert.equal(goalInput.value, '120');
+  assert.ok(goal.textContent.includes('of 2h'));
+  assert.equal(bar.value, 50);
+  setGoal(30);
+  assert.equal(bar.value, 100);
+  assert.ok(goal.textContent.includes('200%'));
+
+  // Ignore yesterday's credited time, keep time accrued today by a present session.
+  const ownRow = rows[1];
+  ownRow.today_date = '2000-01-01';
+  ownRow.session_target_seconds = 60;
+  ownRow.last_heartbeat_at = new Date(Math.max(
+    Date.parse(today + 'T00:00:00+05:30'), Date.now() - 90_000
+  )).toISOString();
+  ownRow.is_studying = true;
+  await roomRefresh();
+  assert.equal(start.textContent, 'Continue studying');
+  assert.ok(bar.value < 6);
+  ownRow.is_studying = false;
+  await roomRefresh();
+  assert.equal(bar.value, 0);
+  setGoal(0);
+  assert.equal(bar.parentElement.hidden, true);
+  setGoal(30);
+  ownRow.today_date = today;
+  await roomRefresh();
   assert.equal(document.querySelector('.sl-phone-home-cover').dataset.plusCover, 'sky-lagoon');
   assert.equal(document.querySelector('.sl-phone-home-avatar').dataset.slAvatarUser, own);
   assert.equal(metric('Level').hidden, true);
@@ -129,17 +170,28 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   occupancyFails = true;
   await roomRefresh();
   assert.equal(occupancy.textContent, 'Live count unavailable');
+  assert.equal(bar.parentElement.hidden, true);
+  assert.match(goal.textContent, /Study time unavailable/);
   assert.equal(rank.parentElement.hidden, true);
 
   currentUser = null;
   for (const listener of authListeners) listener('SIGNED_OUT', null);
   assert.equal(metric('Tracked total').hidden, true);
   assert.equal(document.querySelector('[data-sl-phone-today]').textContent, '—');
+  assert.equal(goalSettings.hidden, true);
+  assert.equal(bar.parentElement.hidden, true);
   assert.equal(document.querySelector('.sl-phone-home-cover').dataset.plusCover, undefined);
   assert.equal(document.querySelector('.sl-phone-home-avatar').dataset.slAvatarUser, undefined);
   assert.equal(metric('Total XP').querySelector('button').textContent, 'Sign in / sign up');
   assert.equal(metric('Followers').querySelector('.sl-phone-home-hit').hidden, true);
   metric('Followers').querySelector('.sl-phone-home-sign-in').click();
   assert.equal(authOpened, 1);
+  occupancyFails = false;
+  currentUser = {id: own, is_anonymous: false};
+  for (const listener of authListeners) listener('SIGNED_IN', {user: currentUser});
+  await tick();
+  await roomRefresh();
+  assert.equal(bar.value, 100);
+  assert.ok(goal.textContent.includes('of 30m'));
   console.log('PASS: phone Home real-data profile metrics, retained guest gating, rank, occupancy, and sign-out cleanup.');
 })().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => window.close());
