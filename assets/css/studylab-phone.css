@@ -1707,3 +1707,55 @@ html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([da
 html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"])[data-dhd-cover-tone="light"] .sl-phone-home-plus-link {color:#52278f;}
 html[data-sl-phone] #home-overview .sl-phone-home-plus-link:is(:hover,:focus-visible) {text-decoration-color:currentColor;}
 html[data-sl-phone] #home-overview:has(#live-study-room-section[hidden]) .sl-phone-home-plus-link {border-inline-start:0;padding-inline-start:0;}
+
+/* Mobile Study Room only: floating pill, one vertical attendance list and
+   comfortably sized controls. Desktop/tablet retain their current styling. */
+html[data-sl-phone] body.study-room-page .sl-phone-segments {
+  position:sticky;top:calc(var(--ph-header) + 6px);z-index:20;
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;
+  margin:6px 0 12px;padding:3px;border-radius:999px;
+  border:1px solid var(--ph-border);overflow:visible;
+  background:color-mix(in srgb,var(--ph-card) 86%,transparent);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 5px 16px rgb(0 0 0 / 12%);
+}
+html[data-sl-phone] body.study-room-page .sl-phone-segments .sl-phone-segment {
+  display:grid;place-items:center;min-width:0;min-height:40px;padding:4px 1px;
+  border-radius:999px;font-size:clamp(10px,2.8vw,12px);line-height:1.1;white-space:nowrap;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-segments .sl-phone-segment[aria-current] {
+  background:color-mix(in srgb,var(--ph-primary) 26%,var(--ph-card));color:var(--ph-text);
+}
+html[data-sl-phone] body.study-room-page :is(#timerSection .sl-phone-timer-people,#phone-attendance) .room-people-grid {
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  max-height:none!important;height:auto!important;min-height:0!important;overflow:visible!important;
+  gap:10px;align-content:start;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-timer-people {
+  margin-top:14px;padding:12px;border-radius:14px;background:var(--ph-card);
+  border:1px solid var(--ph-border);min-width:0;
+}
+html[data-sl-phone] body.study-room-page :is(.sl-phone-timer-people,#phone-attendance) .room-person-card {
+  min-width:0;width:100%;box-sizing:border-box;
+}
+html[data-sl-phone] body.study-room-page :is(.sl-phone-timer-people,#phone-attendance) .room-people-grid > .room-empty {
+  min-height:0!important;padding:22px 8px;align-self:start;
+}
+html[data-sl-phone] body.study-room-page #slTaskForm button[type="submit"] {
+  box-sizing:border-box;min-height:44px!important;height:auto!important;
+  width:100%;padding:10px 14px!important;line-height:1.3;border-radius:12px!important;
+  font-size:.9rem;font-weight:750;
+}
+html[data-sl-phone] .sl-phone-room-wait:not([hidden]) {
+  display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;
+  min-height:calc(100dvh - var(--ph-header) - var(--ph-nav) - 28px);
+  margin:0;padding:14px;box-sizing:border-box;background:transparent;border:0;color:var(--ph-text);
+}
+html[data-sl-phone] .sl-phone-room-spinner {
+  display:block;width:44px;height:44px;border-radius:50%;box-sizing:border-box;
+  border:3px solid var(--ph-border);border-top-color:var(--ph-accent);
+  animation:sl-phone-room-spin .9s linear infinite;
+}
+@keyframes sl-phone-room-spin {to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){html[data-sl-phone] .sl-phone-room-spinner{animation:none}}
+html[data-sl-phone] body.study-room-page[data-room-theme] .room-page :is(.sl-phone-segments,.sl-phone-segment) {transition:none;}
