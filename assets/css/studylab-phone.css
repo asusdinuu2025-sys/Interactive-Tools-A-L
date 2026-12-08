@@ -1751,11 +1751,37 @@ html[data-sl-phone] .sl-phone-room-wait:not([hidden]) {
   min-height:calc(100dvh - var(--ph-header) - var(--ph-nav) - 28px);
   margin:0;padding:14px;box-sizing:border-box;background:transparent;border:0;color:var(--ph-text);
 }
-html[data-sl-phone] .sl-phone-room-spinner {
-  display:block;width:44px;height:44px;border-radius:50%;box-sizing:border-box;
-  border:3px solid var(--ph-border);border-top-color:var(--ph-accent);
-  animation:sl-phone-room-spin .9s linear infinite;
+/* Equation Assembly: balanced 240-unit scene; responsive size but fixed
+   internal anchors. Only loader elements animate, never the room itself. */
+html[data-sl-phone] .sl-phone-room-wait:not([hidden]) {gap:18px;}
+html[data-sl-phone] .sl-phone-equation-assembly {
+  --eq-cyan:#72d6ef;--eq-violet:#b4a0ff;--eq-formula:#b8c9eb;
+  width:min(220px,70vw,42dvh);aspect-ratio:1;max-width:100%;color:var(--eq-formula);
 }
-@keyframes sl-phone-room-spin {to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){html[data-sl-phone] .sl-phone-room-spinner{animation:none}}
+html[data-sl-phone][data-theme="light"] .sl-phone-equation-assembly {
+  --eq-cyan:#167d9a;--eq-violet:#7053bd;--eq-formula:#435e91;
+}
+html[data-sl-phone] .sl-phone-equation-scene {display:block;width:100%;height:100%;overflow:hidden;}
+html[data-sl-phone] .sl-eq-cyan {stop-color:var(--eq-cyan);}
+html[data-sl-phone] .sl-eq-violet {stop-color:var(--eq-violet);}
+html[data-sl-phone] .sl-eq-aura-center {stop-color:var(--eq-violet);stop-opacity:.19;}
+html[data-sl-phone] .sl-eq-aura-edge {stop-color:var(--eq-violet);stop-opacity:0;}
+html[data-sl-phone] .sl-eq-mark {fill:currentColor;font:500 13px "Segoe UI",Arial,sans-serif;text-anchor:middle;dominant-baseline:middle;}
+html[data-sl-phone] .sl-eq-fragment {animation:sl-eq-assemble 2.8s var(--eq-delay) ease-in-out infinite;}
+html[data-sl-phone] .sl-eq-trace {transform-origin:120px 120px;animation:sl-eq-orbit 3.2s linear infinite;}
+html[data-sl-phone] .sl-eq-core {transform-origin:120px 120px;animation:sl-eq-core 2.8s ease-in-out infinite;}
+html[data-sl-phone] .sl-phone-equation-copy {display:grid;justify-items:center;gap:8px;max-width:280px;line-height:1.4;}
+html[data-sl-phone] .sl-phone-equation-copy strong {font-size:clamp(15px,4.3vw,18px);font-weight:700;}
+html[data-sl-phone] .sl-phone-equation-copy span {font-size:12px;color:var(--ph-muted);}
+@keyframes sl-eq-assemble {
+  0%,100% {opacity:.42;transform:translate(var(--eq-x),var(--eq-y));}
+  36%,75% {opacity:1;transform:translate(0,0);}
+}
+@keyframes sl-eq-orbit {to{transform:rotate(360deg)}}
+@keyframes sl-eq-core {0%,100%{transform:scale(.96);opacity:.88}45%,75%{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  html[data-sl-phone] :is(.sl-eq-fragment,.sl-eq-trace,.sl-eq-core){animation:none;transform:none;opacity:1;}
+}
+html[data-sl-phone][data-sl-lite="on"] :is(.sl-eq-fragment,.sl-eq-trace,.sl-eq-core),
+html[data-sl-phone][data-sl-performance="lite"] :is(.sl-eq-fragment,.sl-eq-trace,.sl-eq-core){animation:none!important;transform:none;opacity:1;}
 html[data-sl-phone] body.study-room-page[data-room-theme] .room-page :is(.sl-phone-segments,.sl-phone-segment) {transition:none;}

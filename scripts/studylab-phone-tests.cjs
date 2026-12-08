@@ -234,7 +234,13 @@ assert.equal(document.documentElement.dataset.slPhoneView,'room');
 assert.equal(window.location.hash,'#phone-room:timerSection');
 assert.equal(document.querySelector('.sl-phone-nav [aria-current]').textContent,'Study');
 assert.equal(document.querySelector('#phone-study'),null);
-assert.ok(document.querySelector('.sl-phone-room-spinner'));
+const equationScene=document.querySelector('.sl-phone-room-wait .sl-phone-equation-scene');
+assert.equal(equationScene.getAttribute('viewBox'),'0 0 240 240');
+assert.equal(equationScene.querySelectorAll('.sl-eq-fragment').length,6);
+assert.equal(equationScene.querySelectorAll('.sl-eq-core').length,1);
+assert.ok(equationScene.querySelector('.sl-eq-core path[d^="M240 244"]'));
+assert.equal(document.querySelector('.sl-phone-room-wait .sl-phone-equation-copy strong').textContent,'Assembling your study space…');
+assert.equal(document.querySelector('.sl-phone-room-spinner'),null);
 navigate('learn');
 assert.deepEqual([...document.querySelector('.sl-phone-nav').children].map(link => link.textContent),
   ['Home', 'Study', 'Social', 'Learn', 'More']);

@@ -777,8 +777,46 @@
     if (root.dataset.slPhonePreview) settings.append(iconLink('exit', 'Exit phone preview', '?view=default', 'sl-phone-row'));
     const roomPane = make('section', {id:'phone-room', class:'sl-phone-page sl-phone-room-pane', 'data-sl-phone-pane':'room', 'aria-label':'Live Study Room'});
     const roomWait = make('div', {class:'sl-phone-room-wait', role:'status', 'aria-live':'polite'});
-    const spinner = make('span', {class:'sl-phone-room-spinner','aria-hidden':'true'});
-    roomWait.append(spinner, make('span', {}, 'Loading your Study Room…'));
+    // One fixed-coordinate SVG; original StudyLab infinity mark, no remote
+    // assets or new data requests. Loading lifecycle is intentionally unchanged.
+    const assembly = make('div', {class:'sl-phone-equation-assembly','aria-hidden':'true'});
+    assembly.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="sl-phone-equation-scene" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="sl-eq-energy" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" class="sl-eq-cyan"/><stop offset="100%" class="sl-eq-violet"/></linearGradient>
+    <radialGradient id="sl-eq-aura"><stop offset="0%" class="sl-eq-aura-center"/><stop offset="100%" class="sl-eq-aura-edge"/></radialGradient>
+  </defs>
+  <circle cx="120" cy="120" r="64" fill="url(#sl-eq-aura)"/>
+  <g class="sl-eq-orbit" fill="none"><circle cx="120" cy="120" r="49" stroke="currentColor" opacity=".17"/><circle class="sl-eq-trace" cx="120" cy="120" r="49" stroke="url(#sl-eq-energy)" stroke-width="1.6" stroke-linecap="round" pathLength="100" stroke-dasharray="24 76"/></g>
+  <g class="sl-eq-connector" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-dasharray="2 4" opacity=".32">
+    <path d="M120 49V68"/><path d="M49 88L78 99"/><path d="M191 88L162 99"/><path d="M49 162L78 141"/><path d="M191 162L162 141"/><path d="M120 190V172"/>
+  </g>
+  <g class="sl-eq-mark sl-eq-mark-top" transform="translate(120 36)"><g class="sl-eq-fragment" style="--eq-x:0px;--eq-y:9px;--eq-delay:0ms"><text y="0">∫ f(x) dx</text></g></g>
+  <g class="sl-eq-mark" transform="translate(40 78)"><g class="sl-eq-fragment" style="--eq-x:8px;--eq-y:5px;--eq-delay:120ms"><text y="0">F = ma</text></g></g>
+  <g class="sl-eq-mark" transform="translate(200 78)"><g class="sl-eq-fragment" style="--eq-x:-8px;--eq-y:5px;--eq-delay:240ms"><text y="0">E = hf</text></g></g>
+  <g class="sl-eq-mark" transform="translate(40 174)"><g class="sl-eq-fragment" style="--eq-x:8px;--eq-y:-5px;--eq-delay:360ms"><text y="0">sin θ</text></g></g>
+  <g class="sl-eq-mark" transform="translate(200 174)"><g class="sl-eq-fragment" style="--eq-x:-8px;--eq-y:-5px;--eq-delay:480ms"><text y="0">λ = h/p</text></g></g>
+  <g class="sl-eq-mark" transform="translate(120 206)"><g class="sl-eq-fragment" style="--eq-x:0px;--eq-y:-9px;--eq-delay:600ms"><text y="0">Σ</text></g></g>
+  <g class="sl-eq-core"><g transform="translate(86 86) scale(.1416666667)"><defs>
+<linearGradient id="sl-eq-royal" gradientUnits="userSpaceOnUse" x1="218" y1="118" x2="364" y2="510">
+<stop offset=".32" stop-color="#081780" stop-opacity="0"/><stop offset=".60" stop-color="#0818a0" stop-opacity=".24"/>
+<stop offset=".85" stop-color="#0821dc" stop-opacity=".83"/><stop offset="1" stop-color="#082afa"/>
+</linearGradient>
+<radialGradient id="sl-eq-upper" gradientUnits="userSpaceOnUse" cx="0" cy="18" r="328">
+<stop stop-color="#0b2391" stop-opacity=".87"/><stop offset="1" stop-color="#0b2391" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="sl-eq-matte" gradientUnits="userSpaceOnUse" x1="138" y1="140" x2="362" y2="358">
+<stop stop-color="#fff5e1"/><stop offset=".42" stop-color="#efeee7"/><stop offset="1" stop-color="#afc4df"/>
+</linearGradient>
+<linearGradient id="sl-eq-ring" gradientUnits="userSpaceOnUse" x1="80" y1="63" x2="412" y2="415">
+<stop stop-color="#e2ecf7"/><stop offset="1" stop-color="#b1c7e0"/>
+</linearGradient>
+</defs>
+<rect width="480" height="480" rx="106" fill="#06063b"/><rect width="480" height="480" rx="106" fill="url(#sl-eq-upper)"/><rect width="480" height="480" rx="106" fill="url(#sl-eq-royal)"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M240 244 C193 195 161 169 117 169 C72 169 38 201 38 244 C38 287 72 319 117 319 C161 319 193 293 240 244 C287 195 319 169 363 169 C408 169 442 201 442 244 C442 287 408 319 363 319 C319 319 287 293 240 244Z" stroke="#607ba7" stroke-width="15" opacity=".77"/><path d="M229 166 C208 137 171 133 145 145 C120 157 109 185 124 207 C140 230 179 233 209 249 C238 264 250 287 237 309 C221 333 185 337 157 326 C134 317 120 301 112 284" stroke="url(#sl-eq-matte)" stroke-width="25"/><path d="M271 144 V324 H362" stroke="url(#sl-eq-matte)" stroke-width="25"/></g></g></g>
+</svg>`;
+    const loadingCopy=make('div',{class:'sl-phone-equation-copy'});
+    loadingCopy.append(make('strong',{},'Assembling your study space…'),make('span',{},'Preparing timer, tasks, ranks and live room'));
+    roomWait.append(assembly, loadingCopy);
     const roomFallback = make('div', {class:'sl-phone-room-fallback'});
     const entryMessage = make('p', {role:'status'});
     const signIn = action('Sign in or continue as Guest', () => window.StudyLabAuthGateway?.open(), 'sl-phone-primary');
