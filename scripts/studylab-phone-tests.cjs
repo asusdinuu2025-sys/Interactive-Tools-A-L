@@ -96,7 +96,11 @@ for(const [width,height,touch,expected] of [[1440,900,false,true],[1920,1080,fal
   assert.equal(doc.querySelector('[data-home-room-ranks]'),ranks);
   if(expected){
     assert.deepEqual([...doc.querySelectorAll('.sl-dhd-tile')].map(n=>n.dataset.metric),['level','points','time','daily','rank','batchDaily','followers','following','tasks']);
-    assert.equal(doc.querySelector('.sl-dhd-rank-panel [data-home-room-ranks]'),ranks);
+    assert.equal(doc.querySelector('.sl-dhd-island-ranks [data-home-room-ranks]'),ranks);
+    assert.equal(doc.querySelector('.sl-dhd-island-ranks h2').textContent,'Island Rank');
+    assert.equal(doc.querySelector('.sl-dhd-batch-ranks h2').textContent,'Batch Rank');
+    assert.equal(doc.querySelectorAll('.sl-dhd-batch-value').length,2);
+    assert.equal(doc.querySelector('.sl-dhd-rank-panel').parentElement,parent.firstElementChild);
     doc.documentElement.dataset.slLayout='tablet';doc.documentElement.dataset.slTablet='true';
     w.dispatchEvent(new w.Event('studylab:layout-change'));
     assert.equal(doc.querySelector('.sl-desktop-home-dashboard'),null);

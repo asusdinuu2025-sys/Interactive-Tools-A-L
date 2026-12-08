@@ -8,6 +8,7 @@
   const copy=row?.querySelector('.sl-home-intro-copy');
   const greeting=d.getElementById('homeGreeting');
   const ranks=d.querySelector('[data-home-room-ranks]');
+  const carousel=d.getElementById('slDiscoveryCarousel');
   if(!overview||!row||!copy||!greeting||!ranks||root.dataset.slPhone) return;
   const metrics=[["level","Level","M12 3l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z"],["points","Total XP","M13 2 4 14h7l-1 8 10-12h-7z"],["time","Total Hours","M12 7v5l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"],["daily","Daily Rank","M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M19 5l-3 3m-8 8-3 3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"],["rank","Weekly Rank","M8 3h8v6a4 4 0 0 1-8 0zM8 5H3v3a5 5 0 0 0 5 5m8-8h5v3a5 5 0 0 1-5 5m-4 0v5m-5 3h10"],["batchDaily","Batch Daily Rank","M4 7l8-4 8 4-8 4-8-4zm3 2v5c3 3 7 3 10 0V9m3-2v8"],["followers","Followers","M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-5-9a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm3-4a4 4 0 0 1 0 8"],["following","Following","M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm4 4h6m-3-3v6"],["tasks","Tasks Completed","M3 6l2 2 4-4m-6 9 2 2 4-4m-6 9 2 2 4-4M12 6h9m-9 7h9m-9 7h9"]];
   const ns="http://www.w3.org/2000/svg";
@@ -42,13 +43,26 @@
     const value=el('strong','sl-dhd-value','—');tile.append(caption,value);grid.append(tile);values.set(key,value);tiles.set(key,tile);
   }
   hero.append(left,right);
-  const rankPanel=el('section','sl-dhd-rank-panel');rankPanel.setAttribute('aria-label','Study Room rankings');rankPanel.append(el('h2',null,'Study Room rankings'));
+  const rankPanel=el('section','sl-dhd-rank-panel');rankPanel.setAttribute('aria-label','Study Room rankings');
+  const island=el('div','sl-dhd-island-ranks'),islandHeading=el('h2',null,'Island Rank');
+  islandHeading.title='Island-wide StudyLab leaderboard leaders';
+  island.append(islandHeading);
+  const batch=el('div','sl-dhd-batch-ranks'),batchHeading=el('h2',null,'Batch Rank');
+  const batchYear=el('span','sl-dhd-batch-year'),batchHead=el('div','sl-dhd-batch-head');
+  batchHead.append(batchHeading,batchYear);
+  const batchGrid=el('div','sl-dhd-batch-grid'),batchDaily=el('strong',null,'—'),batchWeekly=el('strong',null,'—');
+  for(const [label,value] of [['Your daily rank',batchDaily],['Your weekly rank',batchWeekly]]){
+    const cell=el('div','sl-dhd-batch-value');cell.append(el('span',null,label),value);batchGrid.append(cell);
+  }
+  batch.append(batchHead,batchGrid);rankPanel.append(island,batch);
   const greetingAnchor=d.createComment('desktop greeting origin'), ranksAnchor=d.createComment('desktop ranking origin');
   greeting.before(greetingAnchor);ranks.before(ranksAnchor);
   let active=false,id=null,revision=0,appearanceRevision=0,pending=false,lastRead=0,snapshot=null;
   const format=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));if(n>0&&n<60)return '<1m';const h=Math.floor(n/3600),m=Math.floor(n/60)%60;return h?h.toLocaleString('en-US')+'h'+(m?' '+m+'m':''):m+'m';};
   const set=(key,val)=>{values.get(key).textContent=val??'—';};
   const rankText=n=>Number.isSafeInteger(Number(n))&&Number(n)>0?'#'+Number(n):'—';
+  function setBatchYear(y){const value=String(y??'');batchYear.textContent=/^\d{4}$/.test(value)?value+' A/L':'';}
+  function resetBatch(){batchDaily.textContent='—';batchWeekly.textContent='—';setBatchYear(null);}
   const current=(expected,rev)=>active&&id===expected&&revision===rev&&own()===expected;
   function paintLive(state){
     if(!active)return;
@@ -75,12 +89,15 @@
     const apply=(fn)=>value=>{if(current(expected,rev))fn(value);};
     const job=(fn,paint)=>Promise.resolve().then(fn).then(apply(paint)).catch(()=>{});
     try{await Promise.all([
-      job(()=>account()?.getProfile?.(),p=>{const y=String(p?.exam_year??'');year.hidden=!/^\d{4}$/.test(y);year.textContent=year.hidden?'':y+' A/L';tiles.get('batchDaily').title=year.hidden?'Your exam batch daily rank':y+' A/L · daily batch rank';}),
+      job(()=>account()?.getProfile?.(),p=>{const y=String(p?.exam_year??'');year.hidden=!/^\d{4}$/.test(y);year.textContent=year.hidden?'':y+' A/L';tiles.get('batchDaily').title=year.hidden?'Your exam batch daily rank':y+' A/L · daily batch rank';setBatchYear(y);}),
       job(()=>window.StudyLabXP?.profileStats?.(expected),s=>{if(s){set('level',s.level);set('points',s.points);}}),
       job(()=>window.StudyLabProfileView?.studySeconds?.(account().client,expected),n=>{if(Number.isSafeInteger(n)&&n>=0)set('time',format(n));}),
       job(()=>window.StudyLabFollow?.stats?.(expected),s=>{for(const key of ['followers','following'])if(Number.isSafeInteger(s?.[key])&&s[key]>=0)set(key,s[key].toLocaleString('en-US'));}),
       job(()=>window.StudyLabXP?.rpc?.('studylab_xp_tasks'),list=>{if(Array.isArray(list))set('tasks',list.filter(t=>t?.done===true).length.toLocaleString('en-US'));}),
-      job(async()=>{const {data,error}=await account().client.rpc('studylab_own_batch_study_ranks');if(error)throw error;return data;},data=>set('batchDaily',rankText(data?.daily_rank)))
+      job(async()=>{const {data,error}=await account().client.rpc('studylab_own_batch_study_ranks');if(error)throw error;return data;},data=>{
+        set('batchDaily',rankText(data?.daily_rank));batchDaily.textContent=rankText(data?.daily_rank);
+        batchWeekly.textContent=rankText(data?.weekly_rank);if(data?.exam_year)setBatchYear(data.exam_year);
+      })
     ]);}finally{if(revision===rev)pending=false;}
   }
   function sync(){
@@ -91,26 +108,52 @@
       delete hero.dataset.plusCover;delete hero.dataset.plusMotifs;
       delete avatar.dataset.plusActive;delete avatar.dataset.plusFrame;delete avatar.dataset.slAvatarUser;delete avatar.dataset.slAvatarUrl;
       avatar.classList.remove('sl-avatar-has-image');avatar.replaceChildren(svg(avatarPath));
-      year.hidden=true;year.textContent='';for(const [key] of metrics)set(key,'—');
+      year.hidden=true;year.textContent='';resetBatch();for(const [key] of metrics)set(key,'—');
       if(id){window.StudyLabAvatar?.decorate(avatar,id);appearance();}
     }
     paintLive(snapshot);void refresh();
   }
+  // Read the original carousel width with the desktop enhancement disabled.
+  // Only the outer grid is rearranged; the actual carousel CSS and node stay intact.
+  // Do this synchronously, before painting, and repeat for viewport/sidebar resizing.
+  let measureFrame=0;
+  function measureBanner(){
+    if(!active||!carousel||carousel.hidden)return;
+    const attr='data-sl-desktop-home-dashboard';
+    const enabled=root.hasAttribute(attr);
+    if(enabled)root.removeAttribute(attr);
+    let width;
+    try{width=carousel.getBoundingClientRect().width;}
+    finally{if(enabled)root.setAttribute(attr,'');}
+    if(Number.isFinite(width)&&width>0)row.style.setProperty('--dhd-banner-width',width+'px');
+  }
+  function scheduleMeasure(){
+    if(!active||measureFrame)return;
+    measureFrame=requestAnimationFrame(()=>{measureFrame=0;measureBanner();});
+  }
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(scheduleMeasure):null;
+  const carouselObserver=typeof MutationObserver==='function'&&carousel?new MutationObserver(scheduleMeasure):null;
   function mount(){
     const desktop=['desktop','laptop'].includes(root.dataset.slLayout)&&!root.dataset.slPhone&&!root.dataset.slTablet;
     if(desktop===active)return;
     active=desktop;
     if(active){
-      identCopy.prepend(greeting);rankPanel.append(ranks);copy.append(rankPanel);overview.prepend(hero);
+      measureBanner();
+      identCopy.prepend(greeting);island.append(ranks);copy.append(rankPanel);overview.prepend(hero);
       root.setAttribute('data-sl-desktop-home-dashboard','');sync();
+      observer?.observe(overview);carouselObserver?.observe(carousel,{attributes:true,attributeFilter:['hidden']});
     }else{
       revision++;appearanceRevision++;id=null;pending=false;lastRead=0;
+      observer?.disconnect();carouselObserver?.disconnect();
+      if(measureFrame){cancelAnimationFrame(measureFrame);measureFrame=0;}
+      row.style.removeProperty('--dhd-banner-width');
       greetingAnchor.after(greeting);ranksAnchor.after(ranks);hero.remove();rankPanel.remove();
       root.removeAttribute('data-sl-desktop-home-dashboard');
     }
   }
   window.addEventListener('studylab:desktop-home-snapshot',e=>{snapshot=e.detail;sync();});
   window.addEventListener('studylab:layout-change',mount);
+  window.addEventListener('resize',scheduleMeasure,{passive:true});
   window.addEventListener('studylab-profile-updated',()=>{if(active){appearance();void refresh(true);}});
   window.addEventListener('studylab:follow-changed',()=>{if(active)void refresh(true);});
   d.addEventListener('studylab:plus-changed',appearance);
