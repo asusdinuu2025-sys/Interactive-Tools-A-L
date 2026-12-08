@@ -204,7 +204,7 @@ html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) 
 html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"])::before {
   content:"";position:absolute;inset:-14px;z-index:-2;pointer-events:none;
   background:var(--sl-plus-wallpaper,none) center/cover no-repeat;
-  filter:blur(12px) saturate(1.12);
+  filter:blur(6px) saturate(1.12);
 }
 html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"])::after {
   content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
