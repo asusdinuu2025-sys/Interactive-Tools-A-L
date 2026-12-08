@@ -13,6 +13,10 @@ function changedPublicUrls(files, sitemap) {
   const allowed = new Set([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replaceAll('&amp;', '&')));
   const urls = files.filter(f => /\.html$/i.test(f)).map(publicUrl);
   if (files.includes('scripts/sync-brand-icons.mjs')) urls.push(origin + '/');
+  // Changes to the shared public entry routes and styles affect the linked guides.
+  if (files.includes('assets/js/studylab-auth-gateway.js') || files.includes('assets/css/public-entry.css')) {
+    urls.push(...['login.html','plus.html','social.html','simulations.html'].map(p => origin + '/' + p));
+  }
   // First installation of IndexNow: notify only the homepage and SEO guides.
   if (files.includes(keyFile)) urls.push(origin + '/', origin + '/study-room-guide.html', origin + '/install.html');
   return [...new Set(urls)].filter(u => allowed.has(u));

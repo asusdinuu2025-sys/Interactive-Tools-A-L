@@ -18,11 +18,13 @@ const byPage = new Map([
 const generated = /<!-- StudyLab favicons -->[\s\S]*?<!-- \/StudyLab favicons -->/;
 const legacy = /<link\b(?=[^>]*\brel="icon")(?=[^>]*\bhref="\/?assets\/icon\/studylab-(?:pwa|favicon)\.svg(?:\?[^"]*)?")[^>]*>/i;
 const extraPages = new Set(['study-room-mini.html', 'simulation-viewer.html']);
+// Preserve the stable single brand icon on public search landing pages.
+const publicEntries = new Set(['index.html','login.html','social.html','plus.html','simulations.html','install.html','study-room-guide.html']);
 
 function stampIcons(page, html) {
   const stem = byPage.get(page) || main;
   const png = stem === main ? 'studylab-32' : stem + '-32';
-  const icons = page === 'index.html' ? [
+  const icons = publicEntries.has(page) ? [
     '<!-- StudyLab favicons -->',
     '<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon/studylab-192.png">',
     '<!-- /StudyLab favicons -->'
