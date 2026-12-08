@@ -103,6 +103,12 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   assert.equal(document.querySelector('.sl-phone-home-avatar').dataset.slAvatarUser, own);
   assert.equal(metric('Level').hidden, true);
   assert.equal(metric('Total XP').querySelector('dd').textContent, '44');
+  const decoratedMetrics = [...document.querySelectorAll('.sl-phone-home-metrics > [data-phone-metric]')];
+  assert.equal(decoratedMetrics.length,6);
+  assert.equal(new Set(decoratedMetrics.map(m=>m.querySelector('.sl-phone-metric-icon path').getAttribute('d'))).size,6);
+  assert.ok(decoratedMetrics.every(m=>m.querySelector('.sl-phone-metric-icon').getAttribute('aria-hidden')==='true'));
+  assert.equal(metric('Total XP').querySelector('.sl-phone-home-hit').hidden,false);
+  assert.equal(metric('Tracked total').querySelector('.sl-phone-home-hit').hidden,false);
   assert.equal(metric('Followers').querySelector('dd').textContent, '0');
   assert.equal(metric('Following').querySelector('dd').textContent, '4');
   assert.equal(metric('Followers').querySelector('.sl-phone-home-hit').hidden, false);
@@ -138,6 +144,7 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   assert.equal(document.querySelector('.sl-phone-home-cover').dataset.plusCover, undefined);
   assert.equal(document.querySelector('.sl-phone-home-avatar').dataset.slAvatarUser, undefined);
   assert.equal(metric('Total XP').querySelector('button').textContent, 'Sign in / sign up');
+  assert.equal(metric('Total XP').querySelector('.sl-phone-home-hit').hidden,true);
   assert.equal(metric('Followers').querySelector('.sl-phone-home-hit').hidden, true);
   metric('Followers').querySelector('.sl-phone-home-sign-in').click();
   assert.equal(authOpened, 1);

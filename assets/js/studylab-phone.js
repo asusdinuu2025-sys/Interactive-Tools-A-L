@@ -56,6 +56,10 @@
       biology: 'M20 4C5 4 2 12 7 17s13 2 13-13ZM4 20 15 9',
       ranks: 'M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H3v3a5 5 0 0 0 5 5m8-8h5v3a5 5 0 0 1-5 5m-4 0v7m-4 1h8',
       reports: 'M3 3v18h18M7 16v-4m5 4V8m5 8V4',
+      metricLevel: 'M12 3l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z',
+      metricXP: 'M13 2 4 14h7l-1 8 10-12h-7z',
+      metricFollowers: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-5-9a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm3-4a4 4 0 0 1 0 8',
+      metricFollowing: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm4 4h6m-3-3v6',
       settings: 'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4',
       exit: 'M11 4H5v16h6m3-12 4 4-4 4m4-4H9',
       search: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 6 6'
@@ -339,26 +343,31 @@
     const metrics = make('dl', {class: 'sl-phone-home-metrics'});
     progress.append(make('h2', {}, 'Profile progress'), metrics);
     const values = new Map();
-    const followActions = [];
+    const accountMetricActions = [];
+    const metricIcons = {level:'metricLevel', points:'metricXP', rank:'ranks', time:'study', followers:'metricFollowers', following:'metricFollowing'};
     const guestMetrics = new Set(['points', 'followers', 'following']);
     for (const [key, label] of [['level', 'Level'], ['points', 'Total XP'], ['rank', 'Weekly rank'],
       ['time', 'Tracked total'], ['followers', 'Followers'], ['following', 'Following']]) {
-      const metric = make('div');
+      const metric = make('div', {'data-phone-metric':key});
       const term = make('dt', {}, label);
+      const graphic = icon(metricIcons[key]);
+      graphic.classList.add('sl-phone-metric-icon');
+      term.prepend(graphic);
       const value = make('dd', key === 'rank' ? {'data-sl-phone-weekly-rank': ''} : {});
-      if (key === 'rank' || key === 'followers' || key === 'following') {
-        const open = key === 'rank'
-          ? () => { location.hash = inShellRoom('leaderboardSection'); }
-          : () => openProfile(key);
-        const button = action('', open, 'sl-phone-home-hit');
-        button.setAttribute('aria-label', key === 'rank' ? 'View Study Room ranks' : 'View your ' + key);
-        if (key !== 'rank') {
-          button.hidden = true;
-          followActions.push(button);
-        }
-        term.append(button);
+      const open = key === 'rank'
+        ? () => { location.hash = inShellRoom('leaderboardSection'); }
+        : key === 'time'
+          ? () => { location.hash = inShellRoom('slLocalStudyAnalytics'); }
+          : () => openProfile(key === 'followers' || key === 'following' ? key : undefined);
+      const button = action('', open, 'sl-phone-home-hit');
+      button.setAttribute('aria-label', key === 'rank' ? 'View Study Room ranks' :
+        key === 'time' ? 'View study reports' : 'View your ' + label.toLowerCase());
+      if (key !== 'rank') {
+        button.hidden = true;
+        accountMetricActions.push(button);
       }
-      metric.append(term, value);
+      // Keep the guest sign-in inside the value first in focus and DOM order.
+      metric.append(term, value, button);
       metrics.append(metric);
       values.set(key, value);
     }
@@ -418,7 +427,7 @@
       const hadAccount = Boolean(id);
       id = next;
       const revision = ++accountRevision;
-      for (const button of followActions) button.hidden = !next;
+      for (const button of accountMetricActions) button.hidden = !next;
       delete cover.dataset.plusCover;
       delete avatar.dataset.plusFrame;
       delete avatar.dataset.plusActive;

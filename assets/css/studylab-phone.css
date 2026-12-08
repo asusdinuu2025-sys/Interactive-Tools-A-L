@@ -1589,3 +1589,55 @@ html[data-sl-phone] #studylabPetPanel:not([hidden]) {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* Mobile Home metric polish. Existing three-column grid, gap, outer card and font sizes stay unchanged.
+   The painted border extends into existing whitespace, so it does not add layout dimensions. */
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] {
+  isolation:isolate;
+  border-radius:7px;
+  --metric-accent:#76b9f5;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric]::before {
+  content:"";
+  position:absolute;
+  inset:-3px -2px;
+  z-index:-1;
+  border-radius:8px;
+  border:1px solid var(--ph-border);
+  background:color-mix(in srgb,var(--ph-secondary) 80%,var(--ph-card));
+  pointer-events:none;
+  transition:background-color 180ms,border-color 180ms;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="level"] {--metric-accent:#a79af9}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="points"] {--metric-accent:#f3bc55}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="rank"] {--metric-accent:#f3bc55}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="time"] {--metric-accent:#5dd6ac}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="following"] {--metric-accent:#b8a1fa}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > [data-phone-metric] {--metric-accent:#246aab}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > :is([data-phone-metric="level"],[data-phone-metric="following"]) {--metric-accent:#6945ae}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > :is([data-phone-metric="points"],[data-phone-metric="rank"]) {--metric-accent:#986307}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > [data-phone-metric="time"] {--metric-accent:#147952}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric] dt {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  min-width:0;
+}
+html[data-sl-phone] #home-overview .sl-phone-metric-icon {
+  width:12px;
+  height:12px;
+  flex:0 0 12px;
+  color:var(--metric-accent);
+  stroke-width:1.9;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]:has(.sl-phone-home-hit:not([hidden]):active)::before {
+  background:color-mix(in srgb,var(--ph-secondary) 85%,var(--metric-accent));
+  border-color:var(--metric-accent);
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]:has(.sl-phone-home-hit:not([hidden])) .sl-phone-home-hit {inset:-3px -2px;width:calc(100% + 4px);}
+@media (prefers-reduced-motion:reduce) {
+  html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]::before {transition:none;}
+}
+@media (forced-colors:active) {
+  html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]::before {border-color:ButtonText;}
+}
