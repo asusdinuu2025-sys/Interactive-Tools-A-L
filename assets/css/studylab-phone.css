@@ -1589,3 +1589,73 @@ html[data-sl-phone] #studylabPetPanel:not([hidden]) {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* Confirmed phone Home styling: three columns, small inline colored SVGs,
+   independent theme-aware tint, no icon wells or chevrons. */
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] {
+  isolation:isolate;
+  border-radius:8px;
+  --metric-dark:#66bfff;
+  --metric-light:#246aab;
+  --metric-accent:var(--metric-dark);
+  align-content:start;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="level"] {--metric-dark:#b19bff;--metric-light:#7046ae;}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="points"] {--metric-dark:#ffc464;--metric-light:#956207;}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="time"] {--metric-dark:#60dab0;--metric-light:#147952;}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="daily"] {--metric-dark:#f5d070;--metric-light:#916300;}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="rank"] {--metric-dark:#ffa565;--metric-light:#9e4f16;}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="batchDaily"] {--metric-dark:#fa89b4;--metric-light:#ae386b;}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="followers"] {--metric-dark:#66bfff;--metric-light:#246aab;}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="following"] {--metric-dark:#cb9af5;--metric-light:#8246a8;}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="tasks"] {--metric-dark:#61d3d8;--metric-light:#197c83;}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > div[data-phone-metric] {--metric-accent:var(--metric-light);}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric]::before {
+  content:"";
+  position:absolute;
+  inset:-3px -2px;
+  z-index:-1;
+  border-radius:8px;
+  border:1px solid color-mix(in srgb,var(--ph-border) 63%,var(--metric-accent) 37%);
+  background:color-mix(in srgb,var(--ph-secondary) 88%,var(--metric-accent) 12%);
+  pointer-events:none;
+  transition:background-color 160ms,border-color 160ms,transform 160ms;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] dt {
+  display:flex;
+  align-items:center;
+  gap:3px;
+  min-width:0;
+  padding:0;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] dd {min-width:0;padding:0;}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] .sl-phone-metric-icon {
+  position:static;
+  transform:none;
+  width:12px;
+  height:12px;
+  flex:0 0 12px;
+  padding:0;
+  border-radius:0;
+  background:none;
+  color:var(--metric-accent) !important;
+  stroke:currentColor !important;
+  stroke-width:1.9;
+  pointer-events:none;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] .sl-phone-metric-icon path {stroke:currentColor !important;}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric]:has(.sl-phone-home-hit:not([hidden]):active)::before {
+  background:color-mix(in srgb,var(--ph-secondary) 77%,var(--metric-accent));
+  border-color:var(--metric-accent);
+  transform:scale(.97);
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric]:has(.sl-phone-home-hit:not([hidden])) .sl-phone-home-hit {inset:-3px -2px;width:calc(100% + 4px);}
+@media (prefers-reduced-motion:reduce) {html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric]::before {transition:none;transform:none;}}
+@media (forced-colors:active) {html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric]::before {border-color:ButtonText;}html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] .sl-phone-metric-icon {color:ButtonText!important;}}
+html[data-sl-phone] #home-overview .sl-phone-home-goal {display:grid;gap:4px;min-width:0;}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-track {height:6px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--ph-muted) 22%,transparent);}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-track > span {display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#36bdeb,#a889f8);transition:width 250ms ease;}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-text {font-size:.68rem;color:var(--ph-muted);text-align:end;}
+@media (prefers-reduced-motion:reduce){html[data-sl-phone] #home-overview .sl-phone-home-goal-track > span {transition:none;}}

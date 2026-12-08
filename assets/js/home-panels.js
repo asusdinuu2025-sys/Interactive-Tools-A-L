@@ -132,12 +132,17 @@
     [todayTime, weekTime].forEach(el => { if (el) el.textContent = "Live ranking unavailable right now"; });
     rankRoot.dataset.rankState = "unavailable";
     showPhoneWeeklyRank(0);
+    showPhoneRank("[data-sl-phone-daily-rank]",0);
+    if (phoneOverview) window.dispatchEvent(new CustomEvent("studylab:phone-home-progress",{detail:null}));
   }
-  function showPhoneWeeklyRank(position) {
-    const value = document.querySelector("[data-sl-phone-weekly-rank]");
+  function showPhoneWeeklyRank(position) { showPhoneRank("[data-sl-phone-weekly-rank]",position); }
+  function showPhoneRank(selector,position) {
+    const value = document.querySelector(selector);
     if (!value) return;
-    value.textContent = position > 0 ? "#" + position : "";
-    value.parentElement.hidden = !position;
+    const user = window.StudyLabAccount?.getUser?.();
+    const signedIn = Boolean(user?.id && !user.is_anonymous);
+    value.textContent = signedIn ? (position > 0 ? "#" + position : "—") : "";
+    value.parentElement.hidden = !signedIn;
   }
   function rankRows(rows, period) {
     const isToday = period === "today";
@@ -154,7 +159,8 @@
   function render(rows) {
     renderOccupancy(rows);
     const personalTime = document.querySelector("[data-sl-phone-today]");
-    const [today] = rankRows(rows, "today");
+    const daily = rankRows(rows, "today");
+    const [today] = daily;
     const weekly = rankRows(rows, "week");
     const [week] = weekly;
     if (personalTime) {
@@ -163,6 +169,9 @@
       const day = dayKey(new Date());
       const tracked = own ? (own.today_date === day ? Number(own.today_seconds) || 0 : 0) + pendingSeconds(own, startOfDay(day)) : 0;
       personalTime.textContent = user && !user.is_anonymous ? duration(tracked) : "—";
+      const target = Number(own?.session_target_seconds)||0;
+      const elapsed = Math.max(0,Number(own?.session_elapsed_seconds)||0)+pendingSeconds(own,0);
+      window.dispatchEvent(new CustomEvent("studylab:phone-home-progress",{detail:own && own.session_active && target>0 ? {userId:user.id,targetSeconds:target,elapsedSeconds:elapsed} : null}));
       const start = document.querySelector("[data-sl-phone-start]");
       if (start) {
         const running = Boolean(own?.session_active || own?.is_studying);
@@ -177,6 +186,11 @@
           String(a.row.user_id || "").localeCompare(String(b.row.user_id || "")))
           .findIndex(item => item.row.user_id === user.id) + 1 : 0;
         showPhoneWeeklyRank(ownRank);
+        const dailyRank = own ? daily.sort((a,b) => b.score-a.score ||
+          String(a.row.display_name||"").localeCompare(String(b.row.display_name||""),"en",{sensitivity:"base"}) ||
+          String(a.row.user_id||"").localeCompare(String(b.row.user_id||"")))
+          .findIndex(item => item.row.user_id===user.id)+1 : 0;
+        showPhoneRank("[data-sl-phone-daily-rank]",dailyRank);
       }
     }
     if (todayName) {
