@@ -101,7 +101,7 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   await roomRefresh();
   assert.equal(rank.textContent, '#2');
   assert.equal(metric('Daily Rank').querySelector('dd').textContent, '#2');
-  assert.equal(metric('2027 Daily Rank').querySelector('dd').textContent, '#1');
+  assert.equal(metric('Batch Daily Rank').querySelector('dd').textContent, '#1');
   assert.equal(document.querySelector('[data-phone-metric="batchWeekly"]'),null);
   assert.equal(metric('Tasks Completed').querySelector('dd').textContent, '2');
   window.dispatchEvent(new window.CustomEvent('studylab:phone-home-progress',{detail:{userId:own,targetSeconds:7200,elapsedSeconds:3600}}));

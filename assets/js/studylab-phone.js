@@ -399,9 +399,8 @@
     for (const key of values.keys()) resetMetric(key, true);
     function setBatchLabel(year) {
       const tile = values.get('batchDaily').parentElement;
-      const label = /^\d{4}$/.test(String(year ?? '')) ? String(year) + ' Daily Rank' : 'Batch Daily Rank';
-      tile.querySelector('dt').lastChild.textContent = label;
-      tile.title = label + ' · your A/L exam batch';
+      tile.querySelector('dt').lastChild.textContent = 'Batch Daily Rank';
+      tile.title = /^\d{4}$/.test(String(year ?? '')) ? String(year) + ' A/L · daily batch rank' : 'Your A/L exam batch daily rank';
     }
     const ownId = () => {
       const user = window.StudyLabAccount?.getUser?.();
