@@ -93,9 +93,9 @@
   const nav = make('nav', {class: 'sl-phone-nav', 'aria-label': 'StudyLab tabs'});
   const tabs = [
     ['home', 'Home', home ? '#home-overview' : 'index.html'],
-    ['learn', 'Learn', home ? '#learn' : 'index.html#learn'],
+    ['study', 'Study', room ? '#timerSection' : home ? '#phone-study' : 'index.html#phone-study'],
     ['social', 'Social', home ? '#study-social' : 'index.html#study-social'],
-    ['study', 'Study', room ? '#timerSection' : home ? inShellRoom('timerSection') : 'index.html' + inShellRoom('timerSection')],
+    ['learn', 'Learn', home ? '#learn' : 'index.html#learn'],
     ['more', 'More', home ? '#phone-more' : 'index.html#phone-more']
   ];
   const tabLinks = new Map(tabs.map(([name, label, href]) => {
@@ -347,18 +347,18 @@
     progress.append(make('h2', {}, 'Profile progress'), metrics);
     const values = new Map();
     const accountMetricActions = [];
-    const metricIcons = {level:'metricLevel', points:'metricXP', rank:'ranks', time:'study', followers:'metricFollowers', following:'metricFollowing', daily:'metricDaily', batchDaily:'metricBatchDaily', batchWeekly:'metricBatchWeekly', tasks:'tasks'};
+    const metricIcons = {level:'metricLevel', points:'metricXP', rank:'ranks', time:'study', followers:'metricFollowers', following:'metricFollowing', daily:'metricDaily', batchDaily:'metricBatchDaily', tasks:'tasks'};
     const guestMetrics = new Set(['points', 'followers', 'following']);
-    for (const [key, label] of [['level', 'Level'], ['points', 'Total XP'], ['rank', 'Weekly rank'],
-      ['time', 'Tracked total'], ['followers', 'Followers'], ['following', 'Following'],
-      ['daily', 'Daily rank'], ['batchDaily', 'Batch daily'], ['batchWeekly', 'Batch weekly'], ['tasks', 'Total tasks']]) {
+    for (const [key, label] of [['level', 'Level'], ['points', 'Total XP'], ['time', 'Total Hours'],
+      ['daily', 'Daily Rank'], ['rank', 'Weekly Rank'], ['batchDaily', 'Batch Daily Rank'],
+      ['followers', 'Followers'], ['following', 'Following'], ['tasks', 'Tasks Completed']]) {
       const metric = make('div', {'data-phone-metric':key});
       const term = make('dt', {}, label);
       const graphic = icon(metricIcons[key]);
       graphic.classList.add('sl-phone-metric-icon');
       term.prepend(graphic);
       const value = make('dd', key === 'rank' ? {'data-sl-phone-weekly-rank': ''} : key === 'daily' ? {'data-sl-phone-daily-rank': ''} : {});
-      const batchMetric = key === 'batchDaily' || key === 'batchWeekly';
+      const batchMetric = key === 'batchDaily';
       const open = key === 'rank' || key === 'daily'
         ? () => { location.hash = inShellRoom('leaderboardSection'); }
         : key === 'time' || key === 'tasks'
@@ -381,10 +381,11 @@
     }
     element.append(make('h1', {class: 'sr-only'}, 'Home'), banner);
 
+    let id = null;
     const setMetric = (key, value) => {
       const node = values.get(key);
-      node.textContent = value ?? '';
-      node.parentElement.hidden = value == null;
+      node.textContent = value ?? (id ? '—' : '');
+      node.parentElement.hidden = value == null && !id;
     };
     function resetMetric(key, guest) {
       setMetric(key, null);
@@ -396,11 +397,16 @@
       node.parentElement.hidden = false;
     }
     for (const key of values.keys()) resetMetric(key, true);
+    function setBatchLabel(year) {
+      const tile = values.get('batchDaily').parentElement;
+      const label = /^\d{4}$/.test(String(year ?? '')) ? String(year) + ' Daily Rank' : 'Batch Daily Rank';
+      tile.querySelector('dt').lastChild.textContent = label;
+      tile.title = label + ' · your A/L exam batch';
+    }
     const ownId = () => {
       const user = window.StudyLabAccount?.getUser?.();
       return user && !user.is_anonymous ? user.id : null;
     };
-    let id = null;
     let accountRevision = 0;
     let appearanceRevision = 0;
     let followRevision = 0;
@@ -412,7 +418,9 @@
       try {
         const client = window.StudyLabAccount?.client;
         const tasks = Promise.resolve().then(() => window.StudyLabXP?.rpc?.('studylab_xp_tasks')).then(list => {
-          if (isCurrent(expected, revision) && Array.isArray(list)) setMetric('tasks', list.length.toLocaleString('en-US'));
+          if (isCurrent(expected, revision) && Array.isArray(list)) {
+            setMetric('tasks', list.filter(task => task?.done === true).length.toLocaleString('en-US'));
+          }
         }).catch(() => {});
         const batch = batchUnavailable ? Promise.resolve() : Promise.resolve().then(async () => {
           const {data,error} = await client.rpc('studylab_own_batch_study_ranks');
@@ -422,12 +430,9 @@
             return;
           }
           if (data && typeof data === 'object') {
-            for (const [key,field] of [['batchDaily','daily_rank'],['batchWeekly','weekly_rank']]) {
-              const rank = Number(data[field]);
-              setMetric(key, Number.isSafeInteger(rank) && rank > 0 ? '#' + rank : '—');
-              const tile = values.get(key).parentElement;
-              tile.title = data.exam_year ? String(data.exam_year) + ' A/L batch · ' + (field === 'daily_rank' ? 'today' : 'this week') : 'Exam year not set';
-            }
+            const rank = Number(data.daily_rank);
+            setMetric('batchDaily', Number.isSafeInteger(rank) && rank > 0 ? '#' + rank : '—');
+            setBatchLabel(data.exam_year);
           }
         }).catch(() => {});
         await Promise.all([tasks,batch]);
@@ -477,12 +482,17 @@
         if (!['rank','daily'].includes(key) || hadAccount) resetMetric(key, !next);
       }
       if (hadAccount) {
+        setBatchLabel(null);
         element.dispatchEvent(new CustomEvent('studylab:phone-goal-reset'));
         find('[data-sl-phone-today]', element).textContent = '—';
         find('[data-sl-phone-start]', element).textContent = 'Start studying now';
       }
       if (!next) return;
-      for (const key of ['batchDaily','batchWeekly','tasks']) setMetric(key, '—');
+      for (const key of values.keys()) setMetric(key, '—');
+      setBatchLabel(null);
+      Promise.resolve().then(() => window.StudyLabAccount?.getProfile?.()).then(profile => {
+        if (isCurrent(next, revision) && profile?.exam_year) setBatchLabel(profile.exam_year);
+      }).catch(() => {});
       void refreshExtras();
       window.StudyLabAvatar?.decorate(avatar, next);
       refreshAppearance();
@@ -560,7 +570,7 @@
       const fmt = seconds => { const minutes = Math.floor(seconds/60); return (minutes>=60 ? Math.floor(minutes/60)+'h ' : '') + (minutes%60)+'m'; };
       goalFill.style.width = percent+'%';
       goalTrack.setAttribute('aria-valuenow',String(percent));
-      goalText.textContent = target ? fmt(elapsed)+' / '+fmt(target)+' session target' : 'Set a study target';
+      goalText.textContent = target ? fmt(elapsed)+' / '+fmt(target)+' target · '+percent+'%' : 'Set a study target';
     }
     start.addEventListener('studylab:phone-goal-reset', () => paintGoal(null));
     addEventListener('studylab:phone-home-progress', event => {
@@ -916,11 +926,11 @@
     if (simulation) simulationNotice(simulation);
 
     let previousPane, previousRoute, swipeDirection = 0;
-    const swipeTabs = ['home','learn','social','study','more'];
-    const swipeRoutes = ['home-overview','learn','study-social','phone-study','phone-more'];
+    const swipeTabs = ['home','study','social','learn','more'];
+    const swipeRoutes = ['home-overview','phone-study','study-social','learn','phone-more'];
     let gesture = null;
     const gestureBlocked = target => {
-      if (!target?.closest || target.closest('input,textarea,select,button,a,[contenteditable],iframe,dialog,[role="dialog"],.sl-discovery-card,.sl-phone-nav,.sl-phone-header,[data-no-swipe],#studylabPetLauncher,#studylabPetPanel,#studyLabFeedPanel img')) return true;
+      if (!target?.closest || target.closest('input,textarea,select,button,a,[contenteditable],iframe,dialog,[role="dialog"],#slDiscoveryCarousel,.sl-discovery-card,.sl-phone-nav,.sl-phone-header,[data-no-swipe],#studylabPetLauncher,#studylabPetPanel,#studyLabFeedPanel img')) return true;
       for (let n=target; n && n!==document.body; n=n.parentElement) {
         const overflow = getComputedStyle(n).overflowX;
         if ((overflow==='auto'||overflow==='scroll') && n.scrollWidth>n.clientWidth+5) return true;
@@ -983,7 +993,10 @@
       else ++roomRequest;
       if (previousPane && (previousPane !== pane || (pane === 'learn' && previousRoute !== current))) {
         window.scrollTo(0, 0);
-        animate(pane === 'learn' ? learn : pane === 'study' ? study : pane === 'room' ? roomPane : pane === 'more' ? more : pane === 'home' ? overview : pane === 'social' ? byId('studyLabFeedPanel') : null, swipeDirection);
+        const fromIndex = swipeTabs.indexOf(previousPane === 'room' ? 'study' : previousPane);
+        const toIndex = swipeTabs.indexOf(pane === 'room' ? 'study' : pane);
+        const direction = swipeDirection || (fromIndex >= 0 && toIndex >= 0 ? Math.sign(toIndex - fromIndex) : 0);
+        animate(pane === 'learn' ? learn : pane === 'study' ? study : pane === 'room' ? roomPane : pane === 'more' ? more : pane === 'home' ? overview : pane === 'social' ? byId('studyLabFeedPanel') : null, direction);
       }
       swipeDirection = 0;
       if (pane === 'home' && previousPane !== 'home') void profileCard.refreshExtras();

@@ -52,7 +52,7 @@ window.StudyLabAccount = {
       switch (name) {
         case 'studylab_platform_status': return {data: []};
         case 'studylab_xp_totals': return {data: {[own]: '44'}};
-        case 'studylab_xp_tasks': return {data: [{id:'task1'},{id:'task2'}]};
+        case 'studylab_xp_tasks': return {data: [{id:'task1',done:true},{id:'task2',done:false},{id:'task3',done:true}]};
         case 'studylab_own_batch_study_ranks': return {data: {exam_year:'2027',daily_rank:1,weekly_rank:2}};
         case 'studylab_profile_study_seconds': return trackedResult ? {data: '8700'}
           : new Promise(resolve => { trackedResult = resolve; });
@@ -100,23 +100,23 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   await tick();
   await roomRefresh();
   assert.equal(rank.textContent, '#2');
-  assert.equal(metric('Daily rank').querySelector('dd').textContent, '#2');
-  assert.equal(metric('Batch daily').querySelector('dd').textContent, '#1');
-  assert.equal(metric('Batch weekly').querySelector('dd').textContent, '#2');
-  assert.equal(metric('Total tasks').querySelector('dd').textContent, '2');
+  assert.equal(metric('Daily Rank').querySelector('dd').textContent, '#2');
+  assert.equal(metric('2027 Daily Rank').querySelector('dd').textContent, '#1');
+  assert.equal(document.querySelector('[data-phone-metric="batchWeekly"]'),null);
+  assert.equal(metric('Tasks Completed').querySelector('dd').textContent, '2');
   window.dispatchEvent(new window.CustomEvent('studylab:phone-home-progress',{detail:{userId:own,targetSeconds:7200,elapsedSeconds:3600}}));
   assert.equal(document.querySelector('.sl-phone-home-goal-track').getAttribute('aria-valuenow'),'50');
   assert.equal(document.querySelector('[data-sl-phone-today]').textContent, '1h');
   assert.equal(document.querySelector('.sl-phone-home-cover').dataset.plusCover, 'sky-lagoon');
   assert.equal(document.querySelector('.sl-phone-home-avatar').dataset.slAvatarUser, own);
-  assert.equal(metric('Level').hidden, true);
+  assert.equal(metric('Level').hidden, false);
   assert.equal(metric('Total XP').querySelector('dd').textContent, '44');
   const decoratedMetrics = [...document.querySelectorAll('.sl-phone-home-metrics > [data-phone-metric]')];
-  assert.equal(decoratedMetrics.length,10);
-  assert.equal(new Set(decoratedMetrics.map(m=>m.querySelector('.sl-phone-metric-icon path').getAttribute('d'))).size,10);
+  assert.deepEqual(decoratedMetrics.map(m=>m.dataset.phoneMetric),['level','points','time','daily','rank','batchDaily','followers','following','tasks']);
+  assert.equal(new Set(decoratedMetrics.map(m=>m.querySelector('.sl-phone-metric-icon path').getAttribute('d'))).size,9);
   assert.ok(decoratedMetrics.every(m=>m.querySelector('.sl-phone-metric-icon').getAttribute('aria-hidden')==='true'));
   assert.equal(metric('Total XP').querySelector('.sl-phone-home-hit').hidden,false);
-  assert.equal(metric('Tracked total').querySelector('.sl-phone-home-hit').hidden,false);
+  assert.equal(metric('Total Hours').querySelector('.sl-phone-home-hit').hidden,false);
   assert.equal(metric('Followers').querySelector('dd').textContent, '0');
   assert.equal(metric('Following').querySelector('dd').textContent, '4');
   assert.equal(metric('Followers').querySelector('.sl-phone-home-hit').hidden, false);
@@ -138,16 +138,17 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   window.history.replaceState(null, '', '#home-overview');
   trackedResult({data: '8700'});
   await tick();
-  assert.equal(metric('Tracked total').querySelector('dd').textContent, '2h 25m');
+  assert.equal(metric('Total Hours').querySelector('dd').textContent, '2h 25m');
   assert.equal(reads.find(([name]) => name === 'studylab_profile_study_seconds')[1].p_user_id, own);
   occupancyFails = true;
   await roomRefresh();
   assert.equal(occupancy.textContent, 'Live count unavailable');
-  assert.equal(rank.parentElement.hidden, true);
+  assert.equal(rank.parentElement.hidden, false);
+  assert.equal(rank.textContent,'—');
 
   currentUser = null;
   for (const listener of authListeners) listener('SIGNED_OUT', null);
-  assert.equal(metric('Tracked total').hidden, true);
+  assert.equal(metric('Total Hours').hidden, true);
   assert.equal(document.querySelector('[data-sl-phone-today]').textContent, '—');
   assert.equal(document.querySelector('.sl-phone-home-cover').dataset.plusCover, undefined);
   assert.equal(document.querySelector('.sl-phone-home-avatar').dataset.slAvatarUser, undefined);

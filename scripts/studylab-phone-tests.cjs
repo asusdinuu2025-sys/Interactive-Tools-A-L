@@ -139,7 +139,7 @@ const homePanel = document.querySelector('#home-overview .homepage-overview-pane
 assert.deepEqual([...homePanel.children].map(node => node.id || node.classList[0]), ['sl-phone-study-card','slDiscoveryCarousel','live-study-room','sl-home-intro-row','sl-phone-quick-tools','sl-phone-dashboard']);
 const profileCard = homePanel.firstElementChild;
 assert.deepEqual([...profileCard.children].slice(1).map(node => node.classList[0]), [
-  'sl-phone-home-banner','sl-phone-study-time','sl-phone-primary','sl-phone-home-occupancy','sl-phone-home-progress'
+  'sl-phone-home-banner','sl-phone-study-time','sl-phone-home-goal','sl-phone-primary','sl-phone-home-occupancy','sl-phone-home-progress'
 ]);
 assert.equal(profileCard.querySelector('[data-sl-phone-start]').textContent, 'Start studying now');
 assert.equal(profileCard.querySelector('.sl-phone-home-progress h2').textContent, 'Profile progress');
@@ -169,7 +169,7 @@ assert.equal(document.querySelector('.sl-phone-header-back').getAttribute('href'
 assert.ok(document.querySelector('#learn a[href="#learn/physics/papers"]'));
 assert.ok(document.querySelector('#learn a[href="#learn/physics/channels"]'));
 navigate('learn');
-assert.equal(document.querySelector('[data-sl-phone-tab="study"]').hash,'#phone-room:timerSection');
+assert.equal(document.querySelector('[data-sl-phone-tab="study"]').hash,'#phone-study');
 assert.ok(document.querySelector('#phone-room[data-sl-phone-pane="room"]'));
 assert.equal(document.querySelectorAll('iframe.sl-phone-room-frame').length,0);
 navigate('phone-room:timerSection');
@@ -181,7 +181,7 @@ assert.equal(document.querySelector('.sl-phone-nav [aria-current]').textContent,
 assert.ok(document.querySelector('#phone-study a[href$="#leaderboardSection"]'));
 navigate('learn');
 assert.deepEqual([...document.querySelector('.sl-phone-nav').children].map(link => link.textContent),
-  ['Home', 'Learn', 'Social', 'Study', 'More']);
+  ['Home', 'Study', 'Social', 'Learn', 'More']);
 assert.equal(document.getElementById('live-study-room-section'), launcher);
 assert.equal(document.querySelector('#phone-more [data-advertiser-launch]'), advertise);
 assert.equal(document.querySelectorAll('.sl-feed-panel').length, 1);

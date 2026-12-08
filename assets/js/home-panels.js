@@ -139,8 +139,10 @@
   function showPhoneRank(selector,position) {
     const value = document.querySelector(selector);
     if (!value) return;
-    value.textContent = position > 0 ? "#" + position : "";
-    value.parentElement.hidden = !position;
+    const user = window.StudyLabAccount?.getUser?.();
+    const signedIn = Boolean(user?.id && !user.is_anonymous);
+    value.textContent = signedIn ? (position > 0 ? "#" + position : "—") : "";
+    value.parentElement.hidden = !signedIn;
   }
   function rankRows(rows, period) {
     const isToday = period === "today";
