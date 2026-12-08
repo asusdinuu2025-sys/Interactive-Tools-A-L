@@ -277,7 +277,7 @@
 
   function mountRankings(section) {
     const timeBoard = section.querySelector("#leaderboardList");
-    const timeTabs = section.querySelector(".room-tabs");
+    const timeTabs = section.querySelector(".sl-room-rank-period") || section.querySelector(".room-tabs");
     if (!timeBoard || !timeTabs) return;
     const controls = el("div", "sl-xp-ranking-toggle");
     controls.setAttribute("role", "group");
@@ -307,7 +307,7 @@
     panel.append(sub, studyTabs, status, list, own);
     timeBoard.before(controls);
     timeBoard.after(panel);
-    let mode = "time", period = "today", serial = 0, signature = "", lastRequest = 0;
+    let mode = "time", period = "today", scope = "island", serial = 0, signature = "", lastRequest = 0;
 
     function statusText(message) {
       status.hidden = !message;
@@ -336,10 +336,10 @@
         statusText("Loading rankings…");
       }
       try {
-        const board = await rpc("studylab_xp_leaderboard", {p_metric: mode, p_period: period, p_limit: 50});
+        const board = await rpc(scope==="batch"?"studylab_own_batch_xp_leaderboard":"studylab_xp_leaderboard", {p_metric: mode, p_period: period, p_limit: 50});
         if (request !== serial || mode === "time") return;
         const entries = Array.isArray(board?.entries) ? board.entries : [];
-        statusText(entries.length ? "" : "No XP recorded for this view yet.");
+        statusText(scope==="batch"&&board?.batch_eligible===false?"Batch rankings require an active A/L exam year.":entries.length ? "" : "No XP recorded for this view yet.");
         const nextSignature = JSON.stringify(board);
         if (nextSignature === signature) return;
         signature = nextSignature;
@@ -381,6 +381,10 @@
       visibleMode();
       void fetchBoard(true);
     });
+    root.addEventListener("studylab:rank-scope",event=>{
+      scope=event.detail?.scope==="batch"?"batch":"island";serial++;void fetchBoard(true);
+    });
+    root.addEventListener("studylab-profile-updated",()=>{if(scope==="batch"){serial++;void fetchBoard(true);}});
     visibleMode();
     root.setInterval(fetchBoard, 60000);
     d.addEventListener("visibilitychange", () => { if (!d.hidden) void fetchBoard(); });

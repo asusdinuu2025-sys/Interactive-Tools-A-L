@@ -170,4 +170,104 @@ $$;
 revoke all on function public.studylab_own_batch_leaders() from public,anon;
 grant execute on function public.studylab_own_batch_leaders() to authenticated;
 
+-- Own active batch membership, limited to public Study Room members.
+-- No arbitrary exam year or unrestricted profile lookup.
+create or replace function public.studylab_own_batch_room_members()
+returns jsonb language sql stable security definer set search_path='' as $
+  with viewer as (
+    select p.exam_year from public.studylab_profiles p join auth.users u on u.id=p.id
+    where p.id=auth.uid() and not coalesce(u.is_anonymous,false) and p.deleted_at is null
+      and studylab_private.exam_batch_active(p.exam_year::text)
+  )
+  select coalesce((select jsonb_build_object('year',v.exam_year,'members',coalesce(
+    (select jsonb_agg(m.user_id order by m.user_id)
+     from public.study_room_live m join public.studylab_profiles p on p.id=m.user_id
+     join auth.users u on u.id=p.id
+     where p.exam_year=v.exam_year and p.deleted_at is null and not coalesce(u.is_anonymous,false)),'[]'::jsonb))
+    from viewer v),'{}'::jsonb);
+$;
+revoke all on function public.studylab_own_batch_room_members() from public,anon,authenticated;
+grant execute on function public.studylab_own_batch_room_members() to authenticated;
+
+create or replace function public.studylab_own_batch_xp_leaderboard(
+  p_metric text, p_period text default 'today', p_limit integer default 50
+)
+returns jsonb language plpgsql stable security definer set search_path = '' as $
+declare
+  viewer uuid := (select auth.uid());
+  today date := timezone('Asia/Colombo', now())::date;
+  first_day date;
+  row_limit integer := greatest(1, least(100, coalesce(p_limit, 50)));
+  entries jsonb := '[]'::jsonb;
+  own_score bigint;
+  own_rank bigint;
+  viewer_year text;
+begin
+  if viewer is null then raise exception 'Sign in required' using errcode = '42501'; end if;
+  select p.exam_year::text into viewer_year from public.studylab_profiles p join auth.users u on u.id=p.id
+    where p.id=viewer and p.deleted_at is null and not coalesce(u.is_anonymous,false)
+    and studylab_private.exam_batch_active(p.exam_year::text);
+  if viewer_year is null then return jsonb_build_object('entries','[]'::jsonb,'own',null,'batch_eligible',false); end if;
+  if p_metric = 'total' then
+    with top_rows as (
+      select b.user_id, p.display_name, p.gender, b.total as score
+      from studylab_xp.balances b
+      join public.studylab_profiles p on p.id = b.user_id
+      where p.deleted_at is null and p.profile_completed_at is not null and p.exam_year::text=viewer_year
+      and exists(select 1 from auth.users u where u.id=p.id and not coalesce(u.is_anonymous,false))
+      order by b.total desc, b.user_id
+      limit row_limit
+    ), ranked as (
+      select *, rank() over (order by score desc) as position from top_rows
+    )
+    select coalesce(jsonb_agg(
+      jsonb_build_object('user_id', user_id, 'name', display_name, 'gender', gender,
+        'xp', score::text, 'rank', position::text) order by position, user_id
+    ), '[]'::jsonb) into entries from ranked;
+
+    select b.total into own_score
+    from studylab_xp.balances b join public.studylab_profiles p on p.id = b.user_id
+    where b.user_id = viewer and p.deleted_at is null and p.profile_completed_at is not null and p.exam_year::text=viewer_year
+      and exists(select 1 from auth.users u where u.id=p.id and not coalesce(u.is_anonymous,false));
+    if found then
+      select 1 + count(*) into own_rank from studylab_xp.balances b
+      join public.studylab_profiles p on p.id = b.user_id
+      where b.total > own_score and p.deleted_at is null and p.profile_completed_at is not null and p.exam_year::text=viewer_year
+      and exists(select 1 from auth.users u where u.id=p.id and not coalesce(u.is_anonymous,false));
+    end if;
+  elsif p_metric = 'study' and p_period in ('today','week') then
+    first_day := case when p_period = 'week'
+      then today - (extract(isodow from today)::integer - 1) else today end;
+    with earned as (
+      select d.user_id, sum(d.points)::bigint as score
+      from studylab_xp.study_by_day d
+      where d.local_day between first_day and today
+      group by d.user_id
+    ), ranked as (
+      select e.user_id, p.display_name, p.gender, e.score,
+             rank() over (order by e.score desc) as position
+      from earned e join public.studylab_profiles p on p.id = e.user_id
+      where p.deleted_at is null and p.profile_completed_at is not null and p.exam_year::text=viewer_year
+      and exists(select 1 from auth.users u where u.id=p.id and not coalesce(u.is_anonymous,false))
+    ), top_rows as (
+      select * from ranked order by position, user_id limit row_limit
+    )
+    select coalesce((select jsonb_agg(
+      jsonb_build_object('user_id', user_id, 'name', display_name, 'gender', gender,
+        'xp', score::text, 'rank', position::text) order by position, user_id
+    ) from top_rows), '[]'::jsonb),
+      (select score from ranked where user_id = viewer),
+      (select position from ranked where user_id = viewer)
+    into entries, own_score, own_rank;
+  else
+    raise exception 'Choose Total XP or a Study XP period' using errcode = '22023';
+  end if;
+
+  return jsonb_build_object('entries', entries, 'batch_eligible',true,'own',
+    case when own_rank is not null then jsonb_build_object('xp', own_score::text, 'rank', own_rank::text) else null end);
+end;
+$;
+
+revoke all on function public.studylab_own_batch_xp_leaderboard(text,text,integer) from public,anon,authenticated;
+grant execute on function public.studylab_own_batch_xp_leaderboard(text,text,integer) to authenticated;
 commit;

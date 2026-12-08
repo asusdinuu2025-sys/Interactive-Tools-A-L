@@ -456,6 +456,22 @@
         ]).filter(x=>x.date>data.as_of).sort((a,b)=>a.date.localeCompare(b.date));
         batchRows.append(element("p",next.length?"Next automatic change: "+next[0].date+" · "+next[0].label:"No upcoming automatic changes in the displayed calendar."));
         const message=element("p","");message.setAttribute("role","status");
+        const addRow=element("section",null,"slgrowth-control");
+        const addInfo=element("div");addInfo.append(element("h4","Add new batch"),element("p","Activate a batch early or add a year outside the automatic calendar. Automatic scheduling still applies to other batches."));
+        const addForm=element("div"),year=element("input");year.type="number";year.min="2000";year.max="2199";year.step="1";year.placeholder="Exam year";year.setAttribute("aria-label","New examination batch year");
+        year.value=String(data.batches.find(b=>b.status==="upcoming")?.year||Number(data.as_of.slice(0,4))+3);
+        const add=element("button","Add Batch");add.type="button";add.disabled=year.disabled=readonly;
+        add.onclick=async()=>{
+          const y=Number(year.value);
+          if(!Number.isInteger(y)||y<2000||y>2199){message.textContent="Enter a valid four-digit examination year.";return;}
+          const existing=data.batches.find(b=>b.year===y);
+          if(existing?.status==="active"){message.textContent=y+" is already active.";return;}
+          if(!window.confirm("Activate "+y+" A/L batch now? No student records will be changed."))return;
+          add.disabled=true;
+          try{await api.setExamBatch(y,existing?.date_overridden?existing.exam_date:null,"active");await refreshBatches();}
+          catch(error){message.textContent=error.message||"Could not add batch.";add.disabled=false;}
+        };
+        addForm.append(year,add);addRow.append(addInfo,addForm);batchRows.append(addRow);
         for(const b of data.batches){
           const row=element("section",null,"slgrowth-control");
           const info=element("div");
@@ -472,7 +488,18 @@
             save.disabled=true;try{await api.setExamBatch(b.year,date.value,state.value);await refreshBatches();}
             catch(error){message.textContent=error.message||"Could not save batch settings.";save.disabled=false;}
           };
-          form.append(element("p","Exam date override (blank = default)"),date,state,save);row.append(info,form);batchRows.append(row);
+          form.append(element("p","Exam date override (blank = default)"),date,state,save);
+          if(b.status==="active"){
+            const archive=element("button","Archive Batch","sladmin-danger");archive.type="button";archive.disabled=readonly;
+            archive.onclick=async()=>{
+              if(!window.confirm("Archive "+b.year+" A/L batch? New selections and batch rankings will be disabled. Existing students, accounts, XP and study history are preserved."))return;
+              archive.disabled=save.disabled=true;
+              try{await api.setExamBatch(b.year,b.date_overridden?b.exam_date:null,"archived");await refreshBatches();}
+              catch(error){message.textContent=error.message||"Could not archive batch.";archive.disabled=save.disabled=false;}
+            };
+            form.append(archive);
+          }
+          row.append(info,form);batchRows.append(row);
         }
         batchRows.append(message);
       }catch(error){batchRows.append(element("p",error.message||"Batch calendar unavailable. Install the database migration before activating this feature."));}

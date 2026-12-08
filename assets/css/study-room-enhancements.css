@@ -105,3 +105,15 @@ body.slr-theme-pinky .study-chat-input{background:#351b32!important;border-color
 body.slr-theme-pinky .study-chat-input::placeholder{color:#d9b5d0!important}
 body.slr-theme-pinky .study-chat-send{background:linear-gradient(135deg,#ff76c7,#d946a5)!important;color:#fff!important}
 body.slr-theme-pinky .study-chat-close{color:#fff0fa!important}
+
+/* Island/Batch scope is independent of the ranking metric and period. */
+#leaderboardSection > .room-panel-head {display:flex;align-items:center;flex-wrap:wrap;gap:10px;}
+#leaderboardSection .sl-room-rank-controls {display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-inline-start:auto;max-width:100%;min-width:0;}
+#leaderboardSection .sl-room-rank-controls .room-tabs {flex:0 0 auto;white-space:nowrap;}
+#leaderboardSection .sl-room-rank-controls .room-tabs[hidden] {display:none!important;}
+#leaderboardSection .sl-room-batch-status {font-size:.82rem;margin:4px 0 10px;color:inherit;opacity:.8;}
+#leaderboardSection .sl-room-batch-status[hidden]{display:none!important;}
+html[data-sl-phone] #leaderboardSection > .room-panel-head {align-items:flex-start;gap:8px;}
+html[data-sl-phone] #leaderboardSection .sl-room-rank-controls {width:100%;margin-inline-start:0;justify-content:space-between;gap:6px;}
+html[data-sl-phone] #leaderboardSection .sl-room-rank-controls .room-tab {min-height:44px;padding-inline:10px;}
+@media(max-width:340px){html[data-sl-phone] #leaderboardSection .sl-room-rank-controls{justify-content:flex-start;}}

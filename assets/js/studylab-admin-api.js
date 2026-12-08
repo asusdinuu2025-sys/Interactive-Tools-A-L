@@ -731,7 +731,12 @@
       requireAccess();
       return rpc("studylab_admin_revenue_periods");
     },
-    examBatches: async()=>{requireAccess();if(preview)return {...window.StudyLabBatches.defaults(),preview:true};return rpc("studylab_exam_batches");},
+    examBatches: async()=>{
+      requireAccess();
+      if(preview)return {...window.StudyLabBatches.defaults(),preview:true};
+      try{return await rpc("studylab_exam_batches");}
+      catch(error){if(connectedPreview)return {...window.StudyLabBatches.defaults(),preview:true};throw error;}
+    },
     setExamBatch: async(year,date,status)=>{
       requireAccess();if(preview||connectedPreview)throw Error("Batch changes require the live admin dashboard.");
       return rpc("studylab_admin_set_exam_batch",{p_year:year,p_exam_date:date||null,p_status:status});
