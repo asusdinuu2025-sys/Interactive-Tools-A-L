@@ -1590,23 +1590,28 @@ html[data-sl-phone] #studylabPetPanel:not([hidden]) {
   -webkit-backdrop-filter: none;
 }
 
-/* Mobile Home metric polish. Existing three-column grid, gap, outer card and font sizes stay unchanged.
-   The painted border extends into existing whitespace, so it does not add layout dimensions. */
+/* Mobile Home metric polish v2: paint button-like tiles within the existing three-column grid.
+   No changes to outer dashboard, grid gaps, font sizes, data or other phone sections. */
 html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] {
   isolation:isolate;
-  border-radius:7px;
-  --metric-accent:#76b9f5;
+  border-radius:9px;
+  --metric-accent:#55b5ff;
+  --metric-icon-size:24px;
+  --metric-content-offset:28px;
+  --metric-arrow-space:9px;
+  align-content:center;
 }
 html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric]::before {
   content:"";
   position:absolute;
   inset:-3px -2px;
   z-index:-1;
-  border-radius:8px;
-  border:1px solid var(--ph-border);
-  background:color-mix(in srgb,var(--ph-secondary) 80%,var(--ph-card));
+  border-radius:9px;
+  border:1px solid color-mix(in srgb,var(--ph-border) 70%,var(--metric-accent) 30%);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--ph-secondary) 90%,var(--metric-accent) 10%),var(--ph-secondary));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
   pointer-events:none;
-  transition:background-color 180ms,border-color 180ms;
+  transition:background-color 160ms,border-color 160ms,transform 160ms;
 }
 html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="level"] {--metric-accent:#a79af9}
 html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric="points"] {--metric-accent:#f3bc55}
@@ -1617,26 +1622,87 @@ html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > 
 html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > :is([data-phone-metric="level"],[data-phone-metric="following"]) {--metric-accent:#6945ae}
 html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > :is([data-phone-metric="points"],[data-phone-metric="rank"]) {--metric-accent:#986307}
 html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > [data-phone-metric="time"] {--metric-accent:#147952}
+
 html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric] dt {
-  display:flex;
-  align-items:center;
-  gap:3px;
+  display:block;
   min-width:0;
+  padding-inline-start:var(--metric-content-offset);
+  padding-inline-end:var(--metric-arrow-space);
+  overflow-wrap:normal;
 }
-html[data-sl-phone] #home-overview .sl-phone-metric-icon {
-  width:12px;
-  height:12px;
-  flex:0 0 12px;
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric] dd {
+  min-width:0;
+  padding-inline-start:var(--metric-content-offset);
+  padding-inline-end:var(--metric-arrow-space);
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric] .sl-phone-metric-icon {
+  position:absolute;
+  inset-inline-start:0;
+  top:50%;
+  transform:translateY(-50%);
+  box-sizing:border-box;
+  width:var(--metric-icon-size);
+  height:var(--metric-icon-size);
+  padding:4px;
+  border-radius:8px;
   color:var(--metric-accent);
+  background:color-mix(in srgb,var(--metric-accent) 17%,transparent);
   stroke-width:1.9;
+  pointer-events:none;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]:has(.sl-phone-home-hit:not([hidden]))::after {
+  content:"";
+  position:absolute;
+  inset-inline-end:1px;
+  top:50%;
+  width:5px;
+  height:5px;
+  border-block-start:1.5px solid var(--ph-muted);
+  border-inline-end:1.5px solid var(--ph-muted);
+  transform:translateY(-50%) rotate(45deg);
+  opacity:.8;
+  pointer-events:none;
 }
 html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]:has(.sl-phone-home-hit:not([hidden]):active)::before {
-  background:color-mix(in srgb,var(--ph-secondary) 85%,var(--metric-accent));
+  background:color-mix(in srgb,var(--ph-secondary) 78%,var(--metric-accent));
   border-color:var(--metric-accent);
+  transform:scale(.97);
 }
-html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]:has(.sl-phone-home-hit:not([hidden])) .sl-phone-home-hit {inset:-3px -2px;width:calc(100% + 4px);}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]:has(.sl-phone-home-hit:not([hidden])) .sl-phone-home-hit {
+  inset:-3px -2px;
+  width:calc(100% + 4px);
+}
+/* The sign-in action remains a readable full-width control for guests. */
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]:has(.sl-phone-home-sign-in) dt {
+  position:relative;
+  padding-inline-start:17px;
+  padding-inline-end:0;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]:has(.sl-phone-home-sign-in) .sl-phone-metric-icon {
+  width:14px;
+  height:14px;
+  padding:0;
+  background:none;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]:has(.sl-phone-home-sign-in) dd {padding-inline:0;}
+@media (max-width:390px) {
+  html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] {
+    --metric-icon-size:21px;
+    --metric-content-offset:24px;
+    --metric-arrow-space:7px;
+  }
+  html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric] .sl-phone-metric-icon {padding:3px;border-radius:7px}
+}
+@media (max-width:345px) {
+  html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] {
+    --metric-icon-size:18px;
+    --metric-content-offset:21px;
+    --metric-arrow-space:0px;
+  }
+  html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]::after {display:none;}
+}
 @media (prefers-reduced-motion:reduce) {
-  html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]::before {transition:none;}
+  html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]::before {transition:none;transform:none;}
 }
 @media (forced-colors:active) {
   html[data-sl-phone] #home-overview .sl-phone-home-metrics > [data-phone-metric]::before {border-color:ButtonText;}
