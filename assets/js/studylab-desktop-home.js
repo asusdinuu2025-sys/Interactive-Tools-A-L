@@ -50,9 +50,15 @@
   const batch=el('div','sl-dhd-batch-ranks'),batchHeading=el('h2',null,'Batch Rank');
   const batchYear=el('span','sl-dhd-batch-year'),batchHead=el('div','sl-dhd-batch-head');
   batchHead.append(batchHeading,batchYear);
-  const batchGrid=el('div','sl-dhd-batch-grid'),batchDaily=el('strong',null,'—'),batchWeekly=el('strong',null,'—');
-  for(const [label,value] of [['Your daily rank',batchDaily],['Your weekly rank',batchWeekly]]){
-    const cell=el('div','sl-dhd-batch-value');cell.append(el('span',null,label),value);batchGrid.append(cell);
+  const batchGrid=el('div','sl-dhd-batch-grid');
+  const batchLeaders=new Map();
+  for(const [period,label] of [['daily','TODAY'],['weekly','THIS WEEK']]){
+    const cell=el('article','sl-home-rank-card sl-dhd-batch-leader');
+    const kicker=el('span','sl-home-rank-kicker'),dot=el('i'),kickerText=d.createTextNode(label);
+    kicker.append(dot,kickerText);
+    const name=el('strong',null,'—'),time=el('small',null,'Sign in to view batch leaders');
+    cell.append(kicker,name,time);batchGrid.append(cell);
+    batchLeaders.set(period,{label,kickerText,name,time});
   }
   batch.append(batchHead,batchGrid);rankPanel.append(island,batch);
   const greetingAnchor=d.createComment('desktop greeting origin'), ranksAnchor=d.createComment('desktop ranking origin');
@@ -62,7 +68,21 @@
   const set=(key,val)=>{values.get(key).textContent=val??'—';};
   const rankText=n=>Number.isSafeInteger(Number(n))&&Number(n)>0?'#'+Number(n):'—';
   function setBatchYear(y){const value=String(y??'');batchYear.textContent=/^\d{4}$/.test(value)?value+' A/L':'';}
-  function resetBatch(){batchDaily.textContent='—';batchWeekly.textContent='—';setBatchYear(null);}
+  function paintBatchLeader(period,leader,message){
+    const cell=batchLeaders.get(period);
+    const valid=typeof leader?.display_name==='string'&&leader.display_name.trim()&&Number(leader.seconds)>0;
+    cell.kickerText.textContent=cell.label+(valid?' · #1':'');
+    cell.name.textContent=valid?leader.display_name:'—';
+    cell.time.textContent=valid?format(leader.seconds)+(period==='daily'?' focused today':' focused this week'):message;
+  }
+  function resetBatch(){
+    for(const period of batchLeaders.keys())paintBatchLeader(period,null,id?'Loading batch ranking…':'Sign in to view batch leaders');
+    setBatchYear(null);
+  }
+  function paintBatch(data){
+    if(data?.exam_year)setBatchYear(data.exam_year);
+    for(const period of batchLeaders.keys())paintBatchLeader(period,data?.[period+'_leader'],data?.exam_year?'No study time recorded yet':'Complete your profile to view batch leaders');
+  }
   const current=(expected,rev)=>active&&id===expected&&revision===rev&&own()===expected;
   function paintLive(state){
     if(!active)return;
@@ -95,8 +115,16 @@
       job(()=>window.StudyLabFollow?.stats?.(expected),s=>{for(const key of ['followers','following'])if(Number.isSafeInteger(s?.[key])&&s[key]>=0)set(key,s[key].toLocaleString('en-US'));}),
       job(()=>window.StudyLabXP?.rpc?.('studylab_xp_tasks'),list=>{if(Array.isArray(list))set('tasks',list.filter(t=>t?.done===true).length.toLocaleString('en-US'));}),
       job(async()=>{const {data,error}=await account().client.rpc('studylab_own_batch_study_ranks');if(error)throw error;return data;},data=>{
-        set('batchDaily',rankText(data?.daily_rank));batchDaily.textContent=rankText(data?.daily_rank);
-        batchWeekly.textContent=rankText(data?.weekly_rank);if(data?.exam_year)setBatchYear(data.exam_year);
+        set('batchDaily',rankText(data?.daily_rank));if(data?.exam_year)setBatchYear(data.exam_year);
+      }),
+      job(async()=>{
+        const {data,error}=await account().client.rpc('studylab_own_batch_leaders');
+        if(error)return {unavailable:true};
+        return data;
+      },data=>{
+        if(data?.unavailable){
+          for(const period of batchLeaders.keys())paintBatchLeader(period,null,'Batch leaders unavailable');
+        }else paintBatch(data);
       })
     ]);}finally{if(revision===rev)pending=false;}
   }
@@ -125,7 +153,10 @@
     let width;
     try{width=carousel.getBoundingClientRect().width;}
     finally{if(enabled)root.setAttribute(attr,'');}
-    if(Number.isFinite(width)&&width>0)row.style.setProperty('--dhd-banner-width',width+'px');
+    if(Number.isFinite(width)&&width>0){
+      row.style.setProperty('--dhd-banner-width',width+'px');
+      overview.style.setProperty('--dhd-banner-width',width+'px');
+    }
   }
   function scheduleMeasure(){
     if(!active||measureFrame)return;
@@ -147,6 +178,7 @@
       observer?.disconnect();carouselObserver?.disconnect();
       if(measureFrame){cancelAnimationFrame(measureFrame);measureFrame=0;}
       row.style.removeProperty('--dhd-banner-width');
+      overview.style.removeProperty('--dhd-banner-width');
       greetingAnchor.after(greeting);ranksAnchor.after(ranks);hero.remove();rankPanel.remove();
       root.removeAttribute('data-sl-desktop-home-dashboard');
     }

@@ -154,3 +154,34 @@ html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) 
 @media(max-width:1050px){
   html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-dhd-right {padding-inline-start:0;padding-top:10px;}
 }
+
+/* Match the greeting/stats split with the ranking/banner seam; share the extra
+   width equally between the existing three statistic columns. */
+html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-desktop-home-dashboard {
+  grid-template-columns:minmax(0,.80fr) minmax(0,1.20fr);
+  gap:0;
+}
+html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-dhd-left {padding-inline-end:clamp(12px,1.4vw,20px);}
+html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-dhd-right {
+  border-inline-start:1px solid rgba(166,190,229,.48);
+  padding-inline-start:clamp(12px,1.4vw,20px);
+}
+html[data-theme="light"][data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-dhd-right {border-inline-start-color:rgba(73,109,153,.42);}
+html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-dhd-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
+html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-dhd-tile {width:100%;min-width:0;}
+html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-dhd-rank-panel .sl-dhd-batch-leader {min-width:0;}
+html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-dhd-batch-ranks {border-top:1px solid rgba(166,190,229,.48);}
+html[data-theme="light"][data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-dhd-batch-ranks {border-top-color:rgba(73,109,153,.42);}
+html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-dhd-rank-panel .sl-dhd-batch-leader + .sl-dhd-batch-leader {border-inline-start:1px solid #90add43a!important;padding-inline-start:10px;}
+@media(min-width:1121px){
+  html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .homepage-overview-panel:has(#slDiscoveryCarousel:not([hidden])) .sl-desktop-home-dashboard {
+    /* Hero content box excludes its padding; subtract the same inset from the
+       lower left column, so its divider is centered over the 12px row gap. */
+    grid-template-columns:minmax(0,calc(100% - min(var(--dhd-banner-width,62%),75%) - 6px + clamp(14px,1.4vw,22px))) minmax(0,1fr);
+  }
+}
+@media(max-width:1050px){
+  html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-desktop-home-dashboard {grid-template-columns:minmax(0,1fr);gap:10px;}
+  html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-dhd-left {padding-inline-end:0;}
+  html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-dhd-right {border-inline-start:0;padding-inline-start:0;}
+}
