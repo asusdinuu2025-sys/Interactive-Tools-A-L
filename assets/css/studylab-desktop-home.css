@@ -353,3 +353,17 @@ html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-o
   clip-path:inset(0 round 18px);
 }
 html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"])::before {filter:blur(6px) saturate(1.12);}
+
+/* Tablet Home only: the utility grid is a layout container, not a fifth card.
+   Preserve the existing individual cards and their spacing. */
+@layer studylab-tablet {
+  html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .homepage-utility-row {
+    background: transparent !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .homepage-utility-row::before, html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .homepage-utility-row::after {
+    background: none !important;
+    box-shadow: none !important;
+  }
+}
