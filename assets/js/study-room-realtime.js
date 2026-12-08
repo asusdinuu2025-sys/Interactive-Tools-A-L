@@ -69,6 +69,42 @@
   }
 
   let selectedBoard = 'daily';
+  let rankScope='island', batchMembers=null, batchYear="", batchMessage="", batchSerial=0, batchLoading=false, batchOwner=null;
+  const islandTab=$('islandBoardTab'),batchTab=$('batchBoardTab'),batchStatus=$('slRoomBatchStatus');
+  function setRankScope(scope){
+    if(scope===rankScope)return;
+    rankScope=scope;batchSerial++;batchLoading=false;batchMembers=null;batchYear="";batchMessage="";
+    for(const [button,on] of [[islandTab,scope==='island'],[batchTab,scope==='batch']]){
+      button?.classList.toggle('active',on);button?.setAttribute('aria-pressed',String(on));
+    }
+    if(scope==='batch'){batchMessage='Loading your batch rankings…';void refreshBatchMembers();}
+    renderBoard();
+    window.dispatchEvent(new CustomEvent('studylab:rank-scope',{detail:{scope}}));
+  }
+  async function refreshBatchMembers(){
+    if(rankScope!=='batch'||!client||batchLoading)return;
+    const serial=++batchSerial,owner=userId;
+    batchLoading=true;
+    try{
+      const {data,error}=await client.rpc('studylab_own_batch_room_members');
+      if(error)throw error;
+      if(serial!==batchSerial||rankScope!=='batch'||owner!==userId)return;
+      batchOwner=owner;batchYear=String(data?.year||"");
+      batchMembers=new Set(Array.isArray(data?.members)?data.members.map(String):[]);
+      batchMessage=batchYear?batchYear+' A/L batch · Your batch only':'Batch rankings require an active A/L exam year.';
+    }catch(_){
+      if(serial!==batchSerial||rankScope!=='batch')return;
+      batchMembers=null;batchYear="";batchMessage='Batch rankings are temporarily unavailable.';
+    }finally{
+      if(serial===batchSerial){batchLoading=false;renderBoard();}
+    }
+  }
+  islandTab?.addEventListener('click',()=>setRankScope('island'));
+  batchTab?.addEventListener('click',()=>setRankScope('batch'));
+  window.addEventListener('studylab-profile-updated',()=>{
+    if(rankScope!=='batch')return;
+    batchSerial++;batchLoading=false;batchMembers=null;batchMessage='Refreshing your batch…';renderBoard();void refreshBatchMembers();
+  });
   let dailyRank = null;
   const dayKey = date => new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -425,7 +461,9 @@
     }
   }
   function renderBoard() {
-    const ranked = rankedRoomRows(selectedBoard);
+    const ownBatch=rankScope==='batch';
+    const ranked = rankedRoomRows(selectedBoard).filter(r=>!ownBatch||(batchOwner===userId&&batchMembers?.has(String(r.user_id))));
+    if(batchStatus){batchStatus.hidden=!ownBatch;setLiveText(batchStatus,ownBatch?batchMessage:"");}
     if (!ranked.length) {
       let empty = board.querySelector('.room-empty');
       if (!empty || board.children.length !== 1) {
@@ -433,7 +471,7 @@
         empty.className = 'room-empty';
         board.replaceChildren(empty);
       }
-      setLiveText(empty, 'The leaderboard will appear as students study.');
+      setLiveText(empty, ownBatch?(batchYear?'No students in your batch have Study Room records yet.':batchMessage||'Loading your batch rankings…'):'The leaderboard will appear as students study.');
     } else {
       board.querySelector('.room-empty')?.remove();
       const existing = new Map([...board.querySelectorAll('.room-rank[data-user-id]')]
@@ -508,6 +546,7 @@
     if (error) throw error;
     rows = data || [];
     lastFullSyncAt = Date.now();
+    if(rankScope==='batch')void refreshBatchMembers();
     member = rows.find(r => r.user_id === userId) || null;
     updateSessionUI(member);
     renderPeople();

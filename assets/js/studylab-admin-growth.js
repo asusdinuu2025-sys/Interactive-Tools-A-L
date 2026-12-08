@@ -438,7 +438,72 @@
     retry.type = "button";
     retry.addEventListener("click", load);
     const adRows=element("section",null,"slgrowth-ad-controls");
-    panel.append(title, visibility, feedback, rows, adRows, retry);
+    const batchRows=element("section",null,"slgrowth-ad-controls");
+    batchRows.dataset.examBatchManagement="";
+    panel.append(title, visibility, feedback, rows, adRows, batchRows, retry);
+    async function refreshBatches(){
+      batchRows.replaceChildren(element("h3","A/L Batch Management"),
+        element("p","Automatic: new batch on December 1 (year + 3); archive on August 1 of the examination year. Sri Lanka time. An exam-date override replaces the default archive date; existing profiles and study history are retained."));
+      if(!api.examBatches){batchRows.append(element("p","Batch calendar unavailable."));return;}
+      try{
+        const data=await api.examBatches();
+        if(!Array.isArray(data?.batches))throw Error("Batch calendar unavailable.");
+        const readonly=Boolean(api.preview||api.connectedPreview||data.preview);
+        if(readonly)batchRows.append(element("p","Read-only preview. Default calendar shown until the migration is installed."));
+        const next=data.batches.filter(b=>b.status_override==="auto").flatMap(b=>[
+          ...(b.status==="upcoming"?[{date:b.introduced_on,label:"Introduce "+b.year}]:[]),
+          ...(b.status==="active"?[{date:b.exam_date,label:"Archive "+b.year}]:[])
+        ]).filter(x=>x.date>data.as_of).sort((a,b)=>a.date.localeCompare(b.date));
+        batchRows.append(element("p",next.length?"Next automatic change: "+next[0].date+" · "+next[0].label:"No upcoming automatic changes in the displayed calendar."));
+        const message=element("p","");message.setAttribute("role","status");
+        const addRow=element("section",null,"slgrowth-control");
+        const addInfo=element("div");addInfo.append(element("h4","Add new batch"),element("p","Activate a batch early or add a year outside the automatic calendar. Automatic scheduling still applies to other batches."));
+        const addForm=element("div"),year=element("input");year.type="number";year.min="2000";year.max="2199";year.step="1";year.placeholder="Exam year";year.setAttribute("aria-label","New examination batch year");
+        year.value=String(data.batches.find(b=>b.status==="upcoming")?.year||Number(data.as_of.slice(0,4))+3);
+        const add=element("button","Add Batch");add.type="button";add.disabled=year.disabled=readonly;
+        add.onclick=async()=>{
+          const y=Number(year.value);
+          if(!Number.isInteger(y)||y<2000||y>2199){message.textContent="Enter a valid four-digit examination year.";return;}
+          const existing=data.batches.find(b=>b.year===y);
+          if(existing?.status==="active"){message.textContent=y+" is already active.";return;}
+          if(!window.confirm("Activate "+y+" A/L batch now? No student records will be changed."))return;
+          add.disabled=true;
+          try{await api.setExamBatch(y,existing?.date_overridden?existing.exam_date:null,"active");await refreshBatches();}
+          catch(error){message.textContent=error.message||"Could not add batch.";add.disabled=false;}
+        };
+        addForm.append(year,add);addRow.append(addInfo,addForm);batchRows.append(addRow);
+        for(const b of data.batches){
+          const row=element("section",null,"slgrowth-control");
+          const info=element("div");
+          info.append(element("h4",b.year+" A/L · "+b.status),element("p","Introduced "+b.introduced_on+" · Exam/archiving date "+b.exam_date+(b.date_overridden?" (override)":" (default)")));
+          const form=element("div");
+          const date=element("input");date.type="date";date.value=b.date_overridden?b.exam_date:"";date.setAttribute("aria-label",b.year+" exam date override");date.min=(b.year-1)+"-01-01";date.max=(b.year+1)+"-12-31";
+          const state=element("select");state.setAttribute("aria-label",b.year+" batch status override");
+          for(const [value,label] of [["auto","Automatic"],["active","Force active"],["archived","Force archived"]]){const o=element("option",label);o.value=value;state.append(o);}
+          state.value=b.status_override;
+          const save=element("button","Save batch");save.type="button";
+          date.disabled=state.disabled=save.disabled=readonly;
+          save.onclick=async()=>{
+            if(!window.confirm("Save "+b.year+" batch settings? This affects new exam-year selections and active batch rankings, not existing student records."))return;
+            save.disabled=true;try{await api.setExamBatch(b.year,date.value,state.value);await refreshBatches();}
+            catch(error){message.textContent=error.message||"Could not save batch settings.";save.disabled=false;}
+          };
+          form.append(element("p","Exam date override (blank = default)"),date,state,save);
+          if(b.status==="active"){
+            const archive=element("button","Archive Batch","sladmin-danger");archive.type="button";archive.disabled=readonly;
+            archive.onclick=async()=>{
+              if(!window.confirm("Archive "+b.year+" A/L batch? New selections and batch rankings will be disabled. Existing students, accounts, XP and study history are preserved."))return;
+              archive.disabled=save.disabled=true;
+              try{await api.setExamBatch(b.year,b.date_overridden?b.exam_date:null,"archived");await refreshBatches();}
+              catch(error){message.textContent=error.message||"Could not archive batch.";archive.disabled=save.disabled=false;}
+            };
+            form.append(archive);
+          }
+          row.append(info,form);batchRows.append(row);
+        }
+        batchRows.append(message);
+      }catch(error){batchRows.append(element("p",error.message||"Batch calendar unavailable. Install the database migration before activating this feature."));}
+    }
     host.append(panel);
     async function refreshAdvertising(){
       adRows.replaceChildren(element("h3","Advertising publication"),element("p","Control new purchases and renewals. Existing paid campaigns and official admin messages are not cancelled."));
@@ -569,7 +634,7 @@
       visibilityRows.replaceChildren();
       visibilityFeedback.textContent = "Loading dashboard card settings…";
       try {
-        await Promise.all([refresh(true),refreshAdvertising()]);
+        await Promise.all([refresh(true),refreshAdvertising(),refreshBatches()]);
       } catch (error) {
         rows.replaceChildren();
         visibilityFeedback.textContent = "Dashboard card settings unavailable.";

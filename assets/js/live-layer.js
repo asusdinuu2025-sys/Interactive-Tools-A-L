@@ -11,10 +11,9 @@
   const onlineNumber = liveRoot?.querySelector("[data-live-online]");
   const liveStatus = liveRoot?.querySelector("[data-live-status]");
   const countdownYear = liveRoot?.querySelector("[data-cd-year]");
-  const countdownTargets = {
-    "2027": "2027-08-01T00:00:00+05:30",
-    "2028": "2028-08-01T00:00:00+05:30"
-  };
+  const batches=window.StudyLabBatches;
+  let profileYear="", calendarDay="";
+  const activeBatches=()=>batches?batches.active():Array.from(countdownYear?.options||[]).filter(o=>/^\d{4}$/.test(o.value)).map(o=>({year:Number(o.value),exam_date:o.value+"-08-01",date_overridden:false}));
   let countdownTarget = liveRoot?.dataset.countdownTarget;
   let yearPickedManually = false;
 
@@ -47,20 +46,25 @@
 
     const note = liveRoot?.querySelector("[data-countdown-note]");
     if (note) note.textContent = diff <= 0
-      ? "A/L " + (countdownYear?.value || "2027") + " countdown target reached."
+      ? "A/L " + (countdownYear?.value || "") + " countdown target reached."
       : "";
   }
 
   function setCountdownYear(year) {
-    const resolved = year === "2028" ? "2028" : "2027";
-    countdownTarget = countdownTargets[resolved];
-    if (liveRoot) liveRoot.dataset.countdownTarget = countdownTarget;
-    if (countdownYear) {
-      countdownYear.value = resolved;
-      countdownYear.title = "Planning target: 1 August " + resolved +
-        " (not a confirmed official examination date)";
+    if(!countdownYear)return;
+    const rows=activeBatches(), row=rows.find(b=>String(b.year)===String(year))||rows[0];
+    if(batches)batches.selectOptions(countdownYear,"",false,row?String(row.year):"");
+    countdownTarget=row?row.exam_date+"T00:00:00+05:30":null;
+    if(liveRoot)liveRoot.dataset.countdownTarget=countdownTarget||"";
+    if(row){
+      countdownYear.value=String(row.year);
+      countdownYear.title=(row.date_overridden?"Admin-set exam date: ":"Planning target (not an official exam date): ")+row.exam_date;
+      updateCountdown();
+    }else{
+      countdownYear.title="No active exam batch";
+      for(const node of Object.values(countdown))if(node)node.textContent="—";
+      const note=liveRoot?.querySelector("[data-countdown-note]");if(note)note.textContent="No active A/L batch.";
     }
-    updateCountdown();
   }
 
   countdownYear?.addEventListener("change", () => {
@@ -68,29 +72,41 @@
     setCountdownYear(countdownYear.value);
   });
   // Profile defaults are loaded from the existing account service.
-  // A student who selects 2028 at signup sees 2028 automatically, while
-  // missing/Other/2026/2029 values safely default to the 2027 timer.
+  // Choose the profile batch when active, otherwise the next active batch.
   async function syncYearFromProfile() {
     const account = window.StudyLabAccount;
     if (!account?.ready || !account?.getProfile) return;
     try {
       await account.ready;
       const profile = await account.getProfile();
-      if (!yearPickedManually) setCountdownYear(String(profile?.exam_year || ""));
+      profileYear=String(profile?.exam_year||"");
+      if(batches&&countdownYear)await batches.refresh(account.client);
+      if (!yearPickedManually) setCountdownYear(profileYear);
     } catch (error) {
       console.warn("StudyLab countdown profile year unavailable:", error);
     }
   }
   window.addEventListener("studylab-profile-updated", event => {
     yearPickedManually = false;
-    setCountdownYear(String(event.detail?.exam_year || ""));
+    profileYear=String(event.detail?.exam_year||"");
+    setCountdownYear(profileYear);
   });
-  setCountdownYear("2027");
+  setCountdownYear("");
+  if(batches&&countdownYear){
+    calendarDay=batches.localDate();
+    window.addEventListener("studylab-batches-updated",()=>setCountdownYear(yearPickedManually?countdownYear.value:profileYear));
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)void batches.refresh(window.StudyLabAccount?.client);});
+  }
   void syncYearFromProfile();
   window.setInterval(() => {
     if (document.documentElement.dataset.slPhone && !countdown.seconds?.getClientRects().length) return;
+    if(batches&&countdownYear&&batches.localDate()!==calendarDay){
+      calendarDay=batches.localDate();setCountdownYear(yearPickedManually?countdownYear.value:profileYear);
+      void batches.refresh(window.StudyLabAccount?.client,true);
+    }
     updateCountdown();
   }, 1000);
+  if(batches&&countdownYear)window.setInterval(()=>{if(!document.hidden)void batches.refresh(window.StudyLabAccount?.client);},300000);
 
   function showLiveMessage(message) {
     if (liveStatus) liveStatus.textContent = message;
