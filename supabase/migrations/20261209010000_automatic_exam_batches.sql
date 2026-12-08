@@ -173,7 +173,7 @@ grant execute on function public.studylab_own_batch_leaders() to authenticated;
 -- Own active batch membership, limited to public Study Room members.
 -- No arbitrary exam year or unrestricted profile lookup.
 create or replace function public.studylab_own_batch_room_members()
-returns jsonb language sql stable security definer set search_path='' as $
+returns jsonb language sql stable security definer set search_path='' as $$
   with viewer as (
     select p.exam_year from public.studylab_profiles p join auth.users u on u.id=p.id
     where p.id=auth.uid() and not coalesce(u.is_anonymous,false) and p.deleted_at is null
@@ -185,14 +185,14 @@ returns jsonb language sql stable security definer set search_path='' as $
      join auth.users u on u.id=p.id
      where p.exam_year=v.exam_year and p.deleted_at is null and not coalesce(u.is_anonymous,false)),'[]'::jsonb))
     from viewer v),'{}'::jsonb);
-$;
+$$;
 revoke all on function public.studylab_own_batch_room_members() from public,anon,authenticated;
 grant execute on function public.studylab_own_batch_room_members() to authenticated;
 
 create or replace function public.studylab_own_batch_xp_leaderboard(
   p_metric text, p_period text default 'today', p_limit integer default 50
 )
-returns jsonb language plpgsql stable security definer set search_path = '' as $
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
   viewer uuid := (select auth.uid());
   today date := timezone('Asia/Colombo', now())::date;
@@ -266,7 +266,7 @@ begin
   return jsonb_build_object('entries', entries, 'batch_eligible',true,'own',
     case when own_rank is not null then jsonb_build_object('xp', own_score::text, 'rank', own_rank::text) else null end);
 end;
-$;
+$$;
 
 revoke all on function public.studylab_own_batch_xp_leaderboard(text,text,integer) from public,anon,authenticated;
 grant execute on function public.studylab_own_batch_xp_leaderboard(text,text,integer) to authenticated;
