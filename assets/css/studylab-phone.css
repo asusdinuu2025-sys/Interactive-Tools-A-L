@@ -1659,3 +1659,51 @@ html[data-sl-phone] #home-overview .sl-phone-home-goal-track {height:6px;border-
 html[data-sl-phone] #home-overview .sl-phone-home-goal-track > span {display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#36bdeb,#a889f8);transition:width 250ms ease;}
 html[data-sl-phone] #home-overview .sl-phone-home-goal-text {font-size:.68rem;color:var(--ph-muted);text-align:end;}
 @media (prefers-reduced-motion:reduce){html[data-sl-phone] #home-overview .sl-phone-home-goal-track > span {transition:none;}}
+
+/* Full-card personal wallpaper, same 6px acrylic treatment as desktop.
+   Only the image is filtered. Clip at the card radius, never blur foreground text. */
+html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"]) {
+  --ph-text:#f7f9ff;--ph-muted:#f7f9ff;--ph-secondary:#273b59;--ph-border:#aac7f060;
+  --dhd-acrylic-fallback:rgba(23,40,68,.52);
+  --dhd-halo:rgba(12,24,45,.55);
+  position:relative;isolation:isolate;overflow:hidden!important;
+  clip-path:inset(0 round 15px);
+  background:var(--ph-secondary)!important;
+  color:var(--ph-text)!important;
+}
+html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"])[data-dhd-cover-tone="light"] {
+  --ph-text:#101824;--ph-muted:#101824;--ph-secondary:#e8f1fc;--ph-border:#537ca65c;
+  --dhd-acrylic-fallback:rgba(206,225,244,.44);
+  --dhd-halo:rgba(232,245,255,.42);
+}
+html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"])::before {
+  content:"";position:absolute;inset:-14px;z-index:-2;pointer-events:none;
+  background:var(--sl-plus-wallpaper,none) center/cover no-repeat;
+  filter:blur(6px) saturate(1.12);
+}
+html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"])::after {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(135deg,rgba(150,190,246,.08),transparent 60%),var(--dhd-acrylic-tint,var(--dhd-acrylic-fallback));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20);
+}
+html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"]) .sl-phone-home-cover {visibility:hidden;}
+html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"]) .sl-phone-greeting :is(.homepage-greeting-name,.sl-greeting-name-text),html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"]) .sl-phone-today {color:var(--ph-text)!important;}
+html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"]) :is(.sl-phone-home-identity,.sl-phone-study-time,.sl-phone-home-goal,.sl-phone-home-footer,.sl-phone-home-progress h2) {text-shadow:0 1px 3px var(--dhd-halo);}
+html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"]) .sl-phone-home-metrics > div[data-phone-metric] {--metric-accent:var(--metric-dark);}
+html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"])[data-dhd-cover-tone="light"] .sl-phone-home-metrics > div[data-phone-metric] {--metric-accent:var(--metric-light);}
+html[data-sl-phone] #home-overview .sl-phone-home-footer {
+  display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;
+  font-size:clamp(10px,2.9vw,12px);line-height:1.25;flex-wrap:wrap;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-footer .sl-phone-home-occupancy {font-size:inherit;font-weight:500;}
+html[data-sl-phone] #home-overview .sl-phone-home-plus-link {
+  appearance:none;background:none;border:0;border-inline-start:1px solid var(--ph-border);
+  border-radius:0;padding:0 0 0 7px;margin:0;min-height:28px;
+  font:inherit;font-weight:800;color:#d2bcff;white-space:nowrap;cursor:pointer;
+  text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;
+}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-plus-link {color:#6941b1;}
+html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"]) .sl-phone-home-plus-link {color:#e0ccff;}
+html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover]:not([data-plus-cover="default"])[data-dhd-cover-tone="light"] .sl-phone-home-plus-link {color:#52278f;}
+html[data-sl-phone] #home-overview .sl-phone-home-plus-link:is(:hover,:focus-visible) {text-decoration-color:currentColor;}
+html[data-sl-phone] #home-overview:has(#live-study-room-section[hidden]) .sl-phone-home-plus-link {border-inline-start:0;padding-inline-start:0;}

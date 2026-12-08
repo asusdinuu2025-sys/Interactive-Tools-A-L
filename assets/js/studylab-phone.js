@@ -440,13 +440,70 @@
     const isCurrent = (expectedId, revision) => expectedId && id === expectedId &&
       accountRevision === revision && ownId() === expectedId && element.isConnected;
 
+    const coverContrastCache=new Map();
+    const linear=v=>{v=v/255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);};
+    const luminance=rgb=>.2126*linear(rgb[0])+.7152*linear(rgb[1])+.0722*linear(rgb[2]);
+    const mix=(a,b,t)=>a.map((v,i)=>v*(1-t)+b[i]*t);
+    const contrast=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    function coverPalette(pixels){
+      const sorted=pixels.map(luminance).sort((a,b)=>a-b);
+      const avg=pixels.reduce((sum,p)=>sum.map((v,i)=>v+p[i]/pixels.length),[0,0,0]);
+      const light=sorted[Math.floor(sorted.length*.5)]>=.32;
+      const ink=light?[16,24,36]:[247,249,255];
+      const tint=mix(avg,light?[240,247,255]:[12,22,42],light?.48:.60);
+      // Use the actual cover colors as the tint, increasing opacity only as needed
+      // for legibility. Sampling a tiny rescaled image also averages fine details.
+      let opacity=.22;
+      const inkL=luminance(ink);
+      for(;opacity<.90;opacity+=.04){
+        if(pixels.every(p=>contrast(luminance(mix(p,tint,opacity)),inkL)>=4.5))break;
+      }
+      return {tone:light?'light':'dark',tint:'rgba('+tint.map(Math.round).join(',')+','+Math.min(.94,opacity).toFixed(2)+')'};
+    }
+    function resetCoverContrast(){delete element.dataset.dhdCoverTone;element.style.removeProperty('--dhd-acrylic-tint');}
+    function applyCoverContrast(isCurrent){
+      if(!isCurrent())return;
+      const key=element.dataset.plusCover;
+      resetCoverContrast();
+      if(!key||key==='default')return;
+      const computed=getComputedStyle(element);
+      // Reuse the established profile contrast for gradients or browsers without canvas.
+      element.dataset.dhdCoverTone=computed.getPropertyValue('--cover-ink').trim().toLowerCase()==='#101824'?'light':'dark';
+      const wallpaper=computed.getPropertyValue('--sl-plus-wallpaper').trim();
+      const match=/^url\(["']?(\/assets\/img\/profile-wallpapers\/[a-z0-9-]+\.(?:jpg|webp))["']?\)$/.exec(wallpaper);
+      if(!match||!window.Image)return;
+      const path=match[1];
+      if(!coverContrastCache.has(path)){
+        const request=new Promise(resolve=>{
+          const img=new Image();
+          img.onload=()=>{
+            try{
+              const canvas=document.createElement('canvas');canvas.width=24;canvas.height=12;
+              const ctx=canvas.getContext('2d',{willReadFrequently:true});
+              if(!ctx){resolve(null);return;}
+              ctx.drawImage(img,0,0,24,12);
+              const raw=ctx.getImageData(0,0,24,12).data,pixels=[];
+              for(let i=0;i<raw.length;i+=4)pixels.push([raw[i],raw[i+1],raw[i+2]]);
+              resolve(coverPalette(pixels));
+            }catch(_){resolve(null);}
+          };
+          img.onerror=()=>resolve(null);img.src=path;
+        });
+        coverContrastCache.set(path,request);
+      }
+      void coverContrastCache.get(path).then(palette=>{
+        if(!isCurrent()||element.dataset.plusCover!==key||!palette)return;
+        element.dataset.dhdCoverTone=palette.tone;element.style.setProperty('--dhd-acrylic-tint',palette.tint);
+      });
+    }
     function refreshAppearance() {
       const expected = id;
       const revision = accountRevision;
       const latest = ++appearanceRevision;
-      if (!isCurrent(expected, revision)) return;
-      void window.StudyLabPlus?.paintOwnAppearance?.(cover, avatar,
-        () => latest === appearanceRevision && isCurrent(expected, revision)).catch(() => {});
+      const valid = () => latest === appearanceRevision && isCurrent(expected, revision);
+      if (!valid()) return;
+      void Promise.resolve(window.StudyLabPlus?.paintOwnAppearance?.(element, avatar, valid))
+        .then(() => applyCoverContrast(valid)).catch(() => {});
     }
     async function refreshFollows() {
       const expected = id;
@@ -471,6 +528,9 @@
       extrasAt = 0; extrasPending = false; batchUnavailable = false;
       for (const button of accountMetricActions) button.hidden = !next;
       delete cover.dataset.plusCover;
+      delete element.dataset.plusCover;
+      delete element.dataset.plusMotifs;
+      resetCoverContrast();
       delete avatar.dataset.plusFrame;
       delete avatar.dataset.plusActive;
       delete avatar.dataset.slAvatarUser;
@@ -576,8 +636,13 @@
       paintGoal(event.detail);
       if (root.dataset.slPhoneView === 'home') void profileCard.refreshExtras();
     });
-    const currentStudents = make('p', {class: 'sl-phone-home-occupancy', 'data-sl-phone-room-occupancy': ''}, 'Checking live room…');
-    start.append(studyTime, goal, startLink, currentStudents, profileCard.progress);
+    const currentStudents = make('span', {class: 'sl-phone-home-occupancy', 'data-sl-phone-room-occupancy': ''}, 'Checking live room…');
+    const footer = make('div', {class: 'sl-phone-home-footer'});
+    const tryPlus = action('Try StudyLab Plus', () => {
+      if (typeof window.StudyLabPlus?.openStudio === 'function') void window.StudyLabPlus.openStudio('cover');
+    }, 'sl-phone-home-plus-link');
+    footer.append(currentStudents, tryPlus);
+    start.append(studyTime, goal, startLink, footer, profileCard.progress);
     const shortcuts = make('div', {class: 'sl-phone-shortcuts', 'aria-label': 'Study shortcuts'});
     const learnView = window.StudyLabPhoneLearn?.mount({main, openSaved: () => byId('studyQuickButton')?.click()});
     shortcuts.append(iconLink('papers', 'Past Papers', learnView ? '#learn/papers' : 'exam-hub.html', 'sl-phone-tile'),

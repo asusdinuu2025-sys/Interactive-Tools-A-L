@@ -187,9 +187,15 @@ const homePanel = document.querySelector('#home-overview .homepage-overview-pane
 assert.deepEqual([...homePanel.children].map(node => node.id || node.classList[0]), ['sl-phone-study-card','slDiscoveryCarousel','live-study-room','sl-home-intro-row','sl-phone-quick-tools','sl-phone-dashboard']);
 const profileCard = homePanel.firstElementChild;
 assert.deepEqual([...profileCard.children].slice(1).map(node => node.classList[0]), [
-  'sl-phone-home-banner','sl-phone-study-time','sl-phone-home-goal','sl-phone-primary','sl-phone-home-occupancy','sl-phone-home-progress'
+  'sl-phone-home-banner','sl-phone-study-time','sl-phone-home-goal','sl-phone-primary','sl-phone-home-footer','sl-phone-home-progress'
 ]);
 assert.equal(profileCard.querySelector('[data-sl-phone-start]').textContent, 'Start studying now');
+assert.equal(profileCard.querySelector('.sl-phone-home-footer [data-sl-phone-room-occupancy]').textContent,'Checking live room…');
+const phonePlusButton=profileCard.querySelector('.sl-phone-home-plus-link');
+assert.equal(phonePlusButton.textContent,'Try StudyLab Plus');
+let phoneStudioTab=null;
+window.StudyLabPlus={openStudio:tab=>{phoneStudioTab=tab;}};
+phonePlusButton.click();assert.equal(phoneStudioTab,'cover');
 assert.equal(profileCard.querySelector('.sl-phone-home-progress h2').textContent, 'Profile progress');
 assert.equal(profileCard.querySelector('details, summary'), null);
 assert.equal(homePanel.querySelector('.sl-phone-dashboard').open, true);

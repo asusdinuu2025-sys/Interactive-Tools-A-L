@@ -190,8 +190,7 @@ html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) 
 
 /* Desktop personal cover only: real blurred artwork with a colored acrylic tint,
    independent of the system theme. The approved layout and grid sizes stay put. */
-html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"]),html[data-theme="light"][data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"]),independent of the system theme. The approved layout and grid sizes stay put. */
-html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"]),html[data-theme="light"][data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"]) {
+html[data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"]),html[data-theme="light"][data-sl-desktop-home-dashboard]:not([data-sl-phone]):not([data-sl-tablet]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"]),html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"]),html[data-theme="light"][data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"]) {
   --dhd-ink:#f7f9ff;--dhd-muted:#f7f9ff;--dhd-border:#aac7f060;--dhd-tile:#273b59;
   --dhd-acrylic-fallback:rgba(23,40,68,.52);
   --dhd-halo:rgba(12,24,45,.55);
@@ -347,3 +346,10 @@ html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-o
   html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-dhd-left {padding-inline-end:0;}
   html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-dhd-right {padding-inline-start:0;}
 }
+
+/* Clip only the custom wallpaper card; the original rounded panel geometry is unchanged. */
+html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"]) {
+  position:relative;isolation:isolate;overflow:hidden!important;
+  clip-path:inset(0 round 18px);
+}
+html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-desktop-home-dashboard[data-plus-cover]:not([data-plus-cover="default"])::before {filter:blur(6px) saturate(1.12);}
