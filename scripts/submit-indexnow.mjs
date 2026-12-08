@@ -2,10 +2,10 @@ import { pathToFileURL } from "node:url";
 import { readFile } from "node:fs/promises";
 
 const ORIGIN = "https://studylablk.com";
-const KEY = "7f2b9d6c0a4e48fba61c83d590e2a741";
+const KEY = "a4ebe77c7a584bd793e05769d3cb2d25";
 const ENDPOINT = "https://api.indexnow.org/indexnow";
 const KEY_LOCATION = ORIGIN + "/" + KEY + ".txt";
-const PUBLIC_TOP = new Set(["/","/Audio_Books.html","/Telegram_Channels.html","/biology.html","/chemistry.html","/exam-hub.html","/generalenglish.html","/generalknowledge.html","/git.html","/study-tools.html","/lesson-packs.html","/maths.html","/physics.html","/smk-physics-lessons.html","/study-room-guide.html"]);
+const PUBLIC_TOP = new Set(["/","/Audio_Books.html","/Telegram_Channels.html","/biology.html","/chemistry.html","/exam-hub.html","/generalenglish.html","/generalknowledge.html","/git.html","/study-tools.html","/lesson-packs.html","/maths.html","/physics.html","/smk-physics-lessons.html","/study-room-guide.html","/install.html","/login.html","/social.html","/plus.html","/simulations.html"]);
 const TOOL_PATH = /^\/tools\/(?:Biology|Maths|audios|chemistry|physics)\/.+\.html$/;
 const PRIVATE_SEGMENT = /^(?:admin|private|auth|account|profile|test|tests|fixtures|draft|preview|sandbox)(?:[._-]|$)/i;
 

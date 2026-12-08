@@ -23,3 +23,8 @@ test("initial submission or changed URLs, constrained by live sitemap",()=>{
   assert.throws(()=>selectUrls([home,guide],"",false));
   assert.throws(()=>selectUrls([home,guide],"/",true));
 });
+
+test("public entry pages are eligible, account app shells stay excluded",()=>{
+  for(const p of ["login","social","plus","simulations","install"])assert.equal(publicUrl("/"+p+".html"),home+p+".html");
+  assert.throws(()=>publicUrl("/study-room.html"));
+});

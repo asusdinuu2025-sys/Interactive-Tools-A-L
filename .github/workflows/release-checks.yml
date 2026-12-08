@@ -24,6 +24,12 @@ jobs:
           node-version: 22
       - name: Generate public search index
         run: node scripts/generate-search-index.mjs
+      - name: Verify public SEO entry pages
+        run: |
+          node scripts/generate-sitemap.mjs
+          node scripts/sync-brand-icons.mjs
+          node scripts/check-public-seo.mjs
+          node --test scripts/submit-indexnow.test.mjs
       - name: Run release checks
         run: node scripts/release-check.mjs
       - name: Verify owner-approved production admin mode

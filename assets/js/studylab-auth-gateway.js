@@ -205,6 +205,28 @@ function promptEnabled(feature){
 }
 window.StudyLabAuthGateway={open,promptEnabled};
 if(account.startup&&typeof account.startup.then==="function")account.startup.then(async ok=>{
+  // Only explicit public-entry requests on the top-level homepage.
+  // Never override an OAuth return or an account startup error.
+  if(window.parent===window && /^\/(?:index\.html)?$/i.test(location.pathname) &&
+     !account.getAuthReturn?.() && !account.getStartupError?.()){
+    const url=new URL(location.href);
+    const entry=url.searchParams.get("entry");
+    if(["login","signup","plus"].includes(entry)){
+      url.searchParams.delete("entry");
+      try{history.replaceState(history.state,"",url.pathname+url.search+url.hash);}catch(_){}
+      const user=account.getUser?.();
+      if(entry==="plus"){
+        if(user?.id){void window.StudyLabPlus?.open();return;}
+        window.addEventListener("studylab-home-entered",()=>{
+          if(account.getUser?.()?.id)void window.StudyLabPlus?.open();
+        },{once:true});
+        open();
+        return;
+      }
+      if(!user?.id||user.is_anonymous){open(entry);return;}
+      if(ok)return;
+    }
+  }
   if(ok&&!account.getAuthReturn?.())return;
   if(!account.getAuthReturn?.()&&!account.getStartupError?.() &&
       /^\/(?:index\.html)?$/i.test(location.pathname) &&

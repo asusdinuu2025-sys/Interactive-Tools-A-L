@@ -1,7 +1,19 @@
 [build]
-  command = "node scripts/generate-admin-config.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-search-index.mjs && node scripts/sync-page-boot.mjs && node scripts/sync-brand-icons.mjs && node scripts/bundle-styles.mjs"
+  command = "node scripts/generate-admin-config.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-search-index.mjs && node scripts/sync-page-boot.mjs && node scripts/sync-brand-icons.mjs && node scripts/bundle-styles.mjs && node scripts/check-public-seo.mjs"
   publish = "."
   ignore = "bash ./scripts/netlify-ignore.sh"
+
+[[headers]]
+  for = "/favicon.ico"
+  [headers.values]
+    Content-Type = "image/x-icon"
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/assets/icon/studylab-192.png"
+  [headers.values]
+    Content-Type = "image/png"
+    Cache-Control = "public, max-age=86400"
 
 [[headers]]
   for = "/sitemap.xml"
