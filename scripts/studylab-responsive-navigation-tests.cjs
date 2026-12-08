@@ -82,7 +82,7 @@ async function checkTabletTransition(){
   const socialShortcut=d.querySelector(".sl-feed-floating-shortcut");
   const content=layout.querySelector(".sl-home-content");
   const backdrop=layout.querySelector(".sl-feed-backdrop");
-  const continueCard=d.querySelector(".slws-home-continue");
+  assert.equal(d.querySelector(".slws-home-continue"),null);
   const stream=social.querySelector(".sl-feed-stream");
   const composer=social.querySelector(".sl-feed-compose");
   const editor=composer.querySelector(".sl-feed-editor");
@@ -117,7 +117,7 @@ async function checkTabletTransition(){
   transition("tablet",820,1180);
   assert.equal(rail.querySelector("#studylabPetLauncher"),pet);
   assert.ok(rail.contains(socialShortcut));
-  assert.equal(continueCard.parentElement.className,"sl-home-intro-row");
+  assert.equal(d.querySelector(".slws-home-continue"),null);
   assert.equal(social.dataset.phoneFeed,"true");
   assert.equal(social.getAttribute("aria-hidden"),"false");
   assert.equal(content.inert,true);
@@ -134,7 +134,7 @@ async function checkTabletTransition(){
   transition("desktop",1920,1080);
   assert.equal(rail.querySelector("#studylabPetLauncher"),pet);
   assert.equal(socialShortcut.parentElement,d.body);
-  assert.equal(continueCard.parentElement.className,"sl-home-intro-copy");
+  assert.equal(d.querySelector(".slws-home-continue"),null);
   assert.equal(social.hasAttribute("data-phone-feed"),false);
   assert.equal(social.getAttribute("aria-hidden"),"false");
   assert.equal(content.inert,false);
@@ -145,7 +145,7 @@ async function checkTabletTransition(){
   assert.equal(editor.textContent,"Keep this unfinished post");
   assert.equal(stream.scrollTop,165);
   assert.equal(reads,2);
-  assert.equal(d.querySelectorAll(".slws-home-continue").length,1);
+  assert.equal(d.querySelectorAll(".slws-home-continue").length,0);
   assert.equal(d.querySelectorAll(".sl-feed-compose").length,1);
 }
 

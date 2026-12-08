@@ -75,19 +75,9 @@ if(d.readyState==="loading")d.addEventListener("DOMContentLoaded",resumePanel,{o
 
 function mountQuick(panel){if(panel.querySelector(".slws-quick-extra"))return;const c=E("section",null,"study-quick-section slws-continue"),list=E("div");list.dataset.slwsContinue="";c.append(E("div","Continue activity","study-quick-section-title"),list);panel.insertBefore(c,panel.querySelector(".study-quick-progress"));const extra=E("section",null,"study-quick-section slws-quick-extra"),s=E("details"),n=E("details");s.append(E("summary","Workspace settings"));settings(s);n.dataset.slwsNotes="";n.append(E("summary","Quick Notes"));notes(n);extra.append(s,n);panel.append(extra);refreshContinue();}
 function mountHome(){
- const copy=d.querySelector(".sl-home-intro-copy");
- if(!copy)return;
- const row=copy.closest(".sl-home-intro-row")||copy;
- const tablet=d.documentElement.hasAttribute("data-sl-tablet")&&!d.documentElement.hasAttribute("data-sl-phone");
- const existing=row.querySelector(".slws-home-continue");
- if(existing){
-  if(tablet&&row!==copy&&existing.parentNode!==row)copy.after(existing);
-  else if(!tablet&&existing.parentNode!==copy)copy.append(existing);
-  return;
- }
- const h=E("div",null,"slws-home-continue");h.dataset.slwsContinue="";h.hidden=true;
- if(tablet&&row!==copy)copy.after(h);else copy.append(h);
- refreshContinue();
+ // Home no longer shows Continue activity on any device. Keep the public
+ // hook for older callers and clean up any previous Home instance on resize.
+ d.querySelectorAll(".slws-home-continue").forEach(host=>host.remove());
 }
 function mountRoom(panel,tasks){
  if(!panel||!tasks||panel.querySelector("#slStudyWorkspace"))return;
