@@ -103,6 +103,11 @@ for(const [width,height,touch,expected] of [[1440,900,false,true],[1920,1080,fal
     assert.deepEqual([...doc.querySelectorAll('.sl-dhd-batch-leader .sl-home-rank-kicker')].map(n=>n.textContent),['TODAY','THIS WEEK']);
     assert.ok([...doc.querySelectorAll('.sl-dhd-batch-leader small')].every(n=>n.textContent==='Sign in to view batch leaders'));
     assert.equal(doc.querySelector('.sl-dhd-rank-panel').parentElement,parent.firstElementChild);
+    assert.equal(doc.querySelector('.sl-dhd-footer .sl-dhd-occupancy').textContent,'Checking live room…');
+    const plusButton=doc.querySelector('.sl-dhd-footer .sl-dhd-plus-link');
+    assert.equal(plusButton.textContent,'Try StudyLab Plus');
+    let studioTab=null;w.StudyLabPlus={openStudio:tab=>{studioTab=tab;}};
+    plusButton.click();assert.equal(studioTab,'cover');
     doc.documentElement.dataset.slLayout='tablet';doc.documentElement.dataset.slTablet='true';
     w.dispatchEvent(new w.Event('studylab:layout-change'));
     assert.equal(doc.querySelector('.sl-desktop-home-dashboard'),null);

@@ -28,7 +28,10 @@
   const goal=el('div','sl-dhd-goal'), goalLabel=el('div','sl-dhd-goal-label'), goalText=el('strong',null,'Set a study target');goalLabel.append(el('span',null,'Study session target'),goalText);
   const bar=el('div','sl-dhd-bar'), fill=el('span');bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','Study session target progress');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow','0');bar.append(fill);goal.append(goalLabel,bar);
   const start=el('a','sl-dhd-start','Start studying now');start.href=roomLink('timerSection');
-  const occupancy=el('p','sl-dhd-occupancy','Checking live room…');left.append(identity,tracked,goal,start,occupancy);
+  const footer=el('div','sl-dhd-footer'),occupancy=el('span','sl-dhd-occupancy','Checking live room…');
+  const plusLink=el('button','sl-dhd-plus-link','Try StudyLab Plus');plusLink.type='button';
+  plusLink.addEventListener('click',()=>{if(typeof window.StudyLabPlus?.openStudio==='function')void window.StudyLabPlus.openStudio('cover');});
+  footer.append(occupancy,plusLink);left.append(identity,tracked,goal,start,footer);
   const right=el('div','sl-dhd-right'), grid=el('div','sl-dhd-grid'), title=el('h2',null,'Profile progress');right.append(title,grid);
   const values=new Map(), tiles=new Map();
   for(const [key,label,path] of metrics){
@@ -97,10 +100,69 @@
     goalText.textContent=target?format(elapsed)+' / '+format(target)+' · '+percent+'%':'Set a study target';
     start.textContent=matching&&state.available&&state.active?'Return to study session':'Start studying now';
   }
+  // Only the desktop dashboard is sampled. Wallpaper assets are local, predefined
+  // Plus covers; no user profile images, remote images, or extra database reads.
+  const coverContrastCache=new Map();
+  const linear=v=>{v=v/255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);};
+  const luminance=rgb=>.2126*linear(rgb[0])+.7152*linear(rgb[1])+.0722*linear(rgb[2]);
+  const mix=(a,b,t)=>a.map((v,i)=>v*(1-t)+b[i]*t);
+  const contrast=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+  function coverPalette(pixels){
+    const sorted=pixels.map(luminance).sort((a,b)=>a-b);
+    const avg=pixels.reduce((sum,p)=>sum.map((v,i)=>v+p[i]/pixels.length),[0,0,0]);
+    const light=sorted[Math.floor(sorted.length*.5)]>=.32;
+    const ink=light?[16,24,36]:[247,249,255];
+    const tint=mix(avg,light?[240,247,255]:[12,22,42],light?.48:.60);
+    // Use the actual cover colors as the tint, increasing opacity only as needed
+    // for legibility. Sampling a tiny rescaled image also averages fine details.
+    let opacity=.22;
+    const inkL=luminance(ink);
+    for(;opacity<.90;opacity+=.04){
+      if(pixels.every(p=>contrast(luminance(mix(p,tint,opacity)),inkL)>=4.5))break;
+    }
+    return {tone:light?'light':'dark',tint:'rgba('+tint.map(Math.round).join(',')+','+Math.min(.94,opacity).toFixed(2)+')'};
+  }
+  function resetCoverContrast(){delete hero.dataset.dhdCoverTone;hero.style.removeProperty('--dhd-acrylic-tint');}
+  function applyCoverContrast(isCurrent){
+    if(!isCurrent())return;
+    const key=hero.dataset.plusCover;
+    resetCoverContrast();
+    if(!key||key==='default')return;
+    const computed=getComputedStyle(hero);
+    // Reuse the established profile contrast for gradients or browsers without canvas.
+    hero.dataset.dhdCoverTone=computed.getPropertyValue('--cover-ink').trim().toLowerCase()==='#101824'?'light':'dark';
+    const wallpaper=computed.getPropertyValue('--sl-plus-wallpaper').trim();
+    const match=/^url\(["']?(\/assets\/img\/profile-wallpapers\/[a-z0-9-]+\.(?:jpg|webp))["']?\)$/.exec(wallpaper);
+    if(!match||!window.Image)return;
+    const path=match[1];
+    if(!coverContrastCache.has(path)){
+      const request=new Promise(resolve=>{
+        const img=new Image();
+        img.onload=()=>{
+          try{
+            const canvas=d.createElement('canvas');canvas.width=24;canvas.height=12;
+            const ctx=canvas.getContext('2d',{willReadFrequently:true});
+            if(!ctx){resolve(null);return;}
+            ctx.drawImage(img,0,0,24,12);
+            const raw=ctx.getImageData(0,0,24,12).data,pixels=[];
+            for(let i=0;i<raw.length;i+=4)pixels.push([raw[i],raw[i+1],raw[i+2]]);
+            resolve(coverPalette(pixels));
+          }catch(_){resolve(null);}
+        };
+        img.onerror=()=>resolve(null);img.src=path;
+      });
+      coverContrastCache.set(path,request);
+    }
+    void coverContrastCache.get(path).then(palette=>{
+      if(!isCurrent()||hero.dataset.plusCover!==key||!palette)return;
+      hero.dataset.dhdCoverTone=palette.tone;hero.style.setProperty('--dhd-acrylic-tint',palette.tint);
+    });
+  }
   function appearance(){
     const expected=id,rev=revision,serial=++appearanceRevision;
     if(!expected||!current(expected,rev))return;
-    void window.StudyLabPlus?.paintOwnAppearance?.(hero,avatar,()=>serial===appearanceRevision&&current(expected,rev)).catch(()=>{});
+    const valid=()=>serial===appearanceRevision&&current(expected,rev);
+    void Promise.resolve(window.StudyLabPlus?.paintOwnAppearance?.(hero,avatar,valid)).then(()=>applyCoverContrast(valid)).catch(()=>{});
   }
   async function refresh(force=false){
     const expected=id,rev=revision;
@@ -133,7 +195,7 @@
     const next=own();
     if(id!==next){
       id=next;revision++;appearanceRevision++;pending=false;lastRead=0;
-      delete hero.dataset.plusCover;delete hero.dataset.plusMotifs;
+      delete hero.dataset.plusCover;delete hero.dataset.plusMotifs;resetCoverContrast();
       delete avatar.dataset.plusActive;delete avatar.dataset.plusFrame;delete avatar.dataset.slAvatarUser;delete avatar.dataset.slAvatarUrl;
       avatar.classList.remove('sl-avatar-has-image');avatar.replaceChildren(svg(avatarPath));
       year.hidden=true;year.textContent='';resetBatch();for(const [key] of metrics)set(key,'—');
