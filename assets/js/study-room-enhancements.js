@@ -14,6 +14,8 @@ function init(){
    const themeKey='studylab-room-appearance-v1',modeKey='studylab-study-room-mode-choice-v2',legacySharedModeKey='studylab-room-mode-v1';
    let savedTheme='midnight-blue',savedMode='system';
    try{const value=localStorage.getItem(themeKey);if(allowed.has(value))savedTheme=value;else if(legacy[value])savedTheme=legacy[value];const explicitMode=localStorage.getItem(modeKey);const olderRoomMode=value?localStorage.getItem(legacySharedModeKey):null;const mode=explicitMode||olderRoomMode;if(['light','dark','system'].includes(mode))savedMode=mode;}catch(_){}
+   const mobileRoom=document.documentElement.hasAttribute('data-sl-phone');
+   if(mobileRoom){const mode=document.documentElement.dataset.themeMode;if(['light','dark','system'].includes(mode))savedMode=mode;}
    const modeButtons=[...document.querySelectorAll('[data-room-mode-choice]')];
     const glowStyle=document.createElement("style");
     glowStyle.textContent='.room-avatar.slr-neon-avatar{position:relative!important;isolation:isolate;overflow:visible!important;border-radius:50%!important;aspect-ratio:1/1} .room-avatar.slr-neon-avatar>svg{display:block;width:72%;height:72%;overflow:visible;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round} .room-avatar.slr-neon-avatar:after{content:"";position:absolute;z-index:2;inset:-5px;border:2px solid var(--slr-neon-dark,#45ddff);border-radius:50%;background:transparent;box-sizing:border-box;filter:drop-shadow(0 0 3px var(--slr-neon-dark,#45ddff)) drop-shadow(0 0 7px color-mix(in srgb,var(--slr-neon-dark,#45ddff) 55%,transparent));pointer-events:none} html[data-theme="light"] .room-avatar.slr-neon-avatar:after,body[data-room-mode="light"] .room-avatar.slr-neon-avatar:after{border-color:var(--slr-neon-light,#087da0);filter:drop-shadow(0 0 3px var(--slr-neon-light,#087da0)) drop-shadow(0 0 6px color-mix(in srgb,var(--slr-neon-light,#087da0) 45%,transparent))}';
@@ -27,7 +29,7 @@ function init(){
     root.dataset.roomMode=effective;
     root.dataset.roomModeChoice=choice;
     modeButtons.forEach(button=>{const selected=button.dataset.roomModeChoice===choice;button.setAttribute('aria-pressed',String(selected));button.classList.toggle('is-selected',selected);});
-    if(save){try{localStorage.setItem(modeKey,choice);}catch(_){}}
+    if(save&&!mobileRoom){try{localStorage.setItem(modeKey,choice);}catch(_){}}
     document.dispatchEvent(new CustomEvent('studylab:room-mode-change',{detail:{mode:choice,effective}}));
    };
    const applyTheme=(value,announce=false)=>{
@@ -66,7 +68,7 @@ function init(){
     if(event.key===doodlesKey)applyDoodles(event.newValue!=='off',false);
    });
    modeButtons.forEach(button=>button.addEventListener('click',()=>applyMode(button.dataset.roomModeChoice)));
-   window.addEventListener('storage',event=>{if(event.key===modeKey&&['light','dark','system'].includes(event.newValue))applyMode(event.newValue,false);});
+   window.addEventListener('storage',event=>{if(!mobileRoom&&event.key===modeKey&&['light','dark','system'].includes(event.newValue))applyMode(event.newValue,false);});
    if(systemQuery&&typeof systemQuery.addEventListener==='function')systemQuery.addEventListener('change',()=>{if(root.dataset.roomModeChoice==='system')applyMode('system',false);});
    trigger.addEventListener('click',()=>{const opening=menu.hidden;menu.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));});
    menu.querySelectorAll('[data-room-theme-choice]').forEach(option=>option.addEventListener('click',()=>{applyTheme(option.dataset.roomThemeChoice,true);close();trigger.focus();}));

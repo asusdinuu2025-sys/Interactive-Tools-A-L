@@ -338,6 +338,24 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     assert.equal(sync().status,0);
     assert.equal(read(path.join(temp,'index.html')),firstRender,
       'running loader injection twice must never duplicate markup');
+    const syncedRoom=read(path.join(temp,'study-room.html'));
+    const bootOverlay=source=>source.match(/<!-- StudyLab boot overlay:[\s\S]*?<!-- \/StudyLab boot overlay -->/)?.[0];
+    assert.equal(bootOverlay(syncedRoom),bootOverlay(read('study-room.html')),'same room loader in source and deployment');
+    assert.equal((syncedRoom.match(/class="sl-room-equation-boot"/g)||[]).length,1);
+    assert.equal((syncedRoom.match(/id="sl-room-equation-boot-style"/g)||[]).length,1);
+    assert.equal((syncedRoom.match(/id="sl-boot-loader"/g)||[]).length,1);
+    assert.equal((syncedRoom.match(/class="sl-boot-ring"/g)||[]).length,4,'direct mobile room retains original rings');
+    assert.equal((bootOverlay(syncedRoom).match(/class="sl-eq-fragment"/g)||[]).length,6);
+    assert.match(bootOverlay(syncedRoom),/Assembling your study space/);
+    assert.match(syncedRoom,/html\[data-studylab-room\]:not\(\[data-sl-phone\]\) #sl-boot-loader > \.sl-room-equation-boot/);
+    const roomDoc=new JSDOM(syncedRoom).window.document;
+    const approved=read('assets/js/studylab-phone.js').match(/assembly\.innerHTML = `(<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" class="sl-phone-equation-scene"[\s\S]*?<\/svg>)`;/)?.[1];
+    assert.ok(approved,'approved phone scene present');
+    assert.equal(roomDoc.querySelector('.sl-room-equation-boot svg').outerHTML,new JSDOM(approved).window.document.querySelector('svg').outerHTML,'wide loader uses identical SVG geometry');
+    for(const page of pages.filter(x=>x!=='study-room.html')){
+      const source=read(path.join(temp,page));
+      assert.ok(!source.includes('id="sl-room-equation-boot-style"'),page+' keeps existing boot visual');
+    }
 
     for (const page of pages) {
       const source = read(page).replace(/\r\n/g, '\n');

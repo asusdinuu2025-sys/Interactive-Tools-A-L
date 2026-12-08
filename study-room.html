@@ -170,6 +170,50 @@ html.sl-first-intro #sl-boot-loader {
   #sl-boot-loader::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 </style>
+<style id="sl-room-equation-boot-style">/* Study Room entry only. Keep the existing boot overlay and lifecycle. */
+#sl-boot-loader > .sl-room-equation-boot {display:none;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader > :is(.sl-boot-orbits,.sl-boot-name) {display:none;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader > .sl-room-equation-boot {
+  display:grid;justify-items:center;gap:18px;text-align:center;position:relative;z-index:2;
+  width:min(100%,360px);padding:16px;box-sizing:border-box;
+  font-family:"Segoe UI",Arial,sans-serif;
+}
+/* Equation Assembly: balanced 240-unit scene; responsive size but fixed
+   internal anchors. Only loader elements animate, never the room itself. */
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-phone-equation-assembly {
+  --eq-cyan:#72d6ef;--eq-violet:#b4a0ff;--eq-formula:#b8c9eb;
+  width:min(272px,62vw,42dvh);aspect-ratio:1;max-width:100%;color:var(--eq-formula);
+}
+html[data-studylab-room]:not([data-sl-phone])[data-theme="light"] #sl-boot-loader .sl-room-equation-boot .sl-phone-equation-assembly {
+  --eq-cyan:#167d9a;--eq-violet:#7053bd;--eq-formula:#435e91;
+}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-phone-equation-scene {display:block;width:100%;height:100%;overflow:hidden;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-cyan {stop-color:var(--eq-cyan);}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-violet {stop-color:var(--eq-violet);}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-aura-center {stop-color:var(--eq-violet);stop-opacity:.19;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-aura-edge {stop-color:var(--eq-violet);stop-opacity:0;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-mark {fill:currentColor;font:500 13px "Segoe UI",Arial,sans-serif;text-anchor:middle;dominant-baseline:middle;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-fragment {animation:sl-room-boot-eq-assemble 2.8s var(--eq-delay) ease-in-out infinite;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-trace {transform-origin:120px 120px;animation:sl-room-boot-eq-orbit 3.2s linear infinite;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-eq-core {transform-origin:120px 120px;animation:sl-room-boot-eq-core 2.8s ease-in-out infinite;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-phone-equation-copy {display:grid;justify-items:center;gap:8px;max-width:340px;line-height:1.4;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-phone-equation-copy strong {font-size:clamp(18px,2.5vw,22px);font-weight:700;}
+html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot .sl-phone-equation-copy span {font-size:13px;color:inherit;opacity:.78;}
+@keyframes sl-room-boot-eq-assemble {
+  0%,100% {opacity:.42;transform:translate(var(--eq-x),var(--eq-y));}
+  36%,75% {opacity:1;transform:translate(0,0);}
+}
+@keyframes sl-room-boot-eq-orbit {to{transform:rotate(360deg)}}
+@keyframes sl-room-boot-eq-core {0%,100%{transform:scale(.96);opacity:.88}45%,75%{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment,.sl-eq-trace,.sl-eq-core){animation:none;transform:none;opacity:1;}
+}
+html[data-studylab-room]:not([data-sl-phone])[data-sl-lite="on"] #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment,.sl-eq-trace,.sl-eq-core),
+html[data-studylab-room]:not([data-sl-phone])[data-sl-performance="lite"] #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment,.sl-eq-trace,.sl-eq-core){animation:none!important;transform:none;opacity:1;}
+
+/* Hidden/released overlays must not keep animations running. */
+html:not(.sl-booting) #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment,.sl-eq-trace,.sl-eq-core) {animation:none!important;}
+</style>
 <script>/* Inlined in the page head: apply theme and select the correct StudyLab loading scene. */
 (function () {
   'use strict';
@@ -243,8 +287,25 @@ html.sl-first-intro #sl-boot-loader {
 })();
 </script>
 <!-- /StudyLab early appearance/loading --><meta name="viewport" content="width=device-width, initial-scale=1">
-  <script src="assets/js/studylab-layout.js?v=2" data-sl-layout-stable-shell></script>
-  <script src="assets/js/studylab-phone.js?v=20" defer></script>
+  <script src="assets/js/studylab-layout.js?v=2-room-mobile-equation" data-sl-layout-stable-shell></script>
+  <script>
+  /* Mobile room inherits Home before styles and body paint. */
+  (function(){
+    var root=document.documentElement;if(!root.hasAttribute('data-sl-phone'))return;
+    var mode=null, effective=null;
+    try{
+      if(window.parent!==window&&new URLSearchParams(location.search).get('phoneEmbed')==='1'){
+        var parentRoot=window.parent.document.documentElement;
+        mode=parentRoot.dataset.themeMode;effective=parentRoot.dataset.theme;
+      }
+      if(!mode)mode=localStorage.getItem('studylab-room-mode-v1')||localStorage.getItem('etools-theme');
+    }catch(_){}
+    if(!['light','dark','system'].includes(mode))mode='dark';
+    if(!['light','dark'].includes(effective))effective=mode==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):mode;
+    root.dataset.theme=effective;root.dataset.themeMode=mode;
+  })();
+  </script>
+  <script src="assets/js/studylab-phone.js?v=26-equation-assembly" defer></script>
   <meta name="theme-color" content="#0b1220">
 <title>Live Study Room | StudyLab</title>
   <meta name="robots" content="noindex, follow">
@@ -480,6 +541,48 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
     <img class="sl-boot-icon" src="assets/icon/studylab-192.png?v=sl-infinity-20261127" width="104" height="104" alt="" decoding="async" fetchpriority="high">
   </div>
   <strong class="sl-boot-name">StudyLab</strong>
+  <div class="sl-room-equation-boot">
+    <div class="sl-phone-equation-assembly" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" class="sl-phone-equation-scene" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="sl-eq-energy" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" class="sl-eq-cyan"/><stop offset="100%" class="sl-eq-violet"/></linearGradient>
+    <radialGradient id="sl-eq-aura"><stop offset="0%" class="sl-eq-aura-center"/><stop offset="100%" class="sl-eq-aura-edge"/></radialGradient>
+  </defs>
+  <circle cx="120" cy="120" r="64" fill="url(#sl-eq-aura)"/>
+  <g class="sl-eq-orbit" fill="none"><circle cx="120" cy="120" r="49" stroke="currentColor" opacity=".17"/><circle class="sl-eq-trace" cx="120" cy="120" r="49" stroke="url(#sl-eq-energy)" stroke-width="1.6" stroke-linecap="round" pathLength="100" stroke-dasharray="24 76"/></g>
+  <g class="sl-eq-connector" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-dasharray="2 4" opacity=".32">
+    <path d="M120 49V68"/><path d="M49 88L78 99"/><path d="M191 88L162 99"/><path d="M49 162L78 141"/><path d="M191 162L162 141"/><path d="M120 190V172"/>
+  </g>
+  <g class="sl-eq-mark sl-eq-mark-top" transform="translate(120 36)"><g class="sl-eq-fragment" style="--eq-x:0px;--eq-y:9px;--eq-delay:0ms"><text y="0">∫ f(x) dx</text></g></g>
+  <g class="sl-eq-mark" transform="translate(40 78)"><g class="sl-eq-fragment" style="--eq-x:8px;--eq-y:5px;--eq-delay:120ms"><text y="0">F = ma</text></g></g>
+  <g class="sl-eq-mark" transform="translate(200 78)"><g class="sl-eq-fragment" style="--eq-x:-8px;--eq-y:5px;--eq-delay:240ms"><text y="0">E = hf</text></g></g>
+  <g class="sl-eq-mark" transform="translate(40 174)"><g class="sl-eq-fragment" style="--eq-x:8px;--eq-y:-5px;--eq-delay:360ms"><text y="0">sin θ</text></g></g>
+  <g class="sl-eq-mark" transform="translate(200 174)"><g class="sl-eq-fragment" style="--eq-x:-8px;--eq-y:-5px;--eq-delay:480ms"><text y="0">λ = h/p</text></g></g>
+  <g class="sl-eq-mark" transform="translate(120 206)"><g class="sl-eq-fragment" style="--eq-x:0px;--eq-y:-9px;--eq-delay:600ms"><text y="0">Σ</text></g></g>
+  <g class="sl-eq-core"><g transform="translate(86 86) scale(.1416666667)"><defs>
+<linearGradient id="sl-eq-royal" gradientUnits="userSpaceOnUse" x1="218" y1="118" x2="364" y2="510">
+<stop offset=".32" stop-color="#081780" stop-opacity="0"/><stop offset=".60" stop-color="#0818a0" stop-opacity=".24"/>
+<stop offset=".85" stop-color="#0821dc" stop-opacity=".83"/><stop offset="1" stop-color="#082afa"/>
+</linearGradient>
+<radialGradient id="sl-eq-upper" gradientUnits="userSpaceOnUse" cx="0" cy="18" r="328">
+<stop stop-color="#0b2391" stop-opacity=".87"/><stop offset="1" stop-color="#0b2391" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="sl-eq-matte" gradientUnits="userSpaceOnUse" x1="138" y1="140" x2="362" y2="358">
+<stop stop-color="#fff5e1"/><stop offset=".42" stop-color="#efeee7"/><stop offset="1" stop-color="#afc4df"/>
+</linearGradient>
+<linearGradient id="sl-eq-ring" gradientUnits="userSpaceOnUse" x1="80" y1="63" x2="412" y2="415">
+<stop stop-color="#e2ecf7"/><stop offset="1" stop-color="#b1c7e0"/>
+</linearGradient>
+</defs>
+<rect width="480" height="480" rx="106" fill="#06063b"/><rect width="480" height="480" rx="106" fill="url(#sl-eq-upper)"/><rect width="480" height="480" rx="106" fill="url(#sl-eq-royal)"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M240 244 C193 195 161 169 117 169 C72 169 38 201 38 244 C38 287 72 319 117 319 C161 319 193 293 240 244 C287 195 319 169 363 169 C408 169 442 201 442 244 C442 287 408 319 363 319 C319 319 287 293 240 244Z" stroke="#607ba7" stroke-width="15" opacity=".77"/><path d="M229 166 C208 137 171 133 145 145 C120 157 109 185 124 207 C140 230 179 233 209 249 C238 264 250 287 237 309 C221 333 185 337 157 326 C134 317 120 301 112 284" stroke="url(#sl-eq-matte)" stroke-width="25"/><path d="M271 144 V324 H362" stroke="url(#sl-eq-matte)" stroke-width="25"/></g></g></g>
+</svg>
+    </div>
+    <div class="sl-phone-equation-copy">
+      <strong>Assembling your study space…</strong>
+      <span>Preparing timer, tasks, ranks and live room</span>
+    </div>
+  </div>
 </div>
 <!-- /StudyLab boot overlay -->
 <script>
@@ -672,7 +775,7 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
 <script src="assets/js/studylab-guardian-check.js?v=live-v1-post-preview-dialog-v3"></script>
   <script src="assets/js/chat.js?v=guardian-live-v1-instant-v1-post-preview-notify-v6-plus-9-controls-polish1-default-on-overlay-fix-account-focus-v1"></script>
 
-<script src="assets/js/study-room-enhancements.js?v=20261114-system-polish-v1-sl-xp-v1"></script>
+<script src="assets/js/study-room-enhancements.js?v=20261114-system-polish-v1-sl-xp-v2-mobile-mode"></script>
 <script src="assets/js/study-room-analytics.js?v=20261116-final-production-v1-workspace-v1-plus-9-sl-xp-v1-study-metrics-manual-v3-pet-life-v2-phone-v1"></script>
 <script src="assets/js/study-room-manual.js?v=manual-v3-switch-v2-phone-notice"></script>
 <script src="assets/js/studylab-pet-layer.js?v=pet-layer-v1" defer></script>
