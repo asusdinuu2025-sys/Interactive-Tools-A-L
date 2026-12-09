@@ -1,5 +1,5 @@
 [build]
-  command = "node scripts/generate-admin-config.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-search-index.mjs && node scripts/sync-page-boot.mjs && node scripts/sync-brand-icons.mjs && node scripts/bundle-styles.mjs && node scripts/check-public-seo.mjs"
+  command = "node scripts/generate-admin-config.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-search-index.mjs && node scripts/sync-page-boot.mjs && node scripts/sync-brand-icons.mjs && node scripts/bundle-styles.mjs && node scripts/check-public-seo.mjs && node scripts/version-assets.mjs"
   publish = "."
   ignore = "bash ./scripts/netlify-ignore.sh"
 
@@ -66,6 +66,22 @@
 
 [[headers]]
   for = "/*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# Pretty URLs must revalidate just like explicit .html paths.
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/study-room"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/index"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 

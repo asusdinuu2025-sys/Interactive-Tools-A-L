@@ -54,6 +54,7 @@ window.StudyLabAccount = {
         case 'studylab_xp_totals': return {data: {[own]: '44'}};
         case 'studylab_xp_tasks': return {data: [{id:'task1',done:true},{id:'task2',done:false},{id:'task3',done:true}]};
         case 'studylab_own_batch_study_ranks': return {data: {exam_year:'2027',daily_rank:1,weekly_rank:2}};
+        case 'studylab_own_batch_leaders': return {data: {exam_year:'2027',daily_leader:{display_name:'Asha',seconds:3600},weekly_leader:{display_name:'Zara',seconds:7200}}};
         case 'studylab_profile_study_seconds': return trackedResult ? {data: '8700'}
           : new Promise(resolve => { trackedResult = resolve; });
         default: throw Error('Unexpected RPC: ' + name);
@@ -93,7 +94,10 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   assert.equal(occupancy.textContent, '1 student studying now');
   assert.equal(start.textContent, 'Start studying now');
   assert.equal(rank.parentElement.hidden, true);
-  assert.equal(reads.some(([name]) => /xp_totals|study_seconds/.test(name)), false);
+  assert.equal(reads.some(([name]) => /xp_totals|study_seconds|own_batch_leaders/.test(name)), false);
+  const batchPanel = document.querySelector('.sl-phone-batch-rank-panel');
+  assert.ok(batchPanel);
+  assert.ok([...batchPanel.querySelectorAll('small')].every(n=>n.textContent==='Sign in to view batch leaders'));
 
   currentUser = {id: own, is_anonymous: false};
   for (const listener of authListeners) listener('SIGNED_IN', {user: currentUser});
@@ -102,6 +106,11 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   assert.equal(rank.textContent, '#2');
   assert.equal(metric('Daily Rank').querySelector('dd').textContent, '#2');
   assert.equal(metric('Batch Daily Rank').querySelector('dd').textContent, '#1');
+  assert.equal(batchPanel.querySelector('h2').textContent,'Batch Rank · 2027 A/L');
+  assert.deepEqual([...batchPanel.querySelectorAll('strong')].map(n=>n.textContent),['Asha','Zara']);
+  assert.deepEqual([...batchPanel.querySelectorAll('.sl-home-rank-kicker')].map(n=>n.textContent),['TODAY · #1','THIS WEEK · #1']);
+  assert.deepEqual([...batchPanel.querySelectorAll('small')].map(n=>n.textContent),['1h focused today','2h focused this week']);
+  assert.equal(reads.filter(([name])=>name==='studylab_own_batch_leaders').length,1);
   assert.equal(document.querySelector('[data-phone-metric="batchWeekly"]'),null);
   assert.equal(metric('Tasks Completed').querySelector('dd').textContent, '2');
   window.dispatchEvent(new window.CustomEvent('studylab:phone-home-progress',{detail:{userId:own,targetSeconds:7200,elapsedSeconds:3600}}));
@@ -149,6 +158,9 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   currentUser = null;
   for (const listener of authListeners) listener('SIGNED_OUT', null);
   assert.equal(metric('Total Hours').hidden, true);
+  assert.equal(batchPanel.querySelector('h2').textContent,'Batch Rank');
+  assert.deepEqual([...batchPanel.querySelectorAll('strong')].map(n=>n.textContent),['—','—']);
+  assert.ok([...batchPanel.querySelectorAll('small')].every(n=>n.textContent==='Sign in to view batch leaders'));
   assert.equal(document.querySelector('[data-sl-phone-today]').textContent, '—');
   assert.equal(document.querySelector('#home-overview .sl-phone-study-card').dataset.plusCover, undefined);
   assert.equal(document.querySelector('.sl-phone-home-avatar').dataset.slAvatarUser, undefined);

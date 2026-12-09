@@ -338,14 +338,43 @@
     showThought("A fresh start, buddy.", 1400, false, false);
   });
   // The same Studio handles pet customization on both Home and Study Room.
-  const plus=window.StudyLabPlus;
-  if(plus){
+  // Some resource pages only include the living-pet bundle. Load the same
+  // account-backed Plus renderer there instead of inventing a second pet state.
+  const petScriptUrl = document.currentScript?.src || new URL('assets/js/studylab-pet.js',document.baseURI).href;
+  const petAsset = path => new URL(path,petScriptUrl).href;
+  function loadPetDependency(url) {
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=url;script.onload=resolve;script.onerror=reject;
+      document.head.append(script);
+    });
+  }
+  async function getPetPlus() {
+    if (window.StudyLabPlus) return window.StudyLabPlus;
+    if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+    if (!window.StudyLabAccount?.client) {
+      if (!window.supabase?.createClient) await loadPetDependency('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.2/dist/umd/supabase.js');
+      if (!window.StudyLabAccount?.client) await loadPetDependency(petAsset('studylab-account.js?v=pet-shared-v1'));
+    }
+    if (!document.querySelector('link[href*="studylab-plus.css"]')) {
+      const style=document.createElement('link');style.rel='stylesheet';style.href=petAsset('../css/studylab-plus.css?v=pet-shared-v1');
+      await new Promise((resolve,reject)=>{style.onload=resolve;style.onerror=reject;document.head.append(style);});
+    }
+    if (!window.StudyLabPlus) await loadPetDependency(petAsset('studylab-plus.js?v=pet-shared-v1'));
+    return window.StudyLabPlus;
+  }
+  character.dataset.plusAppearancePending="true";
+  async function initPlusPet(){
+    let plus;
+    try { plus=await getPetPlus(); }
+    catch (_) { delete character.dataset.plusAppearancePending;return; }
+    if(!plus){delete character.dataset.plusAppearancePending;return;}
     const row=document.createElement("div");row.className="sl-pet-setting sl-plus-pet-setting";
     const label=document.createElement("span");label.textContent="Pet Studio";
     const button=document.createElement("button");button.type="button";button.className="sl-plus-profile-entry";button.textContent="Customize ✦";
     button.addEventListener("click",()=>void plus.openStudio("pet"));
     row.append(label,button);memoryRow.before(row);
-    if (!phoneLayout) character.dataset.plusAppearancePending="true";
+    character.dataset.plusAppearancePending="true";
     let generation=0;
     async function refreshPlusPet() {
       const g = ++generation;
@@ -364,10 +393,12 @@
     }
     document.addEventListener("studylab:plus-changed",refreshPlusPet);
     window.StudyLabAccount?.client?.auth?.onAuthStateChange?.((event) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(refreshPlusPet, 0);
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") setTimeout(refreshPlusPet, 0);
     });
+    window.addEventListener("pageshow",event=>{if(event.persisted)void refreshPlusPet();});
     void refreshPlusPet();
   }
+  void initPlusPet();
 
   const closeButton = panel.querySelector("[data-pet-close]");
   const enableButton = panel.querySelector("[data-pet-enable]");

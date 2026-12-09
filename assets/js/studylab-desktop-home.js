@@ -220,9 +220,11 @@
       overview.style.setProperty('--dhd-banner-width',width+'px');
     }
     if(mode==='tablet'){
-      const landscape=window.innerWidth>window.innerHeight;
-      // Only split if the ORIGINAL banner width and a readable ranking panel fit.
-      root.dataset.slTabletHomeArrangement=landscape&&width>0&&rowWidth-width>=292?'split':'stack';
+      const landscape=window.matchMedia('(orientation: landscape) and (min-width: 900px)').matches;
+      // Reserve a readable ranking column and let the banner use the remaining
+      // space, up to its original width. Never measure the stacked banner as a
+      // mandatory minimum: that would make a split impossible on most tablets.
+      root.dataset.slTabletHomeArrangement=landscape&&width>0&&rowWidth>=680?'split':'stack';
     }
   }
   function scheduleMeasure(){
@@ -249,7 +251,9 @@
         observer?.observe(overview);if(carousel)carouselObserver?.observe(carousel,{attributes:true,attributeFilter:['hidden']});
       }
       root.setAttribute(mode==='tablet'?'data-sl-tablet-home-dashboard':'data-sl-desktop-home-dashboard','');
-      sync();scheduleMeasure();
+      // Recalculate the final grid after the nodes are mounted, while the
+      // initial document is still under its first-paint gate.
+      measureBanner();sync();scheduleMeasure();
     }else{
       revision++;appearanceRevision++;id=null;pending=false;lastRead=0;
       observer?.disconnect();carouselObserver?.disconnect();

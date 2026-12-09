@@ -104,7 +104,12 @@
     });
     sheets.set(file, entry);
     sheet.rel = 'stylesheet';
-    sheet.href = script?.src ? new URL('../css/' + file, script.src).href : 'assets/css/' + file;
+    const styleUrl = new URL(script?.src ? '../css/' + file : 'assets/css/' + file, script?.src || document.baseURI);
+    // Netlify build fingerprints the layout script together with its dynamic CSS
+    // dependencies. All of the selected layout's styles share that revision.
+    const revision = script?.src && new URL(script.src).searchParams.get('rev');
+    if(revision)styleUrl.searchParams.set('rev',revision);
+    sheet.href = styleUrl.href;
     if (initial) sheet.setAttribute('blocking', 'render');
     document.head.append(sheet);
     return entry;
@@ -141,12 +146,28 @@
 
   let size = measure();
   const initialLayout = select(size);
-  loadLayoutStyles(initialLayout, true);
+  const initialStyles=loadLayoutStyles(initialLayout, true);
   apply(initialLayout, true);
+  if(stableShell){
+    // The DOM-ready boundary includes deferred shell scripts and their final
+    // synchronous DOM moves. Dynamic styles may still be in flight.
+    window.StudyLabLayoutReady=new Promise(resolve=>{
+      const settle=()=>Promise.all(initialStyles.map(style=>style.ready)).then(results=>{
+        const phone=root.hasAttribute('data-sl-phone');
+        const mounted=phone?Boolean(root.dataset.slPhonePage):
+          home?(root.hasAttribute('data-sl-desktop-home-dashboard')||root.hasAttribute('data-sl-tablet-home-dashboard')):true;
+        root.dataset.slUiReadiness=mounted&&results.every(Boolean)?'ready':'fallback';
+        resolve(root.dataset.slUiReadiness);
+      });
+      if(document.readyState==='loading'||document.readyState==='interactive')document.addEventListener('DOMContentLoaded',settle,{once:true});
+      else settle();
+    });
+  }
   if (root.dataset.slPhoneMounting) {
     // Reveal the original markup if the deferred phone runtime fails to load.
     document.addEventListener('DOMContentLoaded', () => {
-      requestAnimationFrame(() => {delete root.dataset.slPhoneMounting;});
+      // Managed pages clear this gate together with the first-paint overlay.
+      if(!root.hasAttribute('data-sl-first-paint-pending'))requestAnimationFrame(() => {delete root.dataset.slPhoneMounting;});
     }, {once: true});
   }
   let frame;
@@ -168,7 +189,13 @@
       const request = ++revision;
       // Home and Study Room currently mount different DOM for phone. Retain
       // the mounted shell and its live iframe, auth, and draft state.
-      if (stableShell && ((layout === 'phone') !== (initialLayout === 'phone'))) return;
+      if (stableShell && ((layout === 'phone') !== (initialLayout === 'phone'))) {
+        // Never tear down an active study iframe, auth flow or draft merely
+        // because browser chrome, zoom or DevTools changed the viewport.
+        // Do not mark an unapplied layout as the requested/current layout.
+        requestedLayout=root.dataset.slLayout;
+        return;
+      }
       if (layout === root.dataset.slLayout) return;
       const styles = loadLayoutStyles(layout, false);
       if (styles.every(style => style.loaded)) {

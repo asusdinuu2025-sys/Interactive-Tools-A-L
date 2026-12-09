@@ -176,6 +176,31 @@ html.sl-first-intro #sl-boot-loader {
   #sl-boot-loader::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 </style>
+<style id="sl-first-paint-style">
+/* Opaque first-paint gate only for the two dynamically mounted surfaces.
+   Visibility preserves layout geometry for synchronous measurement.
+   The same existing loader is visible, not a second splash. */
+html[data-sl-first-paint-pending] body > :not(#sl-boot-loader):not(#studylabLoader):not(script):not(style) {
+  visibility:hidden!important;
+}
+html[data-sl-first-paint-pending]:not(.sl-first-intro)::before {
+  visibility:visible;opacity:1;transition:none;
+  background:#0e1527;
+}
+html[data-theme="light"][data-sl-first-paint-pending]:not(.sl-first-intro)::before {background:#f3f6fb;}
+html[data-sl-first-paint-pending]:not(.sl-first-intro) #sl-boot-loader {
+  opacity:1;visibility:visible;pointer-events:auto;transition:none;
+}
+html[data-sl-first-paint-pending] #sl-boot-loader::before {
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+html[data-sl-first-paint-pending].sl-first-intro #studylabLoader {
+  animation:none!important;
+}
+html[data-sl-first-paint-pending] :is(#studyLabHomeLayout,.room-page) {
+  animation:none!important;transition:none!important;
+}
+</style>
 <script>/* Inlined in the page head: apply theme and select the correct StudyLab loading scene. */
 (function () {
   'use strict';
@@ -248,12 +273,47 @@ html.sl-first-intro #sl-boot-loader {
   });
 })();
 </script>
+<script>
+/* Home and full Study Room: reveal only the selected, styled UI. No minimum
+   display duration and no extra account/CMS promise delaying the shell. */
+(function(){
+  'use strict';
+  const root=document.documentElement;
+  root.setAttribute('data-sl-first-paint-pending','');
+  let done=false, deadline, frame;
+  let resolvePaint;
+  window.StudyLabFirstPaintReady=new Promise(resolve=>{resolvePaint=resolve;});
+  function finish(){
+    if(done)return;
+    done=true;
+    clearTimeout(deadline);
+    if(frame)cancelAnimationFrame(frame);
+    root.classList.remove('sl-booting','sl-first-intro');
+    root.classList.add('sl-page-ready');
+    root.removeAttribute('data-sl-first-paint-pending');
+    root.removeAttribute('data-sl-phone-mounting');
+    document.getElementById('studylabLoader')?.remove();
+    resolvePaint(root.dataset.slUiReadiness||'fallback');
+  }
+  function afterLayout(){
+    Promise.resolve(window.StudyLabLayoutReady).catch(()=>{}).then(()=>{
+      if(!done)frame=requestAnimationFrame(finish);
+    });
+  }
+  // The existing 12-second hard escape is retained; no new fixed delay.
+  deadline=setTimeout(finish,12000);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',afterLayout,{once:true});
+  else afterLayout();
+  // Never restore a pending overlay from BFCache or interrupt live state.
+  window.addEventListener('pagehide',finish,{once:true});
+})();
+</script>
 <!-- /StudyLab early appearance/loading -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <script src="assets/js/studylab-layout.js?v=2-metric-preview-v7" data-sl-layout-stable-shell></script>
+  <script src="assets/js/studylab-layout.js?v=2-metric-preview-v7-first-paint-v1" data-sl-layout-stable-shell></script>
   <script src="assets/js/studylab-phone-publishing.js?v=3"></script>
   <script src="assets/js/studylab-phone-learn.js?v=3" defer></script>
-  <script src="assets/js/studylab-phone.js?v=26-equation-assembly" defer></script>
+  <script src="assets/js/studylab-phone.js?v=26-equation-assembly-first-paint-v1" defer></script>
 
   <meta name="monetag" content="9a8a848108d8b944dbc0f0e1520c8959">
 
@@ -3709,42 +3769,7 @@ html.sl-first-intro #sl-boot-loader {
   <script src="assets/js/feedback.js"></script>
   <script src="assets/js/loader-splash.js?v=pr108-white-intro-v1"></script>
 
-    <script>
-(function () {
-  const loader = document.getElementById("studylabLoader");
-  if (!loader) return;
-  // Boot-time authorization happens before the welcome/signup screen is created.
-  // Don't replay after refresh, Back/Forward or a later browser session.
-  if (!document.documentElement.classList.contains("sl-first-intro")) {
-    loader.remove();
-    return;
-  }
-  const start = performance.now();
-  const MIN_VISIBLE_MS = 3450;
-  const MAX_VISIBLE_MS = 3850;
-  let finished = false;
-  function hideLoader() {
-    if (finished) return;
-    finished = true;
-    const delay = Math.max(0, MIN_VISIBLE_MS - (performance.now() - start));
-    window.setTimeout(() => {
-      loader.classList.add("is-exiting");
-      window.setTimeout(() => {
-        loader.remove();
-        document.documentElement.classList.remove("sl-first-intro");
-      }, 360);
-    }, delay);
-  }
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    loader.remove();
-    document.documentElement.classList.remove("sl-first-intro");
-    return;
-  }
-  if (document.readyState === "complete") hideLoader();
-  else window.addEventListener("load", hideLoader, { once: true });
-  window.setTimeout(hideLoader, MAX_VISIBLE_MS);
-})();
-</script>
+
 
 
   <style>
@@ -3820,7 +3845,7 @@ html.sl-first-intro #sl-boot-loader {
   <script src="assets/js/studylab-social-follow-ui.js?v=20261114-follow-v1-social-v1-phone-polish-combined-phone-details-universal-v1" defer></script>
   <script src="assets/js/home-sidebar.js?v=sidebar-scroll-v1-combined-tablet-universal-v2" defer></script>
   <script src="assets/js/home-popup-clearance.js?v=1" defer></script>
-  <script src="assets/js/studylab-desktop-home.js?v=5-tablet" defer></script>
+  <script src="assets/js/studylab-desktop-home.js?v=5-tablet-first-paint-v1" defer></script>
   <script src="assets/js/home-panels.js?v=desktop-dashboard-v1" defer></script>
   <script src="assets/js/studylab-social.js?v=guardian-live-v1-social-v2-controls-polish1-spacing2-verification-v1-phone-polish-combined-phone-details-phone-toolbar-contrast-overlay-fix-universal-v1" defer></script>
   <script src="assets/js/studylab-ad-media.js?v=1" defer></script>

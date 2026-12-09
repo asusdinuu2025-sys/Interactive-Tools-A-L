@@ -170,6 +170,31 @@ html.sl-first-intro #sl-boot-loader {
   #sl-boot-loader::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 </style>
+<style id="sl-first-paint-style">
+/* Opaque first-paint gate only for the two dynamically mounted surfaces.
+   Visibility preserves layout geometry for synchronous measurement.
+   The same existing loader is visible, not a second splash. */
+html[data-sl-first-paint-pending] body > :not(#sl-boot-loader):not(#studylabLoader):not(script):not(style) {
+  visibility:hidden!important;
+}
+html[data-sl-first-paint-pending]:not(.sl-first-intro)::before {
+  visibility:visible;opacity:1;transition:none;
+  background:#0e1527;
+}
+html[data-theme="light"][data-sl-first-paint-pending]:not(.sl-first-intro)::before {background:#f3f6fb;}
+html[data-sl-first-paint-pending]:not(.sl-first-intro) #sl-boot-loader {
+  opacity:1;visibility:visible;pointer-events:auto;transition:none;
+}
+html[data-sl-first-paint-pending] #sl-boot-loader::before {
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+html[data-sl-first-paint-pending].sl-first-intro #studylabLoader {
+  animation:none!important;
+}
+html[data-sl-first-paint-pending] :is(#studyLabHomeLayout,.room-page) {
+  animation:none!important;transition:none!important;
+}
+</style>
 <style id="sl-room-equation-boot-style">/* Study Room entry only. Keep the existing boot overlay and lifecycle. */
 #sl-boot-loader > .sl-room-equation-boot {display:none;}
 html[data-studylab-room]:not([data-sl-phone]) #sl-boot-loader > :is(.sl-boot-orbits,.sl-boot-name) {display:none;}
@@ -286,8 +311,43 @@ html:not(.sl-booting) #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment
   });
 })();
 </script>
+<script>
+/* Home and full Study Room: reveal only the selected, styled UI. No minimum
+   display duration and no extra account/CMS promise delaying the shell. */
+(function(){
+  'use strict';
+  const root=document.documentElement;
+  root.setAttribute('data-sl-first-paint-pending','');
+  let done=false, deadline, frame;
+  let resolvePaint;
+  window.StudyLabFirstPaintReady=new Promise(resolve=>{resolvePaint=resolve;});
+  function finish(){
+    if(done)return;
+    done=true;
+    clearTimeout(deadline);
+    if(frame)cancelAnimationFrame(frame);
+    root.classList.remove('sl-booting','sl-first-intro');
+    root.classList.add('sl-page-ready');
+    root.removeAttribute('data-sl-first-paint-pending');
+    root.removeAttribute('data-sl-phone-mounting');
+    document.getElementById('studylabLoader')?.remove();
+    resolvePaint(root.dataset.slUiReadiness||'fallback');
+  }
+  function afterLayout(){
+    Promise.resolve(window.StudyLabLayoutReady).catch(()=>{}).then(()=>{
+      if(!done)frame=requestAnimationFrame(finish);
+    });
+  }
+  // The existing 12-second hard escape is retained; no new fixed delay.
+  deadline=setTimeout(finish,12000);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',afterLayout,{once:true});
+  else afterLayout();
+  // Never restore a pending overlay from BFCache or interrupt live state.
+  window.addEventListener('pagehide',finish,{once:true});
+})();
+</script>
 <!-- /StudyLab early appearance/loading --><meta name="viewport" content="width=device-width, initial-scale=1">
-  <script src="assets/js/studylab-layout.js?v=2-room-mobile-equation" data-sl-layout-stable-shell></script>
+  <script src="assets/js/studylab-layout.js?v=2-room-mobile-equation-first-paint-v1" data-sl-layout-stable-shell></script>
   <script>
   /* Mobile room inherits Home before styles and body paint. */
   (function(){
@@ -305,7 +365,7 @@ html:not(.sl-booting) #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment
     root.dataset.theme=effective;root.dataset.themeMode=mode;
   })();
   </script>
-  <script src="assets/js/studylab-phone.js?v=26-equation-assembly" defer></script>
+  <script src="assets/js/studylab-phone.js?v=26-equation-assembly-first-paint-v1" defer></script>
   <meta name="theme-color" content="#0b1220">
 <title>Live Study Room | StudyLab</title>
   <meta name="robots" content="noindex, follow">

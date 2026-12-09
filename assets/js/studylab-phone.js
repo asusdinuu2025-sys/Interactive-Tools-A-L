@@ -406,6 +406,37 @@
       const user = window.StudyLabAccount?.getUser?.();
       return user && !user.is_anonymous ? user.id : null;
     };
+    const batchPanel = make('div', {class:'sl-phone-batch-rank-panel'});
+    const batchHeading = make('h2', {}, 'Batch Rank');
+    const batchGrid = make('div', {class:'sl-home-room-ranks', 'aria-live':'polite'});
+    const batchCells = new Map();
+    for (const [period,label] of [['daily','TODAY'],['weekly','THIS WEEK']]) {
+      const cell = make('article', {class:'sl-home-rank-card'});
+      const kicker = make('span', {class:'sl-home-rank-kicker'});
+      const dot = make('i', {});
+      const labelNode = document.createTextNode(label);
+      kicker.append(dot,labelNode);
+      const name = make('strong', {}, '—');
+      const time = make('small', {}, 'Sign in to view batch leaders');
+      cell.append(kicker,name,time); batchGrid.append(cell);
+      batchCells.set(period,{label,labelNode,name,time});
+    }
+    batchPanel.append(batchHeading,batchGrid);
+    function paintBatchLeaders(data,message) {
+      const year = String(data?.exam_year ?? '');
+      batchHeading.textContent = /^\d{4}$/.test(year) ? 'Batch Rank · '+year+' A/L' : 'Batch Rank';
+      for (const [period,cell] of batchCells) {
+        const leader = data?.[period+'_leader'];
+        const valid = typeof leader?.display_name==='string' && leader.display_name.trim() && Number(leader.seconds)>0;
+        cell.labelNode.textContent = cell.label + (valid?' · #1':'');
+        cell.name.textContent = valid ? leader.display_name : '—';
+        const seconds = valid ? Math.floor(Number(leader.seconds)) : 0;
+        const h=Math.floor(seconds/3600), m=Math.floor(seconds/60)%60;
+        const duration=seconds<60?'<1m':h?h+'h'+(m?' '+m+'m':''):m+'m';
+        cell.time.textContent = valid ? duration+(period==='daily'?' focused today':' focused this week') :
+          message || (year?'No study time recorded yet':'Complete your profile to view batch leaders');
+      }
+    }
     let accountRevision = 0;
     let appearanceRevision = 0;
     let followRevision = 0;
@@ -434,7 +465,11 @@
             setBatchLabel(data.exam_year);
           }
         }).catch(() => {});
-        await Promise.all([tasks,batch]);
+        const leaders = Promise.resolve().then(async () => {
+          const {data,error} = await client.rpc('studylab_own_batch_leaders');
+          if (isCurrent(expected, revision)) paintBatchLeaders(data,error?'Batch leaders unavailable':undefined);
+        }).catch(() => { if (isCurrent(expected, revision)) paintBatchLeaders(null,'Batch leaders unavailable'); });
+        await Promise.all([tasks,batch,leaders]);
       } finally { if (accountRevision === revision) extrasPending = false; }
     }
     const isCurrent = (expectedId, revision) => expectedId && id === expectedId &&
@@ -526,6 +561,7 @@
       id = next;
       const revision = ++accountRevision;
       extrasAt = 0; extrasPending = false; batchUnavailable = false;
+      paintBatchLeaders(null,next?'Loading batch ranking…':'Sign in to view batch leaders');
       for (const button of accountMetricActions) button.hidden = !next;
       delete cover.dataset.plusCover;
       delete element.dataset.plusCover;
@@ -571,7 +607,7 @@
     }
     document.addEventListener('studylab:plus-changed', refreshAppearance);
     window.addEventListener('studylab:follow-changed', () => void refreshFollows());
-    return {element, progress, sync, refreshExtras};
+    return {element, progress, sync, refreshExtras, batchPanel};
   }
 
   function mountHome() {
@@ -672,7 +708,7 @@
       const title = make('h2', {id: 'live-study-room-title'}, 'Study Room rankings');
       const note = make('p', {class:'sl-phone-desktop-tip'},
         'For the best experience with simulations and advanced study tools, use a PC or laptop.');
-      rankings.replaceChildren(title, rankCards, note);
+      rankings.replaceChildren(title, make('h2', {}, 'Island Rank'), rankCards, profileCard.batchPanel, note);
       discovery.after(rankings);
     }
     function applyPublishingSettings() {
@@ -896,6 +932,12 @@
                 !/\/study-room(?:\.html)?\/?$/i.test(node.contentWindow.location.pathname) ||
                 !node.contentWindow.StudyLabPhoneOpenRoomSection) throw Error('Room layout unavailable');
             const frameWindow = node.contentWindow;
+            if(frameWindow.document.documentElement.hasAttribute('data-sl-first-paint-pending')){
+              // A load event can precede the final style/mount frame. Keep the
+              // parent's approved Equation Assembly visible until child ready.
+              Promise.resolve(frameWindow.StudyLabFirstPaintReady).then(()=>revealFrame(finalAttempt));
+              return;
+            }
             const updateSnapshot = event => {
               if (frame === node && frameUser === user.id) {
                 const state = event?.detail || frameWindow.StudyRoomTimer?.getState?.();
@@ -1348,8 +1390,12 @@
       addEventListener('pagehide',()=>themeObserver.disconnect(),{once:true});
       const announceReady=()=>{
         // Parent owns the loading animation; don't stack the room boot overlay.
-        root.classList.remove('sl-booting');root.classList.add('sl-page-ready');
-        try{window.parent.dispatchEvent(new window.parent.CustomEvent('studylab:phone-room-ready',{detail:{frame:window}}));}catch(_){}
+        const notify=()=>{
+          root.classList.remove('sl-booting');root.classList.add('sl-page-ready');
+          try{window.parent.dispatchEvent(new window.parent.CustomEvent('studylab:phone-room-ready',{detail:{frame:window}}));}catch(_){}
+        };
+        if(window.StudyLabFirstPaintReady)void window.StudyLabFirstPaintReady.then(notify);
+        else notify();
       };
       if(document.readyState==='loading'||document.readyState==='interactive')document.addEventListener('DOMContentLoaded',announceReady,{once:true});
       else announceReady();
