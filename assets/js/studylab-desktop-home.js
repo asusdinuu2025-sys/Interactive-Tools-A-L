@@ -249,7 +249,9 @@
         observer?.observe(overview);if(carousel)carouselObserver?.observe(carousel,{attributes:true,attributeFilter:['hidden']});
       }
       root.setAttribute(mode==='tablet'?'data-sl-tablet-home-dashboard':'data-sl-desktop-home-dashboard','');
-      sync();scheduleMeasure();
+      // Recalculate the final grid after the nodes are mounted, while the
+      // initial document is still under its first-paint gate.
+      measureBanner();sync();scheduleMeasure();
     }else{
       revision++;appearanceRevision++;id=null;pending=false;lastRead=0;
       observer?.disconnect();carouselObserver?.disconnect();

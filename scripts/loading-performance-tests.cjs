@@ -172,6 +172,28 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     assert(h.w.document.documentElement.classList.contains('sl-booting'));
     h.tick(3000);await flush();h.frame();h.frame();assert(!h.w.document.documentElement.classList.contains('sl-booting'));h.dom.window.close();
   }
+  // Managed Home/Room: readiness depends on layout, not the optional CMS or
+  // account network. No minimum animation time; slow styles cannot flash old UI.
+  {
+    const h=harness();h.w.sessionStorage.setItem('studylab-first-entry-in-tab-v2','1');
+    let ready;h.w.StudyLabLayoutReady=new Promise(resolve=>{ready=resolve;});
+    h.w.StudyLabContentReady=new Promise(()=>{});
+    h.w.eval(read('assets/js/page-boot.js'));h.w.eval(read('assets/js/page-first-paint.js'));
+    const root=h.w.document.documentElement;
+    assert(root.hasAttribute('data-sl-first-paint-pending'));
+    h.w.document.dispatchEvent(new h.w.Event('DOMContentLoaded'));h.tick(0);await flush();h.frame();
+    assert(root.hasAttribute('data-sl-first-paint-pending'),'slow layout must remain covered');
+    ready();await flush();h.frame();
+    assert(!root.hasAttribute('data-sl-first-paint-pending'),'reveal on first layout-ready frame');
+    assert(!root.classList.contains('sl-booting'));assert(root.classList.contains('sl-page-ready'));
+    h.dom.window.close();
+    const fresh=harness();fresh.w.eval(read('assets/js/page-boot.js'));fresh.w.eval(read('assets/js/page-first-paint.js'));
+    const loader=fresh.w.document.createElement('div');loader.id='studylabLoader';fresh.w.document.body.append(loader);
+    fresh.w.document.dispatchEvent(new fresh.w.Event('DOMContentLoaded'));await flush();fresh.frame();
+    assert(!fresh.w.document.documentElement.classList.contains('sl-first-intro'),'no fixed first-intro duration');
+    assert(!fresh.w.document.getElementById('studylabLoader'));
+    fresh.dom.window.close();
+  }
   // Storage denied and a blocked script/parser still recover via the hard deadline.
   {
     const h=harness();Object.defineProperty(h.w,'localStorage',{get(){throw Error('denied');}});
@@ -374,6 +396,17 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
         assert.ok(head.includes('assets/css/studylab-plus-ranks.css'), page + ' loads rank CSS before paint');
       }
     }
+    // The deployment versioner is deterministic, keeps old version prefixes,
+    // and changes the layout URL when a dynamically loaded CSS file changes.
+    const version=()=>spawnSync(process.execPath,[path.resolve('scripts/version-assets.mjs')],{cwd:temp,encoding:'utf8'});
+    const v=version();assert.equal(v.status,0,v.stderr);
+    const versioned=read(path.join(temp,'index.html'));
+    assert.match(versioned,/studylab-layout\.js\?v=[^"]+&amp;rev=[a-f0-9]{16}/);
+    assert.equal(version().status,0);assert.equal(read(path.join(temp,'index.html')),versioned);
+    const layoutTag=html=>html.match(/studylab-layout\.js\?[^"]+/)[0];
+    fs.appendFileSync(path.join(temp,'assets/css/studylab-phone.css'),'\n/* changed layout dependency */\n');
+    assert.equal(version().status,0);
+    assert.notEqual(layoutTag(read(path.join(temp,'index.html'))),layoutTag(versioned),'dynamic CSS invalidates layout fingerprint');
     const room = read('study-room.html');
     assert.ok(room.indexOf('assets/css/study-room-manual.css') < room.indexOf('</head>'),
       'manual study panel is styled before the room paints');

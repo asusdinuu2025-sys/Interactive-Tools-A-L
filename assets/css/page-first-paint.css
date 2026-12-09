@@ -1,0 +1,24 @@
+
+/* Opaque first-paint gate only for the two dynamically mounted surfaces.
+   Visibility preserves layout geometry for synchronous measurement.
+   The same existing loader is visible, not a second splash. */
+html[data-sl-first-paint-pending] body > :not(#sl-boot-loader):not(#studylabLoader):not(script):not(style) {
+  visibility:hidden!important;
+}
+html[data-sl-first-paint-pending]:not(.sl-first-intro)::before {
+  visibility:visible;opacity:1;transition:none;
+  background:#0e1527;
+}
+html[data-theme="light"][data-sl-first-paint-pending]:not(.sl-first-intro)::before {background:#f3f6fb;}
+html[data-sl-first-paint-pending]:not(.sl-first-intro) #sl-boot-loader {
+  opacity:1;visibility:visible;pointer-events:auto;transition:none;
+}
+html[data-sl-first-paint-pending] #sl-boot-loader::before {
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+html[data-sl-first-paint-pending].sl-first-intro #studylabLoader {
+  animation:none!important;
+}
+html[data-sl-first-paint-pending] :is(#studyLabHomeLayout,.room-page) {
+  animation:none!important;transition:none!important;
+}

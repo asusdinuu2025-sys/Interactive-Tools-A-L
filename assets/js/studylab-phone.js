@@ -896,6 +896,12 @@
                 !/\/study-room(?:\.html)?\/?$/i.test(node.contentWindow.location.pathname) ||
                 !node.contentWindow.StudyLabPhoneOpenRoomSection) throw Error('Room layout unavailable');
             const frameWindow = node.contentWindow;
+            if(frameWindow.document.documentElement.hasAttribute('data-sl-first-paint-pending')){
+              // A load event can precede the final style/mount frame. Keep the
+              // parent's approved Equation Assembly visible until child ready.
+              Promise.resolve(frameWindow.StudyLabFirstPaintReady).then(()=>revealFrame(finalAttempt));
+              return;
+            }
             const updateSnapshot = event => {
               if (frame === node && frameUser === user.id) {
                 const state = event?.detail || frameWindow.StudyRoomTimer?.getState?.();
@@ -1348,8 +1354,12 @@
       addEventListener('pagehide',()=>themeObserver.disconnect(),{once:true});
       const announceReady=()=>{
         // Parent owns the loading animation; don't stack the room boot overlay.
-        root.classList.remove('sl-booting');root.classList.add('sl-page-ready');
-        try{window.parent.dispatchEvent(new window.parent.CustomEvent('studylab:phone-room-ready',{detail:{frame:window}}));}catch(_){}
+        const notify=()=>{
+          root.classList.remove('sl-booting');root.classList.add('sl-page-ready');
+          try{window.parent.dispatchEvent(new window.parent.CustomEvent('studylab:phone-room-ready',{detail:{frame:window}}));}catch(_){}
+        };
+        if(window.StudyLabFirstPaintReady)void window.StudyLabFirstPaintReady.then(notify);
+        else notify();
       };
       if(document.readyState==='loading'||document.readyState==='interactive')document.addEventListener('DOMContentLoaded',announceReady,{once:true});
       else announceReady();
