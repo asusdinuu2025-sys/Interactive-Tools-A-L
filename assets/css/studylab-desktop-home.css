@@ -329,7 +329,7 @@ html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) .sl-hom
 @layer studylab-tablet {
   @media(orientation:landscape) and (min-width:900px){
     html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone])[data-sl-tablet-home-arrangement="split"] #home-overview .sl-home-intro-row:has(#slDiscoveryCarousel:not([hidden])) {
-      grid-template-columns:minmax(0,1fr) minmax(0,var(--dhd-banner-width))!important;
+      grid-template-columns:minmax(230px,1fr) minmax(0,min(var(--dhd-banner-width, 65%), calc(100% - 240px)))!important;
     }
     html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone])[data-sl-tablet-home-arrangement="split"] #home-overview .sl-home-intro-row > .sl-home-intro-copy {grid-column:1!important;grid-row:1;}
     html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone])[data-sl-tablet-home-arrangement="split"] #home-overview .sl-home-intro-row > .sl-discovery-card {grid-column:2!important;grid-row:1;}
@@ -365,5 +365,22 @@ html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-o
   html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .homepage-utility-row::before, html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .homepage-utility-row::after {
     background: none !important;
     box-shadow: none !important;
+  }
+}
+
+/* Only landscape tablets: use the available overview width before shrinking
+   the existing announcement art. Preserve its own aspect ratio and controls. */
+@layer studylab-tablet {
+  @media (orientation: landscape) and (min-width: 900px) {
+    html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .homepage-overview-panel {
+      padding-inline: 0!important;
+      width:100%;max-width:none!important;box-sizing:border-box;
+    }
+    html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-home-intro-row {
+      width:100%;max-width:none!important;
+    }
+    html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone])[data-sl-tablet-home-arrangement="split"] #home-overview .sl-home-intro-row > .sl-discovery-card {
+      width:100%;min-width:0;max-width:none;
+    }
   }
 }
