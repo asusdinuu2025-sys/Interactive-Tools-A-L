@@ -80,6 +80,77 @@
     return badge;
   }
 
+  // Emblems are presentation only. Never derive an academic level from period XP.
+  // The room's established layout flags control visibility at every viewport.
+  const inRoom = () => d.body?.classList.contains("study-room-page");
+  const levelNames = ["Initiate","Explorer","Pathfinder","Scholar","Rising Scholar","Seeker","Vanguard","Navigator","Strategist","Adept","Ascendant","Visionary","Luminary","Master","Grandmaster","Champion","Sovereign","Paragon","Celestial","Apex"];
+  function roomEmblem(state, large = false, collection = false) {
+    const level = state?.level;
+    if (!inRoom() || !Number.isInteger(level) || level < 1 || level > 20) return null;
+    const tier = Math.floor((level - 1) / 5);
+    const names = ["Silver", "Azure", "Amethyst", "Gold"];
+    const badge = el("span", "sl-room-level-emblem" + (large ? " is-large" : ""));
+    badge.dataset.level = String(level);
+    badge.dataset.visualTier = names[tier].toLowerCase();
+    if (large) badge.setAttribute("aria-hidden", "true");
+    else {
+      badge.setAttribute("role", "img");
+      badge.setAttribute("aria-label", "Level " + level);
+      badge.title = "Level " + level + " · " + names[tier];
+    }
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = d.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 120 120");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    function shape(tag, attrs, value) {
+      const node = d.createElementNS(ns, tag);
+      for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, val);
+      if (value !== undefined) node.textContent = value;
+      svg.append(node);
+    }
+    shape("circle", {cx:60,cy:60,r:57,class:"sl-emblem-halo"});
+    const poly=(points,cls="sl-emblem-shell")=>shape("polygon",{points,class:cls});
+    const path=(d,cls="sl-emblem-shell")=>shape("path",{d,class:cls});
+    const circle=(r,cls="sl-emblem-core")=>shape("circle",{cx:60,cy:60,r,class:cls});
+    const rays=(count,points)=>{for(let i=0;i<count;i++)shape("polygon",{points,transform:"rotate("+(i*360/count)+" 60 60)",class:"sl-emblem-crown"});};
+    switch(level){
+      case 1: circle(39,"sl-emblem-shell");circle(31);break;
+      case 2: poly("60,12 102,36 102,84 60,108 18,84 18,36");poly("60,22 93,41 93,79 60,98 27,79 27,41","sl-emblem-core");break;
+      case 3: poly("60,9 111,60 60,111 9,60");poly("60,20 100,60 60,100 20,60","sl-emblem-core");break;
+      case 4: path("M60 8L103 25V63Q99 91 60 114Q21 91 17 63V25Z");path("M60 20L91 34V63Q87 84 60 100Q33 84 29 63V34Z","sl-emblem-core");break;
+      case 5: poly("60,3 74,29 101,19 94,47 117,60 94,74 101,101 74,93 60,117 46,93 19,101 26,74 3,60 26,47 19,19 46,29");circle(31);break;
+      case 6: poly("60,4 103,31 89,87 60,116 31,87 17,31");poly("60,18 89,37 79,79 60,100 41,79 31,37","sl-emblem-core");break;
+      case 7: path("M36 38L4 14 13 64 35 95 60 115 85 95 107 64 116 14 84 38 60 16Z");poly("60,30 90,50 81,84 60,101 39,84 30,50","sl-emblem-core");break;
+      case 8: circle(44,"sl-emblem-outline");rays(4,"60,0 72,30 60,23 48,30");circle(31,"sl-emblem-shell");break;
+      case 9: poly("41,8 79,8 112,41 112,79 79,112 41,112 8,79 8,41");poly("46,22 74,22 98,46 98,74 74,98 46,98 22,74 22,46","sl-emblem-core");break;
+      case 10: path("M60 3L111 33 103 83 60 116 17 83 9 33Z");poly("60,23 92,60 60,97 28,60","sl-emblem-core");break;
+      case 11: path("M60 110L7 62 10 16 36 40 60 4 84 40 110 16 113 62Z");poly("60,22 94,59 60,99 26,59","sl-emblem-core");break;
+      case 12: for(const a of [-40,40])shape("ellipse",{cx:60,cy:60,rx:56,ry:24,transform:"rotate("+a+" 60 60)",class:"sl-emblem-orbit"});poly("60,20 97,60 60,100 23,60");break;
+      case 13: rays(8,"60,2 70,35 60,28 50,35");circle(36,"sl-emblem-shell");circle(29);break;
+      case 14: path("M60 6L106 25 97 88 60 115 23 88 14 25Z");path("M6 35L20 68 6 80M114 35L100 68 114 80","sl-emblem-orbit");path("M60 22L91 36 84 80 60 99 36 80 29 36Z","sl-emblem-core");break;
+      case 15: path("M60 4L83 26 116 19 99 57 116 89 78 90 60 116 42 90 4 89 21 57 4 19 37 26Z");poly("60,20 94,40 94,80 60,100 26,80 26,40","sl-emblem-core");break;
+      case 16: for(const side of [-1,1])for(let j=0;j<5;j++){const x=60+side*(43-1.2*j*j),y=38+14*j;shape("ellipse",{cx:x,cy:y,rx:5,ry:11,transform:"rotate("+side*(25+j*10)+" "+x+" "+y+")",class:"sl-emblem-crown"});}circle(34,"sl-emblem-shell");break;
+      case 17: path("M23 37L12 7 40 22 60 0 80 22 108 7 97 37Z","sl-emblem-crown");path("M20 37H100V76L60 115 20 76Z");path("M30 47H90V72L60 100 30 72Z","sl-emblem-core");break;
+      case 18: path("M60 116L7 81 3 12 36 31 60 10 84 31 117 12 113 81Z");for(const y of [22,32,42])path("M9 "+y+"L35 "+(y+31)+"M111 "+y+"L85 "+(y+31),"sl-emblem-orbit");poly("60,27 91,60 60,93 29,60","sl-emblem-core");break;
+      case 19: rays(12,"60,0 67,27 60,34 53,27");circle(40,"sl-emblem-shell");circle(31);break;
+      case 20: poly("60,0 78,25 110,10 103,44 120,60 103,76 110,110 78,95 60,120 42,95 10,110 17,76 0,60 17,44 10,10 42,25");circle(42);poly("60,22 98,60 60,98 22,60","sl-emblem-core");path("M43 39L39 24 51 30 60 15 69 30 81 24 77 39Z","sl-emblem-crown");break;
+    }
+    if (large && !collection && level!==17 && level!==20) shape("text",{x:60,y:47,class:"sl-emblem-caption","text-anchor":"middle"},"LEVEL");
+    shape("text",{x:60,y:level===17||level===20?79:large&&!collection?78:72,class:"sl-emblem-number","text-anchor":"middle"},String(level).padStart(2,"0"));
+    badge.append(svg);
+    return badge;
+  }
+  function syncRoomEmblem(parent, state, large = false) {
+    const existing = parent.querySelector(":scope > .sl-room-level-emblem");
+    if (!state || !inRoom()) { existing?.remove(); return; }
+    if (existing?.dataset.level === String(state.level)) return;
+    const next = roomEmblem(state, large);
+    if (!next) return;
+    if (existing) existing.replaceWith(next);
+    else parent.prepend(next);
+  }
+
   async function rpc(name, parameters) {
     const a = account();
     if (!a?.client) throw new Error("StudyLab is offline.");
@@ -206,7 +277,20 @@
           meta.append(subject, row);
         }
         const value = cache.get(id)?.value;
-        const available = progression(value) !== null;
+        const state = progression(value);
+        const available = state !== null;
+        // Keep crowded live cards compact; no diamond emblems here.
+        let cardLevel = chip.parentElement.querySelector(".sl-room-card-level");
+        if (inRoom() && available) {
+          if (!cardLevel) {
+            cardLevel = levelBadge(state);
+            cardLevel.classList.add("sl-room-card-level");
+            chip.before(cardLevel);
+          }
+          const levelText = "Lv." + state.level;
+          if (cardLevel.textContent !== levelText) cardLevel.textContent = levelText;
+          cardLevel.dataset.tier = String(state.tier);
+        } else cardLevel?.remove();
         chip.hidden = !available;
         chip.parentElement.hidden = !available;
         if (!available && anchor === chip) closePopup();
@@ -352,7 +436,10 @@
           root.StudyLabPlus?.decorateName?.(name, entry.user_id);
           const points = el("strong", "sl-xp-full");
           amount(points, entry.xp);
-          item.append(position, name, points);
+          item.append(position, name);
+          const emblem = mode === "total" ? roomEmblem(progression(entry.xp)) : null;
+          if (emblem) item.append(emblem);
+          item.append(points);
           return item;
         });
         list.replaceChildren(...rows);
@@ -398,6 +485,7 @@
   function mountProgress(panel) {
     const slot = el("section", "sl-xp-progress");
     const header = el("div", "sl-xp-progress-header");
+    const desktopLevel = el("span", "sl-room-desktop-level");
     const points = el("strong", "sl-xp-full");
     const label = el("p", "sl-xp-caption", "Loading XP…");
     const bar = el("progress", "sl-xp-progress-bar");
@@ -407,8 +495,113 @@
     const celebration = el("p", "sl-xp-celebration");
     celebration.setAttribute("role", "status");
     celebration.hidden = true;
-    slot.append(header, label, bar, celebration);
+    const levelName=el("p","sl-room-level-name");
+    slot.append(header,levelName,label,bar,celebration);
     panel.querySelector(".sl-head")?.after(slot);
+    function collectionSection(title,subtitle,key){
+      const details=el("details","sl-room-collection");
+      try{details.open=root.localStorage.getItem("sl-room-collection:"+key)!=="closed";}catch(_){details.open=true;}
+      const summary=el("summary","sl-room-collection-head");
+      const copy=el("div","sl-room-collection-copy");
+      copy.append(el("h2","",title),el("p","sl-sub",subtitle));
+      const count=el("span","sl-room-collection-count");
+      summary.append(copy,count,el("span","sl-room-collection-chevron"));
+      const grid=el("div","sl-room-collection-grid");
+      details.append(summary,grid);
+      details.addEventListener("toggle",()=>{try{root.localStorage.setItem("sl-room-collection:"+key,details.open?"open":"closed");}catch(_){}});
+      panel.append(details);
+      return {details,grid,count};
+    }
+    let gallery,achievements;
+    if(inRoom()){
+      gallery=collectionSection("Level Collection","Your unlocked level emblems","levels");
+      achievements=collectionSection("Achievements","Milestones in your academic journey","achievements");
+    }
+    function updateCollection(state,value){
+      if(!gallery)return;
+      gallery.details.hidden=!state;
+      if(!state){gallery.grid.replaceChildren();levelName.textContent="";return;}
+      levelName.textContent=levelNames[state.level-1];
+      gallery.count.textContent=state.level+" / "+thresholds.length+" unlocked";
+      const points=xpValue(value);
+      gallery.grid.replaceChildren(...thresholds.map((required,i)=>{
+        const level=i+1,unlocked=level<=state.level,current=level===state.level;
+        const card=el("article","sl-room-collection-card");
+        card.dataset.level=String(level);
+        card.dataset.state=current?"current":unlocked?"unlocked":"locked";
+        if(current)card.setAttribute("aria-current","true");
+        const artwork=el("div","sl-room-collection-art");
+        artwork.append(roomEmblem({level},true,true));
+        card.append(artwork,el("strong","sl-room-collection-label","Level "+level),
+          el("p","sl-room-collection-meta",levelNames[i]),
+          el("p","sl-room-collection-meta",numberFormat.format(required)+" XP required"));
+        const status=el("p","sl-room-collection-status",current?"Current level":unlocked?"✓ Unlocked":numberFormat.format(points)+" / "+numberFormat.format(required)+" XP");
+        card.append(status);
+        if(!unlocked){
+          const progress=el("progress","sl-room-collection-progress");progress.max=required;progress.value=Number(points);
+          progress.setAttribute("aria-label","XP towards Level "+level);card.append(progress);
+        }
+        return card;
+      }));
+    }
+    const achievementDefs=[
+      ["First Session","Complete a recorded study session","book","#72bdeb","session"],
+      ["Focused Hour","Record one hour of study","clock","#7cdbb7","hour"],
+      ["Goal Getter","Complete study goals","target","#eac277","goal"],
+      ["Task Master","Complete 10 study tasks","tasks","#b99aef","tasks"],
+      ["Subject Explorer","Study three subjects","layers","#88b5f0","subjects"],
+      ["Study Routine","Study on seven recorded days","calendar","#72bdeb","routine"],
+      ["Revision Ready","Revision milestones","brain","#b99aef","revision"],
+      ["Study Partner","Shared study goals","users","#7cdbb7","partner"],
+      ["Subject Balance","Record one hour in three subjects","scale","#eac277","balance"],
+      ["Academic Milestone","Record ten hours of study","award","#eac277","milestone"]
+    ];
+    const achievementPaths={
+      book:"M12 5C8 2 4 3 2 4v14c4-1 7-1 10 2 3-3 6-3 10-2V4c-2-1-6-2-10 1v15",
+      clock:"M12 7v5l-3 2M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20",
+      target:"M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
+      tasks:"M3 5l2 2 4-4M12 5h9M3 12l2 2 4-4M12 12h9M3 19l2 2 4-4M12 19h9",
+      layers:"M6 3h12l4 6H2zM2 13h20M3 18h18",
+      calendar:"M3 5h18v16H3zM7 2v6M17 2v6M3 10h18M8 15l3 3 5-5",
+      brain:"M12 4C8 0 4 3 5 7 1 8 1 13 4 15 2 20 8 23 12 19 16 23 22 20 20 15 23 13 23 8 19 7 20 3 16 0 12 4v15M5 7l3 3M19 7l-3 3",
+      users:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 22v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 4 5v3",
+      scale:"M12 2v19M6 22h12M3 5h18M5 5l-4 10h8L5 5M19 5l-4 10h8L19 5",
+      award:"M12 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14M8 15l-2 7 6-3 6 3-2-7"
+    };
+    let achievementSignature="";
+    function updateAchievements(){
+      if(!achievements)return;
+      const facts=root.StudyRoomHistory?.getAchievementFacts?.()||{};
+      const user=account()?.getUser?.();
+      const eligible=!!user&&!user.is_anonymous;
+      const states=achievementDefs.map(def=>{
+        const v=eligible?facts[def[4]]:undefined;
+        return ["goal","revision","partner"].includes(def[4])?"planned":v===true?"unlocked":v===false?"locked":"unknown";
+      });
+      const signature=JSON.stringify(states);
+      if(signature===achievementSignature)return;
+      achievementSignature=signature;
+      achievements.grid.replaceChildren(...achievementDefs.map((def,i)=>{
+        const [name,description,icon,color]=def, state=states[i];
+        const card=el("article","sl-room-collection-card");card.dataset.state=state;
+        const art=el("div","sl-room-collection-art sl-room-achievement-art");
+        const medal=el("span","sl-room-achievement-icon");medal.style.setProperty("--sl-achievement-color",color);
+        const ns="http://www.w3.org/2000/svg",svg=d.createElementNS(ns,"svg"),path=d.createElementNS(ns,"path");
+        svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");
+        path.setAttribute("d",achievementPaths[icon]);svg.append(path);medal.append(svg);art.append(medal);
+        card.append(art,el("strong","sl-room-collection-label",name),el("p","sl-room-collection-meta",description),
+          el("p","sl-room-collection-status",state==="unlocked"?"✓ Unlocked":state==="planned"?"Coming soon":state==="unknown"?"Awaiting records":"Locked"));
+        return card;
+      }));
+      achievements.count.textContent=states.filter(x=>x==="unlocked").length+" / "+achievementDefs.length+" unlocked";
+    }
+    if(gallery)gallery.details.hidden=true;
+    if(achievements){
+      updateAchievements();
+      root.addEventListener("studylab:study-history-updated",updateAchievements);
+      root.addEventListener("studylab:achievement-records",updateAchievements);
+      root.addEventListener("studylab-profile-updated",updateAchievements);
+    }
     let savedAt = "", viewerId, lastValue, lastLevel, pending = false, queued = false, requestedAt = 0;
 
     async function refresh(force = false) {
@@ -418,6 +611,8 @@
       if (!user || user.is_anonymous) {
         if (viewerId || !d.hidden) label.textContent = "Sign in to earn XP.";
         header.replaceChildren();
+        syncRoomEmblem(slot, null, true);
+        updateCollection(null);
         bar.hidden = true;
         celebration.hidden = true;
         viewerId = lastValue = lastLevel = undefined;
@@ -427,6 +622,8 @@
         viewerId = user.id;
         lastValue = lastLevel = undefined;
         header.replaceChildren();
+        syncRoomEmblem(slot, null, true);
+        updateCollection(null);
         bar.hidden = true;
         celebration.hidden = true;
       }
@@ -438,6 +635,8 @@
         const state = progression(value);
         if (!state) {
           header.replaceChildren();
+          syncRoomEmblem(slot, null, true);
+        updateCollection(null);
           label.textContent = "Complete your StudyLab profile to see XP.";
           bar.hidden = true;
           return;
@@ -449,6 +648,13 @@
         }
         amount(points, value);
         header.replaceChildren(levelBadge(state), points);
+        if (inRoom()) {
+          desktopLevel.textContent = "Level " + state.level;
+          header.insertBefore(desktopLevel, points);
+          syncRoomEmblem(slot, state, true);
+          updateCollection(state,value);
+          updateAchievements();
+        }
         bar.hidden = false;
         bar.value = state.progress;
         bar.setAttribute("aria-valuetext", Math.floor(state.progress) + "%");
