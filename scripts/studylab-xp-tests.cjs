@@ -301,6 +301,22 @@ async function checkUI() {
     await waitFor(()=>!d.querySelector(".sl-levelup-dialog"));
     assert.equal(acknowledged,20);
     w.StudyLabXP.refreshOwn();
+    for(const layout of ["tablet","phone"]){
+      const html=d.documentElement;
+      html.dataset.slLayout=layout;
+      html.toggleAttribute("data-sl-tablet",layout==="tablet");
+      html.toggleAttribute("data-sl-phone",layout==="phone");
+      acknowledged=19;own="7800";
+      w.dispatchEvent(new w.Event("studylab:layout-change"));
+      await waitFor(()=>d.querySelector(".sl-levelup-dialog[open]"));
+      assert.equal(d.querySelector(".sl-levelup-art .sl-room-level-emblem").dataset.level,"20");
+      d.querySelector(".sl-levelup-continue").click();
+      await waitFor(()=>!d.querySelector(".sl-levelup-dialog"));
+      assert.equal(acknowledged,20);
+    }
+    d.documentElement.dataset.slLayout="desktop";
+    d.documentElement.removeAttribute("data-sl-phone");
+    d.documentElement.removeAttribute("data-sl-tablet");
     assert.match(d.querySelector("#progress .sl-xp-caption").textContent,/Max level reached/);
     assert.equal(d.querySelectorAll(".sl-xp-celebration").length,1);
     assert.equal(d.querySelector("#progress .sl-room-level-emblem").dataset.visualTier,"gold");

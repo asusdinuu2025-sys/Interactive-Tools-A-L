@@ -482,10 +482,10 @@
   }
 
   let ownRefresh;
-  function desktopCelebrationEligible(){
+  function roomCelebrationEligible(){
     const html=d.documentElement;
-    return inRoom() && ["desktop","laptop"].includes(html.dataset.slLayout) &&
-      !html.hasAttribute("data-sl-phone") && !html.hasAttribute("data-sl-tablet");
+    return inRoom() && (html.hasAttribute("data-sl-phone") || html.hasAttribute("data-sl-tablet") ||
+      ["desktop","laptop"].includes(html.dataset.slLayout));
   }
 
   // No XP mutation: the server returns the pending milestone and acknowledges
@@ -493,11 +493,20 @@
   function mountLevelCelebration(panel,bar){
     let modal=null, active=null, busy=false, opening=false, requestedAt=0, priorFocus=null;
     let timer=root.StudyRoomTimer?.getState?.();
-    let revision=0, generation=0, deferredUntil=0;
+    let revision=0, generation=0, dismissed=false;
+    let hostRoot=null, hostFrame=null;
+    try{
+      if(root.parent!==root&&new URLSearchParams(root.location.search).get("phoneEmbed")==="1"){
+        hostRoot=root.parent.document.documentElement;hostFrame=root.frameElement;
+      }
+    }catch(_){}
+    const roomVisible=()=>!d.hidden&&(!hostRoot||(!hostRoot.ownerDocument.hidden&&
+      hostRoot.dataset.slPhoneView==="room"&&hostFrame?.isConnected&&!hostFrame.hidden));
+    const overlays='dialog[open],#studylab-auth-gateway:not([hidden]),.profile-dialog:not([hidden]),.sl-pv-dialog:not([hidden]),.sl-plus-dialog:not([hidden])';
     const currentUser=()=>{const u=account()?.getUser?.();return u&&!u.is_anonymous?u.id:null;};
     const stopped=()=>timer?.ready===true&&!timer.isStudying&&timer.sessionPresenceState!=="away";
-    const available=()=>desktopCelebrationEligible()&&!d.hidden&&stopped()&&
-      !d.querySelector('dialog[open],#studylab-auth-gateway:not([hidden]),.profile-dialog:not([hidden]),.sl-pv-dialog:not([hidden]),.sl-plus-dialog:not([hidden])');
+    const available=()=>roomCelebrationEligible()&&roomVisible()&&stopped()&&
+      !d.querySelector(overlays)&&!hostRoot?.ownerDocument.querySelector(overlays);
     const reduced=()=>root.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches||
       d.documentElement.dataset.slLite==="on"||d.documentElement.dataset.slPerformance==="lite";
     function close(){
@@ -511,7 +520,7 @@
       priorFocus=null;
     }
     function render(from,to,uid,demo=false){
-      if(modal||(!demo&&!available())||!desktopCelebrationEligible())return;
+      if(modal||(!demo&&!available())||!roomCelebrationEligible())return;
       const tier=["silver","azure","amethyst","gold"][Math.floor((to-1)/5)];
       const node=el("dialog","sl-levelup-dialog");
       if(typeof node.showModal!=="function")return;
@@ -523,8 +532,10 @@
       content.append(el("p","sl-levelup-eyebrow",demo?"LEVEL UP · PREVIEW":"LEVEL UP"));
       const art=el("div","sl-levelup-art");
       art.append(el("span","sl-levelup-ring"),el("span","sl-levelup-ring"),roomEmblem({level:to},true));
-      for(let i=0;i<16;i++){
-        const spark=el("span","sl-levelup-spark");const angle=i*Math.PI/8,dist=90+(i%4)*12;
+      const phone=d.documentElement.hasAttribute("data-sl-phone");
+      const sparks=reduced()?0:phone?8:16;
+      for(let i=0;i<sparks;i++){
+        const spark=el("span","sl-levelup-spark");const angle=i*2*Math.PI/sparks,dist=(phone?70:90)+(i%4)*10;
         spark.style.setProperty("--spark-x",Math.cos(angle)*dist+"px");
         spark.style.setProperty("--spark-y",Math.sin(angle)*dist+"px");
         art.append(spark);
@@ -547,13 +558,13 @@
         busy=true;confirm.disabled=true;later.disabled=true;error.hidden=true;
         try{
           const result=await rpc("studylab_level_celebration_ack",{p_level:to});
-          if(Number(result)<to||result===null)throw Error("Acknowledgment unavailable");
+          if(!Number.isInteger(result)||result<to)throw Error("Acknowledgment unavailable");
           if(modal===node)close();
         }catch(_){
           if(modal===node){error.textContent="Could not save yet. Retry or choose Not now.";error.hidden=false;}
         }finally{busy=false;if(modal===node){confirm.disabled=false;later.disabled=false;}}
       }
-      function defer(){if(busy)return;deferredUntil=Date.now()+60000;close();}
+      function defer(){if(busy)return;if(!demo)dismissed=true;close();}
       confirm.addEventListener("click",acknowledge);
       later.addEventListener("click",defer);
       node.addEventListener("cancel",event=>{event.preventDefault();defer();});
@@ -561,8 +572,8 @@
     }
     async function check(force=false){
       const uid=currentUser();
-      if(active&&!active.demo&&(active.uid!==uid||!desktopCelebrationEligible()||!stopped()))close();
-      if(!uid||modal||opening||busy||!available()||Date.now()<deferredUntil||(!force&&Date.now()-requestedAt<15000))return;
+      if(active&&!active.demo&&(active.uid!==uid||!roomCelebrationEligible()||!roomVisible()||!stopped()))close();
+      if(!uid||modal||opening||busy||!available()||dismissed||(!force&&Date.now()-requestedAt<15000))return;
       const run=revision;
       opening=true;requestedAt=Date.now();
       try{
@@ -586,14 +597,28 @@
       if(!stopped()&&active&&!active.demo)close();
       if(stopped()&&!wasStopped)void check(true);
     });
-    root.addEventListener("studylab:layout-change",()=>{if(!desktopCelebrationEligible())close();else void check(true);});
-    d.addEventListener("visibilitychange",()=>{if(!d.hidden)void check(true);});
+    root.addEventListener("studylab:layout-change",()=>{if(!roomCelebrationEligible())close();else void check(true);});
+    let wasVisible=roomVisible();
+    function visibilityChanged(){
+      const visible=roomVisible();
+      if(!visible){revision++;close();}
+      if(visible&&!wasVisible){dismissed=false;requestedAt=0;void check(true);}
+      wasVisible=visible;
+    }
+    d.addEventListener("visibilitychange",visibilityChanged);
+    if(hostRoot){
+      const observer=new MutationObserver(visibilityChanged);
+      observer.observe(hostRoot,{attributes:true,attributeFilter:["data-sl-phone-view"]});
+      if(hostFrame)observer.observe(hostFrame,{attributes:true,attributeFilter:["hidden"]});
+      hostRoot.ownerDocument.addEventListener("visibilitychange",visibilityChanged);
+      root.addEventListener("pagehide",()=>{observer.disconnect();hostRoot.ownerDocument.removeEventListener("visibilitychange",visibilityChanged);},{once:true});
+    }
     root.addEventListener("online",()=>void check(true));
-    function reset(){revision++;requestedAt=0;deferredUntil=0;close();}
+    function reset(){revision++;requestedAt=0;dismissed=false;close();}
     // Explicit demo on Netlify deploy previews only. No RPC or XP writes.
     if(/^deploy-preview-\d+--studylablk\.netlify\.app$/i.test(root.location.hostname)&&new URLSearchParams(root.location.search).get("levelupDemo")==="1"){
       const demo=button("sl-levelup-demo","Preview level-up animation");
-      demo.addEventListener("click",()=>{if(!modal&&desktopCelebrationEligible())render(3,4,null,true);});
+      demo.addEventListener("click",()=>{if(!modal&&roomCelebrationEligible())render(3,4,null,true);});
       panel.append(demo);
     }
     return {check,reset};
@@ -794,7 +819,7 @@
         bar.setAttribute("aria-valuetext", Math.floor(state.progress) + "%");
         label.textContent = state.target === null ? "Max level reached"
           : numberFormat.format(state.remaining) + " XP to Level " + (state.level + 1);
-        if (!desktopCelebrationEligible() && lastLevel && state.level > lastLevel) {
+        if (!roomCelebrationEligible() && lastLevel && state.level > lastLevel) {
           celebration.hidden = false;
           celebration.textContent = "You reached Level " + state.level + "!";
           celebration.classList.remove("is-celebrating");
