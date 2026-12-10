@@ -234,7 +234,8 @@ async function checkUI() {
     w.StudyLabXP.mountProgress(d.getElementById("progress"));
     await waitFor(()=>d.querySelector(".sl-xp-live-chip")?.textContent==="44.1t XP");
     const chip=d.querySelector(".sl-xp-live-chip");
-    assert.equal(chip.parentElement.querySelector(".sl-room-level-emblem").dataset.visualTier,"gold");
+    assert.equal(chip.parentElement.querySelector(".sl-room-level-emblem"),null);
+    assert.equal(chip.parentElement.querySelector(".sl-room-card-level").textContent,"Lv.20");
     chip.click();
     const popup=d.querySelector(".sl-xp-popup");
     assert(popup && !popup.hidden);
@@ -265,6 +266,7 @@ async function checkUI() {
     await waitFor(()=>d.querySelector("#progress .sl-xp-level")?.textContent==="Lv.1");
     assert.equal(d.querySelector("#progress .sl-room-level-emblem").dataset.visualTier,"silver");
     assert.equal(d.querySelector("#progress .sl-room-desktop-level").textContent,"Level 1");
+    assert.deepEqual([...d.querySelectorAll("#progress .sl-room-upcoming-item .sl-room-level-emblem")].map(e=>e.dataset.level),["2","3","4","5"]);
     own="7800";
     w.StudyLabXP.refreshOwn();
     await waitFor(()=>d.querySelector("#progress .sl-xp-celebration")?.textContent==="You reached Level 20!");
@@ -272,6 +274,7 @@ async function checkUI() {
     assert.equal(d.querySelectorAll(".sl-xp-celebration").length,1);
     assert.equal(d.querySelector("#progress .sl-room-level-emblem").dataset.visualTier,"gold");
     assert.equal(d.querySelectorAll("#progress .sl-room-level-emblem").length,1);
+    assert.equal(d.querySelector("#progress .sl-room-upcoming-levels").hidden,true);
 
     w.eval(fs.readFileSync(path.resolve(__dirname,"../assets/js/studylab-plus.js"),"utf8"));
     await w.StudyLabPlus.open();

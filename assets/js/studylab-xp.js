@@ -257,7 +257,18 @@
         const value = cache.get(id)?.value;
         const state = progression(value);
         const available = state !== null;
-        syncRoomEmblem(chip.parentElement, state);
+        // Keep crowded live cards compact; no diamond emblems here.
+        let cardLevel = chip.parentElement.querySelector(".sl-room-card-level");
+        if (inRoom() && available) {
+          if (!cardLevel) {
+            cardLevel = levelBadge(state);
+            cardLevel.classList.add("sl-room-card-level");
+            chip.before(cardLevel);
+          }
+          const levelText = "Lv." + state.level;
+          if (cardLevel.textContent !== levelText) cardLevel.textContent = levelText;
+          cardLevel.dataset.tier = String(state.tier);
+        } else cardLevel?.remove();
         chip.hidden = !available;
         chip.parentElement.hidden = !available;
         if (!available && anchor === chip) closePopup();
@@ -462,7 +473,29 @@
     const celebration = el("p", "sl-xp-celebration");
     celebration.setAttribute("role", "status");
     celebration.hidden = true;
-    slot.append(header, label, bar, celebration);
+    const upcoming = el("div", "sl-room-upcoming-levels");
+    upcoming.hidden = true;
+    let previewLevel = null;
+    function updateUpcoming(state) {
+      const level = state?.level ?? null;
+      if (previewLevel === level) return;
+      previewLevel = level;
+      upcoming.replaceChildren();
+      upcoming.hidden = true;
+      if (!inRoom() || level === null || level >= thresholds.length) return;
+      const title = el("p", "sl-room-upcoming-title", "Upcoming levels");
+      const list = el("div", "sl-room-upcoming-list");
+      for (let next = level + 1; next <= Math.min(level + 4, thresholds.length); next++) {
+        const item = el("div", "sl-room-upcoming-item");
+        const emblem = roomEmblem({level:next}, true);
+        item.append(emblem, el("span", "sl-room-upcoming-label", "Lv." + next));
+        item.title = "Level " + next + " · Unlocks at " + numberFormat.format(thresholds[next - 1]) + " XP";
+        list.append(item);
+      }
+      upcoming.append(title, list);
+      upcoming.hidden = false;
+    }
+    slot.append(header, label, bar, celebration, upcoming);
     panel.querySelector(".sl-head")?.after(slot);
     let savedAt = "", viewerId, lastValue, lastLevel, pending = false, queued = false, requestedAt = 0;
 
@@ -474,6 +507,7 @@
         if (viewerId || !d.hidden) label.textContent = "Sign in to earn XP.";
         header.replaceChildren();
         syncRoomEmblem(slot, null, true);
+        updateUpcoming(null);
         bar.hidden = true;
         celebration.hidden = true;
         viewerId = lastValue = lastLevel = undefined;
@@ -484,6 +518,7 @@
         lastValue = lastLevel = undefined;
         header.replaceChildren();
         syncRoomEmblem(slot, null, true);
+        updateUpcoming(null);
         bar.hidden = true;
         celebration.hidden = true;
       }
@@ -496,6 +531,7 @@
         if (!state) {
           header.replaceChildren();
           syncRoomEmblem(slot, null, true);
+        updateUpcoming(null);
           label.textContent = "Complete your StudyLab profile to see XP.";
           bar.hidden = true;
           return;
@@ -511,6 +547,7 @@
           desktopLevel.textContent = "Level " + state.level;
           header.insertBefore(desktopLevel, points);
           syncRoomEmblem(slot, state, true);
+          updateUpcoming(state);
         }
         bar.hidden = false;
         bar.value = state.progress;
