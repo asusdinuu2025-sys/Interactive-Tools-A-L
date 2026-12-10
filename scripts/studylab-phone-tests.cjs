@@ -43,6 +43,46 @@ const android = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/140.0.0.0 Mobil
 const ipad = 'Mozilla/5.0 (iPad; CPU OS 18_4 like Mac OS X) Mobile/15E148';
 const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Version/18 Safari/605.1.15';
 const desktop = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0.0.0';
+
+{
+  const dom = fixture({ua: iphone, width: 390, height: 844, touch: true, hash: '#learn'});
+  const {window} = dom;
+  const {document} = window;
+  try {
+    window.eval(shellScript);
+    const surface = document.querySelector('.sl-phone-header h1') || document.getElementById('home-top');
+    const feed = document.createElement('div');
+    feed.className = 'sl-feed-stream';
+    const report = document.createElement('section');
+    report.className = 'room-panel';
+    const scroller = document.createElement('div');
+    scroller.style.overflowX = 'auto';
+    Object.defineProperties(scroller, {scrollWidth: {value: 610}, clientWidth: {value: 280}});
+    document.body.append(feed, report, scroller);
+
+    function swipe(target, points) {
+      points.forEach(([clientX, clientY], index) => {
+        const last = index === points.length - 1;
+        const event = new window.Event(last ? 'touchend' : index === 0 ? 'touchstart' : 'touchmove', {bubbles: true});
+        const touch = {identifier: 1, clientX, clientY};
+        Object.defineProperty(event, last ? 'changedTouches' : 'touches', {value: [touch]});
+        target.dispatchEvent(event);
+      });
+    }
+
+    const left = [[240, 120], [203, 122], [140, 123]];
+    for (const target of [feed, report, scroller]) swipe(target, left);
+    swipe(surface, [[240, 120], [234, 150], [140, 124]]);
+    assert.equal(window.location.hash, '#learn', 'feed, report and diagonal scrolls stay on the current page');
+    swipe(surface, left);
+    assert.equal(window.location.hash, '#phone-more', 'a deliberate left swipe opens More');
+    swipe(surface, [[120, 120], [160, 121], [230, 123]]);
+    assert.equal(window.location.hash, '#learn', 'a deliberate right swipe returns to Learn');
+  } finally {
+    window.close();
+  }
+}
+
 for (const [ua, width, height, touch, expected] of [
   [iphone, 320, 640, true, true],
   [iphone, 844, 390, true, true],

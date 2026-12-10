@@ -38,7 +38,7 @@ assert.equal(preview.readUInt32BE(16), 1440);
 assert.equal(preview.readUInt32BE(20), 1000);
 assert.ok(sitemap.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
 for (const page of ['exam-hub.html', 'install.html', 'lesson-packs.html', 'plus.html',
-  'simulations.html', 'social.html', 'study-room-guide.html']) {
+  'simulations.html', 'social.html', 'study-room-guide.html', 'study-tools.html', 'Telegram_Channels.html']) {
   const html = read(page);
   const pageEntry = sitemap.split('\n').find(line => line.includes('<loc>' + origin + page + '</loc>'));
   assert.ok(pageEntry, page + ' missing from sitemap');

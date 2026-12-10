@@ -61,8 +61,11 @@ html[data-sl-phone] :is(.sl-phone-nav,.sl-phone-header,.sl-phone-page,.sl-phone-
   outline: 2px solid var(--ph-accent);
   outline-offset: 2px;
 }
-html[data-sl-phone] :is(.sl-phone-nav,.sl-phone-nav *, .sl-phone-header,.sl-phone-row,.sl-phone-tile,.sl-phone-segment) {
+html[data-sl-phone] {
   -webkit-tap-highlight-color: transparent;
+}
+html[data-sl-phone] :is(.sl-phone-header,.sl-feed-head) {
+  touch-action: pan-y pinch-zoom;
 }
 html[data-sl-phone] [hidden]:is(.sl-phone-row,.sl-phone-tile,.sl-phone-mini,[data-ai-launcher],[data-chat-button]) {
   display: none !important;
@@ -1742,8 +1745,8 @@ html[data-sl-phone] body.study-room-page :is(.sl-phone-timer-people,#phone-atten
   min-height:0!important;padding:22px 8px;align-self:start;
 }
 html[data-sl-phone] body.study-room-page #slTaskForm button[type="submit"] {
-  box-sizing:border-box;min-height:44px!important;height:auto!important;
-  width:100%;padding:10px 14px!important;line-height:1.3;border-radius:12px!important;
+  box-sizing:border-box;min-height:52px!important;height:auto!important;flex:1 0 100%;
+  width:100%;padding:12px 14px!important;line-height:1.3;border-radius:12px!important;
   font-size:.9rem;font-weight:750;
 }
 html[data-sl-phone] .sl-phone-room-wait:not([hidden]) {

@@ -115,9 +115,54 @@
     paneAnimation = null;
     if (!node?.animate || root.dataset.slLite === 'on' || root.dataset.slPerformance === 'lite' ||
         matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    paneAnimation = node.animate([{opacity: .85, transform: direction ? 'translateX(' + (direction * 22) + 'px)' : 'translateY(4px)'}, {opacity: 1, transform: 'none'}], {
-      duration: 160, easing: 'cubic-bezier(.2,.8,.2,1)'
+    paneAnimation = node.animate([{opacity: .92, transform: direction ? 'translateX(' + (direction * 16) + 'px)' : 'translateY(4px)'}, {opacity: 1, transform: 'none'}], {
+      duration: 200, easing: 'cubic-bezier(.2,.75,.25,1)'
     });
+  }
+
+  function bindPhonePageSwipe(currentRoute, navigate) {
+    const blocked = 'input,textarea,select,button,a,[contenteditable],iframe,dialog,[role="dialog"],[data-no-swipe],.sl-phone-nav,.sl-phone-segments,#slDiscoveryCarousel,.sl-discovery-card,#studylabPetLauncher,#studylabPetPanel,.study-chat-panel,.sl-feed-stage,.sl-feed-stream,.room-panel';
+    let gesture;
+    document.addEventListener('touchstart', event => {
+      gesture = null;
+      const current = currentRoute();
+      const target = event.target;
+      if (!root.dataset.slPhone || !current || event.touches.length !== 1 ||
+          !target?.closest || target.closest(blocked) ||
+          document.querySelector('dialog[open],#studylab-auth-gateway:not([hidden]),.sl-pv-dialog:not([hidden]),.sl-plus-dialog:not([hidden])')) return;
+      const touch = event.touches[0];
+      if (touch.clientX < 24 || touch.clientX > innerWidth - 24) return;
+      for (let node = target; node && node !== document.body; node = node.parentElement) {
+        if (/^(auto|scroll)$/.test(getComputedStyle(node).overflowX) && node.scrollWidth > node.clientWidth + 2) return;
+      }
+      gesture = {x: touch.clientX, y: touch.clientY, id: touch.identifier, current, time: performance.now(), direction: 0};
+    }, {passive: true});
+    document.addEventListener('touchmove', event => {
+      if (!gesture) return;
+      const touch = event.touches[0];
+      if (event.touches.length !== 1 || touch.identifier !== gesture.id) { gesture = null; return; }
+      const dx = touch.clientX - gesture.x;
+      const horizontalDistance = Math.abs(dx);
+      const dy = Math.abs(touch.clientY - gesture.y);
+      if (dy >= 22 && (!gesture.direction || dy * 2 > horizontalDistance)) { gesture = null; return; }
+      if (!gesture.direction && horizontalDistance >= 18 && horizontalDistance >= dy * 2) {
+        gesture.direction = Math.sign(dx);
+      }
+    }, {passive: true});
+    document.addEventListener('touchcancel', () => { gesture = null; }, {passive: true});
+    document.addEventListener('touchend', event => {
+      const start = gesture;
+      gesture = null;
+      if (!start?.direction || currentRoute() !== start.current || performance.now() - start.time > 650 ||
+          event.changedTouches.length !== 1) return;
+      const touch = event.changedTouches[0];
+      if (touch.identifier !== start.id) return;
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      if (Math.sign(dx) === start.direction && Math.abs(dx) >= 72 && Math.abs(dx) >= Math.abs(dy) * 2) {
+        navigate(-start.direction, start.current);
+      }
+    }, {passive: true});
   }
 
   function simulationNotice(host) {
@@ -1062,42 +1107,18 @@
     const simulation = byId('practical-simulations');
     if (simulation) simulationNotice(simulation);
 
-    let previousPane, previousRoute, swipeDirection = 0;
+    let previousPane, previousRoute;
     const swipeTabs = ['home','study','social','learn','more'];
     const swipeRoutes = ['home-overview','phone-room:timerSection','study-social','learn','phone-more'];
-    let gesture = null;
-    const gestureBlocked = target => {
-      if (!target?.closest || target.closest('input,textarea,select,button,a,[contenteditable],iframe,dialog,[role="dialog"],#slDiscoveryCarousel,.sl-discovery-card,.sl-phone-nav,.sl-phone-header,[data-no-swipe],#studylabPetLauncher,#studylabPetPanel,#studyLabFeedPanel img')) return true;
-      for (let n=target; n && n!==document.body; n=n.parentElement) {
-        const overflow = getComputedStyle(n).overflowX;
-        if ((overflow==='auto'||overflow==='scroll') && n.scrollWidth>n.clientWidth+5) return true;
-      }
-      return false;
-    };
-    document.addEventListener('touchstart', event => {
-      gesture = null;
-      const view = root.dataset.slPhoneView;
-      if (!root.dataset.slPhone || !swipeTabs.includes(view) || event.touches.length !== 1 || gestureBlocked(event.target)) return;
-      const t = event.touches[0];
-      if (t.clientX < 20 || t.clientX > innerWidth-20) return;
-      if (document.querySelector('dialog[open],#studylab-auth-gateway:not([hidden]),.sl-pv-dialog:not([hidden]),.sl-plus-dialog:not([hidden])')) return;
-      gesture = {x:t.clientX,y:t.clientY,time:Date.now(),view,vertical:false};
-    }, {passive:true});
-    document.addEventListener('touchmove', event => {
-      if (!gesture || event.touches.length!==1) { gesture=null; return; }
-      const t=event.touches[0];
-      if (Math.abs(t.clientY-gesture.y)>20 && Math.abs(t.clientY-gesture.y)>Math.abs(t.clientX-gesture.x)) gesture.vertical=true;
-    }, {passive:true});
-    document.addEventListener('touchcancel', () => {gesture=null;}, {passive:true});
-    document.addEventListener('touchend', event => {
-      const start=gesture; gesture=null;
-      if (!start || start.vertical || root.dataset.slPhoneView!==start.view || Date.now()-start.time>800 || event.changedTouches.length!==1) return;
-      const t=event.changedTouches[0], dx=t.clientX-start.x, dy=t.clientY-start.y;
-      if (Math.abs(dx)<65 || Math.abs(dx)<Math.abs(dy)*1.7) return;
-      const direction=dx<0?1:-1, index=swipeTabs.indexOf(start.view)+direction;
-      if (index<0||index>=swipeRoutes.length) return;
-      swipeDirection=direction; location.hash=swipeRoutes[index];
-    }, {passive:true});
+    bindPhonePageSwipe(() => {
+      const current = route() || 'home-overview';
+      if (current.startsWith('phone-room:')) return current;
+      return swipeRoutes.includes(current) ? current : current === 'social' ? 'study-social' : null;
+    }, (direction, current) => {
+      const index = current.startsWith('phone-room:') ? 1 : swipeRoutes.indexOf(current);
+      const next = swipeRoutes[index + direction];
+      if (next) location.hash = next;
+    });
     const utilityReturn = new Map();
     function showHomeRoute() {
       // Preserve old bookmarks without rendering the removed overview.
@@ -1134,10 +1155,9 @@
         window.scrollTo(0, 0);
         const fromIndex = swipeTabs.indexOf(previousPane === 'room' ? 'study' : previousPane);
         const toIndex = swipeTabs.indexOf(pane === 'room' ? 'study' : pane);
-        const direction = swipeDirection || (fromIndex >= 0 && toIndex >= 0 ? Math.sign(toIndex - fromIndex) : 0);
+        const direction = fromIndex >= 0 && toIndex >= 0 ? Math.sign(toIndex - fromIndex) : 0;
         animate(pane === 'learn' ? learn : pane === 'room' ? roomPane : pane === 'more' ? more : pane === 'home' ? overview : pane === 'social' ? byId('studyLabFeedPanel') : null, direction);
       }
-      swipeDirection = 0;
       if (pane === 'home' && previousPane !== 'home') void profileCard.refreshExtras();
       previousPane = pane;
       previousRoute = current;
@@ -1399,21 +1419,10 @@
       };
       if(document.readyState==='loading'||document.readyState==='interactive')document.addEventListener('DOMContentLoaded',announceReady,{once:true});
       else announceReady();
-      // Preserve horizontal app navigation from the room when not interacting
-      // with a form, a card action, or a horizontally scrollable control.
-      let swipe=null;
-      document.addEventListener('touchstart',event=>{
-        swipe=null;
-        if(event.touches.length!==1||event.target.closest?.('input,textarea,select,button,a,dialog,[contenteditable],#studylabPetLauncher,#studylabPetPanel,.sl-phone-segments,.study-chat-panel'))return;
-        const t=event.touches[0];if(t.clientX<20||t.clientX>innerWidth-20)return;
-        swipe={x:t.clientX,y:t.clientY,at:Date.now()};
-      },{passive:true});
-      document.addEventListener('touchcancel',()=>{swipe=null;},{passive:true});
-      document.addEventListener('touchend',event=>{
-        const p=swipe;swipe=null;if(!p||event.changedTouches.length!==1||Date.now()-p.at>800)return;
-        const t=event.changedTouches[0],dx=t.clientX-p.x,dy=t.clientY-p.y;
-        if(Math.abs(dx)>=65&&Math.abs(dx)>Math.abs(dy)*1.7)window.parent.location.hash=dx<0?'study-social':'home-overview';
-      },{passive:true});
+      bindPhonePageSwipe(() => window.parent.location.hash.startsWith('#phone-room:')
+        ? window.parent.location.hash : null, direction => {
+        window.parent.location.hash = direction > 0 ? 'study-social' : 'home-overview';
+      });
     }
   }
 })();
