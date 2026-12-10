@@ -25,6 +25,7 @@ async function checkEntryPrompts() {
       getUser: () => guest,
       async continueAsGuest() { guest = guestUser; },
       client: {async rpc(name) {
+        if(name==="studylab_public_live_study_count")return {data:12,error:null};
         assert.equal(name, "studylab_platform_status");
         ++policyReads;
         return {data:[
@@ -189,7 +190,8 @@ async function main() {
     w.StudyLabAccount = {
       startup: Promise.resolve(false),
       getUser: () => guest,
-      signInWithGoogle: async intent => googleIntents.push(intent)
+      signInWithGoogle: async intent => googleIntents.push(intent),
+      client:{async rpc(name){return name==="studylab_public_live_study_count"?{data:12,error:null}:{data:[]};}}
     };
     w.eval(gatewaySource);
     await w.StudyLabAccount.startup;
@@ -197,8 +199,7 @@ async function main() {
 
     const gateway = w.document.getElementById("studylab-auth-gateway");
     const roamingPet = w.document.getElementById("studylabPetStage");
-    const pet = gateway.querySelector(".auth-pet");
-    const bubble = pet.querySelector(".auth-pet-bubble");
+    const pill = gateway.querySelector(".auth-live-count");
     const click = action => gateway.querySelector(`[data-action="${action}"]:not([disabled])`).click();
     assert.equal(gateway.hidden, false);
     assert.deepEqual([...gateway.querySelectorAll(".auth-option b")].map(label => label.textContent),
@@ -207,10 +208,11 @@ async function main() {
     assert.equal(w.getComputedStyle(gateway).getPropertyValue("--auth-scroll-track"), "#111e33");
     gateway.dataset.authTheme = "light";
     assert.equal(w.getComputedStyle(gateway).getPropertyValue("--auth-scroll-track"), "#e8f0fa");
-    assert.ok(pet.querySelector("svg"));
+    assert.equal(gateway.querySelector(".auth-pet"),null);
     assert.equal(w.getComputedStyle(roamingPet).display, "none");
-    assert.notEqual(w.getComputedStyle(pet).display, "none");
-    assert.notEqual(w.getComputedStyle(bubble).display, "none");
+    assert.equal(pill.dataset.state,"live");
+    assert.equal(pill.textContent,"12 Students Studying Now");
+    assert.ok(pill.querySelector(".auth-live-dot"));
 
     for (const screen of ["login", "signup"]) {
       click(screen);
@@ -220,8 +222,8 @@ async function main() {
       assert.ok(page.querySelector(".auth-back svg"));
       assert.equal(page.querySelector(".auth-google img").getAttribute("src"), "assets/icon/google-g.png");
       assert.ok(page.querySelector(".auth-google > svg"));
-      assert.notEqual(w.getComputedStyle(pet).display, "none");
-      assert.notEqual(w.getComputedStyle(bubble).display, "none");
+      assert.equal(pill.dataset.state,"live");
+      assert.notEqual(w.getComputedStyle(pill).display,"none");
       page.querySelector(".auth-back").click();
     }
     for (const screen of ["login", "signup"]) {
@@ -245,14 +247,12 @@ async function main() {
     w.localStorage.setItem("studylab-pet-bubble", "false");
     w.localStorage.setItem("studylab-pet-eye", "pink");
     w.StudyLabAuthGateway.open("login");
-    assert.equal(w.getComputedStyle(bubble).display, "none");
-    assert.notEqual(w.getComputedStyle(pet).display, "none");
-    assert.equal(pet.dataset.eye, "pink");
+    assert.notEqual(w.getComputedStyle(pill).display,"none");
 
     w.localStorage.setItem("studylab-pet-enabled", "false");
     w.localStorage.setItem("studylab-pet-bubble", "true");
     w.StudyLabAuthGateway.open("signup");
-    assert.equal(w.getComputedStyle(pet).display, "none");
+    assert.notEqual(w.getComputedStyle(pill).display,"none");
     const dismiss = gateway.querySelector(".auth-panel-brand > .auth-upgrade-dismiss");
     assert.equal(dismiss.hidden, false);
     assert.ok(dismiss.querySelector("svg"));
@@ -264,7 +264,7 @@ async function main() {
   } finally {
     w.close();
   }
-  console.log("PASS: account labels and icons, login and signup routing, scroll themes, dismiss placement and pet visibility.");
+  console.log("PASS: account labels and icons, login and signup routing, scroll themes, dismiss placement, live count and roaming pet isolation.");
 }
 
 main().then(checkAuthReturns).catch(error => {

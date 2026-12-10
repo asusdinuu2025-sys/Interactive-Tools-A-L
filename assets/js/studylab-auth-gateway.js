@@ -34,13 +34,7 @@ root.innerHTML=`
 <div class="auth-features"><span>Live Study Room</span><span>Academic Progress</span><span>Interactive Learning</span></div><i class="auth-ring auth-ring-a"></i><i class="auth-ring auth-ring-b"></i></section>
 <section class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="auth-heading">
 <div class="auth-panel-shine"></div><div class="auth-panel-brand"><img class="sl-brand-icon" src="/assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="31" height="31" alt=""><span>STUDYLAB ACCOUNT</span><button type="button" class="auth-upgrade-dismiss" data-action="dismiss" aria-label="Return to StudyLab" hidden>${closeIcon}</button></div>
-<div class="auth-pet" aria-hidden="true">
-  <svg viewBox="0 0 48 38" width="48" height="38" focusable="false">
-    <rect class="auth-pet-shell" x="1" y="1" width="46" height="36" rx="11"/>
-    <path class="auth-pet-eyes" d="M15 14v6m18-6v6m-12 6q3 3 6 0"/>
-  </svg>
-  <span class="auth-pet-bubble">Ready to study?</span>
-</div>
+<div class="auth-live-count" role="status" aria-live="polite" data-state="loading"><i class="auth-live-dot" aria-hidden="true"></i><span>Checking live study count…</span></div>
 <div class="auth-screen" data-screen="welcome"><p class="auth-step">WELCOME</p><h2 id="auth-heading">Welcome to StudyLab</h2><p class="auth-desc">Choose how you would like to continue.</p><p class="auth-sinhala" lang="si">අනෙක් සිසුන් සමඟ අධ්‍යයනය කරන්න, ඔබේ ප්‍රගතිය නිරීක්ෂණය කරන්න. උසස් පෙළ පාඩම්, ප්‍රශ්න පත්‍ර සහ අධ්‍යයන මෙවලම් එකම තැනකින් ලබාගන්න.</p>
 <div class="auth-options">
 <button type="button" class="auth-option" data-action="signup"><span class="auth-option-icon">${authIcon("auth-button-icon", "M13 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1m5-7a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7m10-5v7m-3.5-3.5h7")}</span><span class="auth-option-copy"><b>New User (Sign up)</b><small>Create your StudyLab account</small></span>${optionChevron}</button>
@@ -53,14 +47,48 @@ root.innerHTML=`
 document.body.appendChild(root);
 const status=root.querySelector(".auth-status"),screens=[...root.querySelectorAll("[data-screen]")],buttons=[...root.querySelectorAll("[data-action]")],panel=root.querySelector(".auth-panel");
 const retryButton=root.querySelector(".auth-retry");
-const pet=root.querySelector(".auth-pet"),petBubble=pet.querySelector(".auth-pet-bubble");
-function syncPetPreferences(){
-  try {
-    pet.hidden=localStorage.getItem("studylab-pet-enabled")==="false";
-    petBubble.hidden=localStorage.getItem("studylab-pet-bubble")==="false";
-    pet.dataset.eye=localStorage.getItem("studylab-pet-eye")==="pink"?"pink":"cyan";
-  }catch(_){}
+const liveCount=root.querySelector(".auth-live-count"),liveLabel=liveCount.querySelector("span");
+let liveCountTimer=null,liveCountPending=false,liveCountGeneration=0;
+function paintLiveCount(state,label){
+  liveCount.dataset.state=state;
+  if(liveLabel.textContent!==label)liveLabel.textContent=label;
 }
+async function refreshLiveCount(){
+  if(root.hidden||root.classList.contains("auth-leaving")||document.hidden||liveCountPending)return;
+  liveCountPending=true;
+  const generation=liveCountGeneration;
+  let timeout;
+  try{
+    const response=await Promise.race([
+      Promise.resolve().then(()=>account.client?.rpc("studylab_public_live_study_count")),
+      new Promise(resolve=>{timeout=window.setTimeout(()=>resolve(null),8000);})
+    ]);
+    if(generation!==liveCountGeneration||root.hidden||root.classList.contains("auth-leaving"))return;
+    const raw=response?.data;
+    const count=typeof raw==="number"||typeof raw==="string"&&/^\d+$/.test(raw)?Number(raw):NaN;
+    if(response?.error||!Number.isSafeInteger(count)||count<0)throw Error("Live count unavailable");
+    paintLiveCount("live",new Intl.NumberFormat().format(count)+(count===1?" Student Studying Now":" Students Studying Now"));
+  }catch(_){
+    if(generation===liveCountGeneration&&!root.hidden&&!root.classList.contains("auth-leaving"))paintLiveCount("unavailable","Live count unavailable");
+  }finally{
+    window.clearTimeout(timeout);
+    liveCountPending=false;
+    if(generation!==liveCountGeneration&&!root.hidden&&!root.classList.contains("auth-leaving"))void refreshLiveCount();
+  }
+}
+function startLiveCount(){
+  if(liveCountTimer!==null)return;
+  paintLiveCount("loading","Checking live study count…");
+  void refreshLiveCount();
+  liveCountTimer=window.setInterval(refreshLiveCount,60000);
+}
+function stopLiveCount(){
+  liveCountGeneration++;
+  if(liveCountTimer!==null)window.clearInterval(liveCountTimer);
+  liveCountTimer=null;
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)void refreshLiveCount();});
+window.addEventListener("pageshow",()=>{void refreshLiveCount();});
 const finePointer=window.matchMedia&&window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 if(finePointer){
   root.addEventListener("pointermove",e=>{
@@ -87,6 +115,7 @@ function message(s,type="error"){status.textContent=s;status.dataset.type=type;s
 function busy(v){buttons.forEach(b=>b.disabled=v);}
 function close(){
   root.classList.add("auth-leaving");
+  stopLiveCount();
   window.setTimeout(()=>{
     root.hidden=true;
     // Only the actual completion of the welcome/login/guest flow can release
@@ -142,9 +171,9 @@ root.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!
 let countersAnimated=false;
 function animateCounters(){if(countersAnimated)return;countersAnimated=true;const nodes=[...root.querySelectorAll("[data-count-to]")];const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;const duration=850;const start=performance.now();function frame(now){const progress=reduced?1:Math.min(1,(now-start)/duration);const eased=1-Math.pow(1-progress,3);nodes.forEach(node=>{const target=Number(node.dataset.countTo)||0;node.textContent=new Intl.NumberFormat().format(Math.round(target*eased))+(node.dataset.countSuffix||"");});if(progress<1)requestAnimationFrame(frame);}requestAnimationFrame(frame);}
 function show(){
-  syncPetPreferences();
   root.hidden=false;
   root.classList.remove("auth-leaving");
+  startLiveCount();
   animateCounters();
   requestAnimationFrame(()=>root.classList.add("auth-visible"));
 }
