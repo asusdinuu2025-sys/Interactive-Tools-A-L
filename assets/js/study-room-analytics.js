@@ -182,7 +182,7 @@ const bars=$("slBars");bars.replaceChildren();const last=list;const scrollBars=p
 function notifyPetTask(kind) {
   window.dispatchEvent(new CustomEvent("studylab:pet-action", {detail:{kind}}));
 }
-function renderTasks(){const list=$("slTasks");list.replaceChildren();$("slTaskCount").textContent=data.tasks.filter(t=>!t.done).length+" remaining";
+function renderTasks(){window.dispatchEvent(new Event("studylab:achievement-records"));const list=$("slTasks");list.replaceChildren();$("slTaskCount").textContent=data.tasks.filter(t=>!t.done).length+" remaining";
 const completed=data.tasks.filter(t=>t.done&&t.doneAt&&days().includes(t.doneAt)).length;const pending=data.tasks.filter(t=>!t.done).length;const totalForRate=completed+pending;$("slTasksDone").textContent=completed;$("slTasksPending").textContent=pending;$("slTasksRate").textContent=totalForRate?Math.round(completed/totalForRate*100)+"%":"0%";
 const taskBars=$("slTaskBars");taskBars.replaceChildren();const taskDays=Array.from({length:7},(_,i)=>dateAgo(6-i));const counts=taskDays.map(day=>data.tasks.filter(t=>t.done&&t.doneAt===day).length);const maxTasks=Math.max(1,...counts);taskDays.forEach((day,i)=>{const col=document.createElement("div");col.className="sl-day";const val=document.createElement("b");val.textContent=counts[i]||"";const stack=document.createElement("div");stack.className="sl-stack";if(counts[i]){const seg=document.createElement("i");seg.className="sl-seg";seg.style.height=(counts[i]/maxTasks*105)+"px";stack.append(seg);}const label=document.createElement("small");label.textContent=new Date(day+"T12:00:00+05:30").toLocaleDateString("en-US",{timeZone:"Asia/Colombo",weekday:"short"});col.append(val,stack,label);taskBars.append(col);});const day=today(),visibleTasks=data.tasks.filter(t=>taskView==="all"||(t.done?t.doneAt===day:!t.due||t.due<=day));const daily=data.tasks.filter(t=>t.done?t.doneAt===day:!t.due||t.due<=day);taskToday.textContent=daily.filter(t=>t.done).length+" / "+daily.length+" completed today";if(!visibleTasks.length){list.innerHTML='<p class="sl-empty">No tasks in this view. Add a task or switch to All tasks.</p>';return;}visibleTasks.forEach(t=>{const row=document.createElement("label");row.className="sl-task"+(t.done?" done":"");const box=document.createElement("input");box.type="checkbox";box.checked=!!t.done;box.disabled=taskSaving||taskMode==="loading";
 box.addEventListener("change",()=>{
@@ -400,7 +400,30 @@ function getStreakSummary(){
  activeDays.forEach(day=>{const stamp=Date.parse(day+"T12:00:00+05:30");run=previous!==null&&stamp-previous===86400000?run+1:1;best=Math.max(best,run);previous=stamp;});
  return {current,best,needsToday,activeDays:Array.from({length:7},(_,i)=>dateAgo(i)).filter(day=>set.has(day)).length};
 }
-window.StudyRoomHistory={getStreakSummary,refresh:refreshCloudHistory};
+// Read-only facts for the desktop achievement collection. Never infer a
+// goal, revision milestone or shared challenge from unrelated XP.
+function getAchievementFacts(){
+ if(!sameOwner()||!uid||window.StudyLabAccount?.getUser?.()?.is_anonymous)return {};
+ const facts={};
+ if(cloudEnabled){
+  const subjects={};let total=0,days=0;
+  for(const day of Object.values(cloudDays||{})){
+   let dayTotal=0;
+   for(const [name,seconds] of Object.entries(day||{})){
+    const amount=Math.max(0,Number(seconds)||0);dayTotal+=amount;total+=amount;
+    if(name!=="Other")subjects[name]=(subjects[name]||0)+amount;
+   }
+   if(dayTotal>=60)days++;
+  }
+  facts.session=cloudSessions.some(row=>Number(row.seconds)>0);
+  facts.hour=total>=3600;facts.subjects=Object.values(subjects).filter(x=>x>=60).length>=3;
+  facts.routine=days>=7;facts.balance=Object.values(subjects).filter(x=>x>=3600).length>=3;
+  facts.milestone=total>=36000;
+ }
+ if(taskMode==="account")facts.tasks=data.tasks.filter(t=>t.done).length>=10;
+ return facts;
+}
+window.StudyRoomHistory={getStreakSummary,refresh:refreshCloudHistory,getAchievementFacts};
 async function pullCloudHistory(){
  try{
   const account=window.StudyLabAccount;

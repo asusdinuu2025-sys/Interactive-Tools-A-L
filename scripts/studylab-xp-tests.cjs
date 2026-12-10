@@ -266,15 +266,18 @@ async function checkUI() {
     await waitFor(()=>d.querySelector("#progress .sl-xp-level")?.textContent==="Lv.1");
     assert.equal(d.querySelector("#progress .sl-room-level-emblem").dataset.visualTier,"silver");
     assert.equal(d.querySelector("#progress .sl-room-desktop-level").textContent,"Level 1");
-    assert.deepEqual([...d.querySelectorAll("#progress .sl-room-upcoming-item .sl-room-level-emblem")].map(e=>e.dataset.level),["2","3","4","5"]);
+    assert.equal(d.querySelectorAll("#progress .sl-room-collection-card[data-level]").length,20);
+    assert.equal(d.querySelector("#progress .sl-room-collection-card[data-level=\"1\"]").dataset.state,"current");
+    assert.equal(d.querySelector("#progress .sl-room-collection-card[data-level=\"2\"]").dataset.state,"locked");
     own="7800";
     w.StudyLabXP.refreshOwn();
     await waitFor(()=>d.querySelector("#progress .sl-xp-celebration")?.textContent==="You reached Level 20!");
     assert.match(d.querySelector("#progress .sl-xp-caption").textContent,/Max level reached/);
     assert.equal(d.querySelectorAll(".sl-xp-celebration").length,1);
     assert.equal(d.querySelector("#progress .sl-room-level-emblem").dataset.visualTier,"gold");
-    assert.equal(d.querySelectorAll("#progress .sl-room-level-emblem").length,1);
-    assert.equal(d.querySelector("#progress .sl-room-upcoming-levels").hidden,true);
+    assert.equal(d.querySelectorAll("#progress .sl-xp-progress > .sl-room-level-emblem").length,1);
+    assert.equal(d.querySelectorAll("#progress .sl-room-collection-card[data-state=\"locked\"][data-level]").length,0);
+    assert.equal(d.querySelector("#progress .sl-room-collection-card[data-level=\"20\"]").dataset.state,"current");
 
     w.eval(fs.readFileSync(path.resolve(__dirname,"../assets/js/studylab-plus.js"),"utf8"));
     await w.StudyLabPlus.open();
