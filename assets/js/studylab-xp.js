@@ -593,7 +593,7 @@
           el("p","sl-room-collection-status",state==="unlocked"?"✓ Unlocked":state==="planned"?"Coming soon":state==="unknown"?"Awaiting records":"Locked"));
         return card;
       }));
-      achievements.count.textContent=states.filter(x=>x==="unlocked").length+" / "+states.filter(x=>x!=="planned").length+" available";
+      achievements.count.textContent=states.filter(x=>x==="unlocked").length+" / "+achievementDefs.length+" unlocked";
     }
     if(gallery)gallery.details.hidden=true;
     if(achievements){
