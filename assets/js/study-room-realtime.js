@@ -238,8 +238,18 @@
   function updateSessionUI(row) {
     // Inactive database rows retain the last subject. Do not pre-select it
     // for a new study session just because it was used yesterday.
-    if (row?.session_active && row?.subject &&
-        [...subject.options].some(option => option.value === row.subject)) {
+    // Retain a removed subject only while its existing server session is active.
+    const legacySubject = subject.querySelector('option[data-legacy-subject="true"]');
+    if (legacySubject && (!row?.session_active || legacySubject.value !== row.subject)) {
+      legacySubject.remove();
+    }
+    if (row?.session_active && row?.subject) {
+      if (![...subject.options].some(option => option.value === row.subject)) {
+        const option = new Option(row.subject, row.subject);
+        option.hidden = true;
+        option.dataset.legacySubject = "true";
+        subject.append(option);
+      }
       subject.value = row.subject;
     }
     const isRunning = Boolean(row?.is_studying);

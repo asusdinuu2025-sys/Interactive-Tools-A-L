@@ -11,7 +11,7 @@ const dayKey=date=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year
 const today=()=>dayKey(new Date());
 const dateAgo=n=>{const d=new Date(Date.now()+19800000);d.setUTCHours(12,0,0,0);d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10);};
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+"h "+String(m).padStart(2,"0")+"m":m+"m";};
-const color=n=>{const i=Math.max(0,[...subject.options].findIndex(o=>o.text===n));return "hsl("+((i*137.508)%360).toFixed(1)+" 72% 62%)";};
+const color=n=>{const i=Math.max(0,[...subject.options].findIndex(o=>o.value===n||o.text===n));return "hsl("+((i*137.508)%360).toFixed(1)+" 72% 62%)";};
 const blank=()=>({days:{},tasks:[]});
 function read(){try{const d=JSON.parse(localStorage.getItem(key)||"null");return d&&typeof d==="object"?{days:d.days||{},tasks:Array.isArray(d.tasks)?d.tasks:[]}:blank();}catch(_){return blank();}}
 let data=read(),period="today",activeSession=null,livePendingSeconds=0,livePendingDay=today(),livePendingSubject="";
@@ -204,14 +204,14 @@ del.addEventListener("click",e=>{
     if(editTaskId===t.id)resetTaskDraft();
     save();renderTasks();
   }
-});const study=document.createElement("button");study.type="button";study.className="sl-task-study";study.textContent="Study";study.setAttribute("aria-label","Use task to prepare study session");study.addEventListener("click",()=>{const match=[...subject.options].find(o=>o.value&&o.value===t.subject)||[...subject.options].find(o=>o.value&&t.title.toLowerCase().includes((o.textContent||"").trim().toLowerCase()));if(match){subject.value=match.value;subject.dispatchEvent(new Event("change",{bubbles:true}));}document.getElementById("timerSection")?.scrollIntoView({behavior:"smooth",block:"start"});});row.append(box,title,study,edit,del);list.append(row);});}
+});const study=document.createElement("button");study.type="button";study.className="sl-task-study";study.textContent="Study";study.setAttribute("aria-label","Use task to prepare study session");study.addEventListener("click",()=>{const available=[...subject.options].filter(o=>o.value&&!o.dataset.legacySubject);const match=available.find(o=>o.value===t.subject)||(t.subject?available.find(o=>o.value==="Other"):available.find(o=>t.title.toLowerCase().includes((o.textContent||"").trim().toLowerCase())));if(match){subject.value=match.value;subject.dispatchEvent(new Event("change",{bubbles:true}));}document.getElementById("timerSection")?.scrollIntoView({behavior:"smooth",block:"start"});});row.append(box,title,study,edit,del);list.append(row);});}
 const taskForm=$("slTaskForm"),taskMeta=document.createElement("div");taskMeta.className="slws-task-meta";
 let taskView="today";const taskFilter=document.createElement("div");taskFilter.className="slws-task-filter";
 const taskToday=document.createElement("small");taskToday.setAttribute("aria-live","polite");
 for(const [v,label] of [["today","Today"],["all","All tasks"]]){const b=document.createElement("button");b.type="button";b.className="slws-button";b.textContent=label;b.dataset.taskView=v;b.setAttribute("aria-pressed",String(v===taskView));b.onclick=()=>{taskView=v;taskFilter.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.taskView===v)));renderTasks();};taskFilter.append(b);}
 taskFilter.append(taskToday);taskForm.before(taskFilter);
 const taskSubject=document.createElement("select"),taskDue=document.createElement("input"),taskPriority=document.createElement("select");
-taskDue.type="date";taskSubject.append(new Option("Any subject",""));[...subject.options].filter(o=>o.value).forEach(o=>taskSubject.append(new Option(o.textContent,o.value)));
+taskDue.type="date";taskSubject.append(new Option("Any subject",""));[...subject.options].filter(o=>o.value&&!o.dataset.legacySubject).forEach(o=>taskSubject.append(new Option(o.textContent,o.value)));
 for(const v of ["Normal","High","Low"])taskPriority.append(new Option(v,v.toLowerCase()));
 for(const [label,input] of [["Subject",taskSubject],["Due date (optional)",taskDue],["Priority",taskPriority]]){const l=document.createElement("label");l.textContent=label;input.setAttribute("aria-label",label);l.append(input);taskMeta.append(l);}
 taskForm.before(taskMeta);
@@ -296,9 +296,9 @@ async function changeAccountTasks(name, args, afterSave) {
     if (sameOwner()) renderTasks();
   }
 }
-function resetTaskDraft(){editTaskId=null;newTaskId=null;$("slTaskInput").value="";taskSubject.value="";taskDue.value="";taskPriority.value="normal";taskSubmit.textContent="Add task";cancelEdit.hidden=true;}
+function resetTaskDraft(){taskSubject.querySelector('option[data-legacy-subject="true"]')?.remove();editTaskId=null;newTaskId=null;$("slTaskInput").value="";taskSubject.value="";taskDue.value="";taskPriority.value="normal";taskSubmit.textContent="Add task";cancelEdit.hidden=true;}
 cancelEdit.addEventListener("click",resetTaskDraft);
-function editTask(t){editTaskId=t.id;$("slTaskInput").value=t.title;taskSubject.value=t.subject||"";taskDue.value=t.due||"";taskPriority.value=t.priority||"normal";taskSubmit.textContent="Save task";cancelEdit.hidden=false;$("slTaskInput").focus();}
+function editTask(t){taskSubject.querySelector('option[data-legacy-subject="true"]')?.remove();editTaskId=t.id;$("slTaskInput").value=t.title;if(t.subject&&![...taskSubject.options].some(o=>o.value===t.subject)){const o=new Option(t.subject,t.subject);o.hidden=true;o.dataset.legacySubject="true";taskSubject.append(o);}taskSubject.value=t.subject||"";taskDue.value=t.due||"";taskPriority.value=t.priority||"normal";taskSubmit.textContent="Save task";cancelEdit.hidden=false;$("slTaskInput").focus();}
 taskForm.addEventListener("submit",e=>{
   e.preventDefault();
   const title=$("slTaskInput").value.trim();

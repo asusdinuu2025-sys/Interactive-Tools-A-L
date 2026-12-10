@@ -193,7 +193,7 @@
     if (window.StudyLabBatches ? !window.StudyLabBatches.allowed(examYear,profile?.exam_year) : !/^(?:\d{4}|Other)$/.test(examYear)) {
       throw new Error("Please choose your A/L examination year.");
     }
-    if (!["Physical Science", "Biological Science", "Commerce", "Arts", "Engineering Technology", "Bio Systems Technology", "Other"].includes(studyStream)) {
+    if (!["Physical Science", "Biological Science", "Other"].includes(studyStream)) {
       throw new Error("Please choose your study stream.");
     }
     if (gender && !["male", "female"].includes(gender)) {

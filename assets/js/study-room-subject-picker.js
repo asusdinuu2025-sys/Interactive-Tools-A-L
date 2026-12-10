@@ -9,9 +9,10 @@
   if (!select || !root || !input || !list) return;
 
   const subjects = Array.from(select.options)
-    .filter(option => option.value)
+    .filter(option => option.value && !option.dataset.legacySubject)
     .map(option => ({value: option.value, label: option.textContent.trim()}));
-  const selectedLabel = value => subjects.find(item => item.value === value)?.label || "";
+  const selectedLabel = value => subjects.find(item => item.value === value)?.label ||
+    [...select.options].find(option => option.value === value && option.dataset.legacySubject)?.textContent || "";
   let visible = [];
   let active = -1;
   let expanded = false;
