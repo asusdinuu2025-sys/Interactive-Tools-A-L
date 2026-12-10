@@ -332,6 +332,22 @@ async function checkUI() {
     d.querySelector(".sl-levelup-continue").click();
     await waitFor(()=>!d.querySelector(".sl-levelup-dialog"));
     assert.equal(ackMask,11);assert.equal(acknowledged,20);
+    for(const [layout,bit] of [["tablet",16],["phone",32]]){
+      const html=d.documentElement;
+      html.dataset.slLayout=layout;
+      html.toggleAttribute("data-sl-tablet",layout==="tablet");
+      html.toggleAttribute("data-sl-phone",layout==="phone");
+      earnedMask|=bit;
+      w.dispatchEvent(new w.Event("studylab:layout-change"));
+      await waitFor(()=>d.querySelector('.sl-levelup-dialog[data-achievement-celebration="single"][open]'));
+      assert.ok(d.querySelector(".sl-levelup-art .sl-room-achievement-icon"));
+      d.querySelector(".sl-levelup-continue").click();
+      await waitFor(()=>!d.querySelector(".sl-levelup-dialog"));
+      assert.equal(ackMask&bit,bit);
+    }
+    d.documentElement.dataset.slLayout="desktop";
+    d.documentElement.removeAttribute("data-sl-phone");
+    d.documentElement.removeAttribute("data-sl-tablet");
     assert.match(d.querySelector("#progress .sl-xp-caption").textContent,/Max level reached/);
     assert.equal(d.querySelectorAll(".sl-xp-celebration").length,1);
     assert.equal(d.querySelector("#progress .sl-room-level-emblem").dataset.visualTier,"gold");
