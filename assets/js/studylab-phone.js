@@ -1338,7 +1338,46 @@
     mini.hidden = true;
     mini.setAttribute('aria-label', 'Return to your Study Room timer');
     document.body.append(mini);
-    let selected;
+    let selected, selectedView;
+    let progressScroll = 0, collectionTrigger = null;
+    const collectionRoutes = {'phone-level-collection':'levels','phone-achievements':'achievements'};
+    function progressCollectionRoute(id) { return Object.prototype.hasOwnProperty.call(collectionRoutes,id) ? collectionRoutes[id] : null; }
+    function prepareProgressCollections() {
+      const progress = byId('slStreakPanel');
+      if (!progress) return;
+      if (!progress.querySelector('.sl-phone-progress-back')) {
+        const back = action('Back to Progress', () => navigateProgress('slStreakPanel'), 'sl-phone-progress-back');
+        back.prepend(icon('back'));
+        progress.prepend(back);
+      }
+      for (const [id,key] of Object.entries(collectionRoutes)) {
+        const details=progress.querySelector('.sl-room-collection[data-collection-key="'+key+'"]');
+        if (!details || details.querySelector('.sl-phone-collection-all')) continue;
+        details.open=true;
+        const all=action(key==='levels'?'See all 20 levels':'See all 10 achievements', () => {
+          collectionTrigger=all;
+          navigateProgress(id);
+        }, 'sl-phone-collection-all');
+        const arrow=icon('back');arrow.classList.add('sl-phone-collection-arrow');all.append(arrow);
+        details.append(all);
+        // The overview header is also a shortcut; never collapse the real gallery on phones.
+        details.querySelector('summary')?.addEventListener('click',event=>{
+          event.preventDefault();
+          if(!progressCollectionRoute(route())){collectionTrigger=all;navigateProgress(id);}
+        });
+      }
+    }
+    function navigateProgress(id) {
+      if (id===route()) return;
+      if (id==='slStreakPanel' && !embeddedRoom && progressCollectionRoute(route()) &&
+          history.state?.slPhoneProgressFromOverview===true) {
+        history.back();
+        return;
+      }
+      const method=embeddedRoom || id==='slStreakPanel' ? 'replaceState' : 'pushState';
+      history[method]({...history.state,slPhoneProgressFromOverview:id!=='slStreakPanel'&&route()==='slStreakPanel'},'', '#'+id);
+      showRoomRoute();
+    }
     let timerState = window.StudyRoomTimer?.getState();
     function paintDailyRank() {
       const rank = timerState?.dailyRank ? '#' + timerState.dailyRank : '—';
@@ -1357,8 +1396,20 @@
     function showRoomRoute() {
       reconcileStudyPanels();
       const current = route();
-      const next = panels.some(([id]) => id === current) ? current : 'timerSection';
-      sectionPending.hidden = Boolean(byId(next));
+      const collectionKey=progressCollectionRoute(current);
+      const next = collectionKey ? 'slStreakPanel' : panels.some(([id]) => id === current) ? current : 'timerSection';
+      const view=collectionKey ? current : next;
+      prepareProgressCollections();
+      const progress=byId('slStreakPanel');
+      const previousCollection=progressCollectionRoute(selectedView);
+      if(selectedView==='slStreakPanel'&&collectionKey)progressScroll=window.scrollY||0;
+      if(progress){
+        if(collectionKey)progress.dataset.slPhoneCollectionView=collectionKey;
+        else delete progress.dataset.slPhoneCollectionView;
+      }
+      const collectionNode=collectionKey&&progress?.querySelector('.sl-room-collection[data-collection-key="'+collectionKey+'"]');
+      // A bookmarked full collection remains a valid progress route while data loads.
+      sectionPending.hidden=Boolean(byId(next));
       for (const [id] of panels) {
         const node = byId(id);
         if (node) node.toggleAttribute('data-sl-phone-inactive', id !== next);
@@ -1367,10 +1418,18 @@
         if (node.hash === '#' + next) node.setAttribute('aria-current', 'location');
         else node.removeAttribute('aria-current');
       }
-      if (selected && selected !== next) {
-        requestAnimationFrame(() => window.scrollTo(0, 0));
-        animate(byId(next));
+      if (selectedView && selectedView !== view) {
+        const restore=previousCollection&&view==='slStreakPanel';
+        requestAnimationFrame(() => {
+          if(selectedView!==view)return;
+          if(restore){
+            collectionTrigger?.focus({preventScroll:true});
+            window.scrollTo(0,progressScroll);
+          }else window.scrollTo(0,0);
+        });
+        animate(collectionNode||byId(next),collectionKey?1:restore?-1:0);
       }
+      selectedView=view;
       shortcuts.hidden = next !== 'timerSection';
       placeAttendance(next);
       selected = next;
@@ -1380,6 +1439,10 @@
       const destination = event.target.closest('a[href^="#"]');
       if (!destination || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
+      if(destination.hash==='#slStreakPanel'&&progressCollectionRoute(route())){
+        navigateProgress('slStreakPanel');
+        return;
+      }
       if (location.hash !== destination.hash) {
         if (embeddedRoom) history.replaceState(history.state, '', destination.hash);
         else history.pushState(history.state, '', destination.hash);
