@@ -30,7 +30,7 @@ root.innerHTML=`
 <div class="auth-glow auth-glow-a" aria-hidden="true"></div><div class="auth-glow auth-glow-b" aria-hidden="true"></div><div class="auth-pointer-glow" aria-hidden="true"></div><div class="auth-formula-field" aria-hidden="true"><span class="formula formula-one">F = ma</span><span class="formula formula-two">E = mc²</span><span class="formula formula-three">∫ f(x) dx</span><span class="formula formula-four">v = u + at</span><span class="formula formula-five">PV = nRT</span><span class="formula formula-six">sin²θ + cos²θ = 1</span><span class="formula formula-seven">λ = h / p</span></div>
 <main class="auth-layout">
 <section class="auth-story"><a class="auth-brand" href="/"><img class="sl-brand-icon" src="/assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="42" height="42" alt=""> <span>StudyLab</span></a>
-<div class="auth-story-copy"><p class="auth-eyebrow"><i></i> YOUR LEARNING SPACE</p><h1>All Resources for<br><em>G.C.E. A/L Students</em><br>in One Place.</h1><p class="auth-story-subtitle">Study. Grow. Connect.</p><p class="auth-story-description">Study together in the Live Study Room, track your progress, earn XP and build your academic profile. Explore practical simulations, interactive tools, past papers, free lessons and more in one place.</p><div class="auth-stats" aria-label="StudyLab highlights"><div class="auth-stat"><strong data-count-to="1000" data-count-suffix="+">0+</strong><span>Students Visited</span></div><div class="auth-stat"><strong data-count-to="100" data-count-suffix="+">0+</strong><span>Practical Simulations</span></div></div></div>
+<div class="auth-story-copy"><p class="auth-eyebrow"><i></i> YOUR ACADEMIC JOURNEY</p><h1 class="auth-progression-title"><span class="auth-typing-line" data-auth-type>Study Together.</span><span class="auth-typing-line auth-type-blue" data-auth-type>Compete With Friends.</span><span class="auth-typing-line auth-type-purple" data-auth-type>Level Up Your Profile.</span></h1><p class="auth-story-subtitle auth-progression-goal"><span class="auth-typing-line" data-auth-type>Three Subjects. One Goal.</span><span class="auth-typing-line auth-type-purple" data-auth-type>Your Road to 3As.</span></p><p class="auth-story-description" data-auth-type>Earn XP, achieve your study goals, connect with other A/L students and track your progress.</p><div class="auth-stats" aria-label="StudyLab highlights"><div class="auth-stat"><strong data-count-to="1000" data-count-suffix="+">0+</strong><span>Students Visited</span></div><div class="auth-stat"><strong data-count-to="100" data-count-suffix="+">0+</strong><span>Practical Simulations</span></div></div></div>
 <div class="auth-features"><span>Live Study Room</span><span>Academic Progress</span><span>Interactive Learning</span></div><i class="auth-ring auth-ring-a"></i><i class="auth-ring auth-ring-b"></i></section>
 <section class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="auth-heading">
 <div class="auth-panel-shine"></div><div class="auth-panel-brand"><img class="sl-brand-icon" src="/assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="31" height="31" alt=""><span>STUDYLAB ACCOUNT</span><button type="button" class="auth-upgrade-dismiss" data-action="dismiss" aria-label="Return to StudyLab" hidden>${closeIcon}</button></div>
@@ -116,6 +116,7 @@ function busy(v){buttons.forEach(b=>b.disabled=v);}
 function close(){
   root.classList.add("auth-leaving");
   stopLiveCount();
+  interruptTyping();
   window.setTimeout(()=>{
     root.hidden=true;
     // Only the actual completion of the welcome/login/guest flow can release
@@ -167,14 +168,87 @@ window.addEventListener("pageshow", event => {
   message("Google sign-in didn’t finish. You can try again.","info");
 });
 async function guest(){if(account.getUser?.()?.is_anonymous){close();return;}busy(true);message("Preparing your Guest session…","info");try{await account.continueAsGuest();close();}catch(e){console.warn("StudyLab Guest sign-in:",e);busy(false);message("Guest access could not start. Check your connection and try again.");}}
-root.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b||b.disabled)return;switch(b.dataset.action){case"signup":view("signup");break;case"login":view("login");break;case"back":view("welcome");break;case"dismiss":if(account.getUser?.()?.id)close();break;case"guest":guest();break;case"retry":retry();break;case"google-signup":google("signup");break;case"google-login":google("login");break;}});
+root.addEventListener("click",e=>{const b=e.target.closest("[data-action]");if(!b||b.disabled)return;interruptTyping();switch(b.dataset.action){case"signup":view("signup");break;case"login":view("login");break;case"back":view("welcome");break;case"dismiss":if(account.getUser?.()?.id)close();break;case"guest":guest();break;case"retry":retry();break;case"google-signup":google("signup");break;case"google-login":google("login");break;}});
 let countersAnimated=false;
 function animateCounters(){if(countersAnimated)return;countersAnimated=true;const nodes=[...root.querySelectorAll("[data-count-to]")];const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;const duration=850;const start=performance.now();function frame(now){const progress=reduced?1:Math.min(1,(now-start)/duration);const eased=1-Math.pow(1-progress,3);nodes.forEach(node=>{const target=Number(node.dataset.countTo)||0;node.textContent=new Intl.NumberFormat().format(Math.round(target*eased))+(node.dataset.countSuffix||"");});if(progress<1)requestAnimationFrame(frame);}requestAnimationFrame(frame);}
+// Reserve the full text geometry during typing; only visual opacity changes.
+// The accessible text remains complete and is not a live announcement.
+const typingLines=[...root.querySelectorAll("[data-auth-type]")];
+let typingPlayed=false,typingTimer=null,typingFrame=null,typingGeneration=0,typingInterrupted=false;
+const reducedTyping=window.matchMedia?.("(prefers-reduced-motion: reduce)");
+const stackedTyping=window.matchMedia?.("(max-width:850px)");
+function finishTyping(){
+  typingGeneration++;
+  if(typingTimer!==null)window.clearTimeout(typingTimer);
+  if(typingFrame!==null)window.cancelAnimationFrame(typingFrame);
+  typingTimer=null;typingFrame=null;
+  root.classList.remove("auth-typing");
+  root.querySelectorAll(".auth-type-cursor").forEach(word=>word.classList.remove("auth-type-cursor"));
+}
+function interruptTyping(){
+  typingInterrupted=true;
+  if(root.classList.contains("auth-typing"))finishTyping();
+}
+for(const event of ["pointerdown","touchstart","wheel","keydown"]){
+  root.addEventListener(event,interruptTyping,{passive:true,capture:true});
+}
+root.addEventListener("focusin",interruptTyping);
+root.addEventListener("scroll",()=>{
+  if(root.classList.contains("auth-typing")&&Math.abs(root.scrollTop)>4)interruptTyping();
+},{passive:true});
+reducedTyping?.addEventListener?.("change",event=>{if(event.matches)interruptTyping();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&root.classList.contains("auth-typing"))interruptTyping();});
+function revealAccountIfNeeded(){
+  if(typingInterrupted||root.hidden||root.classList.contains("auth-leaving")||document.hidden||
+     !stackedTyping?.matches||reducedTyping?.matches||typeof root.scrollTo!=="function")return;
+  const bounds=root.getBoundingClientRect(),card=panel.getBoundingClientRect();
+  if(bounds.height<=0||card.height<=0||root.scrollHeight<=root.clientHeight+4)return;
+  const visibleTop=bounds.top+12,visibleBottom=bounds.bottom-12;
+  if(card.top>=visibleTop&&card.bottom<=visibleBottom)return;
+  // Align the account card near the top; leave the user's focus unchanged.
+  const top=Math.max(0,Math.min(root.scrollHeight-root.clientHeight,root.scrollTop+card.top-bounds.top-12));
+  if(Math.abs(top-root.scrollTop)>8)root.scrollTo({top,behavior:"smooth"});
+}
+function startTyping(){
+  if(typingPlayed)return;
+  typingPlayed=true;
+  if(reducedTyping?.matches||document.hidden)return;
+  typingInterrupted=false;
+  const groups=typingLines.map(line=>{
+    const words=line.textContent.trim().split(/\s+/);
+    line.replaceChildren();
+    return words.map((word,i)=>{
+      if(i)line.append(document.createTextNode(" "));
+      const span=document.createElement("span");
+      span.className="auth-type-word";span.textContent=word;
+      line.append(span);return span;
+    });
+  });
+  root.classList.add("auth-typing");
+  const generation=++typingGeneration;
+  let line=0,index=0,previous=null;
+  function step(){
+    if(generation!==typingGeneration||root.hidden||root.classList.contains("auth-leaving"))return;
+    previous?.classList.remove("auth-type-cursor");
+    if(line>=groups.length){
+      finishTyping();
+      revealAccountIfNeeded();
+      return;
+    }
+    const group=groups[line];
+    if(index>=group.length){line++;index=0;typingTimer=window.setTimeout(step,180);return;}
+    previous=group[index++];
+    previous.classList.add("auth-type-revealed","auth-type-cursor");
+    typingTimer=window.setTimeout(step,line===groups.length-1?80:190);
+  }
+  typingFrame=window.requestAnimationFrame(step);
+}
 function show(){
   root.hidden=false;
   root.classList.remove("auth-leaving");
   startLiveCount();
   animateCounters();
+  startTyping();
   requestAnimationFrame(()=>root.classList.add("auth-visible"));
 }
 function showStartup(){

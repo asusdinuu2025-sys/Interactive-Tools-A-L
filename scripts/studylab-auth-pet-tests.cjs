@@ -208,6 +208,9 @@ async function main() {
     assert.equal(w.getComputedStyle(gateway).getPropertyValue("--auth-scroll-track"), "#111e33");
     gateway.dataset.authTheme = "light";
     assert.equal(w.getComputedStyle(gateway).getPropertyValue("--auth-scroll-track"), "#e8f0fa");
+    const heroCopy=[...gateway.querySelectorAll("[data-auth-type]")].map(node=>node.textContent.trim());
+    assert.deepEqual(heroCopy,["Study Together.","Compete With Friends.","Level Up Your Profile.","Three Subjects. One Goal.","Your Road to 3As.","Earn XP, achieve your study goals, connect with other A/L students and track your progress."]);
+    // No waiting for the animation: selecting an account action cancels it.
     assert.equal(gateway.querySelector(".auth-pet"),null);
     assert.equal(w.getComputedStyle(roamingPet).display, "none");
     assert.equal(pill.dataset.state,"live");
@@ -218,6 +221,7 @@ async function main() {
       click(screen);
       const page = gateway.querySelector(`[data-screen="${screen}"]`);
       assert.equal(page.hidden, false);
+      assert.equal(gateway.classList.contains("auth-typing"), false);
       assert.equal(page.querySelector(".auth-back").textContent, "Back");
       assert.ok(page.querySelector(".auth-back svg"));
       assert.equal(page.querySelector(".auth-google img").getAttribute("src"), "assets/icon/google-g.png");
