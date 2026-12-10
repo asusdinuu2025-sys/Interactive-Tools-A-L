@@ -11,6 +11,9 @@ const TOP_LEVEL = new Set([
   "maths.html", "physics.html", "smk-physics-lessons.html", "study-room-guide.html", "install.html", "login.html", "social.html", "plus.html", "simulations.html"
 ]);
 const TOOL_ROOTS = ["tools/Biology", "tools/Maths", "tools/audios", "tools/chemistry", "tools/physics"];
+const PAGE_IMAGES = new Map([
+  ["simulations.html", "/assets/images/studylab-pendulum-lab.png"]
+]);
 const excludedSegment = /^(?:admin|private|auth|account|profile|test|tests|fixtures|draft|preview|sandbox)(?:[._-]|$)/i;
 function escapeHtml(value) {
   return value.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&apos;");
@@ -59,7 +62,11 @@ for (const relative of files) {
   const normalized = normalizeHead(html,relative);
   if (normalized === null) continue;
   if (html !== normalized) await writeFile(filename,normalized,"utf8");
-  urls.push("  <url><loc>" + escapeHtml(publicUrl(relative)) + "</loc></url>");
+  const image = PAGE_IMAGES.get(relative);
+  const imageEntry = image
+    ? "<image:image><image:loc>" + escapeHtml(new URL(image, BASE_URL).href) + "</image:loc></image:image>"
+    : "";
+  urls.push("  <url><loc>" + escapeHtml(publicUrl(relative)) + "</loc>" + imageEntry + "</url>");
 }
-await writeFile(path.join(ROOT,"sitemap.xml"),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.join("\n")+"\n</urlset>\n","utf8");
+await writeFile(path.join(ROOT,"sitemap.xml"),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'+urls.join("\n")+"\n</urlset>\n","utf8");
 console.log("Generated public sitemap and canonical metadata for "+urls.length+" HTML URLs.");
