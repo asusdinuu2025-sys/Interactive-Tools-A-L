@@ -760,6 +760,35 @@ async function checkSharedPopup() {
       assert.equal(timerCard.firstElementChild,originalTimer);
       assert.equal(roomDoc.getElementById('joinStudy'),originalStart);
       assert.equal(segments.nextElementSibling,roomDoc.querySelector('.room-layout'));
+      // Simulate the account-dependent task/report workspace arriving AFTER
+      // the phone navigation has already been initialized.
+      segments.querySelector('[href="#slStudyWorkspace"]').click();
+      assert.equal(segments.querySelector('[aria-current]').textContent,'Tasks');
+      assert.equal(roomDoc.querySelector('.sl-phone-section-pending').hidden,false);
+      const lateReports=roomDoc.createElement('section');
+      lateReports.id='slLocalStudyAnalytics';
+      lateReports.innerHTML='<h2>My Study Analytics</h2><section id="slStudyWorkspace"><form id="slTaskForm"><input id="slTaskInput"><button>Add task</button></form></section>';
+      const lateTasks=lateReports.querySelector('#slStudyWorkspace');
+      const lateInput=lateTasks.querySelector('input');
+      lateInput.value='Preserve this task draft';
+      const lateProgress=roomDoc.createElement('section');
+      lateProgress.id='slStreakPanel';
+      const roomContent=roomDoc.querySelector('.sl-room-content');
+      roomContent.append(lateReports,lateProgress);
+      roomWin.dispatchEvent(new roomWin.Event('studylab:study-room-analytics-ready'));
+      assert.equal(lateTasks.parentElement,roomContent);
+      assert.equal(lateTasks.hasAttribute('data-sl-phone-inactive'),false);
+      assert.equal(lateReports.hasAttribute('data-sl-phone-inactive'),true);
+      assert.equal(lateProgress.hasAttribute('data-sl-phone-inactive'),true);
+      assert.equal(roomDoc.querySelector('.sl-phone-section-pending').hidden,true);
+      assert.equal(lateInput.value,'Preserve this task draft');
+      segments.querySelector('[href="#slLocalStudyAnalytics"]').click();
+      assert.equal(lateReports.hasAttribute('data-sl-phone-inactive'),false);
+      assert.equal(lateTasks.hasAttribute('data-sl-phone-inactive'),true);
+      segments.querySelector('[href="#slStreakPanel"]').click();
+      assert.equal(lateProgress.hasAttribute('data-sl-phone-inactive'),false);
+      segments.querySelector('[href="#timerSection"]').click();
+      assert.equal(roomDoc.querySelectorAll('#slTaskForm').length,1);
       assert.deepEqual([...segments.children].map(tab=>tab.textContent),['Timer','Tasks','People','Ranks','Progress','Reports']);
       assert.equal(timeCard.querySelector('#slManualOpen'),manual);
       assert.equal(timeCard.nextElementSibling.className,'sl-phone-room-tools');

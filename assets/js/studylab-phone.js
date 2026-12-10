@@ -1263,13 +1263,23 @@
       }
       new MutationObserver(updateToday).observe(todaySource,{childList:true,characterData:true,subtree:true});updateToday();
     }
-    const analytics = byId('slLocalStudyAnalytics');
-    const tasks = byId('slStudyWorkspace') || byId('slTaskForm')?.closest('.sl-card');
-    if (tasks && content) {
-      tasks.id = 'slStudyWorkspace';
-      tasks.classList.add('room-panel');
-      content.append(tasks);
+    // Analytics awaits account readiness and can mount before or after the
+    // phone shell. Reconcile the existing nodes without duplicating tasks.
+    function reconcileStudyPanels() {
+      const analytics = byId('slLocalStudyAnalytics');
+      const tasks = byId('slStudyWorkspace') || byId('slTaskForm')?.closest('.sl-card');
+      if (tasks && content) {
+        tasks.id = 'slStudyWorkspace';
+        tasks.classList.add('room-panel');
+        if (tasks.parentElement !== content) content.append(tasks);
+      }
+      const heading = analytics && find('h2', analytics);
+      if (heading) heading.textContent = 'My Reports';
     }
+    reconcileStudyPanels();
+    const sectionPending = make('p', {class:'sl-phone-section-pending', role:'status'}, 'Loading study workspace…');
+    sectionPending.hidden = true;
+    content?.append(sectionPending);
     byId('roomDoodlesToggle')?.remove();
     const appBody = find('.room-layout');
     const tools = make('div', {class: 'sl-phone-room-tools', 'aria-label': 'Study Room tools'});
@@ -1345,8 +1355,10 @@
       }
     }
     function showRoomRoute() {
+      reconcileStudyPanels();
       const current = route();
-      const next = panels.some(([id]) => id === current && byId(id)) ? current : 'timerSection';
+      const next = panels.some(([id]) => id === current) ? current : 'timerSection';
+      sectionPending.hidden = Boolean(byId(next));
       for (const [id] of panels) {
         const node = byId(id);
         if (node) node.toggleAttribute('data-sl-phone-inactive', id !== next);
@@ -1381,7 +1393,7 @@
       showRoomRoute();
     };
     mini.addEventListener('click', switchRoomSection);
-    if (analytics) find('h2', analytics).textContent = 'My Reports';
+    addEventListener('studylab:study-room-analytics-ready', showRoomRoute);
     addEventListener('hashchange', showRoomRoute);
     addEventListener('popstate', showRoomRoute);
     if (route()) addEventListener('load', () => requestAnimationFrame(() => window.scrollTo(0, 0)), {once: true});

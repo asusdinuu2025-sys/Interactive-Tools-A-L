@@ -371,6 +371,8 @@ const navLinks=[...document.querySelectorAll("[data-room-nav]")];navLinks.forEac
 }));const navObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){const id=entry.target.id;navLinks.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+id));}});},{rootMargin:"-25% 0px -65% 0px"});["timerSection","slLocalStudyAnalytics","leaderboardSection","slStreakPanel"].forEach(id=>{const target=document.getElementById(id);if(target)navObserver.observe(target);});
 }
 renderStreaks();
+// Account readiness can resolve after the mobile navigation has mounted.
+window.dispatchEvent(new Event("studylab:study-room-analytics-ready"));
 
 // Cloud daily credit is authoritative for all days with server records.
 // Older browser-only days remain visible locally, without being uploaded or
