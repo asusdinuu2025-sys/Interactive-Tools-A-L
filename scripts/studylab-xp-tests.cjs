@@ -222,7 +222,7 @@ async function checkUI() {
     assert(control,"Missing " + label);
     control.click();
   }
-  let own = "100", acknowledged=1, studying=true;
+  let own = "100", acknowledged=1, studying=true, earnedMask=0, ackMask=0;
   const rpcCalls=[];
   try {
     w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute("open","");};
@@ -241,6 +241,8 @@ async function checkUI() {
             entries:[{user_id:ids.bee,name:"දිගු ශිෂ්‍ය නම",xp:"44198928900233",rank:"1"}],
             own:{xp:own,rank:"2"}
           }};
+          if(name==="studylab_milestone_celebrations_pending"){const level=progression(own).level;return {data:{from_level:level>acknowledged?acknowledged:null,to_level:level>acknowledged?level:null,achievement_mask:earnedMask&~ackMask}};}
+          if(name==="studylab_milestone_celebrations_ack"){ackMask|=args.p_mask;acknowledged=Math.max(acknowledged,args.p_level||1);return {data:{level:acknowledged,achievement_mask:ackMask}};}
           if(name==="studylab_level_celebration_pending"){const level=progression(own).level;return {data:level>acknowledged?{from_level:acknowledged,to_level:level}:null};}
           if(name==="studylab_level_celebration_ack"){acknowledged=Math.max(acknowledged,args.p_level);return {data:acknowledged};}
           if(name==="studylab_plus_status")return {data:{enabled:true,active:false}};
@@ -317,6 +319,19 @@ async function checkUI() {
     d.documentElement.dataset.slLayout="desktop";
     d.documentElement.removeAttribute("data-sl-phone");
     d.documentElement.removeAttribute("data-sl-tablet");
+    earnedMask=3;
+    w.dispatchEvent(new w.Event("studylab:layout-change"));
+    await waitFor(()=>d.querySelector('.sl-levelup-dialog[data-achievement-celebration="multiple"][open]'));
+    assert.equal(d.querySelectorAll(".sl-achievement-celebration-item").length,2);
+    d.querySelector(".sl-levelup-continue").click();
+    await waitFor(()=>!d.querySelector(".sl-levelup-dialog"));
+    assert.equal(ackMask,3);
+    earnedMask=11;acknowledged=19;
+    w.dispatchEvent(new w.Event("studylab:layout-change"));
+    await waitFor(()=>d.querySelector('.sl-levelup-dialog[data-achievement-celebration="combined"][open]'));
+    d.querySelector(".sl-levelup-continue").click();
+    await waitFor(()=>!d.querySelector(".sl-levelup-dialog"));
+    assert.equal(ackMask,11);assert.equal(acknowledged,20);
     assert.match(d.querySelector("#progress .sl-xp-caption").textContent,/Max level reached/);
     assert.equal(d.querySelectorAll(".sl-xp-celebration").length,1);
     assert.equal(d.querySelector("#progress .sl-room-level-emblem").dataset.visualTier,"gold");

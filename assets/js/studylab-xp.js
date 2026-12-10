@@ -482,6 +482,42 @@
   }
 
   let ownRefresh;
+  const achievementDefs=[
+    ["First Session","Complete a recorded study session","book","#72bdeb","session"],
+    ["Focused Hour","Record one hour of study","clock","#7cdbb7","hour"],
+    ["Goal Getter","Complete study goals","target","#eac277","goal"],
+    ["Task Master","Complete 10 study tasks","tasks","#b99aef","tasks"],
+    ["Subject Explorer","Study three subjects","layers","#88b5f0","subjects"],
+    ["Study Routine","Study on seven recorded days","calendar","#72bdeb","routine"],
+    ["Revision Ready","Revision milestones","brain","#b99aef","revision"],
+    ["Study Partner","Shared study goals","users","#7cdbb7","partner"],
+    ["Subject Balance","Record one hour in three subjects","scale","#eac277","balance"],
+    ["Academic Milestone","Record ten hours of study","award","#eac277","milestone"]
+  ];
+  const achievementPaths={
+    book:"M12 5C8 2 4 3 2 4v14c4-1 7-1 10 2 3-3 6-3 10-2V4c-2-1-6-2-10 1v15",
+    clock:"M12 7v5l-3 2M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20",
+    target:"M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
+    tasks:"M3 5l2 2 4-4M12 5h9M3 12l2 2 4-4M12 12h9M3 19l2 2 4-4M12 19h9",
+    layers:"M6 3h12l4 6H2zM2 13h20M3 18h18",
+    calendar:"M3 5h18v16H3zM7 2v6M17 2v6M3 10h18M8 15l3 3 5-5",
+    brain:"M12 4C8 0 4 3 5 7 1 8 1 13 4 15 2 20 8 23 12 19 16 23 22 20 20 15 23 13 23 8 19 7 20 3 16 0 12 4v15M5 7l3 3M19 7l-3 3",
+    users:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 22v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 4 5v3",
+    scale:"M12 2v19M6 22h12M3 5h18M5 5l-4 10h8L5 5M19 5l-4 10h8L19 5",
+    award:"M12 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14M8 15l-2 7 6-3 6 3-2-7"
+  };
+  const achievementMask=827;
+  function achievementDesktopEligible(){
+    const html=d.documentElement;
+    return inRoom() && ["desktop","laptop"].includes(html.dataset.slLayout) &&
+      !html.hasAttribute("data-sl-phone")&&!html.hasAttribute("data-sl-tablet");
+  }
+  function achievementMedal(def){
+    const medal=el("span","sl-room-achievement-icon");medal.style.setProperty("--sl-achievement-color",def[3]);
+    const ns="http://www.w3.org/2000/svg",svg=d.createElementNS(ns,"svg"),path=d.createElementNS(ns,"path");
+    svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");
+    path.setAttribute("d",achievementPaths[def[2]]);svg.append(path);medal.append(svg);return medal;
+  }
   function roomCelebrationEligible(){
     const html=d.documentElement;
     return inRoom() && (html.hasAttribute("data-sl-phone") || html.hasAttribute("data-sl-tablet") ||
@@ -519,46 +555,67 @@
       if(priorFocus?.isConnected)priorFocus.focus({preventScroll:true});
       priorFocus=null;
     }
-    function render(from,to,uid,demo=false){
-      if(modal||(!demo&&!available())||!roomCelebrationEligible())return;
-      const tier=["silver","azure","amethyst","gold"][Math.floor((to-1)/5)];
+    function render(from,to,uid,demo=false,mask=0){
+      if(modal||(!demo&&!available())||!roomCelebrationEligible()||(mask&&!achievementDesktopEligible()))return;
+      const hasLevel=Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to<=20&&to>from;
+      const awards=achievementDefs.filter((_,i)=>mask&(1<<i));
+      if(!hasLevel&&!awards.length)return;
+      const tier=hasLevel?["silver","azure","amethyst","gold"][Math.floor((to-1)/5)]:"silver";
       const node=el("dialog","sl-levelup-dialog");
       if(typeof node.showModal!=="function")return;
       node.dataset.visualTier=tier;
+      if(awards.length){
+        node.dataset.achievementCelebration=hasLevel?"combined":awards.length===1?"single":"multiple";
+        node.style.setProperty("--achievement-ink",awards.length===1?awards[0][3]:"#88b5f0");
+      }
       node.setAttribute("aria-labelledby","sl-levelup-title");
       node.setAttribute("aria-describedby","sl-levelup-copy");
       if(reduced())node.dataset.reducedMotion="true";
       const content=el("div","sl-levelup-content");
-      content.append(el("p","sl-levelup-eyebrow",demo?"LEVEL UP · PREVIEW":"LEVEL UP"));
+      const headline=hasLevel?(awards.length?"LEVEL UP + ACHIEVEMENTS":"LEVEL UP"):(awards.length===1?"ACHIEVEMENT UNLOCKED":"ACHIEVEMENTS UNLOCKED");
+      content.append(el("p","sl-levelup-eyebrow",headline+(demo?" · PREVIEW":"")));
       const art=el("div","sl-levelup-art");
-      art.append(el("span","sl-levelup-ring"),el("span","sl-levelup-ring"),roomEmblem({level:to},true));
+      if(hasLevel||awards.length===1)art.append(el("span","sl-levelup-ring"),el("span","sl-levelup-ring"),hasLevel?roomEmblem({level:to},true):achievementMedal(awards[0]));
       const phone=d.documentElement.hasAttribute("data-sl-phone");
-      const sparks=reduced()?0:phone?8:16;
+      const sparks=reduced()||(!hasLevel&&awards.length>1)?0:phone?8:awards.length?12:16;
       for(let i=0;i<sparks;i++){
         const spark=el("span","sl-levelup-spark");const angle=i*2*Math.PI/sparks,dist=(phone?70:90)+(i%4)*10;
         spark.style.setProperty("--spark-x",Math.cos(angle)*dist+"px");
         spark.style.setProperty("--spark-y",Math.sin(angle)*dist+"px");
         art.append(spark);
       }
-      art.setAttribute("aria-hidden","true");content.append(art);
-      const title=el("h2","sl-levelup-title",levelNames[to-1]);title.id="sl-levelup-title";
+      art.setAttribute("aria-hidden","true");if(hasLevel||awards.length===1)content.append(art);
+      const title=el("h2","sl-levelup-title",hasLevel?levelNames[to-1]:awards.length===1?awards[0][0]:awards.length+" new achievements");title.id="sl-levelup-title";
       const change=el("p","sl-levelup-change");
-      change.append(el("span","","Lv. "+from),el("span","","→"),el("strong","","Lv. "+to));
-      const copy=el("p","sl-levelup-copy",demo?"Animation preview only. Your XP and account are unchanged.":"New level emblem unlocked. Every study session contributes to your progress.");copy.id="sl-levelup-copy";
+      if(hasLevel)change.append(el("span","","Lv. "+from),el("span","","→"),el("strong","","Lv. "+to));
+      else if(awards.length===1)change.textContent=awards[0][1];
+      else change.hidden=true;
+      content.append(title,change);
+      if(awards.length&&(hasLevel||awards.length>1)){
+        const list=el("div","sl-achievement-celebration-grid");
+        for(const def of awards){const tile=el("div","sl-achievement-celebration-item");tile.append(achievementMedal(def),el("strong","",def[0]),el("small","",def[1]));list.append(tile);}
+        content.append(list);
+      }
+      const copy=el("p","sl-levelup-copy",demo?"Animation preview only. Your XP and account are unchanged.":awards.length?"New "+(awards.length===1?"badge":"badges")+" added to your collection.":"New level emblem unlocked. Every study session contributes to your progress.");copy.id="sl-levelup-copy";
       const error=el("p","sl-levelup-error");error.setAttribute("role","status");error.hidden=true;
       const confirm=button("sl-levelup-continue","Continue");
       const later=button("sl-levelup-later","Not now");
       const actions=el("div","sl-levelup-actions");actions.append(confirm,later);
-      content.append(title,change,copy,error,actions);node.append(content);d.body.append(node);
-      modal=node;active={uid,to,demo};priorFocus=d.activeElement;
+      content.append(copy,error,actions);node.append(content);d.body.append(node);
+      modal=node;active={uid,to,demo,mask};priorFocus=d.activeElement;
       async function acknowledge(){
         if(busy||modal!==node)return;
         if(demo){close();return;}
         if(currentUser()!==uid){close();return;}
         busy=true;confirm.disabled=true;later.disabled=true;error.hidden=true;
         try{
-          const result=await rpc("studylab_level_celebration_ack",{p_level:to});
-          if(!Number.isInteger(result)||result<to)throw Error("Acknowledgment unavailable");
+          if(mask){
+            const result=await rpc("studylab_milestone_celebrations_ack",{p_level:hasLevel?to:null,p_mask:mask});
+            if(!Number.isInteger(result?.achievement_mask)||(result.achievement_mask&mask)!==mask||(hasLevel&&result.level<to))throw Error("Acknowledgment unavailable");
+          }else{
+            const result=await rpc("studylab_level_celebration_ack",{p_level:to});
+            if(!Number.isInteger(result)||result<to)throw Error("Acknowledgment unavailable");
+          }
           if(modal===node)close();
         }catch(_){
           if(modal===node){error.textContent="Could not save yet. Retry or choose Not now.";error.hidden=false;}
@@ -577,18 +634,24 @@
       const run=revision;
       opening=true;requestedAt=Date.now();
       try{
-        const result=await rpc("studylab_level_celebration_pending");
+        let result;
+        if(achievementDesktopEligible()){
+          try{result=await rpc("studylab_milestone_celebrations_pending");}
+          catch(_){result=await rpc("studylab_level_celebration_pending");}
+        }else result=await rpc("studylab_level_celebration_pending");
         const from=result?.from_level,to=result?.to_level;
-        if(run!==revision||currentUser()!==uid||!available()||!Number.isInteger(from)||!Number.isInteger(to)||from<1||to>20||from>=to)return;
+        const hasLevel=Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to<=20&&from<to;
+        const mask=achievementDesktopEligible()&&Number.isInteger(result?.achievement_mask)?result.achievement_mask&achievementMask:0;
+        if(run!==revision||currentUser()!==uid||!available()||(!hasLevel&&!mask))return;
         const token=generation;
         // Only animate the visible bar; do not alter its authoritative value.
         const rect=bar.getBoundingClientRect();
-        if(!reduced()&&!bar.hidden&&rect.height>0&&rect.top>=0&&rect.bottom<=root.innerHeight){
+        if(hasLevel&&!reduced()&&!bar.hidden&&rect.height>0&&rect.top>=0&&rect.bottom<=root.innerHeight){
           bar.classList.add("sl-levelup-filling");
           await new Promise(resolve=>root.setTimeout(resolve,420));
           bar.classList.remove("sl-levelup-filling");
         }
-        if(run===revision&&token===generation&&currentUser()===uid&&available())render(from,to,uid);
+        if(run===revision&&token===generation&&currentUser()===uid&&available())render(from,to,uid,false,mask);
       }catch(_){/* Missing migration/offline: leave XP and the pending milestone untouched. */}
       finally{opening=false;}
     }
@@ -597,7 +660,7 @@
       if(!stopped()&&active&&!active.demo)close();
       if(stopped()&&!wasStopped)void check(true);
     });
-    root.addEventListener("studylab:layout-change",()=>{if(!roomCelebrationEligible())close();else void check(true);});
+    root.addEventListener("studylab:layout-change",()=>{if(!roomCelebrationEligible()||(active?.mask&&!achievementDesktopEligible()))close();void check(true);});
     let wasVisible=roomVisible();
     function visibilityChanged(){
       const visible=roomVisible();
@@ -620,6 +683,15 @@
       const demo=button("sl-levelup-demo","Preview level-up animation");
       demo.addEventListener("click",()=>{if(!modal&&roomCelebrationEligible())render(3,4,null,true);});
       panel.append(demo);
+    }
+    if(/^deploy-preview-\d+--studylablk\.netlify\.app$/i.test(root.location.hostname)&&new URLSearchParams(root.location.search).get("achievementDemo")==="1"){
+      const demo=el("div","sl-achievement-demo");
+      const select=el("select","");select.setAttribute("aria-label","Achievement preview");
+      achievementDefs.forEach((def,i)=>{if(achievementMask&(1<<i)){const opt=el("option","",def[0]);opt.value=String(1<<i);select.append(opt);}});
+      for(const [label,mask] of [["Three achievements",11],["Level + achievements",11]]){const opt=el("option","",label);opt.value=label.startsWith("Level")?"combined":String(mask);select.append(opt);}
+      const btn=button("sl-levelup-demo","Preview achievement unlock");
+      btn.addEventListener("click",()=>{if(achievementDesktopEligible()){const combined=select.value==="combined";render(combined?3:null,combined?4:null,null,true,combined?11:Number(select.value));}});
+      demo.append(select,btn);panel.append(demo);
     }
     return {check,reset};
   }
@@ -690,30 +762,6 @@
         return card;
       }));
     }
-    const achievementDefs=[
-      ["First Session","Complete a recorded study session","book","#72bdeb","session"],
-      ["Focused Hour","Record one hour of study","clock","#7cdbb7","hour"],
-      ["Goal Getter","Complete study goals","target","#eac277","goal"],
-      ["Task Master","Complete 10 study tasks","tasks","#b99aef","tasks"],
-      ["Subject Explorer","Study three subjects","layers","#88b5f0","subjects"],
-      ["Study Routine","Study on seven recorded days","calendar","#72bdeb","routine"],
-      ["Revision Ready","Revision milestones","brain","#b99aef","revision"],
-      ["Study Partner","Shared study goals","users","#7cdbb7","partner"],
-      ["Subject Balance","Record one hour in three subjects","scale","#eac277","balance"],
-      ["Academic Milestone","Record ten hours of study","award","#eac277","milestone"]
-    ];
-    const achievementPaths={
-      book:"M12 5C8 2 4 3 2 4v14c4-1 7-1 10 2 3-3 6-3 10-2V4c-2-1-6-2-10 1v15",
-      clock:"M12 7v5l-3 2M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20",
-      target:"M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
-      tasks:"M3 5l2 2 4-4M12 5h9M3 12l2 2 4-4M12 12h9M3 19l2 2 4-4M12 19h9",
-      layers:"M6 3h12l4 6H2zM2 13h20M3 18h18",
-      calendar:"M3 5h18v16H3zM7 2v6M17 2v6M3 10h18M8 15l3 3 5-5",
-      brain:"M12 4C8 0 4 3 5 7 1 8 1 13 4 15 2 20 8 23 12 19 16 23 22 20 20 15 23 13 23 8 19 7 20 3 16 0 12 4v15M5 7l3 3M19 7l-3 3",
-      users:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 22v-3a7 7 0 0 1 14 0v3M17 4a3 3 0 0 1 0 6M18 14a5 5 0 0 1 4 5v3",
-      scale:"M12 2v19M6 22h12M3 5h18M5 5l-4 10h8L5 5M19 5l-4 10h8L19 5",
-      award:"M12 2a7 7 0 1 0 0 14 7 7 0 0 0 0-14M8 15l-2 7 6-3 6 3-2-7"
-    };
     let achievementSignature="";
     function updateAchievements(){
       if(!achievements)return;
@@ -740,10 +788,7 @@
         const card=el("article","sl-room-collection-card");card.dataset.state=state;
         if(phonePreview.has(i))card.dataset.phonePreview="true";
         const art=el("div","sl-room-collection-art sl-room-achievement-art");
-        const medal=el("span","sl-room-achievement-icon");medal.style.setProperty("--sl-achievement-color",color);
-        const ns="http://www.w3.org/2000/svg",svg=d.createElementNS(ns,"svg"),path=d.createElementNS(ns,"path");
-        svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("aria-hidden","true");
-        path.setAttribute("d",achievementPaths[icon]);svg.append(path);medal.append(svg);art.append(medal);
+        art.append(achievementMedal(def));
         card.append(art,el("strong","sl-room-collection-label",name),el("p","sl-room-collection-meta",description),
           el("p","sl-room-collection-status",state==="unlocked"?"✓ Unlocked":state==="planned"?"Coming soon":state==="unknown"?"Awaiting records":"Locked"));
         return card;
@@ -758,6 +803,8 @@
       root.addEventListener("studylab-profile-updated",updateAchievements);
     }
     const levelCelebration=mountLevelCelebration(panel,bar);
+    root.addEventListener("studylab:achievement-records",()=>{if(achievementDesktopEligible())void levelCelebration.check();});
+    root.addEventListener("studylab:study-history-updated",()=>{if(achievementDesktopEligible())void levelCelebration.check();});
     let savedAt = "", viewerId, lastValue, lastLevel, pending = false, queued = false, requestedAt = 0;
 
     async function refresh(force = false) {
