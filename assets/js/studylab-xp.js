@@ -500,7 +500,9 @@
     panel.querySelector(".sl-head")?.after(slot);
     function collectionSection(title,subtitle,key){
       const details=el("details","sl-room-collection");
-      try{details.open=root.localStorage.getItem("sl-room-collection:"+key)!=="closed";}catch(_){details.open=true;}
+      details.dataset.collectionKey=key;
+      const phone=()=>Boolean(d.documentElement.dataset.slPhone);
+      try{details.open=phone()||root.localStorage.getItem("sl-room-collection:"+key)!=="closed";}catch(_){details.open=true;}
       const summary=el("summary","sl-room-collection-head");
       const copy=el("div","sl-room-collection-copy");
       copy.append(el("h2","",title),el("p","sl-sub",subtitle));
@@ -508,7 +510,7 @@
       summary.append(copy,count,el("span","sl-room-collection-chevron"));
       const grid=el("div","sl-room-collection-grid");
       details.append(summary,grid);
-      details.addEventListener("toggle",()=>{try{root.localStorage.setItem("sl-room-collection:"+key,details.open?"open":"closed");}catch(_){}});
+      details.addEventListener("toggle",()=>{if(phone()){if(!details.open)details.open=true;return;}try{root.localStorage.setItem("sl-room-collection:"+key,details.open?"open":"closed");}catch(_){}});
       panel.append(details);
       return {details,grid,count};
     }
@@ -524,10 +526,12 @@
       levelName.textContent=levelNames[state.level-1];
       gallery.count.textContent=state.level+" / "+thresholds.length+" unlocked";
       const points=xpValue(value);
+      const previewStart=Math.max(1,Math.min(state.level-1,thresholds.length-2));
       gallery.grid.replaceChildren(...thresholds.map((required,i)=>{
         const level=i+1,unlocked=level<=state.level,current=level===state.level;
         const card=el("article","sl-room-collection-card");
         card.dataset.level=String(level);
+        if(d.documentElement.dataset.slPhone&&level>=previewStart&&level<previewStart+3)card.dataset.phonePreview="true";
         card.dataset.state=current?"current":unlocked?"unlocked":"locked";
         if(current)card.setAttribute("aria-current","true");
         const artwork=el("div","sl-room-collection-art");
@@ -581,9 +585,18 @@
       const signature=JSON.stringify(states);
       if(signature===achievementSignature)return;
       achievementSignature=signature;
+      const phonePreview=new Set();
+      if(d.documentElement.dataset.slPhone){
+        states.forEach((state,i)=>{if(state==="unlocked"&&phonePreview.size<2)phonePreview.add(i);});
+        const next=states.findIndex(state=>state==="locked");
+        const pending=next<0?states.findIndex(state=>state!=="unlocked"):next;
+        if(pending>=0)phonePreview.add(pending);
+        for(let i=0;i<states.length&&phonePreview.size<3;i++)phonePreview.add(i);
+      }
       achievements.grid.replaceChildren(...achievementDefs.map((def,i)=>{
         const [name,description,icon,color]=def, state=states[i];
         const card=el("article","sl-room-collection-card");card.dataset.state=state;
+        if(phonePreview.has(i))card.dataset.phonePreview="true";
         const art=el("div","sl-room-collection-art sl-room-achievement-art");
         const medal=el("span","sl-room-achievement-icon");medal.style.setProperty("--sl-achievement-color",color);
         const ns="http://www.w3.org/2000/svg",svg=d.createElementNS(ns,"svg"),path=d.createElementNS(ns,"path");

@@ -328,3 +328,98 @@ html[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone]) body.study-ro
   html[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone]) body.study-room-page #slStreakPanel .sl-room-collection-head {flex-wrap:wrap}
   html[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone]) body.study-room-page #slStreakPanel .sl-room-collection-copy {flex-basis:65%}
 }
+
+
+/* Phone-only Progress: original cards, a compact overview, and two router views. */
+.sl-phone-progress-back,.sl-phone-collection-all {display:none}
+html[data-sl-phone] body.study-room-page #slStreakPanel {
+  --sl-emblem-silver:#bad5e6;--sl-emblem-azure:#65c8ff;
+  --sl-emblem-amethyst:#bc97ff;--sl-emblem-gold:#ffda84;
+  --sl-emblem-face:var(--ph-secondary,#192336);
+  min-width:0;
+}
+html[data-sl-phone][data-theme="light"] body.study-room-page #slStreakPanel,
+html[data-sl-phone]:not([data-theme]) body.study-room-page[data-room-mode="light"] #slStreakPanel {
+  --sl-emblem-silver:#456781;--sl-emblem-azure:#086da6;
+  --sl-emblem-amethyst:#7144b1;--sl-emblem-gold:#94600d;
+  --sl-emblem-face:var(--ph-secondary,#eaf0f9);
+}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-level-emblem {display:inline-flex;min-width:0;color:var(--sl-emblem-silver);line-height:1;vertical-align:middle}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-xp-progress:has(> .sl-room-level-emblem) {
+  display:grid;grid-template-columns:76px minmax(0,1fr);
+  gap:5px 12px;align-items:center;padding:12px;margin-block:12px;
+  border:1px solid var(--ph-border);border-radius:14px;background:var(--ph-secondary);
+}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-xp-progress > .sl-room-level-emblem.is-large {
+  grid-column:1;grid-row:1 / 3;width:76px;height:76px;align-self:center;
+}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-xp-progress-header {grid-column:2;grid-row:2;gap:3px 8px;align-items:baseline;flex-direction:column;align-self:start;min-width:0}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-xp-progress:has(> .sl-room-level-emblem) .sl-xp-level {display:none}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-desktop-level {display:inline;font-weight:800;font-size:1.3rem}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-xp-progress-header .sl-xp-full {color:var(--ph-accent);font-size:.95rem;overflow-wrap:anywhere}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-xp-progress:has(> .sl-room-level-emblem) .sl-room-level-name {display:block;grid-column:2;grid-row:1;align-self:end;margin:0;color:var(--ph-muted);font-size:.8rem;font-weight:650}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-xp-progress:has(> .sl-room-level-emblem) > :is(.sl-xp-caption,.sl-xp-progress-bar,.sl-xp-celebration) {grid-column:1 / -1;min-width:0}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-xp-caption {margin:4px 0 0;color:var(--ph-muted)}
+html[data-sl-phone] body.study-room-page #slStreakPanel :is(.sl-xp-progress-bar,.sl-room-collection-progress) {appearance:none;-webkit-appearance:none;width:100%;height:6px;border:0;border-radius:999px;overflow:hidden;background:var(--ph-border);color:var(--ph-accent)}
+html[data-sl-phone] body.study-room-page #slStreakPanel :is(.sl-xp-progress-bar,.sl-room-collection-progress)::-webkit-progress-bar {background:var(--ph-border);border-radius:999px}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-xp-progress-bar::-webkit-progress-value {background:var(--ph-accent);border-radius:999px}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-xp-progress-bar::-moz-progress-bar {background:var(--ph-accent);border-radius:999px}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-streak-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-streak-grid article {min-width:0;padding:10px;background:var(--ph-secondary);border-color:var(--ph-border);overflow-wrap:anywhere}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection:not([hidden]) {display:block;min-width:0;margin-top:12px;padding:12px;border:1px solid var(--ph-border);border-radius:14px;background:var(--ph-secondary)}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection[hidden] {display:none!important}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-head {display:flex;align-items:center;gap:8px;min-height:44px;list-style:none;cursor:pointer}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-head::-webkit-details-marker {display:none}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-copy {min-width:0;flex:1}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-copy h2 {margin:0;font-size:1rem;line-height:1.3}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-copy .sl-sub {margin:4px 0 0;font-size:.73rem;color:var(--ph-muted)}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-count {font-size:.72rem;color:var(--ph-accent);font-weight:750;flex:none}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-chevron {display:none}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px;min-width:0}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-card {min-width:0;display:flex;flex-direction:column;gap:4px;padding:7px;background:var(--ph-card);border:1px solid var(--ph-border);border-radius:10px;overflow:hidden}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-card[data-state="current"] {border-color:var(--ph-accent)}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-art {display:grid;place-items:center;aspect-ratio:1;background:var(--ph-secondary);border-radius:8px;margin-bottom:3px;min-width:0}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-art .sl-room-level-emblem {width:90%;height:90%;max-width:180px;max-height:180px}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-card:is([data-state="locked"],[data-state="planned"],[data-state="unknown"]) .sl-room-collection-art {filter:grayscale(1);opacity:.65}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-label {font-size:.77rem;line-height:1.3;overflow-wrap:anywhere}
+html[data-sl-phone] body.study-room-page #slStreakPanel :is(.sl-room-collection-meta,.sl-room-collection-status) {margin:0;font-size:.7rem;line-height:1.4;color:var(--ph-muted);overflow-wrap:anywhere}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-card[data-state="current"] .sl-room-collection-status {color:var(--ph-accent);font-weight:750}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-card[data-state="unlocked"] .sl-room-collection-status {color:#69cbb0}
+html[data-sl-phone][data-theme="light"] body.study-room-page #slStreakPanel .sl-room-collection-card[data-state="unlocked"] .sl-room-collection-status,
+html[data-sl-phone]:not([data-theme]) body.study-room-page[data-room-mode="light"] #slStreakPanel .sl-room-collection-card[data-state="unlocked"] .sl-room-collection-status {color:#24745e}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-progress {height:4px;margin-top:auto}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-progress::-webkit-progress-value {background:var(--ph-muted);border-radius:999px}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-progress::-moz-progress-bar {background:var(--ph-muted);border-radius:999px}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-achievement-icon {display:grid;place-items:center;width:64%;aspect-ratio:1;border:2px solid currentColor;border-radius:50%;color:var(--sl-achievement-color);background:var(--ph-card)}
+html[data-sl-phone][data-theme="light"] body.study-room-page #slStreakPanel .sl-room-achievement-icon,
+html[data-sl-phone]:not([data-theme]) body.study-room-page[data-room-mode="light"] #slStreakPanel .sl-room-achievement-icon {color:color-mix(in srgb,var(--sl-achievement-color) 55%,#172b40)}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-achievement-icon svg {width:40%;height:40%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html[data-sl-phone] body.study-room-page #slStreakPanel:not([data-sl-phone-collection-view]) .sl-room-collection-card:not([data-phone-preview]) {display:none}
+html[data-sl-phone] body.study-room-page #slStreakPanel:not([data-sl-phone-collection-view]) .sl-room-collection-card :is(.sl-room-collection-meta,.sl-room-collection-progress) {display:none}
+html[data-sl-phone] body.study-room-page #slStreakPanel :is(.sl-phone-collection-all,.sl-phone-progress-back) {
+  min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid var(--ph-border);border-radius:10px;color:var(--ph-accent);
+  background:var(--ph-card);font:inherit;font-size:.8rem;font-weight:700;
+}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-phone-collection-all {width:100%;margin-top:10px}
+html[data-sl-phone] body.study-room-page #slStreakPanel :is(.sl-phone-collection-all,.sl-phone-progress-back) svg {width:16px;height:16px;flex:none}
+html[data-sl-phone] body.study-room-page #slStreakPanel .sl-phone-collection-arrow {transform:rotate(180deg)}
+html[data-sl-phone] body.study-room-page #slStreakPanel:not([data-sl-phone-collection-view]) > .sl-phone-progress-back {display:none}
+html[data-sl-phone] body.study-room-page #slStreakPanel[data-sl-phone-collection-view] > :not(.sl-phone-progress-back,.sl-room-collection) {display:none!important}
+html[data-sl-phone] body.study-room-page #slStreakPanel[data-sl-phone-collection-view="levels"] > .sl-room-collection:not([data-collection-key="levels"]),
+html[data-sl-phone] body.study-room-page #slStreakPanel[data-sl-phone-collection-view="achievements"] > .sl-room-collection:not([data-collection-key="achievements"]) {display:none!important}
+html[data-sl-phone] body.study-room-page #slStreakPanel[data-sl-phone-collection-view] > .sl-phone-progress-back {justify-content:flex-start;padding:8px 12px}
+html[data-sl-phone] body.study-room-page #slStreakPanel[data-sl-phone-collection-view] .sl-phone-collection-all {display:none}
+html[data-sl-phone] body.study-room-page #slStreakPanel[data-sl-phone-collection-view] .sl-room-collection-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+html[data-sl-phone] body.study-room-page #slStreakPanel[data-sl-phone-collection-view] .sl-room-collection-card {padding:9px;gap:5px}
+html[data-sl-phone] body.study-room-page #slStreakPanel[data-sl-phone-collection-view] .sl-room-collection-label {font-size:.88rem}
+html[data-sl-phone] body.study-room-page #slStreakPanel[data-sl-phone-collection-view] .sl-room-collection-meta,html[data-sl-phone] body.study-room-page #slStreakPanel[data-sl-phone-collection-view] .sl-room-collection-status {font-size:.77rem}
+html[data-sl-phone] body.study-room-page #slStreakPanel[data-sl-phone-collection-view] .sl-room-collection-head {cursor:default}
+html[data-sl-phone] body.study-room-page #slStreakPanel :is(.sl-phone-collection-all,.sl-phone-progress-back,.sl-room-collection-head):focus-visible {outline:2px solid var(--ph-accent);outline-offset:2px}
+@media(max-width:350px){
+  html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection:not([hidden]) {padding:8px}
+  html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-card {padding:5px}
+  html[data-sl-phone] body.study-room-page #slStreakPanel .sl-room-collection-count {font-size:.67rem}
+  html[data-sl-phone] body.study-room-page #slStreakPanel .sl-xp-progress:has(> .sl-room-level-emblem) {grid-template-columns:64px minmax(0,1fr);gap:4px 8px}
+  html[data-sl-phone] body.study-room-page #slStreakPanel .sl-xp-progress > .sl-room-level-emblem.is-large {width:64px;height:64px}
+}
