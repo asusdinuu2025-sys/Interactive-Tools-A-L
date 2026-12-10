@@ -482,6 +482,123 @@
   }
 
   let ownRefresh;
+  function desktopCelebrationEligible(){
+    const html=d.documentElement;
+    return inRoom() && ["desktop","laptop"].includes(html.dataset.slLayout) &&
+      !html.hasAttribute("data-sl-phone") && !html.hasAttribute("data-sl-tablet");
+  }
+
+  // No XP mutation: the server returns the pending milestone and acknowledges
+  // only the displayed level. A subsequent increase remains pending.
+  function mountLevelCelebration(panel,bar){
+    let modal=null, active=null, busy=false, opening=false, requestedAt=0, priorFocus=null;
+    let timer=root.StudyRoomTimer?.getState?.();
+    let revision=0, generation=0, deferredUntil=0;
+    const currentUser=()=>{const u=account()?.getUser?.();return u&&!u.is_anonymous?u.id:null;};
+    const stopped=()=>timer?.ready===true&&!timer.isStudying&&timer.sessionPresenceState!=="away";
+    const available=()=>desktopCelebrationEligible()&&!d.hidden&&stopped()&&
+      !d.querySelector('dialog[open],#studylab-auth-gateway:not([hidden]),.profile-dialog:not([hidden]),.sl-pv-dialog:not([hidden]),.sl-plus-dialog:not([hidden])');
+    const reduced=()=>root.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches||
+      d.documentElement.dataset.slLite==="on"||d.documentElement.dataset.slPerformance==="lite";
+    function close(){
+      generation++;
+      if(modal){
+        const node=modal;modal=null;active=null;
+        if(node.open)node.close();
+        node.remove();
+      }
+      if(priorFocus?.isConnected)priorFocus.focus({preventScroll:true});
+      priorFocus=null;
+    }
+    function render(from,to,uid,demo=false){
+      if(modal||(!demo&&!available())||!desktopCelebrationEligible())return;
+      const tier=["silver","azure","amethyst","gold"][Math.floor((to-1)/5)];
+      const node=el("dialog","sl-levelup-dialog");
+      if(typeof node.showModal!=="function")return;
+      node.dataset.visualTier=tier;
+      node.setAttribute("aria-labelledby","sl-levelup-title");
+      node.setAttribute("aria-describedby","sl-levelup-copy");
+      if(reduced())node.dataset.reducedMotion="true";
+      const content=el("div","sl-levelup-content");
+      content.append(el("p","sl-levelup-eyebrow",demo?"LEVEL UP · PREVIEW":"LEVEL UP"));
+      const art=el("div","sl-levelup-art");
+      art.append(el("span","sl-levelup-ring"),el("span","sl-levelup-ring"),roomEmblem({level:to},true));
+      for(let i=0;i<16;i++){
+        const spark=el("span","sl-levelup-spark");const angle=i*Math.PI/8,dist=90+(i%4)*12;
+        spark.style.setProperty("--spark-x",Math.cos(angle)*dist+"px");
+        spark.style.setProperty("--spark-y",Math.sin(angle)*dist+"px");
+        art.append(spark);
+      }
+      art.setAttribute("aria-hidden","true");content.append(art);
+      const title=el("h2","sl-levelup-title",levelNames[to-1]);title.id="sl-levelup-title";
+      const change=el("p","sl-levelup-change");
+      change.append(el("span","","Lv. "+from),el("span","","→"),el("strong","","Lv. "+to));
+      const copy=el("p","sl-levelup-copy",demo?"Animation preview only. Your XP and account are unchanged.":"New level emblem unlocked. Every study session contributes to your progress.");copy.id="sl-levelup-copy";
+      const error=el("p","sl-levelup-error");error.setAttribute("role","status");error.hidden=true;
+      const confirm=button("sl-levelup-continue","Continue");
+      const later=button("sl-levelup-later","Not now");
+      const actions=el("div","sl-levelup-actions");actions.append(confirm,later);
+      content.append(title,change,copy,error,actions);node.append(content);d.body.append(node);
+      modal=node;active={uid,to,demo};priorFocus=d.activeElement;
+      async function acknowledge(){
+        if(busy||modal!==node)return;
+        if(demo){close();return;}
+        if(currentUser()!==uid){close();return;}
+        busy=true;confirm.disabled=true;later.disabled=true;error.hidden=true;
+        try{
+          const result=await rpc("studylab_level_celebration_ack",{p_level:to});
+          if(Number(result)<to||result===null)throw Error("Acknowledgment unavailable");
+          if(modal===node)close();
+        }catch(_){
+          if(modal===node){error.textContent="Could not save yet. Retry or choose Not now.";error.hidden=false;}
+        }finally{busy=false;if(modal===node){confirm.disabled=false;later.disabled=false;}}
+      }
+      function defer(){if(busy)return;deferredUntil=Date.now()+60000;close();}
+      confirm.addEventListener("click",acknowledge);
+      later.addEventListener("click",defer);
+      node.addEventListener("cancel",event=>{event.preventDefault();defer();});
+      try{node.showModal();confirm.focus({preventScroll:true});}catch(_){close();}
+    }
+    async function check(force=false){
+      const uid=currentUser();
+      if(active&&!active.demo&&(active.uid!==uid||!desktopCelebrationEligible()||!stopped()))close();
+      if(!uid||modal||opening||busy||!available()||Date.now()<deferredUntil||(!force&&Date.now()-requestedAt<15000))return;
+      const run=revision;
+      opening=true;requestedAt=Date.now();
+      try{
+        const result=await rpc("studylab_level_celebration_pending");
+        const from=result?.from_level,to=result?.to_level;
+        if(run!==revision||currentUser()!==uid||!available()||!Number.isInteger(from)||!Number.isInteger(to)||from<1||to>20||from>=to)return;
+        const token=generation;
+        // Only animate the visible bar; do not alter its authoritative value.
+        const rect=bar.getBoundingClientRect();
+        if(!reduced()&&!bar.hidden&&rect.height>0&&rect.top>=0&&rect.bottom<=root.innerHeight){
+          bar.classList.add("sl-levelup-filling");
+          await new Promise(resolve=>root.setTimeout(resolve,420));
+          bar.classList.remove("sl-levelup-filling");
+        }
+        if(run===revision&&token===generation&&currentUser()===uid&&available())render(from,to,uid);
+      }catch(_){/* Missing migration/offline: leave XP and the pending milestone untouched. */}
+      finally{opening=false;}
+    }
+    root.addEventListener("studylab:study-room-timer",event=>{
+      const wasStopped=stopped();timer=event.detail;
+      if(!stopped()&&active&&!active.demo)close();
+      if(stopped()&&!wasStopped)void check(true);
+    });
+    root.addEventListener("studylab:layout-change",()=>{if(!desktopCelebrationEligible())close();else void check(true);});
+    d.addEventListener("visibilitychange",()=>{if(!d.hidden)void check(true);});
+    root.addEventListener("online",()=>void check(true));
+    function reset(){revision++;requestedAt=0;deferredUntil=0;close();}
+    // Explicit demo on Netlify deploy previews only. No RPC or XP writes.
+    if(/^deploy-preview-\d+--studylablk\.netlify\.app$/i.test(root.location.hostname)&&new URLSearchParams(root.location.search).get("levelupDemo")==="1"){
+      const demo=button("sl-levelup-demo","Preview level-up animation");
+      demo.addEventListener("click",()=>{if(!modal&&desktopCelebrationEligible())render(3,4,null,true);});
+      panel.append(demo);
+    }
+    return {check,reset};
+  }
+
   function mountProgress(panel) {
     const slot = el("section", "sl-xp-progress");
     const header = el("div", "sl-xp-progress-header");
@@ -615,6 +732,7 @@
       root.addEventListener("studylab:achievement-records",updateAchievements);
       root.addEventListener("studylab-profile-updated",updateAchievements);
     }
+    const levelCelebration=mountLevelCelebration(panel,bar);
     let savedAt = "", viewerId, lastValue, lastLevel, pending = false, queued = false, requestedAt = 0;
 
     async function refresh(force = false) {
@@ -628,10 +746,12 @@
         updateCollection(null);
         bar.hidden = true;
         celebration.hidden = true;
+        if(viewerId)levelCelebration.reset();
         viewerId = lastValue = lastLevel = undefined;
         return;
       }
       if (viewerId !== user.id) {
+        levelCelebration.reset();
         viewerId = user.id;
         lastValue = lastLevel = undefined;
         header.replaceChildren();
@@ -655,6 +775,7 @@
           return;
         }
         if (value === lastValue && !bar.hidden) {
+          void levelCelebration.check();
           label.textContent = state.target === null ? "Max level reached"
             : numberFormat.format(state.remaining) + " XP to Level " + (state.level + 1);
           return;
@@ -673,7 +794,7 @@
         bar.setAttribute("aria-valuetext", Math.floor(state.progress) + "%");
         label.textContent = state.target === null ? "Max level reached"
           : numberFormat.format(state.remaining) + " XP to Level " + (state.level + 1);
-        if (lastLevel && state.level > lastLevel) {
+        if (!desktopCelebrationEligible() && lastLevel && state.level > lastLevel) {
           celebration.hidden = false;
           celebration.textContent = "You reached Level " + state.level + "!";
           celebration.classList.remove("is-celebrating");
@@ -683,6 +804,7 @@
         }
         lastLevel = state.level;
         lastValue = value;
+        void levelCelebration.check();
         d.dispatchEvent(new CustomEvent("studylab:xp-changed", {detail: {id: user.id, xp: value}}));
       } catch (_) {
         label.textContent = header.childElementCount

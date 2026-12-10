@@ -173,6 +173,22 @@ async function checkDatabase() {
     await signed(ids.ada);
     assert.equal((await rank("total","today")).own.xp,"44198928900233");
     await db.exec("RESET ROLE");
+    await db.exec(fs.readFileSync(path.resolve(__dirname,"../supabase/migrations/20261211000000_studylab_level_celebrations.sql"),"utf8"));
+    await signed(ids.ada);
+    assert.equal(await one("select public.studylab_level_celebration_pending() value"),null);
+    await signed(ids.bee);
+    assert.equal(await one("select public.studylab_level_celebration_pending() value"),null);
+    await assert.rejects(one("select public.studylab_level_celebration_ack(20) value"),/Level not available/i);
+    await db.exec("RESET ROLE");
+    await db.query("update studylab_xp.balances set total=550 where user_id=$1",[ids.bee]);
+    await signed(ids.bee);
+    assert.deepEqual(await one("select public.studylab_level_celebration_pending() value"),{from_level:1,to_level:4});
+    assert.equal(await one("select public.studylab_level_celebration_ack(4) value"),4);
+    assert.equal(await one("select public.studylab_level_celebration_ack(4) value"),4);
+    assert.equal(await one("select public.studylab_level_celebration_pending() value"),null);
+    await signed("", "anon");
+    await assert.rejects(one("select public.studylab_level_celebration_pending() value"),/permission denied/i);
+    await db.exec("RESET ROLE");
     await db.query("delete from auth.users where id=$1",[ids.ada]);
     assert.equal(await one("select count(*)::integer value from studylab_xp.awards where user_id=$1",[ids.ada]),0);
     assert.equal(await one("select count(*)::integer value from studylab_xp.tasks where user_id=$1",[ids.ada]),0);
@@ -206,11 +222,12 @@ async function checkUI() {
     assert(control,"Missing " + label);
     control.click();
   }
-  let own = "100";
+  let own = "100", acknowledged=1, studying=true;
   const rpcCalls=[];
   try {
     w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute("open","");};
     w.HTMLDialogElement.prototype.close=function(){this.removeAttribute("open");this.dispatchEvent(new w.Event("close"));};
+    w.StudyRoomTimer={getState:()=>({ready:true,isStudying:studying,sessionPresenceState:studying?"studying":"paused"})};
     w.StudyLabAccount={
       getUser:()=>({id:ids.ada,is_anonymous:false}),
       ready:Promise.resolve(),
@@ -224,6 +241,8 @@ async function checkUI() {
             entries:[{user_id:ids.bee,name:"දිගු ශිෂ්‍ය නම",xp:"44198928900233",rank:"1"}],
             own:{xp:own,rank:"2"}
           }};
+          if(name==="studylab_level_celebration_pending"){const level=progression(own).level;return {data:level>acknowledged?{from_level:acknowledged,to_level:level}:null};}
+          if(name==="studylab_level_celebration_ack"){acknowledged=Math.max(acknowledged,args.p_level);return {data:acknowledged};}
           if(name==="studylab_plus_status")return {data:{enabled:true,active:false}};
           return {data:null};
         },
@@ -271,7 +290,17 @@ async function checkUI() {
     assert.equal(d.querySelector("#progress .sl-room-collection-card[data-level=\"2\"]").dataset.state,"locked");
     own="7800";
     w.StudyLabXP.refreshOwn();
-    await waitFor(()=>d.querySelector("#progress .sl-xp-celebration")?.textContent==="You reached Level 20!");
+    await waitFor(()=>d.querySelector("#progress .sl-room-desktop-level")?.textContent==="Level 20");
+    assert.equal(d.querySelector(".sl-levelup-dialog"),null);
+    studying=false;
+    w.dispatchEvent(new w.CustomEvent("studylab:study-room-timer",{detail:w.StudyRoomTimer.getState()}));
+    await waitFor(()=>d.querySelector(".sl-levelup-dialog[open]"));
+    assert.match(d.querySelector(".sl-levelup-title").textContent,/Apex/);
+    assert.match(d.querySelector(".sl-levelup-change").textContent,/Lv. 1.*Lv. 20/);
+    d.querySelector(".sl-levelup-continue").click();
+    await waitFor(()=>!d.querySelector(".sl-levelup-dialog"));
+    assert.equal(acknowledged,20);
+    w.StudyLabXP.refreshOwn();
     assert.match(d.querySelector("#progress .sl-xp-caption").textContent,/Max level reached/);
     assert.equal(d.querySelectorAll(".sl-xp-celebration").length,1);
     assert.equal(d.querySelector("#progress .sl-room-level-emblem").dataset.visualTier,"gold");
