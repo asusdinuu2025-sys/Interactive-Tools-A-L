@@ -191,6 +191,9 @@ async function checkUI() {
     {url:"https://studylablk.netlify.app/study-room.html",runScripts:"outside-only",pretendToBeVisual:true}
   );
   const w=dom.window, d=w.document;
+  d.body.classList.add("study-room-page");
+  d.documentElement.dataset.slLayout="desktop";
+  d.getElementById("progress").classList.add("sl-room-progress-test");
   const waitFor = async callback => {
     for(let i=0; i<50; i++){
       if(callback()) return;
@@ -231,6 +234,7 @@ async function checkUI() {
     w.StudyLabXP.mountProgress(d.getElementById("progress"));
     await waitFor(()=>d.querySelector(".sl-xp-live-chip")?.textContent==="44.1t XP");
     const chip=d.querySelector(".sl-xp-live-chip");
+    assert.equal(chip.parentElement.querySelector(".sl-room-level-emblem").dataset.visualTier,"gold");
     chip.click();
     const popup=d.querySelector(".sl-xp-popup");
     assert(popup && !popup.hidden);
@@ -250,17 +254,24 @@ async function checkUI() {
     assert.equal(d.getElementById("leaderboardList").hidden,true);
     assert.match(d.querySelector(".sl-xp-rankings").textContent,/Includes Plus bonuses/);
     assert.match(d.querySelector(".sl-xp-rank").textContent,/44,198,928,900,233/);
+    assert.equal(d.querySelector(".sl-xp-rank > .sl-room-level-emblem").dataset.level,"20");
     clickLabel("Study XP");
     clickLabel("This Week");
     await waitFor(()=>rpcCalls.some(r=>r.name==="studylab_xp_leaderboard" && r.args.p_metric==="study" && r.args.p_period==="week"));
+    await waitFor(()=>Boolean(d.querySelector(".sl-xp-rank")));
+    assert.equal(d.querySelector(".sl-xp-rank > .sl-room-level-emblem"),null);
     clickLabel("Study Time");
     assert.equal(d.getElementById("leaderboardList").hidden,false);
     await waitFor(()=>d.querySelector("#progress .sl-xp-level")?.textContent==="Lv.1");
+    assert.equal(d.querySelector("#progress .sl-room-level-emblem").dataset.visualTier,"silver");
+    assert.equal(d.querySelector("#progress .sl-room-desktop-level").textContent,"Level 1");
     own="7800";
     w.StudyLabXP.refreshOwn();
     await waitFor(()=>d.querySelector("#progress .sl-xp-celebration")?.textContent==="You reached Level 20!");
     assert.match(d.querySelector("#progress .sl-xp-caption").textContent,/Max level reached/);
     assert.equal(d.querySelectorAll(".sl-xp-celebration").length,1);
+    assert.equal(d.querySelector("#progress .sl-room-level-emblem").dataset.visualTier,"gold");
+    assert.equal(d.querySelectorAll("#progress .sl-room-level-emblem").length,1);
 
     w.eval(fs.readFileSync(path.resolve(__dirname,"../assets/js/studylab-plus.js"),"utf8"));
     await w.StudyLabPlus.open();

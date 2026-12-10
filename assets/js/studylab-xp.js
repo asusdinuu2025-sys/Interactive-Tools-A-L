@@ -80,6 +80,55 @@
     return badge;
   }
 
+  // Emblems are presentation only. Never derive an academic level from period XP.
+  // The room's established layout flags control visibility at every viewport.
+  const inRoom = () => d.body?.classList.contains("study-room-page");
+  function roomEmblem(state, large = false) {
+    const level = state?.level;
+    if (!inRoom() || !Number.isInteger(level) || level < 1 || level > 20) return null;
+    const tier = Math.floor((level - 1) / 5);
+    const names = ["Silver", "Azure", "Amethyst", "Gold"];
+    const badge = el("span", "sl-room-level-emblem" + (large ? " is-large" : ""));
+    badge.dataset.level = String(level);
+    badge.dataset.visualTier = names[tier].toLowerCase();
+    if (large) badge.setAttribute("aria-hidden", "true");
+    else {
+      badge.setAttribute("role", "img");
+      badge.setAttribute("aria-label", "Level " + level);
+      badge.title = "Level " + level + " · " + names[tier];
+    }
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = d.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 110 110");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    function shape(tag, attrs, value) {
+      const node = d.createElementNS(ns, tag);
+      for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, val);
+      if (value !== undefined) node.textContent = value;
+      svg.append(node);
+    }
+    shape("circle", {cx:55, cy:55, r:53, class:"sl-emblem-halo"});
+    if (tier >= 1) shape("polygon", {points:"55,3 107,55 55,107 3,55", class:"sl-emblem-outline"});
+    if (tier >= 2) shape("path", {d:"M30 74L5 43 13 77 38 96 M80 74L105 43 97 77 72 96", class:"sl-emblem-ornament"});
+    if (tier === 3) shape("path", {d:"M37 21L31 5 45 13 55 0 65 13 79 5 73 21Z", class:"sl-emblem-crown"});
+    shape("polygon", {points:"55,14 96,55 55,96 14,55", class:"sl-emblem-shell"});
+    shape("polygon", {points:"55,22 88,55 55,88 22,55", class:"sl-emblem-core"});
+    if (large) shape("text", {x:55,y:46,class:"sl-emblem-caption","text-anchor":"middle"}, "LEVEL");
+    shape("text", {x:55,y:large?72:66,class:"sl-emblem-number","text-anchor":"middle"}, String(level).padStart(2,"0"));
+    badge.append(svg);
+    return badge;
+  }
+  function syncRoomEmblem(parent, state, large = false) {
+    const existing = parent.querySelector(":scope > .sl-room-level-emblem");
+    if (!state || !inRoom()) { existing?.remove(); return; }
+    if (existing?.dataset.level === String(state.level)) return;
+    const next = roomEmblem(state, large);
+    if (!next) return;
+    if (existing) existing.replaceWith(next);
+    else parent.prepend(next);
+  }
+
   async function rpc(name, parameters) {
     const a = account();
     if (!a?.client) throw new Error("StudyLab is offline.");
@@ -206,7 +255,9 @@
           meta.append(subject, row);
         }
         const value = cache.get(id)?.value;
-        const available = progression(value) !== null;
+        const state = progression(value);
+        const available = state !== null;
+        syncRoomEmblem(chip.parentElement, state);
         chip.hidden = !available;
         chip.parentElement.hidden = !available;
         if (!available && anchor === chip) closePopup();
@@ -352,7 +403,10 @@
           root.StudyLabPlus?.decorateName?.(name, entry.user_id);
           const points = el("strong", "sl-xp-full");
           amount(points, entry.xp);
-          item.append(position, name, points);
+          item.append(position, name);
+          const emblem = mode === "total" ? roomEmblem(progression(entry.xp)) : null;
+          if (emblem) item.append(emblem);
+          item.append(points);
           return item;
         });
         list.replaceChildren(...rows);
@@ -398,6 +452,7 @@
   function mountProgress(panel) {
     const slot = el("section", "sl-xp-progress");
     const header = el("div", "sl-xp-progress-header");
+    const desktopLevel = el("span", "sl-room-desktop-level");
     const points = el("strong", "sl-xp-full");
     const label = el("p", "sl-xp-caption", "Loading XP…");
     const bar = el("progress", "sl-xp-progress-bar");
@@ -418,6 +473,7 @@
       if (!user || user.is_anonymous) {
         if (viewerId || !d.hidden) label.textContent = "Sign in to earn XP.";
         header.replaceChildren();
+        syncRoomEmblem(slot, null, true);
         bar.hidden = true;
         celebration.hidden = true;
         viewerId = lastValue = lastLevel = undefined;
@@ -427,6 +483,7 @@
         viewerId = user.id;
         lastValue = lastLevel = undefined;
         header.replaceChildren();
+        syncRoomEmblem(slot, null, true);
         bar.hidden = true;
         celebration.hidden = true;
       }
@@ -438,6 +495,7 @@
         const state = progression(value);
         if (!state) {
           header.replaceChildren();
+          syncRoomEmblem(slot, null, true);
           label.textContent = "Complete your StudyLab profile to see XP.";
           bar.hidden = true;
           return;
@@ -449,6 +507,11 @@
         }
         amount(points, value);
         header.replaceChildren(levelBadge(state), points);
+        if (inRoom()) {
+          desktopLevel.textContent = "Level " + state.level;
+          header.insertBefore(desktopLevel, points);
+          syncRoomEmblem(slot, state, true);
+        }
         bar.hidden = false;
         bar.value = state.progress;
         bar.setAttribute("aria-valuetext", Math.floor(state.progress) + "%");
