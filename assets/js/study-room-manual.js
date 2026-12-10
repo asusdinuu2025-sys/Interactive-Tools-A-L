@@ -95,12 +95,12 @@ function paintHistory(){
   for(const [name,fn] of [["Edit",()=>loadEdit(row)],["Delete",()=>void remove(row)]]){const b=E("button",name);b.type="button";b.onclick=fn;actions.append(b);}line.append(label,actions);list.append(line);}
 }
 function loadEdit(row){
- editId=row.id;const f=dialog.querySelector("form");for(const key of ["subject","activity","task_name","local_day"])f.elements[key].value=row[key];
+ editId=row.id;const f=dialog.querySelector("form"),picker=f.elements.subject;picker.querySelector('option[data-legacy-subject="true"]')?.remove();if(row.subject&&![...picker.options].some(o=>o.value===row.subject)){const o=new Option(row.subject,row.subject);o.hidden=true;o.dataset.legacySubject="true";picker.append(o);}for(const key of ["subject","activity","task_name","local_day"])f.elements[key].value=row[key];
  const local=new Date(new Date(row.started_at).getTime()+19800000).toISOString();const hour=Number(local.slice(11,13));f.elements.start_hour.value=String(hour%12||12);f.elements.start_minute.value=local.slice(14,16);f.elements.start_period.value=hour>=12?"PM":"AM";
  f.elements.hours.value=String(Math.floor(row.seconds/3600));f.elements.minutes.value=String(row.seconds%3600/60);dialog.querySelector("[data-manual-submit]").textContent="Save changes";dialog.querySelector("[data-manual-cancel-edit]").hidden=false;paintAllowance();showError("");
 }
 function clearEdit(){
- editId=null;const f=dialog.querySelector("form");f.reset();f.elements.local_day.value=day(0);if(subject.value)f.elements.subject.value=subject.value;dialog.querySelector("[data-manual-submit]").textContent="Add Missed Study Time";dialog.querySelector("[data-manual-cancel-edit]").hidden=true;paintAllowance();
+ editId=null;const f=dialog.querySelector("form");f.elements.subject.querySelector('option[data-legacy-subject="true"]')?.remove();f.reset();f.elements.local_day.value=day(0);if(subject.value&&[...f.elements.subject.options].some(o=>o.value===subject.value))f.elements.subject.value=subject.value;dialog.querySelector("[data-manual-submit]").textContent="Add Missed Study Time";dialog.querySelector("[data-manual-cancel-edit]").hidden=true;paintAllowance();
 }
 async function remove(row){
  if(writing||editorOwner!==current()||!confirm("Delete this manual study session?"))return;
@@ -127,7 +127,7 @@ function editor(){
  const d=E("dialog",null,"sl-manual-dialog");d.setAttribute("aria-label","Add Missed Study Time");dialog=d;editorOwner=current();editId=null;
  const header=E("header"),title=E("div");title.append(E("small","✦ STUDYLAB PLUS"),E("h2","Add Missed Study Time"));const close=E("button","×");close.type="button";close.setAttribute("aria-label","Close manual study editor");close.onclick=()=>{if(!writing)d.close();};d.addEventListener("cancel",e=>{if(writing)e.preventDefault();});header.append(title,close);
  const form=E("form");const sub=E("p","Record a completed class or study session you missed.","sl-manual-muted");const warning=E("p","Important: Manually added time does not count toward ranks, tracked total study time, live attendance, study cards, XP, levels or task-completion rewards. It only updates your private study report and manual task history.","sl-manual-warning");
- const subjects=[["","Select subject"],...Array.from(subject.options).filter(o=>o.value).map(o=>[o.value,o.text])];
+ const subjects=[["","Select subject"],...Array.from(subject.options).filter(o=>o.value&&!o.dataset.legacySubject).map(o=>[o.value,o.text])];
  field(form,"subject","Subject","",subjects);field(form,"activity","Activity type","",Object.entries(activity));const task=field(form,"task_name","Task / lesson name","text");task.maxLength=120;
  const date=field(form,"local_day","Study date (Sri Lanka)","date");date.min=day(6);date.max=day(0);date.value=day(0);const time=E("fieldset",null,"sl-manual-start-time");time.append(E("legend","Session start time (Sri Lanka)"));field(time,"start_hour","Hour","",[["","Hour"],...Array.from({length:12},(_,i)=>[String(i+1),String(i+1)])]);field(time,"start_minute","Minute","",[["","Minute"],...Array.from({length:60},(_,i)=>[String(i).padStart(2,"0"),String(i).padStart(2,"0")])]);field(time,"start_period","AM / PM","",[["","AM / PM"],["AM","AM"],["PM","PM"]]);form.append(time);
  field(form,"hours","Hours","",Array.from({length:8},(_,i)=>[String(i),String(i)]));field(form,"minutes","Minutes","",Array.from({length:12},(_,i)=>[String(i*5),String(i*5)]));

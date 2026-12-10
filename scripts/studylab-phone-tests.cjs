@@ -43,6 +43,46 @@ const android = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/140.0.0.0 Mobil
 const ipad = 'Mozilla/5.0 (iPad; CPU OS 18_4 like Mac OS X) Mobile/15E148';
 const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Version/18 Safari/605.1.15';
 const desktop = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140.0.0.0';
+
+{
+  const dom = fixture({ua: iphone, width: 390, height: 844, touch: true, hash: '#learn'});
+  const {window} = dom;
+  const {document} = window;
+  try {
+    window.eval(shellScript);
+    const surface = document.querySelector('.sl-phone-header h1') || document.getElementById('home-top');
+    const feed = document.createElement('div');
+    feed.className = 'sl-feed-stream';
+    const report = document.createElement('section');
+    report.className = 'room-panel';
+    const scroller = document.createElement('div');
+    scroller.style.overflowX = 'auto';
+    Object.defineProperties(scroller, {scrollWidth: {value: 610}, clientWidth: {value: 280}});
+    document.body.append(feed, report, scroller);
+
+    function swipe(target, points) {
+      points.forEach(([clientX, clientY], index) => {
+        const last = index === points.length - 1;
+        const event = new window.Event(last ? 'touchend' : index === 0 ? 'touchstart' : 'touchmove', {bubbles: true});
+        const touch = {identifier: 1, clientX, clientY};
+        Object.defineProperty(event, last ? 'changedTouches' : 'touches', {value: [touch]});
+        target.dispatchEvent(event);
+      });
+    }
+
+    const left = [[240, 120], [203, 122], [140, 123]];
+    for (const target of [feed, report, scroller]) swipe(target, left);
+    swipe(surface, [[240, 120], [234, 150], [140, 124]]);
+    assert.equal(window.location.hash, '#learn', 'feed, report and diagonal scrolls stay on the current page');
+    swipe(surface, left);
+    assert.equal(window.location.hash, '#phone-more', 'a deliberate left swipe opens More');
+    swipe(surface, [[120, 120], [160, 121], [230, 123]]);
+    assert.equal(window.location.hash, '#learn', 'a deliberate right swipe returns to Learn');
+  } finally {
+    window.close();
+  }
+}
+
 for (const [ua, width, height, touch, expected] of [
   [iphone, 320, 640, true, true],
   [iphone, 844, 390, true, true],
@@ -720,6 +760,35 @@ async function checkSharedPopup() {
       assert.equal(timerCard.firstElementChild,originalTimer);
       assert.equal(roomDoc.getElementById('joinStudy'),originalStart);
       assert.equal(segments.nextElementSibling,roomDoc.querySelector('.room-layout'));
+      // Simulate the account-dependent task/report workspace arriving AFTER
+      // the phone navigation has already been initialized.
+      segments.querySelector('[href="#slStudyWorkspace"]').click();
+      assert.equal(segments.querySelector('[aria-current]').textContent,'Tasks');
+      assert.equal(roomDoc.querySelector('.sl-phone-section-pending').hidden,false);
+      const lateReports=roomDoc.createElement('section');
+      lateReports.id='slLocalStudyAnalytics';
+      lateReports.innerHTML='<h2>My Study Analytics</h2><section id="slStudyWorkspace"><form id="slTaskForm"><input id="slTaskInput"><button>Add task</button></form></section>';
+      const lateTasks=lateReports.querySelector('#slStudyWorkspace');
+      const lateInput=lateTasks.querySelector('input');
+      lateInput.value='Preserve this task draft';
+      const lateProgress=roomDoc.createElement('section');
+      lateProgress.id='slStreakPanel';
+      const roomContent=roomDoc.querySelector('.sl-room-content');
+      roomContent.append(lateReports,lateProgress);
+      roomWin.dispatchEvent(new roomWin.Event('studylab:study-room-analytics-ready'));
+      assert.equal(lateTasks.parentElement,roomContent);
+      assert.equal(lateTasks.hasAttribute('data-sl-phone-inactive'),false);
+      assert.equal(lateReports.hasAttribute('data-sl-phone-inactive'),true);
+      assert.equal(lateProgress.hasAttribute('data-sl-phone-inactive'),true);
+      assert.equal(roomDoc.querySelector('.sl-phone-section-pending').hidden,true);
+      assert.equal(lateInput.value,'Preserve this task draft');
+      segments.querySelector('[href="#slLocalStudyAnalytics"]').click();
+      assert.equal(lateReports.hasAttribute('data-sl-phone-inactive'),false);
+      assert.equal(lateTasks.hasAttribute('data-sl-phone-inactive'),true);
+      segments.querySelector('[href="#slStreakPanel"]').click();
+      assert.equal(lateProgress.hasAttribute('data-sl-phone-inactive'),false);
+      segments.querySelector('[href="#timerSection"]').click();
+      assert.equal(roomDoc.querySelectorAll('#slTaskForm').length,1);
       assert.deepEqual([...segments.children].map(tab=>tab.textContent),['Timer','Tasks','People','Ranks','Progress','Reports']);
       assert.equal(timeCard.querySelector('#slManualOpen'),manual);
       assert.equal(timeCard.nextElementSibling.className,'sl-phone-room-tools');

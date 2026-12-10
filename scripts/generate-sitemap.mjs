@@ -59,7 +59,19 @@ for (const relative of files) {
   const normalized = normalizeHead(html,relative);
   if (normalized === null) continue;
   if (html !== normalized) await writeFile(filename,normalized,"utf8");
-  urls.push("  <url><loc>" + escapeHtml(publicUrl(relative)) + "</loc></url>");
+  const imageTags = normalized.matchAll(/<!--[\s\S]*?-->|<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>|(<img\s+data-sitemap-image\s+[^>]*>)/gi);
+  const images = new Set();
+  for (const [, , tag] of imageTags) {
+    if (!tag) continue;
+    const src = attribute(tag, "src");
+    if (!/^\/assets\/images\/[a-z0-9-]+\.(?:jpg|png|webp)$/.test(src) || !attribute(tag, "alt").trim()) {
+      throw new Error("Invalid public sitemap image in " + relative + ": " + src);
+    }
+    await readFile(path.join(ROOT, src.slice(1)));
+    images.add(new URL(src, BASE_URL).href);
+  }
+  const imageEntries = [...images].map(src => "<image:image><image:loc>" + escapeHtml(src) + "</image:loc></image:image>").join("");
+  urls.push("  <url><loc>" + escapeHtml(publicUrl(relative)) + "</loc>" + imageEntries + "</url>");
 }
-await writeFile(path.join(ROOT,"sitemap.xml"),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.join("\n")+"\n</urlset>\n","utf8");
+await writeFile(path.join(ROOT,"sitemap.xml"),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'+urls.join("\n")+"\n</urlset>\n","utf8");
 console.log("Generated public sitemap and canonical metadata for "+urls.length+" HTML URLs.");

@@ -461,7 +461,9 @@
     profilePhone.value = p?.phone || "";
     if(window.StudyLabBatches)window.StudyLabBatches.selectOptions(profileExamYear,p?.exam_year||"");
     else profileExamYear.value = p?.exam_year || "";
-    profileStream.value = p?.study_stream || "";
+    // Show legacy streams as Other; do not write until the user saves the profile.
+    const savedStream = p?.study_stream || "";
+    profileStream.value = !savedStream || ["Physical Science", "Biological Science", "Other"].includes(savedStream) ? savedStream : "Other";
     selectedGender = ["male", "female"].includes(p?.gender) ? p.gender : "";
     genderButtons.forEach(button => {
       const active = button.dataset.profileGender === selectedGender;

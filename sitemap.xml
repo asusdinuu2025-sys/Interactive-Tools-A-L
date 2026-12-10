@@ -1,26 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://studylablk.com/</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url><loc>https://studylablk.com/Audio_Books.html</loc></url>
-  <url><loc>https://studylablk.com/Telegram_Channels.html</loc></url>
+  <url><loc>https://studylablk.com/Telegram_Channels.html</loc><image:image><image:loc>https://studylablk.com/assets/images/studylab-telegram-resources.jpg</image:loc></image:image></url>
   <url><loc>https://studylablk.com/biology.html</loc></url>
   <url><loc>https://studylablk.com/chemistry.html</loc></url>
-  <url><loc>https://studylablk.com/exam-hub.html</loc></url>
+  <url><loc>https://studylablk.com/exam-hub.html</loc><image:image><image:loc>https://studylablk.com/assets/images/studylab-al-past-papers.jpg</image:loc></image:image></url>
   <url><loc>https://studylablk.com/generalenglish.html</loc></url>
   <url><loc>https://studylablk.com/generalknowledge.html</loc></url>
   <url><loc>https://studylablk.com/git.html</loc></url>
-  <url><loc>https://studylablk.com/install.html</loc></url>
-  <url><loc>https://studylablk.com/lesson-packs.html</loc></url>
+  <url><loc>https://studylablk.com/</loc></url>
+  <url><loc>https://studylablk.com/install.html</loc><image:image><image:loc>https://studylablk.com/assets/images/studylab-mobile-library.jpg</image:loc></image:image><image:image><image:loc>https://studylablk.com/assets/images/studylab-mobile-subjects.jpg</image:loc></image:image></url>
+  <url><loc>https://studylablk.com/lesson-packs.html</loc><image:image><image:loc>https://studylablk.com/assets/images/studylab-free-lesson-packs.jpg</image:loc></image:image></url>
   <url><loc>https://studylablk.com/login.html</loc></url>
   <url><loc>https://studylablk.com/maths.html</loc></url>
   <url><loc>https://studylablk.com/physics.html</loc></url>
-  <url><loc>https://studylablk.com/plus.html</loc></url>
-  <url><loc>https://studylablk.com/simulations.html</loc></url>
+  <url><loc>https://studylablk.com/plus.html</loc><image:image><image:loc>https://studylablk.com/assets/images/studylab-plus-pet-studio.jpg</image:loc></image:image></url>
+  <url><loc>https://studylablk.com/simulations.html</loc><image:image><image:loc>https://studylablk.com/assets/images/studylab-practical-subjects.jpg</image:loc></image:image><image:image><image:loc>https://studylablk.com/assets/images/studylab-pendulum-lab.png</image:loc></image:image><image:image><image:loc>https://studylablk.com/assets/images/studylab-chemistry-flame-test.jpg</image:loc></image:image><image:image><image:loc>https://studylablk.com/assets/images/studylab-chemistry-ammonia-cations.jpg</image:loc></image:image><image:image><image:loc>https://studylablk.com/assets/images/studylab-biology-tools.jpg</image:loc></image:image></url>
   <url><loc>https://studylablk.com/smk-physics-lessons.html</loc></url>
-  <url><loc>https://studylablk.com/social.html</loc></url>
-  <url><loc>https://studylablk.com/study-room-guide.html</loc></url>
-  <url><loc>https://studylablk.com/study-tools.html</loc></url>
-  <url><loc>https://studylablk.com/tools/Biology/%E0%B7%83%E0%B6%B1%E0%B7%8A%E0%B6%B0%E0%B7%8F%E0%B6%BB%E0%B6%AB%E0%B6%BA_%E0%B7%84%E0%B7%8F_%E0%B6%A0%E0%B6%BD%E0%B6%B1%E0%B6%BA_%E0%B6%89%E0%B6%9C%E0%B7%99%E0%B6%B1%E0%B7%94%E0%B6%B8_%E0%B7%80%E0%B7%9A%E0%B6%AF%E0%B7%92%E0%B6%9A%E0%B7%8F%E0%B7%80.html</loc></url>
+  <url><loc>https://studylablk.com/social.html</loc><image:image><image:loc>https://studylablk.com/assets/images/studylab-social-banner.jpg</image:loc></image:image></url>
+  <url><loc>https://studylablk.com/study-room-guide.html</loc><image:image><image:loc>https://studylablk.com/assets/images/studylab-mobile-study-timer.jpg</image:loc></image:image><image:image><image:loc>https://studylablk.com/assets/images/studylab-leaderboard-controls.jpg</image:loc></image:image></url>
+  <url><loc>https://studylablk.com/study-tools.html</loc><image:image><image:loc>https://studylablk.com/assets/images/studylab-study-tools-and-mcq.jpg</image:loc></image:image></url>
   <url><loc>https://studylablk.com/tools/Biology/Biology_Past_Papers.html</loc></url>
   <url><loc>https://studylablk.com/tools/Biology/accessory_glands_simulation.html</loc></url>
   <url><loc>https://studylablk.com/tools/Biology/atp-enzymes-lab.html</loc></url>
@@ -41,6 +40,7 @@
   <url><loc>https://studylablk.com/tools/Biology/samasthithiya.html</loc></url>
   <url><loc>https://studylablk.com/tools/Biology/sandharanaya-ha-chalanaya.html</loc></url>
   <url><loc>https://studylablk.com/tools/Biology/sensory-structures.html</loc></url>
+  <url><loc>https://studylablk.com/tools/Biology/%E0%B7%83%E0%B6%B1%E0%B7%8A%E0%B6%B0%E0%B7%8F%E0%B6%BB%E0%B6%AB%E0%B6%BA_%E0%B7%84%E0%B7%8F_%E0%B6%A0%E0%B6%BD%E0%B6%B1%E0%B6%BA_%E0%B6%89%E0%B6%9C%E0%B7%99%E0%B6%B1%E0%B7%94%E0%B6%B8_%E0%B7%80%E0%B7%9A%E0%B6%AF%E0%B7%92%E0%B6%9A%E0%B7%8F%E0%B7%80.html</loc></url>
   <url><loc>https://studylablk.com/tools/Maths/Binomial_Expansion.html</loc></url>
   <url><loc>https://studylablk.com/tools/Maths/Complex%20Numbers.html</loc></url>
   <url><loc>https://studylablk.com/tools/Maths/Differentiation.html</loc></url>

@@ -11,7 +11,7 @@ const dayKey=date=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year
 const today=()=>dayKey(new Date());
 const dateAgo=n=>{const d=new Date(Date.now()+19800000);d.setUTCHours(12,0,0,0);d.setUTCDate(d.getUTCDate()-n);return d.toISOString().slice(0,10);};
 const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+"h "+String(m).padStart(2,"0")+"m":m+"m";};
-const color=n=>{const i=Math.max(0,[...subject.options].findIndex(o=>o.text===n));return "hsl("+((i*137.508)%360).toFixed(1)+" 72% 62%)";};
+const color=n=>{const i=Math.max(0,[...subject.options].findIndex(o=>o.value===n||o.text===n));return "hsl("+((i*137.508)%360).toFixed(1)+" 72% 62%)";};
 const blank=()=>({days:{},tasks:[]});
 function read(){try{const d=JSON.parse(localStorage.getItem(key)||"null");return d&&typeof d==="object"?{days:d.days||{},tasks:Array.isArray(d.tasks)?d.tasks:[]}:blank();}catch(_){return blank();}}
 let data=read(),period="today",activeSession=null,livePendingSeconds=0,livePendingDay=today(),livePendingSubject="";
@@ -47,7 +47,7 @@ panel.innerHTML=[
 '<section class="sl-manual-personal sl-manual-report-summary" id="slManualReport" hidden aria-label="Private report breakdown"><strong>Private report totals</strong><p id="slManualReportText"></p><div class="sl-manual-bar"><i class="sl-manual-tracked"></i><i class="sl-manual-added"></i></div><small>Solid: tracked · striped: manual. Manual time is report-only.</small></section><div class="sl-grid"><article class="sl-card"><div class="sl-head"><h3>Subject distribution</h3><small id="slPiePeriod">Today</small></div><div class="sl-pie-wrap"><div class="sl-pie" id="slPie"><span>0m</span></div><div class="sl-legend" id="slLegend"><p class="sl-empty">Start studying to build your chart.</p></div></div></article>',
 '<article class="sl-card"><div class="sl-head"><h3>Daily activity</h3><small id="slBarsPeriod">Today</small></div><div class="sl-bars" id="slBars"><p class="sl-empty">Your daily activity will appear here.</p></div></article></div>',
 '<article class="sl-card sl-wide"><div class="sl-head"><h3>Time by subject</h3><small>Hours & minutes</small></div><div id="slRows" class="sl-rows"><p class="sl-empty">No study time recorded yet.</p></div></article>',
-'<article class="sl-card sl-wide"><div class="sl-head"><div><h3>My study tasks</h3><p class="sl-sub" id="slTaskSyncNote">Plan today and keep unfinished tasks for later.</p></div><small id="slTaskCount">0 remaining</small></div><form id="slTaskForm" class="sl-form"><input id="slTaskInput" maxlength="90" placeholder="Add a task, e.g. Revise vectors" aria-label="New study task" required><button>Add task</button></form><div id="slTasks" class="sl-tasks"><p class="sl-empty">Add your first study task.</p></div><section id="slManualTaskList" class="sl-manual-task-list" hidden aria-label="Manual task history"><h4>Manual task history</h4><p class="sl-sub">Private study records only · no task completion or XP rewards</p><div id="slManualTaskRows"></div></section></article>',
+'<article class="sl-card sl-wide"><div class="sl-head"><div><h3>My study tasks</h3><p class="sl-sub" id="slTaskSyncNote">Plan today and keep unfinished tasks for later.</p></div><small id="slTaskCount">0 remaining</small></div><form id="slTaskForm" class="sl-form"><input id="slTaskInput" maxlength="90" placeholder="Add a task, e.g. Revise vectors" aria-label="New study task" required><button type="submit">Add task</button></form><div id="slTasks" class="sl-tasks"><p class="sl-empty">Add your first study task.</p></div><section id="slManualTaskList" class="sl-manual-task-list" hidden aria-label="Manual task history"><h4>Manual task history</h4><p class="sl-sub">Private study records only · no task completion or XP rewards</p><div id="slManualTaskRows"></div></section></article>',
 '<article class="sl-card sl-wide"><div class="sl-head"><h3>Completed tasks</h3><small>Same selected period</small></div><div class="sl-summary sl-task-summary"><article><span>Completed</span><strong id="slTasksDone">0</strong></article><article><span>Remaining</span><strong id="slTasksPending">0</strong></article><article><span>Completion rate</span><strong id="slTasksRate">0%</strong></article></div><div class="sl-task-history-head"><strong>Daily completions</strong><small>Last 7 days</small></div><div class="sl-bars sl-task-bars" id="slTaskBars"><p class="sl-empty">Completed tasks will appear here.</p></div></article>',
 '<article class="sl-card sl-wide"><div class="sl-head"><h3>Recent study sessions</h3></div><div id="slSessionHistory" class="sl-rows"><p class="sl-empty">Loading study history...</p></div></article>',
  '<details class="sl-timer-help"><summary>How StudyLab records time</summary><p>Study time is saved to Supabase while you study. Active clocks refresh locally, and server credits are recorded on heartbeats. After leaving the Study Room, a 60-second grace period applies while the page remains open. If the browser closes without reporting its state, server maintenance detects missed heartbeats. Away time can continue up to your target, but unconfirmed time can be removed after midnight. Personal subject history syncs across devices after cloud recording is enabled; tasks and pre-existing browser history remain on this device.</p></details>',
@@ -204,14 +204,14 @@ del.addEventListener("click",e=>{
     if(editTaskId===t.id)resetTaskDraft();
     save();renderTasks();
   }
-});const study=document.createElement("button");study.type="button";study.className="sl-task-study";study.textContent="Study";study.setAttribute("aria-label","Use task to prepare study session");study.addEventListener("click",()=>{const match=[...subject.options].find(o=>o.value&&o.value===t.subject)||[...subject.options].find(o=>o.value&&t.title.toLowerCase().includes((o.textContent||"").trim().toLowerCase()));if(match){subject.value=match.value;subject.dispatchEvent(new Event("change",{bubbles:true}));}document.getElementById("timerSection")?.scrollIntoView({behavior:"smooth",block:"start"});});row.append(box,title,study,edit,del);list.append(row);});}
+});const study=document.createElement("button");study.type="button";study.className="sl-task-study";study.textContent="Study";study.setAttribute("aria-label","Use task to prepare study session");study.addEventListener("click",()=>{const available=[...subject.options].filter(o=>o.value&&!o.dataset.legacySubject);const match=available.find(o=>o.value===t.subject)||(t.subject?available.find(o=>o.value==="Other"):available.find(o=>t.title.toLowerCase().includes((o.textContent||"").trim().toLowerCase())));if(match){subject.value=match.value;subject.dispatchEvent(new Event("change",{bubbles:true}));}document.getElementById("timerSection")?.scrollIntoView({behavior:"smooth",block:"start"});});row.append(box,title,study,edit,del);list.append(row);});}
 const taskForm=$("slTaskForm"),taskMeta=document.createElement("div");taskMeta.className="slws-task-meta";
 let taskView="today";const taskFilter=document.createElement("div");taskFilter.className="slws-task-filter";
 const taskToday=document.createElement("small");taskToday.setAttribute("aria-live","polite");
 for(const [v,label] of [["today","Today"],["all","All tasks"]]){const b=document.createElement("button");b.type="button";b.className="slws-button";b.textContent=label;b.dataset.taskView=v;b.setAttribute("aria-pressed",String(v===taskView));b.onclick=()=>{taskView=v;taskFilter.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.taskView===v)));renderTasks();};taskFilter.append(b);}
 taskFilter.append(taskToday);taskForm.before(taskFilter);
 const taskSubject=document.createElement("select"),taskDue=document.createElement("input"),taskPriority=document.createElement("select");
-taskDue.type="date";taskSubject.append(new Option("Any subject",""));[...subject.options].filter(o=>o.value).forEach(o=>taskSubject.append(new Option(o.textContent,o.value)));
+taskDue.type="date";taskSubject.append(new Option("Any subject",""));[...subject.options].filter(o=>o.value&&!o.dataset.legacySubject).forEach(o=>taskSubject.append(new Option(o.textContent,o.value)));
 for(const v of ["Normal","High","Low"])taskPriority.append(new Option(v,v.toLowerCase()));
 for(const [label,input] of [["Subject",taskSubject],["Due date (optional)",taskDue],["Priority",taskPriority]]){const l=document.createElement("label");l.textContent=label;input.setAttribute("aria-label",label);l.append(input);taskMeta.append(l);}
 taskForm.before(taskMeta);
@@ -296,9 +296,9 @@ async function changeAccountTasks(name, args, afterSave) {
     if (sameOwner()) renderTasks();
   }
 }
-function resetTaskDraft(){editTaskId=null;newTaskId=null;$("slTaskInput").value="";taskSubject.value="";taskDue.value="";taskPriority.value="normal";taskSubmit.textContent="Add task";cancelEdit.hidden=true;}
+function resetTaskDraft(){taskSubject.querySelector('option[data-legacy-subject="true"]')?.remove();editTaskId=null;newTaskId=null;$("slTaskInput").value="";taskSubject.value="";taskDue.value="";taskPriority.value="normal";taskSubmit.textContent="Add task";cancelEdit.hidden=true;}
 cancelEdit.addEventListener("click",resetTaskDraft);
-function editTask(t){editTaskId=t.id;$("slTaskInput").value=t.title;taskSubject.value=t.subject||"";taskDue.value=t.due||"";taskPriority.value=t.priority||"normal";taskSubmit.textContent="Save task";cancelEdit.hidden=false;$("slTaskInput").focus();}
+function editTask(t){taskSubject.querySelector('option[data-legacy-subject="true"]')?.remove();editTaskId=t.id;$("slTaskInput").value=t.title;if(t.subject&&![...taskSubject.options].some(o=>o.value===t.subject)){const o=new Option(t.subject,t.subject);o.hidden=true;o.dataset.legacySubject="true";taskSubject.append(o);}taskSubject.value=t.subject||"";taskDue.value=t.due||"";taskPriority.value=t.priority||"normal";taskSubmit.textContent="Save task";cancelEdit.hidden=false;$("slTaskInput").focus();}
 taskForm.addEventListener("submit",e=>{
   e.preventDefault();
   const title=$("slTaskInput").value.trim();
@@ -371,6 +371,8 @@ const navLinks=[...document.querySelectorAll("[data-room-nav]")];navLinks.forEac
 }));const navObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){const id=entry.target.id;navLinks.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+id));}});},{rootMargin:"-25% 0px -65% 0px"});["timerSection","slLocalStudyAnalytics","leaderboardSection","slStreakPanel"].forEach(id=>{const target=document.getElementById(id);if(target)navObserver.observe(target);});
 }
 renderStreaks();
+// Account readiness can resolve after the mobile navigation has mounted.
+window.dispatchEvent(new Event("studylab:study-room-analytics-ready"));
 
 // Cloud daily credit is authoritative for all days with server records.
 // Older browser-only days remain visible locally, without being uploaded or

@@ -1,0 +1,26 @@
+.public-image-previews {
+  margin: 24px auto;
+  max-width: 880px;
+}
+.public-image-previews figure {
+  margin: 0;
+  min-width: 0;
+}
+.public-image-previews img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.public-image-previews img[width="674"],
+.public-image-previews img[width="720"] {
+  max-width: 420px;
+}
+.public-image-previews figcaption {
+  margin-top: 8px;
+}
+.public-image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+}
