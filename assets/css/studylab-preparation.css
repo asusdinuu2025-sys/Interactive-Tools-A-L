@@ -48,3 +48,14 @@ button.sl-prep-emblem{cursor:pointer}button.sl-prep-emblem[aria-pressed=true]{bo
 .sl-prep-checkrow button,.sl-prep-entry button{flex:none}
 .sl-prep-finish{padding:12px;border-radius:9px;border:1px solid var(--room-border)}
 .sl-prep-lesson-summary:focus-visible,.sl-prep-button:focus-visible{outline:2px solid var(--room-accent);outline-offset:-2px}
+
+/* Completion styles are scoped to the preparation component and use every room theme's muted token. */
+.sl-prep-lesson.is-completed > .sl-prep-lesson-summary .sl-prep-topic-name,
+.sl-prep-checkrow.is-completed .sl-prep-item-name{color:var(--room-muted);text-decoration:line-through;text-decoration-thickness:1px}
+.sl-prep-lesson.is-completed > .sl-prep-lesson-summary .sl-prep-number,
+.sl-prep-lesson.is-completed > .sl-prep-lesson-summary .sl-prep-lesson-chevron{color:var(--room-muted)}
+.sl-prep-completed-label{font-style:italic!important;color:var(--room-muted)!important;font-weight:500}
+.sl-prep-item-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sl-prep-item-text .sl-prep-completed-label{font-size:.74rem}
+.sl-prep-finish.is-completed{color:var(--room-muted)}
+.sl-prep-panel[aria-busy="true"]{cursor:progress}
