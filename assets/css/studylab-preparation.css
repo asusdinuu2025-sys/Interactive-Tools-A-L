@@ -139,3 +139,8 @@ button.sl-prep-emblem{cursor:pointer}button.sl-prep-emblem[aria-pressed=true]{bo
 .sl-prep-panel .sl-prep-compact-line > .sl-prep-icon-button[aria-expanded]{border:0!important;background:transparent!important;box-shadow:none!important;color:var(--room-muted);transition:background-color .15s,color .15s}
 .sl-prep-panel .sl-prep-compact-line > .sl-prep-icon-button[aria-expanded]:hover:not(:disabled){background:var(--room-card)!important;color:var(--room-text)}
 .sl-prep-panel .sl-prep-compact-line > .sl-prep-icon-button[aria-expanded]:focus-visible{outline:2px solid var(--room-accent);outline-offset:2px}
+
+/* Borderless checklist remove icon, with a larger glyph and unchanged click area. */
+.sl-prep-panel .sl-prep-row-actions > .sl-prep-remove-icon{border:0!important;background:transparent!important;box-shadow:none!important;color:var(--room-muted);font-size:1.3rem!important;font-weight:400;line-height:1;transition:background-color .15s,color .15s}
+.sl-prep-panel .sl-prep-row-actions > .sl-prep-remove-icon:hover:not(:disabled){background:var(--room-card)!important;color:#f87171}
+.sl-prep-panel .sl-prep-row-actions > .sl-prep-remove-icon:focus-visible{outline:2px solid var(--room-accent);outline-offset:2px}
