@@ -347,6 +347,7 @@ function showWeeklyFocus(state){
   if ($("slWeeklyFocus").textContent!==label) $("slWeeklyFocus").textContent=label;
 }
 xp?.mountProgress(streakPanel);
+window.StudyLabPreparation?.mount(streakPanel);
 showWeeklyFocus(window.StudyRoomTimer?.getState?.());
 window.addEventListener("studylab:study-room-timer",event=>showWeeklyFocus(event.detail));
 
@@ -368,7 +369,7 @@ const navLinks=[...document.querySelectorAll("[data-room-nav]")];navLinks.forEac
     }
   }
   navLinks.forEach(x=>x.classList.toggle("active",x===link));
-}));const navObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){const id=entry.target.id;navLinks.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+id));}});},{rootMargin:"-25% 0px -65% 0px"});["timerSection","slLocalStudyAnalytics","leaderboardSection","slStreakPanel"].forEach(id=>{const target=document.getElementById(id);if(target)navObserver.observe(target);});
+}));const navObserver=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){const id=entry.target.id;navLinks.forEach(link=>link.classList.toggle("active",link.getAttribute("href")==="#"+id));}});},{rootMargin:"-25% 0px -65% 0px"});["timerSection","slLocalStudyAnalytics","leaderboardSection","slPreparationPanel","slStreakPanel"].forEach(id=>{const target=document.getElementById(id);if(target)navObserver.observe(target);});
 }
 renderStreaks();
 // Account readiness can resolve after the mobile navigation has mounted.
