@@ -26,7 +26,7 @@ function completionCue(args,before,after){
 }
 function playCompletion(ctx,cue){
  if(ctx?.state!=="running"||!completionTones[cue])return;
- const start=ctx.currentTime+.015,master=ctx.createGain();master.gain.value=.12;master.connect(ctx.destination);
+ const start=ctx.currentTime+.015,master=ctx.createGain();master.gain.value=.22;master.connect(ctx.destination);
  let end=start;
  for(const [frequency,offset,duration] of completionTones[cue]){
   const time=start+offset,osc=ctx.createOscillator(),gain=ctx.createGain();
@@ -120,6 +120,7 @@ function mount(progress){
    if(locked){const lock=E("span","sl-prep-lock-icon","");lock.setAttribute("aria-hidden","true");lock.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>';controls.append(lock);}
    else {
     const edit=B("✎",()=>{if(busy)return;const closing=openLesson===i&&openKind==="edit";openLesson=closing?null:i;openKind=closing?null:"edit";dirty=false;render();});edit.classList.add("sl-prep-icon-button");edit.setAttribute("aria-label","Edit topic "+u.title);edit.title="Edit topic";controls.append(edit);
+    if(u.extra===true&&!(openLesson===i&&openKind==="edit")){const remove=B("×",()=>change(s,i,"lesson_remove"));remove.classList.add("sl-prep-icon-button","sl-prep-remove-icon");remove.setAttribute("aria-label","Remove custom topic "+(u.display_title||u.title));remove.title="Remove custom topic and its checklists";controls.append(remove);}
     const complete=E("input","sl-prep-circle");complete.type="checkbox";complete.checked=Boolean(u.done);complete.disabled=busy||(!u.done&&!canComplete(u));complete.setAttribute("aria-label","Mark lesson complete: "+u.title);complete.title=canComplete(u)||u.done?"Mark lesson complete / undo":"Complete any unfinished checklist entries first";complete.onchange=()=>change(s,i,"lesson_complete",null,null,null,complete.checked);controls.append(complete);
    }
    header.append(title,controls);lesson.append(header);
@@ -168,7 +169,7 @@ function mount(progress){
   void write("studylab_preparation_subject",{p_slot:i+1,p_subject:value});
  }
  function change(s,i,action,kind=null,item=null,value=null,done=null){
-  if(busy)return;if(kind){openLesson=i;openKind=kind;}else if(action==="lesson_rename"||action==="lesson_add"||action==="lesson_complete"){openLesson=null;openKind=null;}
+  if(busy)return;if(kind){openLesson=i;openKind=kind;}else if(action==="lesson_rename"||action==="lesson_add"||action==="lesson_complete"||action==="lesson_remove"){openLesson=null;openKind=null;}
   dirty=false;void write("studylab_preparation_change",{p_subject:s.subject,p_revision:s.revision,p_index:i,p_action:action,p_kind:kind,p_item:item,p_text:value,p_done:done});
  }
  async function write(fn,args){

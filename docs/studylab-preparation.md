@@ -13,3 +13,6 @@ Lesson header has a circular completion checkbox (lock for Free), with compact S
 
 ## Optional checklist completion
 An empty subtopic or past-paper checklist does not prevent a student from confirming completion. All entries that exist must be checked. Completion remains self-reported; practice and revision scores still require their respective records. Expand buttons toggle between plus and minus; Escape closes an open editor. No score-weight, entitlement or billing changes.
+
+## Custom topic removal and audio
+Custom topics have the same borderless remove icon as checklist entries. Removal deletes only the selected supplemental lesson and its nested checklists; base catalog lessons are protected on the server. Remaining lesson IDs are retained and new IDs use the current maximum plus one. Existing revision checks prevent stale writes. Completion chimes use gain 0.22 (previous 0.12), retaining their original notes and durations and respecting the mute toggle. No changes to score weights, billing or layouts.
