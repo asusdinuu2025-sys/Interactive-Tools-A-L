@@ -2372,6 +2372,7 @@
     setExpression(expression, 1100);
     showThought(avoidRepeatedThought(messages), 1900);
     if (bounce) triggerReactionAnimation(650);
+    return true;
   }
 
   const actionReplies = {
@@ -2383,8 +2384,39 @@
     "followed": ["You’re following them now!", "Nice, a new study connection!"],
     "room-entry": ["Study Room time. Ready when you are!", "Hey, buddy. Let’s get settled."]
   };
+  const preparationReplies = {
+    "preparation-subtopic-completed": {
+      message: "Subtopic complete. Nice progress!",
+      expression: "happy",
+      keyframes: {scale: ["1", "1.09", "1"]},
+      duration: 380
+    },
+    "preparation-question-completed": {
+      message: "Past-paper question complete. Well done!",
+      expression: "relieved",
+      keyframes: {rotate: ["0deg", "7deg", "-5deg", "0deg"]},
+      duration: 520
+    },
+    "preparation-topic-completed": {
+      message: "Topic complete! That’s worth celebrating.",
+      expression: "delighted",
+      keyframes: {translate: ["0 0", "0 -12px", "0 0", "0 -6px", "0 0"]},
+      duration: 760
+    }
+  };
+  let preparationMotion;
   window.addEventListener("studylab:pet-action", event => {
     const kind = event.detail?.kind;
+    if (Object.hasOwn(preparationReplies, kind)) {
+      const {message, expression, keyframes, duration} = preparationReplies[kind];
+      const replied = petReply(kind, [message], expression, false, 0);
+      // Animate the wrapper shared by every model, including image-based Plus bots.
+      if (replied && !reducedMotion && typeof visual.animate === "function") {
+        preparationMotion?.cancel();
+        preparationMotion = visual.animate(keyframes, {duration, easing: "ease-in-out"});
+      }
+      return;
+    }
     if (!Object.hasOwn(actionReplies, kind)) return;
     petReply(kind, actionReplies[kind], "delighted",
       kind === "task-completed" || kind === "followed");
