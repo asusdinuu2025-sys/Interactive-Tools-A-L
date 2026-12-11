@@ -52,6 +52,11 @@ for (const page of ['exam-hub.html', 'install.html', 'lesson-packs.html', 'plus.
   assert.ok(imageUrls.some(url => html.includes('property="og:image" content="' + url + '"')),
     page + ' missing preferred preview image');
 }
+for(const page of ['index.html','pricing.html','terms.html','refund.html','privacy.html','plus.html']){
+  const footer=read(page).match(/<footer\b[^>]*>[\s\S]*?<\/footer>/i)?.[0] || '';
+  assert.ok(footer.includes('href="/pricing.html#contact">Contact &amp; Support</a>'), page+' missing footer support link');
+  assert.ok(footer.includes('StudyLab LK &copy; 2026. All Rights Reserved.'),page+' missing copyright notice');
+}
 const pricing=read('pricing.html');
 for(const page of ['terms.html','refund.html','privacy.html']){
   assert.ok(pricing.includes('href="/'+page+'"'),page+' absent from public pricing');
