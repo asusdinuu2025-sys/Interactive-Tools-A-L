@@ -8,6 +8,11 @@ const name=s=>s==="Information & Communication Technology (ICT)"?"ICT":s==="Comb
 const E=(tag,cls,txt)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
 const B=(txt,fn)=>{const b=E("button","sl-prep-button",txt);b.type="button";b.addEventListener("click",fn);return b;};
 const field=(caption,input)=>{const l=E("label","sl-prep-field");l.append(E("span","",caption),input);return l;};
+const completionPetActions={
+ subtopics:"preparation-subtopic-completed",
+ questions:"preparation-question-completed",
+ lesson:"preparation-topic-completed"
+};
 // Original, quiet synthesized cues; no music files or network requests.
 const completionTones={
  subtopics:[[660,0,.15]],
@@ -209,6 +214,7 @@ function mount(progress){
     if(args.p_action==="lesson_add"){openLesson=null;openKind=null;}
     const cue=completionCue(args,before,data);
     busy=false;state=data;dirty=false;render();
+    if(cue)w.dispatchEvent(new CustomEvent("studylab:pet-action",{detail:{kind:completionPetActions[cue]}}));
     if(cue&&audioReady)void audioReady.then(ctx=>{if(ctx&&owner===id&&protectedUser()===id&&mode==="active"&&eligible()&&!d.hidden&&soundEnabled(id)){try{playCompletion(ctx,cue);}catch(_){}}}).catch(()=>{});
    }
   }catch(e){
