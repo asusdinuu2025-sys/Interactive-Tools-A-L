@@ -335,14 +335,38 @@ html[data-sl-phone] body.study-room-page .sl-phone-segments:has(> [href="#slPrep
   min-height: 44px;
 }
 
-html[data-sl-phone] .sl-prep-panel {
+html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page #slPreparationPanel {
+  --room-card: var(--ph-card);
+  --room-input: var(--ph-secondary);
+  --room-border: var(--ph-border);
+  --room-text: var(--ph-text);
+  --room-muted: var(--ph-muted);
+  --room-accent: var(--ph-accent);
   min-width: 0;
-  background: var(--room-panel-bg, var(--ph-card));
-  border-color: var(--room-border);
+  background: var(--ph-card) !important;
+  border-color: var(--ph-border) !important;
 }
 
 html[data-sl-phone] .sl-prep-panel .sl-prep-head {
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-head > div:first-child {
+  display: contents;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-head-actions {
+  grid-column: 2;
+  grid-row: 1;
+  gap: 5px;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-head .sl-prep-muted {
+  grid-column: 1 / -1;
+  margin: 0;
 }
 
 html[data-sl-phone] .sl-prep-panel .sl-prep-emblems {
