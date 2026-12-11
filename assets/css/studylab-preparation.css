@@ -110,3 +110,10 @@ button.sl-prep-emblem{cursor:pointer}button.sl-prep-emblem[aria-pressed=true]{bo
 .sl-prep-compact-card.is-completed{gap:0;padding:10px 14px}
 .sl-prep-compact-card.is-completed .sl-prep-compact-head{margin-bottom:0;align-items:flex-start}
 .sl-prep-compact-card.is-completed .sl-prep-compact-edit{margin-top:8px}
+
+/* Align the small expand/save controls without changing the rest of the room. */
+.sl-prep-compact-line>.sl-prep-icon-button,.sl-prep-compact-entries .sl-prep-entry>.sl-prep-icon-button{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;align-self:center;margin:0!important;box-sizing:border-box}
+.sl-prep-compact-entries .sl-prep-entry{display:flex;align-items:center;gap:8px}
+.sl-prep-compact-entries .sl-prep-entry>.room-field,.sl-prep-compact-edit .sl-prep-entry>.room-field,.sl-prep-add-topic>.room-field{margin:0!important;align-self:center;box-sizing:border-box}
+.sl-prep-add-topic{align-items:center}
+.sl-prep-add-topic>.sl-prep-button{min-height:32px;margin:0;align-self:center}

@@ -8,7 +8,7 @@ const name=s=>s==="Information & Communication Technology (ICT)"?"ICT":s==="Comb
 const E=(tag,cls,txt)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
 const B=(txt,fn)=>{const b=E("button","sl-prep-button",txt);b.type="button";b.addEventListener("click",fn);return b;};
 const field=(caption,input)=>{const l=E("label","sl-prep-field");l.append(E("span","",caption),input);return l;};
-const canComplete=u=>u.subtopics.length>0&&u.questions.length>0&&[...u.subtopics,...u.questions].every(x=>x.done);
+const canComplete=u=>[...u.subtopics,...u.questions].every(x=>x.done===true);
 function mount(progress){
  if(!progress||d.getElementById("slPreparationPanel"))return;
  const panel=E("section","room-panel sl-prep-panel");panel.id="slPreparationPanel";panel.hidden=true;progress.before(panel);
@@ -82,8 +82,8 @@ function mount(progress){
    const controls=E("div","sl-prep-row-actions");
    if(locked){const lock=E("span","sl-prep-lock-icon","");lock.setAttribute("aria-hidden","true");lock.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>';controls.append(lock);}
    else {
-    const edit=B("✎",()=>{openLesson=i;openKind="edit";render();});edit.classList.add("sl-prep-icon-button");edit.setAttribute("aria-label","Edit topic "+u.title);edit.title="Edit topic";controls.append(edit);
-    const complete=E("input","sl-prep-circle");complete.type="checkbox";complete.checked=Boolean(u.done);complete.disabled=busy||(!u.done&&!canComplete(u));complete.setAttribute("aria-label","Mark lesson complete: "+u.title);complete.title=canComplete(u)||u.done?"Mark lesson complete / undo":"Complete both checklists first";complete.onchange=()=>change(s,i,"lesson_complete",null,null,null,complete.checked);controls.append(complete);
+    const edit=B("✎",()=>{if(busy)return;const closing=openLesson===i&&openKind==="edit";openLesson=closing?null:i;openKind=closing?null:"edit";dirty=false;render();});edit.classList.add("sl-prep-icon-button");edit.setAttribute("aria-label","Edit topic "+u.title);edit.title="Edit topic";controls.append(edit);
+    const complete=E("input","sl-prep-circle");complete.type="checkbox";complete.checked=Boolean(u.done);complete.disabled=busy||(!u.done&&!canComplete(u));complete.setAttribute("aria-label","Mark lesson complete: "+u.title);complete.title=canComplete(u)||u.done?"Mark lesson complete / undo":"Complete any unfinished checklist entries first";complete.onchange=()=>change(s,i,"lesson_complete",null,null,null,complete.checked);controls.append(complete);
    }
    header.append(title,controls);lesson.append(header);
    if(!locked&&openLesson===i&&openKind==="edit"){
@@ -97,7 +97,7 @@ function mount(progress){
     const mini=E("div","sl-prep-compact-section"),row=E("div","sl-prep-compact-line");
     const toggle=B("",()=>{if(busy)return;openKind=expanded?null:kind;openLesson=expanded?null:i;dirty=false;render();});
     toggle.className="sl-prep-compact-toggle";toggle.setAttribute("aria-expanded",String(expanded));toggle.append(E("span","sl-prep-mini-circle",entries.length&&count===entries.length?"✓":""),E("span","",label),E("small","sl-prep-muted",count+" / "+entries.length));
-    const add=B("+",()=>{if(busy)return;openLesson=i;openKind=kind;dirty=false;render();panel.querySelector(".sl-prep-compact-section.is-open .sl-prep-entry input")?.focus();});add.classList.add("sl-prep-icon-button");add.setAttribute("aria-label","Add "+label.toLowerCase());add.title="Add "+label.toLowerCase();
+    const add=B(expanded?"−":"+",()=>{if(busy)return;openLesson=expanded?null:i;openKind=expanded?null:kind;dirty=false;render();if(!expanded)panel.querySelector(".sl-prep-compact-section.is-open .sl-prep-entry input")?.focus();});add.classList.add("sl-prep-icon-button");add.setAttribute("aria-expanded",String(expanded));add.setAttribute("aria-label",(expanded?"Close ":"Add ")+label.toLowerCase());add.title=(expanded?"Close ":"Add ")+label.toLowerCase();
     row.append(toggle,add);mini.append(row);
     if(expanded){
      mini.classList.add("is-open");const section=E("div","sl-prep-compact-entries");
@@ -169,6 +169,7 @@ function mount(progress){
    if(!dirty||mode!=="active"){state=data;mode="active";render();}
   }catch(_){if(token===version&&protectedUser()===id){state=null;mode="error";render();}}
  }
+ panel.addEventListener("keydown",e=>{if(e.key==="Escape"&&!busy&&mode==="active"&&openKind!==null){e.preventDefault();const previous=openLesson;openLesson=null;openKind=null;dirty=false;render();panel.querySelectorAll(".sl-prep-compact-card")[previous]?.querySelector("button")?.focus();}});
  w.addEventListener("studylab:layout-change",()=>void refresh(true));d.addEventListener("studylab:plus-changed",()=>{version++;state=null;dirty=false;mode="loading";render();void refresh(true);});
  w.addEventListener("studylab-profile-updated",()=>void refresh(true));w.addEventListener("studylab:study-history-updated",()=>void refresh());w.addEventListener("studylab:achievement-records",()=>void refresh());
  d.addEventListener("visibilitychange",()=>{if(!d.hidden)void refresh(true);});w.addEventListener("online",()=>void refresh(true));

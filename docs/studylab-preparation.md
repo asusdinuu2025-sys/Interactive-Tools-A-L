@@ -10,3 +10,6 @@ Free/guest displays a static, inert feature illustration with no account records
 
 ## Compact lesson cards
 Lesson header has a circular completion checkbox (lock for Free), with compact Subtopics and Past-paper questions rows that open one small inline editor at a time. The elective dropdown is the only elective selector. When no explicit choice is saved, the eligible elective with the highest confirmed study seconds is suggested automatically; ties and no records remain unset. A manual choice always wins. No changes to score weights, saved completion, or billing.
+
+## Optional checklist completion
+An empty subtopic or past-paper checklist does not prevent a student from confirming completion. All entries that exist must be checked. Completion remains self-reported; practice and revision scores still require their respective records. Expand buttons toggle between plus and minus; Escape closes an open editor. No score-weight, entitlement or billing changes.
