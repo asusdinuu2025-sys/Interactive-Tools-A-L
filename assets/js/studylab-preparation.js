@@ -3,7 +3,7 @@
 "use strict";
 const d=document,w=window,account=()=>w.StudyLabAccount;
 const eligible=()=>["desktop","laptop"].includes(d.documentElement.dataset.slLayout)&&!d.documentElement.hasAttribute("data-sl-phone")&&!d.documentElement.hasAttribute("data-sl-tablet");
-const labels=["Syllabus coverage","Revision freshness","Marked practice","Weekly study plan","Subject tasks"],weights=[40,25,20,10,5],colors=["#67a9f7","#42c9a5","#b39af2"];
+const labels=["Syllabus coverage","Revision freshness","Past-paper practice","Recent study activity","Subject tasks"],weights=[40,25,20,10,5],colors=["#67a9f7","#42c9a5","#b39af2"];
 const name=s=>s==="Information & Communication Technology (ICT)"?"ICT":s==="Combined Mathematics"?"Combined Maths":s;
 const E=(tag,cls,txt)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
 const B=(txt,fn)=>{const b=E("button","sl-prep-button",txt);b.type="button";b.addEventListener("click",fn);return b;};
@@ -11,27 +11,35 @@ const field=(caption,input)=>{const l=E("label","sl-prep-field");l.append(E("spa
 // Isolated sample data on deploy previews; production never enters demo mode.
 const isPreview=/^deploy-preview-\d+--studylablk\.netlify\.app$/i.test(w.location.hostname);
 const isDemo=isPreview&&new URLSearchParams(w.location.search).get("prepDemo")!=="0";
-const demoSubject=(subject,i)=>({subject,configured:true,score:0,components:[0,0,0,0,0],minutes:[90,125,45][i],weekly_minutes:150,tasks_done:[2,3,1][i],tasks_total:4,revision:1,units:[
- {title:"Example unit 1",weight:20,done:true,reviewAge:2,practiceAge:3,reviewed:"2 days ago (demo)",mark:80},
- {title:"Example unit 2",weight:30,done:i!==2,reviewAge:i===1?1:8,practiceAge:5,reviewed:i===2?null:i===1?"1 day ago (demo)":"8 days ago (demo)",mark:i===2?null:72},
- {title:"Example unit 3",weight:50,done:i===1,reviewAge:9,practiceAge:7,reviewed:i===1?"9 days ago (demo)":null,mark:i===1?65:null}
-]});
+const catalog=w.StudyLabPreparationCatalog||{};
+const clone=v=>JSON.parse(JSON.stringify(v));
+const fresh=age=>Number.isFinite(age)?Math.max(0,1-age/30):0;
+const demoSubject=(subject,i)=>{
+ if(!subject)return {subject:null,configured:false,units:[]};
+ const units=clone(catalog[subject]||[]);
+ for(let k=0;k<Math.min(units.length,[3,5,2][i]);k++){
+  const u=units[k];u.subtopics=[{title:"My revision notes",done:true}];u.questions=[{title:"2023 · Paper II · Question 1 (sample)",done:true,age:2+k}];u.done=true;u.reviewAge=k+1;u.reviewed=(k+1)+" days ago (demo)";
+ }
+ return {subject,custom:!catalog[subject],units,revision:0,days:[2,3,1][i],minutes:[90,125,45][i],tasks_done:[2,3,1][i],tasks_total:4};
+};
 function calculateDemo(s){
- const total=s.units.reduce((sum,u)=>sum+u.weight,0),fresh=age=>Number.isFinite(age)?Math.max(0,1-age/30):0;
- const factor=f=>100*s.units.reduce((sum,u)=>sum+(u.done?u.weight*f(u):0),0)/total;
- const values=[factor(()=>1),factor(u=>u.reviewed?fresh(u.reviewAge):0),factor(u=>u.mark==null?0:u.mark/100*fresh(u.practiceAge)),s.weekly_minutes>0?Math.min(100,100*s.minutes/s.weekly_minutes):0,s.tasks_total?100*s.tasks_done/s.tasks_total:0];
- s.score=Math.floor(values.reduce((sum,v,i)=>sum+v*weights[i]/100,0)*10)/10;s.components=values.map(v=>Math.round(v*10)/10);return s;
+ if(!s.subject)return s;
+ const units=s.units,n=units.length;
+ const factor=f=>n?100*units.reduce((sum,u)=>sum+f(u),0)/n:0;
+ const values=[factor(u=>u.done?1:0),factor(u=>u.done&&u.reviewed?fresh(u.reviewAge):0),factor(u=>u.questions.length?u.questions.reduce((sum,q)=>sum+(q.done?fresh(q.age):0),0)/u.questions.length:0),Math.min(100,100*s.days/3),s.tasks_total?100*s.tasks_done/s.tasks_total:0];
+ s.configured=n>0;s.score=Math.floor(values.reduce((sum,v,i)=>sum+v*weights[i]/100,0)*10)/10;s.components=values.map(v=>Math.round(v*10)/10);return s;
 }
+const canComplete=u=>u.subtopics.length>0&&u.questions.length>0&&[...u.subtopics,...u.questions].every(x=>x.done);
 function mount(progress){
  if(!progress||d.getElementById("slPreparationPanel"))return;
  const panel=E("section","room-panel sl-prep-panel");panel.id="slPreparationPanel";panel.hidden=true;progress.before(panel);
  const nav=d.querySelector(".sl-preparation-nav");
- let state=null,owner=null,mode="loading",selected=0,busy=false,version=0,last=0,demoPlus=true,demoStream="Physical Science",demoOption="Chemistry",dirty=false;
+ let state=null,owner=null,mode="loading",selected=0,busy=false,version=0,last=0,demoPlus=true,demoStream="Physical Science",demoOption="Chemistry",dirty=false,demoCustom=[null,null,null],openLesson=null;
  const uid=()=>account()?.getUser?.()?.id||null;
  const protectedUser=()=>{const u=account()?.getUser?.();return u&&!u.is_anonymous?u.id:null;};
  const rpc=async(fn,args={})=>{const a=account();await a.ready;const before=protectedUser();if(!before)throw Error("Sign in required");const r=await a.client.rpc(fn,args);if(protectedUser()!==before)throw Error("Account changed");if(r.error)throw Error(r.error.message||"Request unavailable");return r.data;};
  const sampleRecords=new Map();
- const demoState=()=>({stream:demoStream,subjects:(demoStream==="Physical Science"?["Combined Mathematics","Physics",demoOption]:["Biology","Chemistry",demoOption]).map((subject,i)=>{if(!sampleRecords.has(subject))sampleRecords.set(subject,demoSubject(subject,i));return calculateDemo(sampleRecords.get(subject));})});
+ const demoState=()=>({stream:demoStream,subjects:(demoStream==="Physical Science"?["Combined Mathematics","Physics",demoOption]:demoStream==="Biological Science"?["Biology","Chemistry",demoOption]:demoCustom).map((subject,i)=>{if(!subject)return demoSubject(null,i);if(!sampleRecords.has(subject))sampleRecords.set(subject,demoSubject(subject,i));return calculateDemo(sampleRecords.get(subject));})});
  function letter(score,color){
   const ns="http://www.w3.org/2000/svg",svg=d.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 110 140");svg.setAttribute("aria-hidden","true");
   const path="M39 12H71L105 126H78L71 101H39L32 126H5Z M46 79H64L55 43Z";
@@ -50,44 +58,87 @@ function mount(progress){
   if(!eligible()){panel.hidden=true;if(nav)nav.hidden=true;panel.replaceChildren();return;}
   panel.hidden=false;if(nav)nav.hidden=false;panel.replaceChildren();
   const head=E("header","sl-prep-head"),copy=E("div");copy.append(E("h2","","3A Preparation"),E("p","sl-prep-muted","Your academic preparation, not predicted exam grades"));head.append(copy,E("span","sl-prep-plus","PLUS"));panel.append(head);
-  if(isDemo){const controls=E("div","sl-prep-toolbar");controls.append(E("span","sl-prep-muted","Preview only · sample records"),B(demoPlus?"Show Free preview":"Show Plus preview",()=>{demoPlus=!demoPlus;mode=demoPlus?"active":"locked";render();}));if(demoPlus){controls.append(B("Simulate 7 days without new records",()=>{for(const s of sampleRecords.values()){for(const u of s.units){if(u.reviewed){u.reviewAge+=7;u.reviewed=u.reviewAge+" days ago (demo)";}if(u.mark!=null)u.practiceAge+=7;}s.minutes=0;s.tasks_done=0;s.tasks_total=0;}state=demoState();render();}),B("Reset sample",()=>{sampleRecords.clear();state=demoState();selected=0;render();}));}panel.append(controls);}
+  if(isDemo){const controls=E("div","sl-prep-toolbar");controls.append(E("span","sl-prep-muted","Preview only · sample records"),B(demoPlus?"Show Free preview":"Show Plus preview",()=>{demoPlus=!demoPlus;mode=demoPlus?"active":"locked";render();}));if(demoPlus){controls.append(B("Simulate 7 days without new records",()=>{for(const s of sampleRecords.values()){for(const u of s.units){if(u.reviewed){u.reviewAge+=7;u.reviewed=u.reviewAge+" days ago (demo)";}for(const q of u.questions)if(q.done)q.age+=7;}s.minutes=0;s.days=0;s.tasks_done=0;s.tasks_total=0;}state=demoState();render();}),B("Reset sample",()=>{sampleRecords.clear();state=demoState();selected=0;render();}));}panel.append(controls);}
   if(mode==="locked"){panel.append(locked());return;}
   if(mode!=="active"||!state){panel.append(E("p","sl-prep-muted",mode==="error"?(isPreview?"Real-account preparation is unavailable. Use the isolated sample preview to test the design.":"Preparation records are unavailable. Your saved records are unchanged."):"Loading preparation…"));if(mode==="error"){panel.append(B("Retry",()=>refresh(true)));if(isPreview)panel.append(B("Open sample preview",()=>{const url=new URL(w.location.href);url.searchParams.set("prepDemo","1");w.location.assign(url.href);}));}return;}
-  if(isDemo){const stream=E("select","room-field");for(const s of ["Physical Science","Biological Science"])stream.add(new Option(s,s));stream.value=demoStream;stream.onchange=()=>{demoStream=stream.value;demoOption=demoStream==="Physical Science"?"Chemistry":"Physics";state=demoState();selected=0;render();};panel.append(field("Demo academic stream",stream));}
-  if(state.subjects.length!==3){panel.append(E("p","sl-prep-muted","The supported Physical Science and Biological Science combinations are loaded from your profile. Update your profile if appropriate."));return;}
-  const opt=E("select","room-field");const options=state.stream==="Physical Science"?["Chemistry","Information & Communication Technology (ICT)"]:["Physics","Agricultural Science"];
-  for(const s of options)opt.add(new Option(name(s),s));opt.value=state.subjects[2].subject;opt.disabled=busy;
-  opt.onchange=()=>{if(isDemo){demoOption=opt.value;state=demoState();selected=0;render();}else void write("studylab_preparation_option",{p_subject:opt.value});};
-  panel.append(field(state.stream+" · Third subject",opt));
+  if(isDemo){const stream=E("select","room-field");for(const s of ["Physical Science","Biological Science","Other"])stream.add(new Option(s,s));stream.value=demoStream;stream.onchange=()=>{demoStream=stream.value;demoOption=demoStream==="Physical Science"?"Chemistry":demoStream==="Biological Science"?"Physics":null;state=demoState();selected=0;openLesson=null;render();};panel.append(field("Demo academic stream",stream));}
+  if(state.subjects.length!==3){panel.append(E("p","sl-prep-muted","Complete your academic stream in your profile."));return;}
   const emblems=E("div","sl-prep-emblems");
-  state.subjects.forEach((s,i)=>{const b=B("",()=>{selected=i;dirty=false;render();});b.className="sl-prep-emblem";b.setAttribute("aria-pressed",String(i===selected));b.append(letter(s.configured?s.score:0,colors[i]),E("strong","",s.configured?s.score+"%":"Not set"),E("span","",name(s.subject)));emblems.append(b);});panel.append(emblems);
+  state.subjects.forEach((s,i)=>{
+   const wrap=E("div","sl-prep-emblem-wrap");
+   const b=B("",()=>{selected=i;openLesson=null;dirty=false;render();});b.className="sl-prep-emblem";b.setAttribute("aria-pressed",String(i===selected));b.append(letter(s.configured?s.score:0,colors[i]),E("strong","",s.configured?s.score+"%":"Not set"),E("span","",s.subject?name(s.subject):"Subject "+(i+1)));wrap.append(b);
+   if(state.stream==="Other"){
+    const input=E("input","room-field");input.value=s.subject||"";input.maxLength=80;input.placeholder="Type subject name";input.setAttribute("aria-label","Subject "+(i+1));input.addEventListener("input",()=>dirty=true);
+    const save=B("Save subject",()=>{const v=input.value.trim();if(!v||state.subjects.some((x,k)=>k!==i&&x.subject?.toLowerCase()===v.toLowerCase())){input.setCustomValidity("Enter a different subject name");input.reportValidity();return;}input.setCustomValidity("");dirty=false;selectSubject(i,v);});wrap.append(input,save);
+   }else if(i===2){
+    const opt=E("select","room-field");opt.setAttribute("aria-label","Choose third subject");opt.add(new Option("Choose third subject",""));const options=state.stream==="Physical Science"?["Chemistry","Information & Communication Technology (ICT)"]:["Physics","Agricultural Science"];
+    for(const value of options)opt.add(new Option(name(value),value));opt.value=s.subject||"";opt.disabled=busy;opt.onchange=()=>{if(opt.value)selectSubject(i,opt.value);};wrap.append(opt);
+   }
+   emblems.append(wrap);
+  });panel.append(E("p","sl-prep-muted",state.stream+" · Stream from profile. Third subject suggested only when confirmed study records identify one option."),emblems);
   if(state.subjects.every(s=>s.configured)){
    const scores=state.subjects.map(s=>s.score),avg=scores.reduce((a,b)=>a+b,0)/3,hi=Math.max(...scores),lo=Math.min(...scores);
    const summary=E("div","sl-prep-toolbar");summary.append(E("span","","Overall preparation: "+avg.toFixed(1)+"%"),E("span","",hi?"Relative balance: "+(100*lo/hi).toFixed(1)+"%":"Balance: not started"));panel.append(summary);
    const graph=E("div","sl-prep-comparison");state.subjects.forEach((s,i)=>{const item=E("div","sl-prep-comparison-row"),track=E("div","sl-prep-track"),fill=E("i");fill.style.width=s.score+"%";fill.style.background=colors[i];track.append(fill);item.append(E("span","",name(s.subject)),track,E("strong","",s.score+"%"));graph.append(item);});panel.append(graph);
-  }else panel.append(E("p","sl-prep-muted","Set up all three subject checklists to calculate overall preparation and balance."));
-  const s=state.subjects[selected]||state.subjects[0];const detail=E("div","sl-prep-detail");detail.append(E("h3","",name(s.subject)),E("p","sl-prep-muted","Confirmed study time (last 7 days): "+s.minutes+" min · Completed subject tasks: "+s.tasks_done+" / "+s.tasks_total));
-  if(!s.configured){
-   const units=E("textarea","room-field");units.rows=6;units.placeholder="Unit name | teaching periods\nOne full syllabus unit per line";units.addEventListener("input",()=>dirty=true);
-   const target=E("input","room-field");target.type="number";target.min="0";target.max="600";target.value="0";target.addEventListener("input",()=>dirty=true);
-   const confirm=E("input");confirm.type="checkbox";confirm.addEventListener("change",()=>dirty=true);
-   const message=E("p","sl-prep-muted","Use the full official syllabus for your exam year, not only completed units. Teaching periods weight coverage; this is a student-confirmed checklist, not an independently verified syllabus.");
-   const link=E("a","","Open NIE syllabuses");link.href="https://nie.lk/selesyll";link.target="_blank";link.rel="noopener noreferrer";
-   const save=B("Save syllabus checklist",()=>{const rows=units.value.split(/\n/).map(x=>x.trim()).filter(Boolean).map(x=>{const parts=x.split("|");return {title:parts[0].trim(),weight:Number(parts[1]||1)};});if(!confirm.checked||rows.length<2||rows.length>100||rows.some(x=>!x.title||!Number.isInteger(x.weight)||x.weight<1||x.weight>500)){message.textContent="Confirm your full syllabus and enter 2–100 valid units with optional teaching periods.";return;}dirty=false;void write("studylab_preparation_setup",{p_subject:s.subject,p_minutes:Number(target.value),p_units:rows});});
-   detail.append(message,link,field("Full syllabus checklist",units),field("Optional weekly study target (minutes)",target),field("I checked this list against my full syllabus",confirm),save);
-  }else{
+  }else panel.append(E("p","sl-prep-muted","Choose all three subjects and set up any custom lessons to calculate preparation and balance."));
+  const s=state.subjects[selected]||state.subjects[0],detail=E("div","sl-prep-detail");
+  if(!s.subject){detail.append(E("p","sl-prep-muted","Choose this subject above to begin."));panel.append(detail);return;}
+  detail.append(E("h3","",name(s.subject)),E("p","sl-prep-muted","Confirmed study time (last 7 days): "+s.minutes+" min · Completed subject tasks: "+s.tasks_done+" / "+s.tasks_total));
+  if(s.configured){
    const components=E("div","sl-prep-factors");s.components.forEach((v,i)=>{const row=E("div","sl-prep-factor"),track=E("div","sl-prep-track"),fill=E("i");fill.style.width=v+"%";fill.style.background=colors[selected];track.append(fill);row.append(E("span","",labels[i]+" · "+weights[i]+"%"),E("strong","",v+"%"),track);components.append(row);});detail.append(components);
-   const target=E("input","room-field");target.type="number";target.min="0";target.max="600";target.value=String(s.weekly_minutes);target.addEventListener("input",()=>dirty=true);
-   const planRow=E("div","sl-prep-toolbar");planRow.append(field("Weekly target (minutes; 0 = not set)",target),B("Save target",()=>{dirty=false;record(s,-1,"weekly_target",Number(target.value));}));detail.append(planRow,E("h3","","Syllabus checklist"),E("p","sl-prep-muted","Completion, revision and marked practice are self-reported. Revision and practice freshness fade over 30 days; completion stays saved."));
-   for(const [i,u] of s.units.entries()){
-    const line=E("div","sl-prep-unit"),title=E("div");title.append(E("strong","",u.title),E("small","",u.weight+" weight · Revision: "+(u.reviewed||"not recorded")+" · Practice: "+(u.mark==null?"not recorded":u.mark+"%")));const actions=E("div","sl-prep-toolbar"),mark=E("input","room-field");mark.type="number";mark.min="0";mark.max="100";mark.placeholder="Mark %";mark.setAttribute("aria-label","Marked practice percentage for "+u.title);mark.addEventListener("input",()=>dirty=true);
-    const done=B(u.done?"Completed ✓":"Mark complete",()=>record(s,i,"complete",u.done?0:1)),review=B("Record revision",()=>record(s,i,"review",null)),practice=B("Save practice",()=>{if(mark.value===""||!Number.isInteger(Number(mark.value))||Number(mark.value)<0||Number(mark.value)>100)return;dirty=false;record(s,i,"practice",Number(mark.value));});
-    review.disabled=practice.disabled=mark.disabled=!u.done||busy;done.disabled=busy;actions.append(done,review,mark,practice);line.append(title,actions);detail.append(line);
-   }
   }
-  panel.append(detail,E("p","sl-prep-muted","Private Plus tracking · No XP or payment bonuses · No daily streak requirement · Missing evidence contributes zero, not a predicted exam result."));
+  detail.append(E("h3","","Syllabus lessons"),E("p","sl-prep-muted",s.custom?"Personal lesson plan; not a verified official curriculum.":"Numbered learning units with Sinhala titles and English translations. Check the course guide for your exam year. Equal lesson weights in this draft."));
+  if(s.custom){
+   const add=E("input","room-field");add.placeholder="New lesson name (English / Sinhala)";add.maxLength=180;add.addEventListener("input",()=>dirty=true);
+   const row=E("div","sl-prep-entry");row.append(add,B("+ Add lesson",()=>{if(add.value.trim())change(s,-1,"lesson_add",null,null,add.value.trim());}));detail.append(row);
+  }
+  const lessonList=E("div","sl-prep-lesson-list");
+  for(const [i,u] of s.units.entries()){
+   const lesson=E("details","sl-prep-lesson"),summary=E("summary","sl-prep-lesson-summary");
+   const number=E("span","sl-prep-number",String(u.id).padStart(2,"0")),title=E("div","sl-prep-lesson-title");
+   const doneCount=[...u.subtopics,...u.questions].filter(x=>x.done).length,total=u.subtopics.length+u.questions.length;
+   title.append(E("strong","",u.title),E("small","",u.done?"Completed":doneCount+" / "+total+" checklist entries"));
+   summary.append(number,title,E("span","sl-prep-lesson-chevron",u.done?"✓":"›"));lesson.append(summary);
+   lesson.open=openLesson===i;
+   lesson.addEventListener("toggle",()=>{if(lesson.open){openLesson=i;for(const other of lessonList.querySelectorAll("details[open]"))if(other!==lesson)other.open=false;}else if(openLesson===i)openLesson=null;});
+   const body=E("div","sl-prep-lesson-body");
+   for(const [kind,label,placeholder] of [["subtopics","Subtopics","e.g. My next subtopic"],["questions","Past-paper questions","e.g. 2023 Paper II Q4"]]){
+    const section=E("section","sl-prep-checklist"),header=E("div","sl-prep-toolbar"),entries=u[kind];header.append(E("h4","",label),E("small","",entries.filter(x=>x.done).length+" / "+entries.length));section.append(header);
+    for(const [k,item] of entries.entries()){
+     const row=E("div","sl-prep-checkrow"),check=E("input");check.type="checkbox";check.checked=item.done;check.disabled=busy;
+     check.onchange=()=>change(s,i,"item_toggle",kind,k,null,check.checked);
+     const l=E("label");l.append(check,E("span","",item.title));const remove=B("×",()=>{if(w.confirm("Remove this checklist entry?"))change(s,i,"item_remove",kind,k);});remove.setAttribute("aria-label","Remove "+item.title);row.append(l,remove);section.append(row);
+    }
+    const form=E("div","sl-prep-entry"),input=E("input","room-field");input.placeholder=placeholder;input.maxLength=180;input.setAttribute("aria-label","New "+label.toLowerCase()+" entry");input.addEventListener("input",()=>dirty=true);const add=B("+",()=>{if(input.value.trim())change(s,i,"item_add",kind,null,input.value.trim());});add.setAttribute("aria-label","Add "+label.toLowerCase()+" entry");input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();add.click();}});form.append(input,add);section.append(form);body.append(section);
+   }
+   const complete=E("input");complete.type="checkbox";complete.checked=u.done;complete.disabled=busy||(!u.done&&!canComplete(u));complete.onchange=()=>change(s,i,"lesson_complete",null,null,null,complete.checked);
+   const finish=E("label","sl-prep-finish");finish.append(complete,E("strong","","Mark whole lesson complete"));body.append(finish);
+   if(!canComplete(u))body.append(E("p","sl-prep-muted","Add and complete subtopics and past-paper questions before confirming the whole lesson."));
+   const review=B("Record revision",()=>change(s,i,"review"));review.disabled=!u.done||busy;body.append(review,E("small","sl-prep-muted",u.reviewed?"Last revision: "+u.reviewed:"No revision recorded"));lesson.append(body);lessonList.append(lesson);
+  }
+  detail.append(lessonList);panel.append(detail,E("p","sl-prep-muted","Private Plus tracking. Self-reported checklist completion is not mastery or a grade prediction. Revision and practice freshness fade over 30 days. Recent study activity is capped, with no hours target or streak requirement. Custom names may not match existing timer records."));
  }
- function record(s,i,action,value){if(isDemo){const u=s.units[i];if(action==="complete")u.done=!!value;if(action==="review"){u.reviewed="Today (demo)";u.reviewAge=0;}if(action==="practice"){u.mark=value;u.practiceAge=0;}if(action==="weekly_target"){if(!Number.isInteger(value)||value<0||value>600)return;s.weekly_minutes=value;}calculateDemo(s);dirty=false;render();return;}void write("studylab_preparation_record",{p_subject:s.subject,p_revision:s.revision,p_index:i,p_action:action,p_value:value});}
+ function selectSubject(i,value){
+  selected=i;openLesson=null;
+  if(isDemo){if(demoStream==="Other")demoCustom[i]=value;else demoOption=value;state=demoState();dirty=false;render();return;}
+  void write("studylab_preparation_subject",{p_slot:i+1,p_subject:value});
+ }
+ function change(s,i,action,kind=null,item=null,value=null,done=null){
+  if(busy)return;openLesson=i>=0?i:null;
+  if(isDemo){
+   if(action==="lesson_add"){if(!s.custom||s.units.length>=100||s.units.some(u=>u.title.toLowerCase()===value.toLowerCase()))return;s.units.push({id:s.units.length+1,title:value,done:false,reviewed:null,subtopics:[],questions:[]});openLesson=s.units.length-1;}
+   else{
+    const u=s.units[i],entries=kind?u[kind]:null;
+    if(action==="item_add"){if(entries.length>=100||entries.some(x=>x.title.toLowerCase()===value.toLowerCase()))return;entries.push({title:value,done:false});u.done=false;}
+    if(action==="item_remove"){entries.splice(item,1);u.done=false;}
+    if(action==="item_toggle"){entries[item].done=done;entries[item].age=done?0:null;if(!done)u.done=false;}
+    if(action==="lesson_complete"){if(done&&!canComplete(u))return;u.done=done;}
+    if(action==="review"&&u.done){u.reviewAge=0;u.reviewed="Today (demo)";}
+   }
+   calculateDemo(s);dirty=false;render();return;
+  }
+  dirty=false;void write("studylab_preparation_change",{p_subject:s.subject,p_revision:s.revision,p_index:i,p_action:action,p_kind:kind,p_item:item,p_text:value,p_done:done});
+ }
  async function write(fn,args){if(busy||mode!=="active"||!eligible()||isDemo)return;busy=true;const id=owner;version++;try{const data=await rpc(fn,args);busy=false;if(owner===id&&protectedUser()===id){state=data;dirty=false;render();}}catch(e){busy=false;if(owner===id&&protectedUser()===id){const msg=E("p","sl-prep-muted",e.message);msg.setAttribute("role","alert");panel.prepend(msg);}}finally{busy=false;}}
  async function refresh(force=false){
   if(!eligible()){version++;state=null;mode="loading";dirty=false;render();return;}
