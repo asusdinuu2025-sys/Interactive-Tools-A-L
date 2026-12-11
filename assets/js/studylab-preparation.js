@@ -88,7 +88,10 @@ function mount(progress){
    header.append(title,controls);lesson.append(header);
    if(!locked&&openLesson===i&&openKind==="edit"){
     const edit=E("div","sl-prep-compact-edit");lesson.append(edit);editName(edit,u.display_title||u.title,v=>change(s,i,"lesson_rename",null,null,v),()=>{openKind=null;render();},false);
+    if(u.done){const rev=E("div","sl-prep-compact-revision"),review=B("Record revision",()=>{openLesson=null;openKind=null;change(s,i,"review");});review.disabled=busy;rev.append(review,E("small","sl-prep-muted",u.reviewed?"Last revision: "+u.reviewed:"Not yet revised"));edit.append(rev);}
    }
+   // A completed lesson is a compact summary. Unticking restores both saved lists.
+   if(u.done&&!locked){lessonList.append(lesson);continue;}
    for(const [kind,label,placeholder] of [["subtopics","Subtopics","Add subtopic"],["questions","Past-paper questions","Year · paper · question"]]){
     const entries=u[kind],count=entries.filter(x=>x.done).length,expanded=!locked&&openLesson===i&&openKind===kind;
     const mini=E("div","sl-prep-compact-section"),row=E("div","sl-prep-compact-line");
@@ -110,7 +113,6 @@ function mount(progress){
     }
     lesson.append(mini);
    }
-   if(u.done&&!locked){const rev=E("div","sl-prep-compact-revision"),review=B("Record revision",()=>change(s,i,"review"));review.disabled=busy;rev.append(review,E("small","sl-prep-muted",u.reviewed?"Last revision: "+u.reviewed:"Not yet revised"));lesson.append(rev);}
    lessonList.append(lesson);
   }
   detail.append(lessonList);

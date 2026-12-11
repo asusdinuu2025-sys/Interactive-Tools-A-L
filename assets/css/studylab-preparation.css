@@ -105,3 +105,8 @@ button.sl-prep-emblem{cursor:pointer}button.sl-prep-emblem[aria-pressed=true]{bo
 .sl-prep-lock-icon{display:inline-flex;color:var(--room-muted)}
 .sl-prep-compact-card .sl-prep-row-actions{gap:6px}
 .sl-prep-compact-list .sl-prep-checkrow input[type=checkbox]:checked{background:var(--room-text);border-color:var(--room-text);color:var(--room-input)}
+
+/* Completed topics stay as a single compact summary; editing can reveal revision controls. */
+.sl-prep-compact-card.is-completed{gap:0;padding:10px 14px}
+.sl-prep-compact-card.is-completed .sl-prep-compact-head{margin-bottom:0;align-items:flex-start}
+.sl-prep-compact-card.is-completed .sl-prep-compact-edit{margin-top:8px}
