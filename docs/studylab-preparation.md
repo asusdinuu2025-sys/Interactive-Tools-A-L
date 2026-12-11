@@ -1,4 +1,7 @@
-# 3A Preparation (desktop draft)
+# 3A Preparation
+
+Supported in the Study Room on desktop, laptop and tablet. Tablet portrait uses a stacked overview and horizontal navigation. Landscape keeps navigation beside the content and places the subject cards and balance summary side by side when space allows. Tablet and desktop share the same account records and checklist behavior.
+
 Plus-only; the deploy preview now uses actual account permissions and records, with no interactive sample mode on any host. Replaces editable weekly hours target and marks with numbered lesson accordions, personal subtopic and past-paper question checklists, whole-lesson completion only when both lists contain completed entries, and recorded revision. Adding/removing/unchecking an entry clears whole-lesson completion; previous subject records retained. Known subject curriculum canonical on the server, Other subject names and custom lessons user-defined. Stream from profile; third elective suggested only if exclusively identified in confirmed study history, manual override always available. Custom subjects cannot infer time from generic Other logs. No XP/rank or timer changes.
 
 Curriculum references: Ministry e-Thaksalawa course pages https://e-thaksalawa.moe.gov.lk/lcms/course/view.php?id=498 (Physics), 501 (Chemistry), 510 (Biology), 513 (Combined Mathematics), 482 (ICT), 507 (Agriculture). Concise translated topic titles, not verbatim curriculum text. Combined Maths uses a 36-topic learning sequence, not official competency numbers. ICT includes the project. Equal lesson weights provisional; not an exam grade predictor. Verify catalog against the student's exam-year NIE syllabus before production. 

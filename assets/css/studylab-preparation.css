@@ -1,11 +1,14 @@
-/* Desktop only. The existing Progress, Emblems and other layouts are untouched. */
+/* 3A Preparation is available in the shared wide-screen and tablet Study Room. */
 .sl-prep-panel,.sl-preparation-nav{display:none!important}
-html:is([data-sl-layout="desktop"],[data-sl-layout="laptop"]):not([data-sl-phone]):not([data-sl-tablet]) .sl-prep-panel:not([hidden]){display:block!important;color:var(--room-text);scroll-margin-top:100px}
-html:is([data-sl-layout="desktop"],[data-sl-layout="laptop"]):not([data-sl-phone]):not([data-sl-tablet]) .sl-preparation-nav:not([hidden]){display:flex!important}
+/* The narrow Study Room rail gives its links an !important display rule. */
+html[data-sl-layout] .room-layout.sl-room-shell .sl-room-nav > .sl-preparation-nav[hidden]{display:none!important}
+html:is([data-sl-layout="desktop"],[data-sl-layout="laptop"],[data-sl-layout="tablet"]):not([data-sl-phone]) .sl-prep-panel:not([hidden]){display:block!important;color:var(--room-text);scroll-margin-top:100px}
+html:is([data-sl-layout="desktop"],[data-sl-layout="laptop"],[data-sl-layout="tablet"]):not([data-sl-phone]) .sl-preparation-nav:not([hidden]){display:flex!important}
 .sl-prep-panel *{box-sizing:border-box}
 .sl-prep-head,.sl-prep-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .sl-prep-head h2,.sl-prep-detail h3{margin:0 0 4px}.sl-prep-muted{font-size:.83rem;color:var(--room-muted);line-height:1.55}
 .sl-prep-plus{border:1px solid #c19c58;color:#c19c58;border-radius:6px;padding:4px 8px;font-size:.72rem;font-weight:800}
+.sl-prep-overview,.sl-prep-overview-stats{display:contents}
 .sl-prep-emblems{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
 .sl-prep-emblem{display:flex;align-items:center;flex-direction:column;gap:7px;min-width:0;border:1px solid var(--room-border);border-radius:14px;background:var(--room-input);color:var(--room-text);padding:12px;font:inherit;text-align:center}
 .sl-prep-emblem svg{width:min(118px,100%);height:auto;display:block}
@@ -23,7 +26,7 @@ button.sl-prep-emblem{cursor:pointer}button.sl-prep-emblem[aria-pressed=true]{bo
 .sl-prep-locked{text-align:center;filter:grayscale(1)}.sl-prep-locked .sl-prep-emblem{opacity:.62}.sl-prep-trailer{height:100px;display:flex;gap:12px;align-items:flex-end;border-bottom:1px solid var(--room-border);padding:8px 14px}.sl-prep-trailer i{flex:1;background:#7f8a9c55;border-radius:4px 4px 0 0}
 @media(prefers-reduced-motion:reduce){.sl-prep-panel *{transition:none!important}}
 
-/* Desktop lesson accordion and compact per-subject settings. Inherit room theme tokens. */
+/* Lesson accordion and compact per-subject settings. Inherit room theme tokens. */
 .sl-prep-emblem-wrap{min-width:0;display:flex;flex-direction:column;gap:8px}
 .sl-prep-emblem-wrap .sl-prep-emblem{width:100%;min-width:0}
 .sl-prep-emblem-wrap .room-field{width:100%;min-width:0}
@@ -181,3 +184,140 @@ button.sl-prep-emblem{cursor:pointer}button.sl-prep-emblem[aria-pressed=true]{bo
 .sl-prep-panel .sl-prep-row-actions > .sl-prep-remove-icon{border:0!important;background:transparent!important;box-shadow:none!important;color:var(--room-muted);font-size:1.3rem!important;font-weight:400;line-height:1;transition:background-color .15s,color .15s}
 .sl-prep-panel .sl-prep-row-actions > .sl-prep-remove-icon:hover:not(:disabled){background:var(--room-card)!important;color:#f87171}
 .sl-prep-panel .sl-prep-row-actions > .sl-prep-remove-icon:focus-visible{outline:2px solid var(--room-accent);outline-offset:2px}
+
+/* Give the six Study Room links a full-width row on narrow or portrait tablets. */
+html[data-sl-tablet]:not([data-sl-phone]) .room-layout.sl-room-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-room-shell > .sl-room-nav {
+  position: sticky;
+  top: 8px;
+  left: auto;
+  width: 100%;
+  transform: none;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-auto-flow: row !important;
+  gap: 5px;
+  padding: 5px;
+  box-sizing: border-box;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-room-nav > .sl-nav-link {
+  min-width: 0;
+  min-height: 46px;
+  gap: 3px;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-room-content > :is(
+  #timerSection, #slLocalStudyAnalytics, #leaderboardSection, #slPreparationPanel, #slStreakPanel
+) {
+  scroll-margin-top: 86px;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel {
+  --room-accent: var(--tab-accent, var(--accent-cyan));
+  container: sl-preparation / inline-size;
+  padding: clamp(14px, 2.4vw, 22px);
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel :is(.sl-prep-emblem span, .sl-prep-comparison-row span) {
+  overflow-wrap: anywhere;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel .sl-prep-comparison-row {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.3fr) 3.25rem;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel .sl-prep-comparison-row strong {
+  text-align: right;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel .sl-prep-compact-entries {
+  padding-inline-start: 8px;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel :is(.sl-prep-button, .sl-prep-compact-toggle, .room-field) {
+  min-height: 44px !important;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel :is(.sl-prep-entry > .room-field, .sl-prep-inline-edit > .sl-prep-button) {
+  height: 44px !important;
+  max-height: none !important;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel .room-field {
+  font-size: 1rem !important;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel .sl-prep-icon-button {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel input.sl-prep-circle[type="checkbox"] {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel input.sl-prep-circle[type="checkbox"]::before {
+  content: "";
+  grid-area: 1 / 1;
+  place-self: center;
+  box-sizing: border-box;
+  width: 21px;
+  height: 21px;
+  border: 1.5px solid var(--room-muted);
+  border-radius: 50%;
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel input.sl-prep-circle[type="checkbox"]:checked::before {
+  border-color: var(--room-text);
+  background: var(--room-text);
+}
+
+html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel input.sl-prep-circle[type="checkbox"]:checked::after {
+  grid-area: 1 / 1;
+  place-self: center;
+}
+
+@media (orientation: landscape) and (min-width: 761px) {
+  /* Keep the rail beside the room, so it never obscures the lesson text. */
+  html[data-sl-tablet]:not([data-sl-phone]) .room-layout.sl-room-shell {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-room-shell > .sl-room-nav {
+    grid-template-columns: minmax(0, 1fr) !important;
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+  }
+
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-room-content > :is(
+    #timerSection, #slLocalStudyAnalytics, #leaderboardSection, #slPreparationPanel, #slStreakPanel
+  ) {
+    scroll-margin-top: 24px;
+  }
+
+  @container sl-preparation (min-width: 42rem) {
+    .sl-prep-overview {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .sl-prep-overview-stats {
+      display: block;
+      min-width: 0;
+      margin-block: 16px;
+    }
+  }
+}
