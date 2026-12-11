@@ -77,3 +77,31 @@ button.sl-prep-emblem{cursor:pointer}button.sl-prep-emblem[aria-pressed=true]{bo
 .sl-prep-checkrow>.sl-prep-inline-edit{flex:1 0 100%}
 .sl-prep-edit{justify-self:start}
 .sl-prep-row-actions button,.sl-prep-edit{font-size:.8rem;min-height:32px;padding:5px 9px}
+
+/* Compact lesson cards: no full-width expanded editor, shared by the locked view. */
+.sl-prep-compact-list{gap:8px}
+.sl-prep-compact-card{padding:12px 14px;display:grid;gap:5px;min-width:0}
+.sl-prep-compact-head{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;min-width:0;margin-bottom:3px}
+.sl-prep-compact-head .sl-prep-topic-name{font-size:.95rem;line-height:1.4}
+.sl-prep-compact-head .sl-prep-lesson-title{min-width:0}
+.sl-prep-compact-card.is-completed .sl-prep-topic-name{color:var(--room-muted);text-decoration:line-through}
+.sl-prep-compact-line{display:flex;align-items:center;gap:6px;min-width:0}
+.sl-prep-compact-toggle{border:0;background:transparent;color:var(--room-text);font:inherit;font-size:.83rem;display:flex;align-items:center;gap:7px;min-width:0;flex:1;text-align:left;padding:3px 0;cursor:pointer}
+.sl-prep-compact-toggle small{margin-left:5px;font-size:.72rem}
+.sl-prep-mini-circle{display:inline-grid;place-items:center;flex:none;width:14px;height:14px;border:1px solid var(--room-muted);border-radius:50%;font-size:10px;color:var(--room-accent)}
+.sl-prep-icon-button{padding:0!important;min-height:26px!important;width:28px;display:inline-grid;place-items:center;font-size:.95rem;line-height:1;flex:none}
+.sl-prep-circle[type=checkbox]{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;flex:none;width:21px;height:21px;margin:2px 0;border:1.5px solid var(--room-muted);border-radius:50%;background:transparent;color:var(--room-input);cursor:pointer}
+.sl-prep-circle[type=checkbox]:checked{background:var(--room-text);border-color:var(--room-text);color:var(--room-input)}
+.sl-prep-circle[type=checkbox]:checked::after{content:"";width:5px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.sl-prep-circle[type=checkbox]:disabled{opacity:.55;cursor:not-allowed}
+.sl-prep-circle[type=checkbox]:focus-visible,.sl-prep-compact-toggle:focus-visible{outline:2px solid var(--room-accent);outline-offset:2px}
+.sl-prep-compact-entries{display:grid;gap:4px;padding:4px 0 3px 20px;min-width:0}
+.sl-prep-compact-entries .sl-prep-checkrow{padding:6px 8px;margin:0;border-radius:7px;background:var(--room-card);font-size:.84rem}
+.sl-prep-compact-entries .sl-prep-entry,.sl-prep-compact-edit .sl-prep-entry{margin:3px 0;max-width:620px}
+.sl-prep-compact-entries .room-field,.sl-prep-compact-edit .room-field,.sl-prep-add-topic .room-field{min-height:32px!important;height:32px!important;padding:5px 9px!important;font-size:.83rem!important}
+.sl-prep-compact-revision{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:2px}
+.sl-prep-compact-revision .sl-prep-button{min-height:26px;padding:4px 8px;font-size:.75rem}
+.sl-prep-compact-card.is-completed .sl-prep-compact-head{color:var(--room-muted)}
+.sl-prep-lock-icon{display:inline-flex;color:var(--room-muted)}
+.sl-prep-compact-card .sl-prep-row-actions{gap:6px}
+.sl-prep-compact-list .sl-prep-checkrow input[type=checkbox]:checked{background:var(--room-text);border-color:var(--room-text);color:var(--room-input)}

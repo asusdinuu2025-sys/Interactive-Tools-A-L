@@ -13,7 +13,7 @@ function mount(progress){
  if(!progress||d.getElementById("slPreparationPanel"))return;
  const panel=E("section","room-panel sl-prep-panel");panel.id="slPreparationPanel";panel.hidden=true;progress.before(panel);
  const nav=d.querySelector(".sl-preparation-nav");
- let state=null,owner=null,mode="loading",selected=0,busy=false,version=0,last=0,dirty=false,openLesson=null;
+ let state=null,owner=null,mode="loading",selected=0,busy=false,version=0,last=0,dirty=false,openLesson=null,openKind=null;
  const protectedUser=()=>{const u=account()?.getUser?.();return u&&!u.is_anonymous?u.id:null;};
  const rpc=async(fn,args={})=>{const a=account();await a.ready;const before=protectedUser();if(!before)throw Error("Sign in required");const r=await a.client.rpc(fn,args);if(protectedUser()!==before)throw Error("Account changed");if(r.error)throw Error(r.error.message||"Request unavailable");return r.data;};
  function letter(score,color){
@@ -49,16 +49,16 @@ function mount(progress){
   const emblems=E("div","sl-prep-emblems");
   view.subjects.forEach((s,i)=>{
    const wrap=E("div","sl-prep-emblem-wrap");
-   const b=B("",()=>{selected=i;openLesson=null;dirty=false;render();});b.className="sl-prep-emblem";b.setAttribute("aria-pressed",String(i===activeIndex));b.append(letter(s.configured?s.score:0,colors[i]),E("strong","",locked?"Locked":s.configured?s.score+"%":"Not set"),E("span","",s.subject?name(s.subject):"Subject "+(i+1)));wrap.append(b);
+   const b=B("",()=>{selected=i;openLesson=null;openKind=null;dirty=false;render();});b.className="sl-prep-emblem";b.setAttribute("aria-pressed",String(i===activeIndex));b.append(letter(s.configured?s.score:0,colors[i]),E("strong","",locked?"Locked":s.configured?s.score+"%":"Not set"),E("span","",s.subject?name(s.subject):"Subject "+(i+1)));wrap.append(b);
    if(view.stream==="Other"){
     const input=E("input","room-field");input.value=s.subject||"";input.maxLength=80;input.placeholder="Type subject name";input.setAttribute("aria-label","Subject "+(i+1));input.addEventListener("input",()=>dirty=true);
     const save=B(s.subject?"Edit subject":"Add subject",()=>{const v=input.value.trim();if(!v||view.subjects.some((x,k)=>k!==i&&x.subject?.toLowerCase()===v.toLowerCase())){input.setCustomValidity("Enter a different subject name");input.reportValidity();return;}input.setCustomValidity("");dirty=false;selectSubject(i,v);});wrap.append(input,save);
    }else if(i===2){
     const opt=E("select","room-field");opt.setAttribute("aria-label","Choose third subject");opt.add(new Option("Choose third subject",""));const options=view.stream==="Physical Science"?["Chemistry","Information & Communication Technology (ICT)"]:["Physics","Agricultural Science"];
-    for(const value of options)opt.add(new Option(name(value),value));opt.value=s.subject||"";opt.disabled=busy;opt.onchange=()=>{if(opt.value)selectSubject(i,opt.value);};wrap.append(opt,B(locked?"Add / edit subject":"Edit subject",()=>{if(typeof opt.showPicker==="function"){try{opt.showPicker();return;}catch(_){}}opt.focus();}));
+    for(const value of options)opt.add(new Option(name(value),value));opt.value=s.subject||"";opt.disabled=busy;opt.onchange=()=>{if(opt.value)selectSubject(i,opt.value);};wrap.append(opt);
    }
    emblems.append(wrap);
-  });content.append(E("p","sl-prep-muted",locked?"Example subject combination · Your profile determines your subjects with Plus.":view.stream+" · Stream from profile. Third subject suggested only when confirmed study records identify one option."),emblems);
+  });content.append(E("p","sl-prep-muted",locked?"Example subject combination · Your profile determines your subjects with Plus.":view.stream+" · Stream from profile. Third subject is suggested from confirmed study activity; change it using the dropdown."),emblems);
   if(view.subjects.every(s=>s.configured)){
    const scores=view.subjects.map(s=>s.score),avg=scores.reduce((a,b)=>a+b,0)/3,hi=Math.max(...scores),lo=Math.min(...scores);
    const summary=E("div","sl-prep-toolbar");summary.append(E("span","",locked?"Overall preparation: locked":"Overall preparation: "+avg.toFixed(1)+"%"),E("span","",locked?"Relative balance: locked":hi?"Relative balance: "+(100*lo/hi).toFixed(1)+"%":"Balance: not started"));content.append(summary);
@@ -71,51 +71,65 @@ function mount(progress){
    const components=E("div","sl-prep-factors");s.components.forEach((v,i)=>{const row=E("div","sl-prep-factor"),track=E("div","sl-prep-track"),fill=E("i");fill.style.width=(locked?[65,48,36,58,42][i]:v)+"%";fill.style.background=colors[activeIndex];track.append(fill);row.append(E("span","",labels[i]+" · "+weights[i]+"%"),E("strong","",locked?"—":v+"%"),track);components.append(row);});detail.append(components);
   }
   detail.append(E("h3","","Syllabus lessons"),E("p","sl-prep-muted",s.custom?"Personal lesson plan; not a verified official curriculum.":"Numbered learning units with Sinhala titles and English translations. Check the course guide for your exam year. Base lessons have equal weights. Additional personal topics are tracked separately."));
-  const lessonList=E("div","sl-prep-lesson-list");
+  const lessonList=E("div","sl-prep-lesson-list sl-prep-compact-list");
   for(const [i,u] of s.units.entries()){
-   const lesson=E("details","sl-prep-lesson"),summary=E("summary","sl-prep-lesson-summary");
-   lesson.classList.toggle("is-completed",Boolean(u.done));
-   const number=E("span","sl-prep-number",String(u.id).padStart(2,"0")),title=E("div","sl-prep-lesson-title");
-   const doneCount=[...u.subtopics,...u.questions].filter(x=>x.done).length,total=u.subtopics.length+u.questions.length;
-   title.append(E("strong","sl-prep-topic-name",u.display_title||u.title),E("small",u.done?"sl-prep-completed-label":"",u.done?"Completed":doneCount+" / "+total+" checklist entries"));
-   if(u.extra)title.append(E("small","sl-prep-muted","Custom topic"));if(u.display_title&&u.display_title!==u.title&&!u.extra)title.append(E("small","sl-prep-muted","Base lesson: "+u.title));
-   summary.append(number,title,E("span","sl-prep-lesson-chevron","›"));lesson.append(summary);
-   lesson.open=locked?i===0:openLesson===i;
-   lesson.addEventListener("toggle",()=>{if(lesson.open){openLesson=i;for(const other of lessonList.querySelectorAll("details[open]"))if(other!==lesson)other.open=false;}else if(openLesson===i)openLesson=null;});
-   const body=E("div","sl-prep-lesson-body");
-   const edit=B("Edit topic",()=>editName(body,u.display_title||u.title,v=>change(s,i,"lesson_rename",null,null,v)));edit.classList.add("sl-prep-edit");body.append(edit);
-   for(const [kind,label,placeholder] of [["subtopics","Subtopics","e.g. My next subtopic"],["questions","Past-paper questions","e.g. 2023 Paper II Q4"]]){
-    const section=E("section","sl-prep-checklist"),header=E("div","sl-prep-toolbar"),entries=u[kind];header.append(E("h4","",label),E("small","",entries.filter(x=>x.done).length+" / "+entries.length));section.append(header);
-    for(const [k,item] of entries.entries()){
-     const row=E("div","sl-prep-checkrow"),check=E("input");row.classList.toggle("is-completed",Boolean(item.done));check.type="checkbox";check.checked=Boolean(item.done);check.disabled=busy;
-     check.onchange=()=>change(s,i,"item_toggle",kind,k,null,check.checked);
-     const l=E("label"),itemText=E("span","sl-prep-item-text");itemText.append(E("span","sl-prep-item-name",item.title));if(item.done)itemText.append(E("small","sl-prep-completed-label","Completed"));l.append(check,itemText);const remove=B("×",()=>{if(w.confirm("Remove this checklist entry?"))change(s,i,"item_remove",kind,k);});remove.setAttribute("aria-label","Remove "+item.title);const rename=B("Edit",()=>editName(row,item.title,v=>change(s,i,"item_rename",kind,k,v)));rename.setAttribute("aria-label","Edit "+item.title);const actions=E("div","sl-prep-row-actions");actions.append(rename,remove);row.append(l,actions);section.append(row);
-    }
-    if(!entries.length)section.append(E("p","sl-prep-muted","No entries yet. Add your own below."));
-    const form=E("div","sl-prep-entry"),input=E("input","room-field");input.placeholder=placeholder;input.maxLength=180;input.setAttribute("aria-label","New "+label.toLowerCase()+" entry");input.addEventListener("input",()=>dirty=true);const add=B("+",()=>{if(input.value.trim())change(s,i,"item_add",kind,null,input.value.trim());});add.setAttribute("aria-label","Add "+label.toLowerCase()+" entry");input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();add.click();}});form.append(input,add);section.append(form);body.append(section);
+   const lesson=E("article","sl-prep-lesson sl-prep-compact-card");lesson.classList.toggle("is-completed",Boolean(u.done));
+   const header=E("div","sl-prep-compact-head"),title=E("div","sl-prep-lesson-title");
+   title.append(E("strong","sl-prep-topic-name",String(u.id).padStart(2,"0")+" · "+(u.display_title||u.title)));
+   if(u.done)title.append(E("small","sl-prep-completed-label","Completed"));
+   if(u.extra)title.append(E("small","sl-prep-muted","Custom topic"));
+   if(u.display_title&&u.display_title!==u.title&&!u.extra)title.append(E("small","sl-prep-muted","Base lesson: "+u.title));
+   const controls=E("div","sl-prep-row-actions");
+   if(locked){const lock=E("span","sl-prep-lock-icon","");lock.setAttribute("aria-hidden","true");lock.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>';controls.append(lock);}
+   else {
+    const edit=B("✎",()=>{openLesson=i;openKind="edit";render();});edit.classList.add("sl-prep-icon-button");edit.setAttribute("aria-label","Edit topic "+u.title);edit.title="Edit topic";controls.append(edit);
+    const complete=E("input","sl-prep-circle");complete.type="checkbox";complete.checked=Boolean(u.done);complete.disabled=busy||(!u.done&&!canComplete(u));complete.setAttribute("aria-label","Mark lesson complete: "+u.title);complete.title=canComplete(u)||u.done?"Mark lesson complete / undo":"Complete both checklists first";complete.onchange=()=>change(s,i,"lesson_complete",null,null,null,complete.checked);controls.append(complete);
    }
-   const complete=E("input");complete.type="checkbox";complete.checked=u.done;complete.disabled=busy||(!u.done&&!canComplete(u));complete.onchange=()=>change(s,i,"lesson_complete",null,null,null,complete.checked);
-   const finish=E("label","sl-prep-finish");finish.classList.toggle("is-completed",Boolean(u.done));finish.append(complete,E("strong",u.done?"sl-prep-completed-label":"",u.done?"Completed":"Mark whole lesson complete"));body.append(finish);
-   if(!canComplete(u))body.append(E("p","sl-prep-muted","Add and complete subtopics and past-paper questions before confirming the whole lesson."));
-   const review=B("Record revision",()=>change(s,i,"review"));review.disabled=!u.done||busy;body.append(review,E("small","sl-prep-muted",u.reviewed?"Last revision: "+u.reviewed:"No revision recorded"));lesson.append(body);lessonList.append(lesson);
+   header.append(title,controls);lesson.append(header);
+   if(!locked&&openLesson===i&&openKind==="edit"){
+    const edit=E("div","sl-prep-compact-edit");lesson.append(edit);editName(edit,u.display_title||u.title,v=>change(s,i,"lesson_rename",null,null,v),()=>{openKind=null;render();},false);
+   }
+   for(const [kind,label,placeholder] of [["subtopics","Subtopics","Add subtopic"],["questions","Past-paper questions","Year · paper · question"]]){
+    const entries=u[kind],count=entries.filter(x=>x.done).length,expanded=!locked&&openLesson===i&&openKind===kind;
+    const mini=E("div","sl-prep-compact-section"),row=E("div","sl-prep-compact-line");
+    const toggle=B("",()=>{if(busy)return;openKind=expanded?null:kind;openLesson=expanded?null:i;dirty=false;render();});
+    toggle.className="sl-prep-compact-toggle";toggle.setAttribute("aria-expanded",String(expanded));toggle.append(E("span","sl-prep-mini-circle",entries.length&&count===entries.length?"✓":""),E("span","",label),E("small","sl-prep-muted",count+" / "+entries.length));
+    const add=B("+",()=>{if(busy)return;openLesson=i;openKind=kind;dirty=false;render();panel.querySelector(".sl-prep-compact-section.is-open .sl-prep-entry input")?.focus();});add.classList.add("sl-prep-icon-button");add.setAttribute("aria-label","Add "+label.toLowerCase());add.title="Add "+label.toLowerCase();
+    row.append(toggle,add);mini.append(row);
+    if(expanded){
+     mini.classList.add("is-open");const section=E("div","sl-prep-compact-entries");
+     for(const [k,item] of entries.entries()){
+      const itemRow=E("div","sl-prep-checkrow");itemRow.classList.toggle("is-completed",Boolean(item.done));
+      const check=E("input","sl-prep-circle");check.type="checkbox";check.checked=Boolean(item.done);check.disabled=busy;check.onchange=()=>change(s,i,"item_toggle",kind,k,null,check.checked);
+      const l=E("label"),text=E("span","sl-prep-item-text");text.append(E("span","sl-prep-item-name",item.title));if(item.done)text.append(E("small","sl-prep-completed-label","Completed"));l.append(check,text);
+      const actions=E("div","sl-prep-row-actions"),rename=B("✎",()=>editName(itemRow,item.title,v=>change(s,i,"item_rename",kind,k,v))),remove=B("×",()=>{if(w.confirm("Remove this checklist entry?"))change(s,i,"item_remove",kind,k);});
+      rename.classList.add("sl-prep-icon-button");remove.classList.add("sl-prep-icon-button");rename.setAttribute("aria-label","Edit "+item.title);remove.setAttribute("aria-label","Remove "+item.title);actions.append(rename,remove);itemRow.append(l,actions);section.append(itemRow);
+     }
+     const form=E("div","sl-prep-entry"),input=E("input","room-field");input.placeholder=placeholder;input.maxLength=180;input.setAttribute("aria-label",placeholder);input.addEventListener("input",()=>dirty=true);
+     const save=B("+",()=>{if(input.value.trim())change(s,i,"item_add",kind,null,input.value.trim());});save.classList.add("sl-prep-icon-button");save.setAttribute("aria-label","Save "+label.toLowerCase()+" entry");input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();save.click();}});form.append(input,save);section.append(form);mini.append(section);
+    }
+    lesson.append(mini);
+   }
+   if(u.done&&!locked){const rev=E("div","sl-prep-compact-revision"),review=B("Record revision",()=>change(s,i,"review"));review.disabled=busy;rev.append(review,E("small","sl-prep-muted",u.reviewed?"Last revision: "+u.reviewed:"Not yet revised"));lesson.append(rev);}
+   lessonList.append(lesson);
   }
   detail.append(lessonList);
-  const add=E("input","room-field");add.placeholder="New custom topic (Sinhala / English)";add.maxLength=180;add.setAttribute("aria-label","New custom topic");add.addEventListener("input",()=>dirty=true);const addRow=E("div","sl-prep-entry");addRow.append(add,B("+ Add topic",()=>{if(add.value.trim())change(s,-1,"lesson_add",null,null,add.value.trim());}));detail.append(addRow);
+  const add=E("input","room-field");add.placeholder="New custom topic (Sinhala / English)";add.maxLength=180;add.setAttribute("aria-label","New custom topic");add.addEventListener("input",()=>dirty=true);const addRow=E("div","sl-prep-entry sl-prep-add-topic");addRow.append(add,B("+ Add topic",()=>{if(add.value.trim())change(s,-1,"lesson_add",null,null,add.value.trim());}));detail.append(addRow);
   content.append(detail,E("p","sl-prep-muted","Private Plus tracking. Self-reported checklist completion is not mastery or a grade prediction. Revision and practice freshness fade over 30 days. Recent study activity is capped, with no hours target or streak requirement. Custom names may not match existing timer records."));
  }
- function editName(parent,value,save){
+ function editName(parent,value,save,cancel=null,focus=true){
   if(parent.querySelector(":scope > .sl-prep-inline-edit"))return;
   const form=E("div","sl-prep-entry sl-prep-inline-edit"),input=E("input","room-field");input.value=value;input.maxLength=180;input.setAttribute("aria-label","Edit name");input.addEventListener("input",()=>dirty=true);
   const commit=()=>{const v=input.value.trim();if(v)save(v);};
   input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();}});
-  form.append(input,B("Save",commit),B("Cancel",()=>{form.remove();dirty=false;}));parent.append(form);input.focus();
+  form.append(input,B("Save",commit),B("Cancel",()=>{form.remove();dirty=false;if(cancel)cancel();}));parent.append(form);if(focus)input.focus();
  }
  function selectSubject(i,value){
-  selected=i;openLesson=null;
+  selected=i;openLesson=null;openKind=null;
   void write("studylab_preparation_subject",{p_slot:i+1,p_subject:value});
  }
  function change(s,i,action,kind=null,item=null,value=null,done=null){
-  if(busy)return;openLesson=i>=0?i:null;
+  if(busy)return;if(kind){openLesson=i;openKind=kind;}else if(action==="lesson_rename"||action==="lesson_add"||action==="lesson_complete"){openLesson=null;openKind=null;}
   dirty=false;void write("studylab_preparation_change",{p_subject:s.subject,p_revision:s.revision,p_index:i,p_action:action,p_kind:kind,p_item:item,p_text:value,p_done:done});
  }
  async function write(fn,args){
@@ -126,7 +140,7 @@ function mount(progress){
    const data=await rpc(fn,args);
    if(owner===id&&protectedUser()===id&&token===version&&eligible()){
     if(!Array.isArray(data?.subjects))throw Error("Invalid preparation response");
-    if(args.p_action==="lesson_add")openLesson=(data.subjects[selected]?.units?.length||1)-1;
+    if(args.p_action==="lesson_add"){openLesson=null;openKind=null;}
     busy=false;state=data;dirty=false;render();
    }
   }catch(e){
