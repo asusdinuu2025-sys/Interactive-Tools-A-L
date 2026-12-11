@@ -2,8 +2,8 @@
 /* Opaque first-paint gate only for the two dynamically mounted surfaces.
    Visibility preserves layout geometry for synchronous measurement.
    The same existing loader is visible, not a second splash. */
-html[data-sl-first-paint-pending] body > :not(#sl-boot-loader):not(#studylabLoader):not(script):not(style) {
-  visibility:hidden!important;
+html[data-sl-first-paint-pending] body > :not(#sl-boot-loader):not(#studylabLoader):not(#sl-first-paint-retry):not(script):not(style) {
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
 }
 html[data-sl-first-paint-pending]:not(.sl-first-intro)::before {
   visibility:visible;opacity:1;transition:none;
@@ -22,3 +22,15 @@ html[data-sl-first-paint-pending].sl-first-intro #studylabLoader {
 html[data-sl-first-paint-pending] :is(#studyLabHomeLayout,.room-page) {
   animation:none!important;transition:none!important;
 }
+#sl-first-paint-retry {
+  position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+  z-index:2147483647;width:min(22rem,calc(100% - 32px));box-sizing:border-box;padding:18px;
+  border:1px solid #657398;border-radius:14px;background:#19243a;color:#fff;
+  text-align:center;font:500 16px/1.45 system-ui,sans-serif;
+}
+#sl-first-paint-retry button {
+  min-height:44px;padding:6px 15px;border:1px solid currentColor;
+  border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;
+}
+html[data-theme="light"] #sl-first-paint-retry {background:#fff;color:#17243c;}
+html[data-sl-first-paint-pending][data-sl-first-paint-delayed] #sl-boot-loader {visibility:hidden;pointer-events:none;}
