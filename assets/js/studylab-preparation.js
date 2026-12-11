@@ -1,8 +1,8 @@
-/* Desktop-only 3A academic preparation. No XP, ranking or timer changes. */
+/* 3A academic preparation for desktop, laptop and tablet. */
 (()=>{
 "use strict";
 const d=document,w=window,account=()=>w.StudyLabAccount;
-const eligible=()=>["desktop","laptop"].includes(d.documentElement.dataset.slLayout)&&!d.documentElement.hasAttribute("data-sl-phone")&&!d.documentElement.hasAttribute("data-sl-tablet");
+const eligible=()=>["desktop","laptop","tablet"].includes(d.documentElement.dataset.slLayout)&&!d.documentElement.hasAttribute("data-sl-phone");
 const labels=["Syllabus coverage","Revision freshness","Past-paper practice","Recent study activity","Subject tasks"],weights=[40,25,20,10,5],colors=["#67a9f7","#42c9a5","#b39af2"];
 const name=s=>s==="Information & Communication Technology (ICT)"?"ICT":s==="Combined Mathematics"?"Combined Maths":s;
 const E=(tag,cls,txt)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
@@ -48,6 +48,7 @@ function mount(progress){
  const panel=E("section","room-panel sl-prep-panel");panel.id="slPreparationPanel";panel.hidden=true;progress.before(panel);
  const nav=d.querySelector(".sl-preparation-nav");
  let state=null,owner=null,mode="loading",selected=0,busy=false,version=0,last=0,dirty=false,openLesson=null,openKind=null;
+ let layoutEligible=eligible();
  const soundPreferences=new Map();let soundContext=null;
  const soundKey=id=>"sl-preparation-sound:"+id;
  const soundEnabled=id=>{if(!id)return false;if(soundPreferences.has(id))return soundPreferences.get(id);try{return w.localStorage.getItem(soundKey(id))!=="off";}catch(_){return true;}};
@@ -87,7 +88,7 @@ function mount(progress){
    const shell=E("div","sl-prep-lock-shell");content.inert=true;content.setAttribute("aria-hidden","true");const overlay=E("a","sl-prep-lock-overlay");overlay.href="/pricing.html#plus-plans";overlay.setAttribute("aria-label","Unlock 3A Preparation with StudyLab Plus — view pricing");shell.append(content,overlay);panel.append(shell);
   }else panel.append(content);
   const activeIndex=locked?1:selected;
-  const emblems=E("div","sl-prep-emblems");
+  const overview=E("div","sl-prep-overview"),emblems=E("div","sl-prep-emblems"),overviewStats=E("div","sl-prep-overview-stats");
   view.subjects.forEach((s,i)=>{
    const wrap=E("div","sl-prep-emblem-wrap");
    const b=B("",()=>{selected=i;openLesson=null;openKind=null;dirty=false;render();});b.className="sl-prep-emblem";b.setAttribute("aria-pressed",String(i===activeIndex));b.append(letter(s.configured?s.score:0,colors[i]),E("strong","",locked?"Locked":s.configured?s.score+"%":"Not set"),E("span","",s.subject?name(s.subject):"Subject "+(i+1)));wrap.append(b);
@@ -99,12 +100,13 @@ function mount(progress){
     for(const value of options)opt.add(new Option(name(value),value));opt.value=s.subject||"";opt.disabled=busy;opt.onchange=()=>{if(opt.value)selectSubject(i,opt.value);};wrap.append(opt);
    }
    emblems.append(wrap);
-  });content.append(E("p","sl-prep-muted",locked?"Example subject combination · Your profile determines your subjects with Plus.":view.stream+" · Stream from profile. Third subject is suggested from confirmed study activity; change it using the dropdown."),emblems);
+  });content.append(E("p","sl-prep-muted",locked?"Example subject combination · Your profile determines your subjects with Plus.":view.stream+" · Stream from profile. Third subject is suggested from confirmed study activity; change it using the dropdown."),overview);
+  overview.append(emblems,overviewStats);
   if(view.subjects.every(s=>s.configured)){
    const scores=view.subjects.map(s=>s.score),avg=scores.reduce((a,b)=>a+b,0)/3,hi=Math.max(...scores),lo=Math.min(...scores);
-   const summary=E("div","sl-prep-toolbar");summary.append(E("span","",locked?"Overall preparation: locked":"Overall preparation: "+avg.toFixed(1)+"%"),E("span","",locked?"Relative balance: locked":hi?"Relative balance: "+(100*lo/hi).toFixed(1)+"%":"Balance: not started"));content.append(summary);
-   const graph=E("div","sl-prep-comparison");view.subjects.forEach((s,i)=>{const item=E("div","sl-prep-comparison-row"),track=E("div","sl-prep-track"),fill=E("i");fill.style.width=(locked?[70,52,34][i]:s.score)+"%";fill.style.background=colors[i];track.append(fill);item.append(E("span","",name(s.subject)),track,E("strong","",locked?"—":s.score+"%"));graph.append(item);});content.append(graph);
-  }else content.append(E("p","sl-prep-muted","Choose all three subjects and set up any custom lessons to calculate preparation and balance."));
+   const summary=E("div","sl-prep-toolbar");summary.append(E("span","",locked?"Overall preparation: locked":"Overall preparation: "+avg.toFixed(1)+"%"),E("span","",locked?"Relative balance: locked":hi?"Relative balance: "+(100*lo/hi).toFixed(1)+"%":"Balance: not started"));overviewStats.append(summary);
+   const graph=E("div","sl-prep-comparison");view.subjects.forEach((s,i)=>{const item=E("div","sl-prep-comparison-row"),track=E("div","sl-prep-track"),fill=E("i");fill.style.width=(locked?[70,52,34][i]:s.score)+"%";fill.style.background=colors[i];track.append(fill);item.append(E("span","",name(s.subject)),track,E("strong","",locked?"—":s.score+"%"));graph.append(item);});overviewStats.append(graph);
+  }else overviewStats.append(E("p","sl-prep-muted","Choose all three subjects and set up any custom lessons to calculate preparation and balance."));
   const s=view.subjects[activeIndex]||view.subjects[0],detail=E("div","sl-prep-detail");
   if(!s.subject){detail.append(E("p","sl-prep-muted","Choose this subject above to begin."));content.append(detail);return;}
   detail.append(E("h3","",name(s.subject)),E("p","sl-prep-muted",locked?"Personal study time and tasks are locked.":"Confirmed study time (last 7 days): "+s.minutes+" min · Completed subject tasks: "+s.tasks_done+" / "+s.tasks_total));
@@ -242,7 +244,14 @@ function mount(progress){
   }catch(_){if(token===version&&protectedUser()===id){state=null;mode="error";render();}}
  }
  panel.addEventListener("keydown",e=>{if(e.key==="Escape"&&!busy&&mode==="active"&&openKind!==null){e.preventDefault();const previous=openLesson;openLesson=null;openKind=null;dirty=false;render();panel.querySelectorAll(".sl-prep-compact-card")[previous]?.querySelector("button")?.focus();}});
- w.addEventListener("studylab:layout-change",()=>void refresh(true));d.addEventListener("studylab:plus-changed",()=>{version++;state=null;dirty=false;mode="loading";render();void refresh(true);});
+ w.addEventListener("studylab:layout-change",()=>{
+  // CSS handles rotation and supported layouts without replacing open editors.
+  const nextEligible=eligible();
+  if(nextEligible===layoutEligible)return;
+  layoutEligible=nextEligible;
+  void refresh(true);
+ });
+ d.addEventListener("studylab:plus-changed",()=>{version++;state=null;dirty=false;mode="loading";render();void refresh(true);});
  w.addEventListener("studylab-profile-updated",()=>void refresh(true));w.addEventListener("studylab:study-history-updated",()=>void refresh());w.addEventListener("studylab:achievement-records",()=>void refresh());
  d.addEventListener("visibilitychange",()=>{if(!d.hidden)void refresh(true);});w.addEventListener("online",()=>void refresh(true));
  account()?.client?.auth?.onAuthStateChange?.(()=>{if(protectedUser()!==owner){state=null;mode="loading";dirty=false;version++;render();w.setTimeout(()=>void refresh(true),0);}});
