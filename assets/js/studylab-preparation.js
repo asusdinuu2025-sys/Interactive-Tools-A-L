@@ -9,7 +9,17 @@ const E=(tag,cls,txt)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(t
 const B=(txt,fn)=>{const b=E("button","sl-prep-button",txt);b.type="button";b.addEventListener("click",fn);return b;};
 const field=(caption,input)=>{const l=E("label","sl-prep-field");l.append(E("span","",caption),input);return l;};
 const isDemo=/^deploy-preview-\d+--studylablk\.netlify\.app$/i.test(w.location.hostname)&&new URLSearchParams(w.location.search).get("prepDemo")==="1";
-const demoSubject=(subject,i)=>({subject,configured:true,score:[67.8,82.5,39.3][i],components:[[80,70,40,90,70],[90,90,65,85,75],[45,35,25,60,30]][i],minutes:[90,125,45][i],weekly_minutes:150,tasks_done:[2,3,1][i],tasks_total:4,revision:1,units:[{title:"Example unit 1",weight:20,done:true,reviewed:"Sample record",mark:80},{title:"Example unit 2",weight:30,done:false},{title:"Example unit 3",weight:50,done:false}]});
+const demoSubject=(subject,i)=>({subject,configured:true,score:0,components:[0,0,0,0,0],minutes:[90,125,45][i],weekly_minutes:150,tasks_done:[2,3,1][i],tasks_total:4,revision:1,units:[
+ {title:"Example unit 1",weight:20,done:true,reviewAge:2,practiceAge:3,reviewed:"2 days ago (demo)",mark:80},
+ {title:"Example unit 2",weight:30,done:i!==2,reviewAge:i===1?1:8,practiceAge:5,reviewed:i===2?null:i===1?"1 day ago (demo)":"8 days ago (demo)",mark:i===2?null:72},
+ {title:"Example unit 3",weight:50,done:i===1,reviewAge:9,practiceAge:7,reviewed:i===1?"9 days ago (demo)":null,mark:i===1?65:null}
+]});
+function calculateDemo(s){
+ const total=s.units.reduce((sum,u)=>sum+u.weight,0),fresh=age=>Number.isFinite(age)?Math.max(0,1-age/30):0;
+ const factor=f=>100*s.units.reduce((sum,u)=>sum+(u.done?u.weight*f(u):0),0)/total;
+ const values=[factor(()=>1),factor(u=>u.reviewed?fresh(u.reviewAge):0),factor(u=>u.mark==null?0:u.mark/100*fresh(u.practiceAge)),s.weekly_minutes>0?Math.min(100,100*s.minutes/s.weekly_minutes):0,s.tasks_total?100*s.tasks_done/s.tasks_total:0];
+ s.score=Math.floor(values.reduce((sum,v,i)=>sum+v*weights[i]/100,0)*10)/10;s.components=values.map(v=>Math.round(v*10)/10);return s;
+}
 function mount(progress){
  if(!progress||d.getElementById("slPreparationPanel"))return;
  const panel=E("section","room-panel sl-prep-panel");panel.id="slPreparationPanel";panel.hidden=true;progress.before(panel);
@@ -18,7 +28,8 @@ function mount(progress){
  const uid=()=>account()?.getUser?.()?.id||null;
  const protectedUser=()=>{const u=account()?.getUser?.();return u&&!u.is_anonymous?u.id:null;};
  const rpc=async(fn,args={})=>{const a=account();await a.ready;const before=protectedUser();if(!before)throw Error("Sign in required");const r=await a.client.rpc(fn,args);if(protectedUser()!==before)throw Error("Account changed");if(r.error)throw Error(r.error.message||"Request unavailable");return r.data;};
- const demoState=()=>({stream:demoStream,subjects:(demoStream==="Physical Science"?["Combined Mathematics","Physics",demoOption]:["Biology","Chemistry",demoOption]).map(demoSubject)});
+ const sampleRecords=new Map();
+ const demoState=()=>({stream:demoStream,subjects:(demoStream==="Physical Science"?["Combined Mathematics","Physics",demoOption]:["Biology","Chemistry",demoOption]).map((subject,i)=>{if(!sampleRecords.has(subject))sampleRecords.set(subject,demoSubject(subject,i));return calculateDemo(sampleRecords.get(subject));})});
  function letter(score,color){
   const ns="http://www.w3.org/2000/svg",svg=d.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 110 140");svg.setAttribute("aria-hidden","true");
   const path="M39 12H71L105 126H78L71 101H39L32 126H5Z M46 79H64L55 43Z";
@@ -37,7 +48,7 @@ function mount(progress){
   if(!eligible()){panel.hidden=true;if(nav)nav.hidden=true;panel.replaceChildren();return;}
   panel.hidden=false;if(nav)nav.hidden=false;panel.replaceChildren();
   const head=E("header","sl-prep-head"),copy=E("div");copy.append(E("h2","","3A Preparation"),E("p","sl-prep-muted","Your academic preparation, not predicted exam grades"));head.append(copy,E("span","sl-prep-plus","PLUS"));panel.append(head);
-  if(isDemo){const controls=E("div","sl-prep-toolbar");controls.append(E("span","sl-prep-muted","Preview only · sample records"),B(demoPlus?"Show Free preview":"Show Plus preview",()=>{demoPlus=!demoPlus;mode=demoPlus?"active":"locked";render();}));panel.append(controls);}
+  if(isDemo){const controls=E("div","sl-prep-toolbar");controls.append(E("span","sl-prep-muted","Preview only · sample records"),B(demoPlus?"Show Free preview":"Show Plus preview",()=>{demoPlus=!demoPlus;mode=demoPlus?"active":"locked";render();}));if(demoPlus){controls.append(B("Simulate 7 days without new records",()=>{for(const s of sampleRecords.values()){for(const u of s.units){if(u.reviewed){u.reviewAge+=7;u.reviewed=u.reviewAge+" days ago (demo)";}if(u.mark!=null)u.practiceAge+=7;}s.minutes=0;s.tasks_done=0;s.tasks_total=0;}state=demoState();render();}),B("Reset sample",()=>{sampleRecords.clear();state=demoState();selected=0;render();}));}panel.append(controls);}
   if(mode==="locked"){panel.append(locked());return;}
   if(mode!=="active"||!state){panel.append(E("p","sl-prep-muted",mode==="error"?"Preparation records are unavailable. Your saved records are unchanged.":"Loading preparation…"));if(mode==="error")panel.append(B("Retry",()=>refresh(true)));return;}
   if(isDemo){const stream=E("select","room-field");for(const s of ["Physical Science","Biological Science"])stream.add(new Option(s,s));stream.value=demoStream;stream.onchange=()=>{demoStream=stream.value;demoOption=demoStream==="Physical Science"?"Chemistry":"Physics";state=demoState();selected=0;render();};panel.append(field("Demo academic stream",stream));}
@@ -74,11 +85,11 @@ function mount(progress){
   }
   panel.append(detail,E("p","sl-prep-muted","Private Plus tracking · No XP or payment bonuses · No daily streak requirement · Missing evidence contributes zero, not a predicted exam result."));
  }
- function record(s,i,action,value){if(isDemo){const u=s.units[i];if(action==="complete")u.done=!!value;if(action==="review")u.reviewed="Today (demo)";if(action==="practice")u.mark=value;if(action==="weekly_target")s.weekly_minutes=value;render();return;}void write("studylab_preparation_record",{p_subject:s.subject,p_revision:s.revision,p_index:i,p_action:action,p_value:value});}
+ function record(s,i,action,value){if(isDemo){const u=s.units[i];if(action==="complete")u.done=!!value;if(action==="review"){u.reviewed="Today (demo)";u.reviewAge=0;}if(action==="practice"){u.mark=value;u.practiceAge=0;}if(action==="weekly_target"){if(!Number.isInteger(value)||value<0||value>600)return;s.weekly_minutes=value;}calculateDemo(s);dirty=false;render();return;}void write("studylab_preparation_record",{p_subject:s.subject,p_revision:s.revision,p_index:i,p_action:action,p_value:value});}
  async function write(fn,args){if(busy||mode!=="active"||!eligible()||isDemo)return;busy=true;const id=owner;try{const data=await rpc(fn,args);if(owner===id&&protectedUser()===id){state=data;dirty=false;render();}}catch(e){if(owner===id){const msg=E("p","sl-prep-muted",e.message);msg.setAttribute("role","alert");panel.prepend(msg);}}finally{busy=false;}}
  async function refresh(force=false){
   if(!eligible()){version++;state=null;mode="loading";dirty=false;render();return;}
-  if(isDemo){if(!state)state=demoState();mode=demoPlus?"active":"locked";render();return;}
+  if(isDemo){if(!state)state=demoState();mode=demoPlus?"active":"locked";if(!dirty||force)render();return;}
   const id=protectedUser();if(id!==owner){owner=id;state=null;dirty=false;mode="loading";version++;render();}
   if(!id){mode="locked";render();return;}
   if(busy||(!force&&(dirty||d.hidden||Date.now()-last<30000)))return;
