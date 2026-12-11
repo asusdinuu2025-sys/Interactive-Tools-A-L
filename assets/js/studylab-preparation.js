@@ -1,8 +1,9 @@
-/* 3A academic preparation for desktop, laptop and tablet. */
+/* 3A academic preparation in the shared Study Room and mobile Study section. */
 (()=>{
 "use strict";
 const d=document,w=window,account=()=>w.StudyLabAccount;
-const eligible=()=>["desktop","laptop","tablet"].includes(d.documentElement.dataset.slLayout)&&!d.documentElement.hasAttribute("data-sl-phone");
+const isPhone=()=>d.documentElement.hasAttribute("data-sl-phone");
+const eligible=()=>isPhone()||["desktop","laptop","tablet"].includes(d.documentElement.dataset.slLayout);
 const labels=["Syllabus coverage","Revision freshness","Past-paper practice","Recent study activity","Subject tasks"],weights=[40,25,20,10,5],colors=["#67a9f7","#42c9a5","#b39af2"];
 const name=s=>s==="Information & Communication Technology (ICT)"?"ICT":s==="Combined Mathematics"?"Combined Maths":s;
 const E=(tag,cls,txt)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
@@ -45,10 +46,13 @@ function playCompletion(ctx,cue){
 }
 function mount(progress){
  if(!progress||d.getElementById("slPreparationPanel"))return;
- const panel=E("section","room-panel sl-prep-panel");panel.id="slPreparationPanel";panel.hidden=true;progress.before(panel);
+ const panel=E("section","room-panel sl-prep-panel");panel.id="slPreparationPanel";panel.hidden=true;
+ const phoneSectionOpen=()=>!isPhone()||w.location.hash==="#"+panel.id;
+ panel.toggleAttribute("data-sl-phone-inactive",!phoneSectionOpen());
+ progress.before(panel);
  const nav=d.querySelector(".sl-preparation-nav");
  let state=null,owner=null,mode="loading",selected=0,busy=false,version=0,last=0,dirty=false,openLesson=null,openKind=null;
- let layoutEligible=eligible();
+ let layoutEligible=eligible(),summaryOpen=false;
  const soundPreferences=new Map();let soundContext=null;
  const soundKey=id=>"sl-preparation-sound:"+id;
  const soundEnabled=id=>{if(!id)return false;if(soundPreferences.has(id))return soundPreferences.get(id);try{return w.localStorage.getItem(soundKey(id))!=="off";}catch(_){return true;}};
@@ -66,10 +70,11 @@ function mount(progress){
  // Public, non-personal feature illustration. No account preparation RPC for Free.
  function lockedView(){
   const catalogue=w.StudyLabPreparationCatalog||{};
-  return {stream:"Physical Science",subjects:["Combined Mathematics","Physics","Chemistry"].map((subject,i)=>({subject,configured:true,custom:false,score:[70,52,34][i],minutes:0,tasks_done:0,tasks_total:0,components:[0,0,0,0,0],units:(catalogue[subject]||[]).map((u,k)=>({...u,done:false,subtopics:i===1&&k===0?[{title:"Example subtopic",done:false}]:[],questions:i===1&&k===0?[{title:"Example past-paper question",done:false}]:[]}))}))};
+  return {stream:"Physical Science",subjects:["Combined Mathematics","Physics","Chemistry"].map((subject,i)=>({subject,configured:true,custom:false,score:[70,52,34][i],minutes:0,tasks_done:0,tasks_total:0,components:[0,0,0,0,0],units:(isPhone()?(catalogue[subject]||[]).slice(0,2):(catalogue[subject]||[])).map((u,k)=>({...u,done:false,subtopics:i===1&&k===0?[{title:"Example subtopic",done:false}]:[],questions:i===1&&k===0?[{title:"Example past-paper question",done:false}]:[]}))}))};
  }
  function render(){
   if(!eligible()){panel.hidden=true;if(nav)nav.hidden=true;panel.replaceChildren();return;}
+  summaryOpen=panel.querySelector(".sl-prep-mobile-summary")?.open??summaryOpen;
   panel.hidden=false;if(nav)nav.hidden=false;panel.replaceChildren();
   const head=E("header","sl-prep-head"),copy=E("div");copy.append(E("h2","","3A Preparation"),E("p","sl-prep-muted","Your academic preparation, not predicted exam grades"));const headActions=E("div","sl-prep-head-actions");
   if(mode==="active"&&owner){const on=soundEnabled(owner),toggle=B(on?"Sound on":"Sound off",()=>{if(busy)return;const next=!soundEnabled(owner);setSound(owner,next);if(next)void unlockSound();render();});toggle.classList.add("sl-prep-sound-toggle");toggle.setAttribute("aria-pressed",String(on));toggle.setAttribute("aria-label","Preparation completion sounds");toggle.title=on?"Mute completion sounds":"Enable completion sounds";headActions.append(toggle);}
@@ -83,25 +88,44 @@ function mount(progress){
   }
   if(view.subjects.length!==3){panel.append(E("p","sl-prep-muted","Complete your academic stream in your profile."));return;}
   const content=E("div","sl-prep-content");
+  const phone=isPhone();
   if(locked){
-   const banner=E("div","sl-prep-lock-banner");banner.append(E("strong","","Explore 3A Preparation with Plus"),E("p","sl-prep-muted","Locked illustration · No personal preparation data is displayed."));const link=E("a","sl-prep-button","View Pricing & Plans");link.href="/pricing.html#plus-plans";banner.append(link);panel.append(banner);
-   const shell=E("div","sl-prep-lock-shell");content.inert=true;content.setAttribute("aria-hidden","true");const overlay=E("a","sl-prep-lock-overlay");overlay.href="/pricing.html#plus-plans";overlay.setAttribute("aria-label","Unlock 3A Preparation with StudyLab Plus — view pricing");shell.append(content,overlay);panel.append(shell);
+   const banner=E("div","sl-prep-lock-banner");banner.append(E("strong","","Explore 3A Preparation with Plus"),E("p","sl-prep-muted","Locked illustration · No personal preparation data is displayed."));const link=E("a","sl-prep-button","View Pricing & Plans");link.href="/pricing.html#plus-plans";
+   if(phone){link.target="_blank";link.rel="noopener";}
+   banner.append(link);panel.append(banner);
+   const shell=E("div","sl-prep-lock-shell");content.inert=true;content.setAttribute("aria-hidden","true");shell.append(content);
+   if(!phone){
+    const overlay=E("a","sl-prep-lock-overlay");overlay.href=link.href;overlay.setAttribute("aria-label","Unlock 3A Preparation with StudyLab Plus — view pricing");shell.append(overlay);
+   }
+   panel.append(shell);
   }else panel.append(content);
   const activeIndex=locked?1:selected;
   const overview=E("div","sl-prep-overview"),emblems=E("div","sl-prep-emblems"),overviewStats=E("div","sl-prep-overview-stats");
+  const settings=phone?E("div","sl-prep-mobile-subject-settings"):null;
   view.subjects.forEach((s,i)=>{
    const wrap=E("div","sl-prep-emblem-wrap");
    const b=B("",()=>{selected=i;openLesson=null;openKind=null;dirty=false;render();});b.className="sl-prep-emblem";b.setAttribute("aria-pressed",String(i===activeIndex));b.append(letter(s.configured?s.score:0,colors[i]),E("strong","",locked?"Locked":s.configured?s.score+"%":"Not set"),E("span","",s.subject?name(s.subject):"Subject "+(i+1)));wrap.append(b);
-   if(view.stream==="Other"){
+   if(view.stream==="Other"&&(!phone||i===activeIndex)){
     const input=E("input","room-field");input.value=s.subject||"";input.maxLength=80;input.placeholder="Type subject name";input.setAttribute("aria-label","Subject "+(i+1));input.addEventListener("input",()=>dirty=true);
-    const save=B(s.subject?"Edit subject":"Add subject",()=>{const v=input.value.trim();if(!v||view.subjects.some((x,k)=>k!==i&&x.subject?.toLowerCase()===v.toLowerCase())){input.setCustomValidity("Enter a different subject name");input.reportValidity();return;}input.setCustomValidity("");dirty=false;selectSubject(i,v);});wrap.append(input,save);
-   }else if(i===2){
+    const save=B(s.subject?"Edit subject":"Add subject",()=>{const v=input.value.trim();if(!v||view.subjects.some((x,k)=>k!==i&&x.subject?.toLowerCase()===v.toLowerCase())){input.setCustomValidity("Enter a different subject name");input.reportValidity();return;}input.setCustomValidity("");dirty=false;selectSubject(i,v);});
+    if(settings){const label=E("label","sl-prep-mobile-field","Subject "+(i+1)+" name");label.append(input);settings.append(label,save);}
+    else wrap.append(input,save);
+   }else if(view.stream!=="Other"&&i===2){
     const opt=E("select","room-field");opt.setAttribute("aria-label","Choose third subject");opt.add(new Option("Choose third subject",""));const options=view.stream==="Physical Science"?["Chemistry","Information & Communication Technology (ICT)"]:["Physics","Agricultural Science"];
-    for(const value of options)opt.add(new Option(name(value),value));opt.value=s.subject||"";opt.disabled=busy;opt.onchange=()=>{if(opt.value)selectSubject(i,opt.value);};wrap.append(opt);
+    for(const value of options)opt.add(new Option(name(value),value));opt.value=s.subject||"";opt.disabled=busy;opt.onchange=()=>{if(opt.value)selectSubject(i,opt.value);};
+    if(settings){const label=E("label","sl-prep-mobile-field","Third subject");label.append(opt);settings.append(label);}
+    else wrap.append(opt);
    }
    emblems.append(wrap);
   });content.append(E("p","sl-prep-muted",locked?"Example subject combination · Your profile determines your subjects with Plus.":view.stream+" · Stream from profile. Third subject is suggested from confirmed study activity; change it using the dropdown."),overview);
-  overview.append(emblems,overviewStats);
+  overview.append(emblems);
+  if(settings?.childElementCount)overview.append(settings);
+  if(phone&&!locked){
+   const summary=E("details","sl-prep-mobile-summary");
+   summary.open=summaryOpen;
+   summary.append(E("summary","","Preparation and subject balance"),overviewStats);
+   overview.append(summary);
+  }else overview.append(overviewStats);
   if(view.subjects.every(s=>s.configured)){
    const scores=view.subjects.map(s=>s.score),avg=scores.reduce((a,b)=>a+b,0)/3,hi=Math.max(...scores),lo=Math.min(...scores);
    const summary=E("div","sl-prep-toolbar");summary.append(E("span","",locked?"Overall preparation: locked":"Overall preparation: "+avg.toFixed(1)+"%"),E("span","",locked?"Relative balance: locked":hi?"Relative balance: "+(100*lo/hi).toFixed(1)+"%":"Balance: not started"));overviewStats.append(summary);
@@ -216,8 +240,8 @@ function mount(progress){
     if(args.p_action==="lesson_add"){openLesson=null;openKind=null;}
     const cue=completionCue(args,before,data);
     busy=false;state=data;dirty=false;render();
-    if(cue)w.dispatchEvent(new CustomEvent("studylab:pet-action",{detail:{kind:completionPetActions[cue]}}));
-    if(cue&&audioReady)void audioReady.then(ctx=>{if(ctx&&owner===id&&protectedUser()===id&&mode==="active"&&eligible()&&!d.hidden&&soundEnabled(id)){try{playCompletion(ctx,cue);}catch(_){}}}).catch(()=>{});
+    if(cue&&phoneSectionOpen())w.dispatchEvent(new CustomEvent("studylab:pet-action",{detail:{kind:completionPetActions[cue]}}));
+    if(cue&&audioReady)void audioReady.then(ctx=>{if(ctx&&owner===id&&protectedUser()===id&&mode==="active"&&eligible()&&phoneSectionOpen()&&!d.hidden&&soundEnabled(id)){try{playCompletion(ctx,cue);}catch(_){}}}).catch(()=>{});
    }
   }catch(e){
    if(owner===id&&protectedUser()===id&&token===version&&eligible()){
@@ -230,8 +254,9 @@ function mount(progress){
  }
  async function refresh(force=false){
   if(!eligible()){version++;state=null;mode="loading";dirty=false;render();return;}
+  if(!phoneSectionOpen())return;
   try{await account()?.ready;}catch(_){}
-  if(!eligible())return;
+  if(!eligible()||!phoneSectionOpen())return;
   const id=protectedUser();if(id!==owner){owner=id;state=null;dirty=false;mode="loading";version++;render();}
   if(!id){mode="locked";render();return;}
   if(busy||(!force&&(dirty||d.hidden||Date.now()-last<30000)))return;
@@ -251,6 +276,7 @@ function mount(progress){
   layoutEligible=nextEligible;
   void refresh(true);
  });
+ w.addEventListener("studylab:preparation-open",()=>void refresh());
  d.addEventListener("studylab:plus-changed",()=>{version++;state=null;dirty=false;mode="loading";render();void refresh(true);});
  w.addEventListener("studylab-profile-updated",()=>void refresh(true));w.addEventListener("studylab:study-history-updated",()=>void refresh());w.addEventListener("studylab:achievement-records",()=>void refresh());
  d.addEventListener("visibilitychange",()=>{if(!d.hidden)void refresh(true);});w.addEventListener("online",()=>void refresh(true));

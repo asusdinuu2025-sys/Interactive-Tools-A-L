@@ -1,5 +1,6 @@
-/* 3A Preparation is available in the shared wide-screen and tablet Study Room. */
+/* 3A Preparation in the shared Study Room and mobile Study section. */
 .sl-prep-panel,.sl-preparation-nav{display:none!important}
+html[data-sl-phone] #slPreparationPanel:not([hidden]):not([data-sl-phone-inactive]){display:block!important;color:var(--room-text)}
 /* The narrow Study Room rail gives its links an !important display rule. */
 html[data-sl-layout] .room-layout.sl-room-shell .sl-room-nav > .sl-preparation-nav[hidden]{display:none!important}
 html:is([data-sl-layout="desktop"],[data-sl-layout="laptop"],[data-sl-layout="tablet"]):not([data-sl-phone]) .sl-prep-panel:not([hidden]){display:block!important;color:var(--room-text);scroll-margin-top:100px}
@@ -240,26 +241,26 @@ html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel .sl-prep-compact-entrie
   padding-inline-start: 8px;
 }
 
-html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel :is(.sl-prep-button, .sl-prep-compact-toggle, .room-field) {
+html:is([data-sl-phone],[data-sl-tablet]) .sl-prep-panel :is(.sl-prep-button, .sl-prep-compact-toggle, .room-field) {
   min-height: 44px !important;
 }
 
-html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel :is(.sl-prep-entry > .room-field, .sl-prep-inline-edit > .sl-prep-button) {
+html:is([data-sl-phone],[data-sl-tablet]) .sl-prep-panel :is(.sl-prep-entry > .room-field, .sl-prep-inline-edit > .sl-prep-button) {
   height: 44px !important;
   max-height: none !important;
 }
 
-html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel .room-field {
+html:is([data-sl-phone],[data-sl-tablet]) .sl-prep-panel .room-field {
   font-size: 1rem !important;
 }
 
-html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel .sl-prep-icon-button {
+html:is([data-sl-phone],[data-sl-tablet]) .sl-prep-panel .sl-prep-icon-button {
   width: 44px !important;
   min-width: 44px !important;
   height: 44px !important;
 }
 
-html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel input.sl-prep-circle[type="checkbox"] {
+html:is([data-sl-phone],[data-sl-tablet]) .sl-prep-panel input.sl-prep-circle[type="checkbox"] {
   width: 44px;
   height: 44px;
   margin: 0;
@@ -267,7 +268,7 @@ html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel input.sl-prep-circle[ty
   background: transparent;
 }
 
-html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel input.sl-prep-circle[type="checkbox"]::before {
+html:is([data-sl-phone],[data-sl-tablet]) .sl-prep-panel input.sl-prep-circle[type="checkbox"]::before {
   content: "";
   grid-area: 1 / 1;
   place-self: center;
@@ -278,12 +279,12 @@ html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel input.sl-prep-circle[ty
   border-radius: 50%;
 }
 
-html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel input.sl-prep-circle[type="checkbox"]:checked::before {
+html:is([data-sl-phone],[data-sl-tablet]) .sl-prep-panel input.sl-prep-circle[type="checkbox"]:checked::before {
   border-color: var(--room-text);
   background: var(--room-text);
 }
 
-html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel input.sl-prep-circle[type="checkbox"]:checked::after {
+html:is([data-sl-phone],[data-sl-tablet]) .sl-prep-panel input.sl-prep-circle[type="checkbox"]:checked::after {
   grid-area: 1 / 1;
   place-self: center;
 }
@@ -320,4 +321,148 @@ html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel input.sl-prep-circle[ty
       margin-block: 16px;
     }
   }
+}
+
+/* The seventh mobile tab stays reachable even on narrow 320 px screens. */
+html[data-sl-phone] body.study-room-page .sl-phone-segments:has(> [href="#slPreparationPanel"]) {
+  grid-template-columns: repeat(7, minmax(44px, 1fr));
+  overflow-x: auto;
+  scrollbar-width: thin;
+  border-radius: 16px;
+}
+
+html[data-sl-phone] body.study-room-page .sl-phone-segments:has(> [href="#slPreparationPanel"]) > .sl-phone-segment {
+  min-height: 44px;
+}
+
+html[data-sl-phone] .sl-prep-panel {
+  min-width: 0;
+  background: var(--room-panel-bg, var(--ph-card));
+  border-color: var(--room-border);
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-head {
+  align-items: flex-start;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-emblems {
+  gap: 6px;
+  margin-block: 12px 8px;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-emblem {
+  height: 100%;
+  gap: 4px;
+  padding: 8px 4px;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-emblem svg {
+  width: min(42px, 100%);
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-emblem strong {
+  font-size: 1rem;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-emblem span {
+  font-size: .73rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+html[data-sl-phone] .sl-prep-mobile-subject-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin-block: 8px 12px;
+}
+
+html[data-sl-phone] .sl-prep-mobile-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: .8rem;
+  color: var(--room-muted);
+}
+
+html[data-sl-phone] .sl-prep-mobile-field:only-child {
+  grid-column: 1 / -1;
+}
+
+html[data-sl-phone] .sl-prep-mobile-field .room-field {
+  min-width: 0;
+  margin: 0;
+}
+
+html[data-sl-phone] .sl-prep-mobile-summary {
+  border-block: 1px solid var(--room-border);
+  margin-block: 10px;
+}
+
+html[data-sl-phone] .sl-prep-mobile-summary > summary {
+  align-content: center;
+  min-height: 44px;
+  padding-block: 6px;
+  font-size: .875rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+html[data-sl-phone] .sl-prep-panel :is(.sl-prep-detail, .sl-prep-comparison) {
+  padding: 9px;
+  min-width: 0;
+}
+
+html[data-sl-phone] .sl-prep-comparison-row {
+  grid-template-columns: minmax(0, 1fr) minmax(30px, .8fr) minmax(34px, auto);
+  gap: 6px;
+}
+
+html[data-sl-phone] .sl-prep-comparison-row span {
+  overflow-wrap: anywhere;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-compact-card {
+  padding: 8px;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-compact-head {
+  align-items: center;
+  gap: 4px;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-compact-card .sl-prep-row-actions {
+  gap: 1px;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-compact-entries {
+  padding-inline-start: 0;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-checkrow {
+  flex-wrap: wrap;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-checkrow label {
+  flex: 1 1 130px;
+  gap: 4px;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-checkrow .sl-prep-row-actions {
+  margin-inline-start: auto;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-inline-edit > .room-field {
+  flex-basis: 100%;
+}
+
+html[data-sl-phone] .sl-prep-panel .room-field {
+  scroll-margin-block-start: calc(var(--ph-header, 52px) + 56px);
+  scroll-margin-block-end: 68px;
+}
+
+html[data-sl-phone] .sl-prep-panel .sl-prep-completion-notice {
+  justify-self: stretch;
+  border-radius: 12px;
 }
