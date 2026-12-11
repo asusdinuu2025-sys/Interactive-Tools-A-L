@@ -9,11 +9,46 @@ const E=(tag,cls,txt)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(t
 const B=(txt,fn)=>{const b=E("button","sl-prep-button",txt);b.type="button";b.addEventListener("click",fn);return b;};
 const field=(caption,input)=>{const l=E("label","sl-prep-field");l.append(E("span","",caption),input);return l;};
 const canComplete=u=>[...u.subtopics,...u.questions].every(x=>x.done===true);
+// Original, quiet synthesized cues; no music files or network requests.
+const completionTones={
+ subtopics:[[660,0,.15]],
+ questions:[[660,0,.14],[880,.12,.18]],
+ lesson:[[523.25,0,.28],[659.25,.09,.30],[783.99,.18,.40]]
+};
+function completionCue(args,before,after){
+ if(args.p_done!==true)return null;
+ const locate=data=>data?.subjects?.find(s=>s.subject===args.p_subject)?.units?.[args.p_index];
+ const old=locate(before),next=locate(after);
+ if(!old||!next)return null;
+ if(args.p_action==="lesson_complete")return old.done!==true&&next.done===true?"lesson":null;
+ if(args.p_action!=="item_toggle"||!["subtopics","questions"].includes(args.p_kind))return null;
+ return old[args.p_kind]?.[args.p_item]?.done===false&&next[args.p_kind]?.[args.p_item]?.done===true?args.p_kind:null;
+}
+function playCompletion(ctx,cue){
+ if(ctx?.state!=="running"||!completionTones[cue])return;
+ const start=ctx.currentTime+.015,master=ctx.createGain();master.gain.value=.045;master.connect(ctx.destination);
+ let end=start;
+ for(const [frequency,offset,duration] of completionTones[cue]){
+  const time=start+offset,osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.type="sine";osc.frequency.value=frequency;
+  gain.gain.setValueAtTime(.0001,time);gain.gain.exponentialRampToValueAtTime(.7,time+.018);
+  gain.gain.exponentialRampToValueAtTime(.0001,time+duration);
+  osc.connect(gain);gain.connect(master);osc.start(time);osc.stop(time+duration+.01);
+  osc.onended=()=>{osc.disconnect();gain.disconnect();};end=Math.max(end,time+duration+.01);
+ }
+ // Disconnect after the final note; failure to play never affects saving.
+ w.setTimeout(()=>{try{master.disconnect();}catch(_){}},Math.ceil((end-start)*1000)+100);
+}
 function mount(progress){
  if(!progress||d.getElementById("slPreparationPanel"))return;
  const panel=E("section","room-panel sl-prep-panel");panel.id="slPreparationPanel";panel.hidden=true;progress.before(panel);
  const nav=d.querySelector(".sl-preparation-nav");
  let state=null,owner=null,mode="loading",selected=0,busy=false,version=0,last=0,dirty=false,openLesson=null,openKind=null;
+ const soundPreferences=new Map();let soundContext=null;
+ const soundKey=id=>"sl-preparation-sound:"+id;
+ const soundEnabled=id=>{if(!id)return false;if(soundPreferences.has(id))return soundPreferences.get(id);try{return w.localStorage.getItem(soundKey(id))==="on";}catch(_){return false;}};
+ function setSound(id,on){if(!id)return;soundPreferences.set(id,on);try{w.localStorage.setItem(soundKey(id),on?"on":"off");}catch(_){}if(!on&&soundContext?.state==="running")void soundContext.suspend().catch(()=>{});}
+ function unlockSound(){try{const Audio=w.AudioContext||w.webkitAudioContext;if(!Audio)return Promise.resolve(null);if(!soundContext||soundContext.state==="closed")soundContext=new Audio();const ctx=soundContext;return ctx.state==="running"?Promise.resolve(ctx):ctx.resume().then(()=>ctx,()=>null);}catch(_){return Promise.resolve(null);}}
  const protectedUser=()=>{const u=account()?.getUser?.();return u&&!u.is_anonymous?u.id:null;};
  const rpc=async(fn,args={})=>{const a=account();await a.ready;const before=protectedUser();if(!before)throw Error("Sign in required");const r=await a.client.rpc(fn,args);if(protectedUser()!==before)throw Error("Account changed");if(r.error)throw Error(r.error.message||"Request unavailable");return r.data;};
  function letter(score,color){
@@ -31,7 +66,9 @@ function mount(progress){
  function render(){
   if(!eligible()){panel.hidden=true;if(nav)nav.hidden=true;panel.replaceChildren();return;}
   panel.hidden=false;if(nav)nav.hidden=false;panel.replaceChildren();
-  const head=E("header","sl-prep-head"),copy=E("div");copy.append(E("h2","","3A Preparation"),E("p","sl-prep-muted","Your academic preparation, not predicted exam grades"));head.append(copy,E("span","sl-prep-plus","PLUS"));panel.append(head);
+  const head=E("header","sl-prep-head"),copy=E("div");copy.append(E("h2","","3A Preparation"),E("p","sl-prep-muted","Your academic preparation, not predicted exam grades"));const headActions=E("div","sl-prep-head-actions");
+  if(mode==="active"&&owner){const on=soundEnabled(owner),toggle=B(on?"Sound on":"Sound off",()=>{if(busy)return;const next=!soundEnabled(owner);setSound(owner,next);if(next)void unlockSound();render();});toggle.classList.add("sl-prep-sound-toggle");toggle.setAttribute("aria-pressed",String(on));toggle.setAttribute("aria-label","Preparation completion sounds");toggle.title=on?"Mute completion sounds":"Enable completion sounds";headActions.append(toggle);}
+  headActions.append(E("span","sl-prep-plus","PLUS"));head.append(copy,headActions);panel.append(head);
   const locked=mode==="locked";
   const view=locked?lockedView():state;
   if(!locked&&(mode!=="active"||!view)){
@@ -136,14 +173,17 @@ function mount(progress){
  }
  async function write(fn,args){
   if(busy||mode!=="active"||!eligible())return;
-  busy=true;const id=owner,token=++version;
+  busy=true;const id=owner,token=++version,before=state;
+  const audioReady=fn==="studylab_preparation_change"&&args.p_done===true&&soundEnabled(id)?unlockSound():null;
   const controls=[...panel.querySelectorAll("button,input,select,textarea")];controls.forEach(control=>control.disabled=true);panel.setAttribute("aria-busy","true");
   try{
    const data=await rpc(fn,args);
    if(owner===id&&protectedUser()===id&&token===version&&eligible()){
     if(!Array.isArray(data?.subjects))throw Error("Invalid preparation response");
     if(args.p_action==="lesson_add"){openLesson=null;openKind=null;}
+    const cue=completionCue(args,before,data);
     busy=false;state=data;dirty=false;render();
+    if(cue&&audioReady)void audioReady.then(ctx=>{if(ctx&&owner===id&&protectedUser()===id&&mode==="active"&&eligible()&&!d.hidden&&soundEnabled(id)){try{playCompletion(ctx,cue);}catch(_){}}}).catch(()=>{});
    }
   }catch(e){
    if(owner===id&&protectedUser()===id&&token===version&&eligible()){
