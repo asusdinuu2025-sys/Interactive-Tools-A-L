@@ -105,7 +105,7 @@ function mount(progress){
       const itemRow=E("div","sl-prep-checkrow");itemRow.classList.toggle("is-completed",Boolean(item.done));
       const check=E("input","sl-prep-circle");check.type="checkbox";check.checked=Boolean(item.done);check.disabled=busy;check.onchange=()=>change(s,i,"item_toggle",kind,k,null,check.checked);
       const l=E("label"),text=E("span","sl-prep-item-text");text.append(E("span","sl-prep-item-name",item.title));if(item.done)text.append(E("small","sl-prep-completed-label","Completed"));l.append(check,text);
-      const actions=E("div","sl-prep-row-actions"),rename=B("✎",()=>editName(itemRow,item.title,v=>change(s,i,"item_rename",kind,k,v))),remove=B("×",()=>{if(w.confirm("Remove this checklist entry?"))change(s,i,"item_remove",kind,k);});
+      const actions=E("div","sl-prep-row-actions"),rename=B("✎",()=>editName(itemRow,item.title,v=>change(s,i,"item_rename",kind,k,v))),remove=B("×",()=>change(s,i,"item_remove",kind,k));
       rename.classList.add("sl-prep-icon-button");remove.classList.add("sl-prep-icon-button");rename.setAttribute("aria-label","Edit "+item.title);remove.setAttribute("aria-label","Remove "+item.title);actions.append(rename,remove);itemRow.append(l,actions);section.append(itemRow);
      }
      const form=E("div","sl-prep-entry"),input=E("input","room-field");input.placeholder=placeholder;input.maxLength=180;input.setAttribute("aria-label",placeholder);input.addEventListener("input",()=>dirty=true);
