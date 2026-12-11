@@ -1,5 +1,7 @@
 /* 3A Preparation is available in the shared wide-screen and tablet Study Room. */
 .sl-prep-panel,.sl-preparation-nav{display:none!important}
+/* The narrow Study Room rail gives its links an !important display rule. */
+html[data-sl-layout] .room-layout.sl-room-shell .sl-room-nav > .sl-preparation-nav[hidden]{display:none!important}
 html:is([data-sl-layout="desktop"],[data-sl-layout="laptop"],[data-sl-layout="tablet"]):not([data-sl-phone]) .sl-prep-panel:not([hidden]){display:block!important;color:var(--room-text);scroll-margin-top:100px}
 html:is([data-sl-layout="desktop"],[data-sl-layout="laptop"],[data-sl-layout="tablet"]):not([data-sl-phone]) .sl-preparation-nav:not([hidden]){display:flex!important}
 .sl-prep-panel *{box-sizing:border-box}
