@@ -46,7 +46,7 @@ function mount(progress){
  let state=null,owner=null,mode="loading",selected=0,busy=false,version=0,last=0,dirty=false,openLesson=null,openKind=null;
  const soundPreferences=new Map();let soundContext=null;
  const soundKey=id=>"sl-preparation-sound:"+id;
- const soundEnabled=id=>{if(!id)return false;if(soundPreferences.has(id))return soundPreferences.get(id);try{return w.localStorage.getItem(soundKey(id))==="on";}catch(_){return false;}};
+ const soundEnabled=id=>{if(!id)return false;if(soundPreferences.has(id))return soundPreferences.get(id);try{return w.localStorage.getItem(soundKey(id))!=="off";}catch(_){return true;}};
  function setSound(id,on){if(!id)return;soundPreferences.set(id,on);try{w.localStorage.setItem(soundKey(id),on?"on":"off");}catch(_){}if(!on&&soundContext?.state==="running")void soundContext.suspend().catch(()=>{});}
  function unlockSound(){try{const Audio=w.AudioContext||w.webkitAudioContext;if(!Audio)return Promise.resolve(null);if(!soundContext||soundContext.state==="closed")soundContext=new Audio();const ctx=soundContext;return ctx.state==="running"?Promise.resolve(ctx):ctx.resume().then(()=>ctx,()=>null);}catch(_){return Promise.resolve(null);}}
  const protectedUser=()=>{const u=account()?.getUser?.();return u&&!u.is_anonymous?u.id:null;};
@@ -134,7 +134,7 @@ function mount(progress){
     const mini=E("div","sl-prep-compact-section"),row=E("div","sl-prep-compact-line");
     const toggle=B("",()=>{if(busy)return;openKind=expanded?null:kind;openLesson=expanded?null:i;dirty=false;render();});
     toggle.className="sl-prep-compact-toggle";toggle.setAttribute("aria-expanded",String(expanded));toggle.append(E("span","sl-prep-mini-circle",entries.length&&count===entries.length?"✓":""),E("span","",label),E("small","sl-prep-muted",count+" / "+entries.length));
-    const add=B(expanded?"−":"+",()=>{if(busy)return;openLesson=expanded?null:i;openKind=expanded?null:kind;dirty=false;render();if(!expanded)panel.querySelector(".sl-prep-compact-section.is-open .sl-prep-entry input")?.focus();});add.classList.add("sl-prep-icon-button");add.setAttribute("aria-expanded",String(expanded));add.setAttribute("aria-label",(expanded?"Close ":"Add ")+label.toLowerCase());add.title=(expanded?"Close ":"Add ")+label.toLowerCase();
+    const add=B("",()=>{if(busy)return;openLesson=expanded?null:i;openKind=expanded?null:kind;dirty=false;render();if(!expanded)panel.querySelector(".sl-prep-compact-section.is-open .sl-prep-entry input")?.focus();});add.classList.add("sl-prep-icon-button");add.innerHTML=expanded?'<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>':'<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';add.setAttribute("aria-expanded",String(expanded));add.setAttribute("aria-label",(expanded?"Collapse ":"Expand ")+label.toLowerCase());add.title=(expanded?"Collapse ":"Expand ")+label.toLowerCase();
     row.append(toggle,add);mini.append(row);
     if(expanded){
      mini.classList.add("is-open");const section=E("div","sl-prep-compact-entries");
