@@ -64,7 +64,7 @@ assert.match(hardening,/revoke truncate, trigger, references on public\.studylab
 assert.match(hardening,/grant update \(reaction\) on public\.studylab_chat_reactions/);
 
 for(const page of [home,room]){
-  assert.match(page,/chat\.css\?v=pr102-attachment-menu-v3/);
+  assert.match(page,/<link\b(?=[^>]*\brel\s*=\s*["']stylesheet["'])[^>]*\bhref\s*=\s*["']assets\/css\/chat\.css\?(?:v=[\w.-]+(?:&(?:amp;)?rev=[a-f0-9]{16})?|rev=[a-f0-9]{16})["']/i, "Expected a versioned Chat stylesheet link");
   assert.match(page,/chat\.js\?v=guardian-live-v1/);
   assert.ok(page.indexOf("studylab-profile-view.js")<page.indexOf("chat.js"),
     "Chat must load after shared profile viewer");

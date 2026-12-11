@@ -106,7 +106,7 @@ assert.doesNotMatch(moderators,/delete from public\.studylab_social_posts/i);
 
 for(const html of [home,room]){
   assert.match(html,/chat\.js\?v=guardian-live-v1/);
-  assert.match(html,/chat\.css\?v=pr102-attachment-menu-v3/);
+  assert.match(html,/<link\b(?=[^>]*\brel\s*=\s*["']stylesheet["'])[^>]*\bhref\s*=\s*["']assets\/css\/chat\.css\?(?:v=[\w.-]+(?:&(?:amp;)?rev=[a-f0-9]{16})?|rev=[a-f0-9]{16})["']/i, "Expected a versioned Chat stylesheet link");
   assert.match(html,/studylab-avatar\.js\?v=20261116-manual-crop-v1/);
 }
 assert.match(home,/studylab-social\.js\?v=guardian-live-v1/);
