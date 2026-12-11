@@ -127,3 +127,10 @@ button.sl-prep-emblem{cursor:pointer}button.sl-prep-emblem[aria-pressed=true]{bo
 .sl-prep-panel .sl-prep-inline-edit>.sl-prep-button{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;height:32px!important;min-height:32px!important;min-width:0;padding:0 10px!important;margin:0!important;border-radius:8px;font-size:.78rem!important;font-weight:600;line-height:1.1;white-space:nowrap;box-sizing:border-box}
 .sl-prep-panel .sl-prep-inline-edit>.sl-prep-button:first-of-type{border-color:var(--room-accent);color:var(--room-accent)}
 .sl-prep-panel .sl-prep-inline-edit>.sl-prep-button:last-of-type{color:var(--room-muted)}
+
+/* While editing an entry, only its compact inline form supplies edit actions. */
+.sl-prep-panel .sl-prep-checkrow.sl-prep-editing>.sl-prep-row-actions{display:none!important}
+.sl-prep-panel .sl-prep-checkrow.sl-prep-editing{flex-wrap:wrap;align-items:center}
+.sl-prep-panel .sl-prep-checkrow.sl-prep-editing>.sl-prep-inline-edit{flex:1 0 100%;margin:0;max-width:620px}
+.sl-prep-panel .sl-prep-inline-edit>.room-field,.sl-prep-panel .sl-prep-inline-edit>.sl-prep-button{height:32px!important;min-height:32px!important;max-height:32px!important;box-sizing:border-box;align-self:center;margin:0!important}
+.sl-prep-panel .sl-prep-inline-edit>.sl-prep-button{padding:0 10px!important;display:inline-flex;align-items:center;justify-content:center;line-height:1!important;flex-shrink:0}

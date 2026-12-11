@@ -26,7 +26,7 @@ function completionCue(args,before,after){
 }
 function playCompletion(ctx,cue){
  if(ctx?.state!=="running"||!completionTones[cue])return;
- const start=ctx.currentTime+.015,master=ctx.createGain();master.gain.value=.045;master.connect(ctx.destination);
+ const start=ctx.currentTime+.015,master=ctx.createGain();master.gain.value=.12;master.connect(ctx.destination);
  let end=start;
  for(const [frequency,offset,duration] of completionTones[cue]){
   const time=start+offset,osc=ctx.createOscillator(),gain=ctx.createGain();
@@ -161,7 +161,7 @@ function mount(progress){
   const form=E("div","sl-prep-entry sl-prep-inline-edit"),input=E("input","room-field");input.value=value;input.maxLength=180;input.setAttribute("aria-label","Edit name");input.addEventListener("input",()=>dirty=true);
   const commit=()=>{const v=input.value.trim();if(v)save(v);};
   input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();commit();}});
-  form.append(input,B("Save",commit),B("Cancel",()=>{form.remove();dirty=false;if(cancel)cancel();}));parent.append(form);if(focus)input.focus();
+  form.append(input,B("Save",commit),B("Cancel",()=>{form.remove();parent.classList.remove("sl-prep-editing");dirty=false;if(cancel)cancel();}));parent.classList.add("sl-prep-editing");parent.append(form);if(focus)input.focus();
  }
  function selectSubject(i,value){
   selected=i;openLesson=null;openKind=null;
