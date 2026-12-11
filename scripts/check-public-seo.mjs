@@ -3,7 +3,7 @@ import {readFileSync,existsSync} from 'node:fs';
 const read = p => readFileSync(p,'utf8');
 const origin='https://studylablk.com/';
 const sitemap=read('sitemap.xml');
-const pages=['login.html','social.html','plus.html','pricing.html','simulations.html','install.html','study-room-guide.html','exam-hub.html','lesson-packs.html'];
+const pages=['login.html','social.html','plus.html','pricing.html','terms.html','refund.html','privacy.html','simulations.html','install.html','study-room-guide.html','exam-hub.html','lesson-packs.html'];
 const home=read('index.html');
 for(const page of pages){
   const html=read(page);
@@ -12,7 +12,7 @@ for(const page of pages){
   assert.ok(html.includes(origin+page),page+' missing canonical URL');
   assert.ok(!/<meta[^>]*name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(html),page+' noindex');
   assert.ok(/<title>[^<]+<\/title>/i.test(html),page+' missing title');
-  if(['login.html','social.html','plus.html','pricing.html','simulations.html','install.html','study-room-guide.html'].includes(page)){
+  if(['login.html','social.html','plus.html','pricing.html','terms.html','refund.html','privacy.html','simulations.html','install.html','study-room-guide.html'].includes(page)){
     for(const [,href] of html.matchAll(/<a\b[^>]*href="(\/[^"#?]+)(?:[?#][^"]*)?"/gi)){
       assert.ok(existsSync(decodeURIComponent(href.slice(1))),page+' broken local link: '+href);
     }
@@ -53,6 +53,11 @@ for (const page of ['exam-hub.html', 'install.html', 'lesson-packs.html', 'plus.
     page + ' missing preferred preview image');
 }
 const pricing=read('pricing.html');
+for(const page of ['terms.html','refund.html','privacy.html']){
+  assert.ok(pricing.includes('href="/'+page+'"'),page+' absent from public pricing');
+  assert.match(read(page),/Proposed policy for review/);
+  assert.ok(!/studylab-account\.js|payhere-test|<form\b/i.test(read(page)),page+' must be public and informational');
+}
 for(const [months,amount] of [[1,199],[3,499],[12,1799]]){
   assert.match(read('assets/js/studylab-plus.js'),new RegExp('months:'+months+',price:'+amount+','));
   assert.ok(pricing.includes('data-months="'+months+'" data-price="'+amount+'"'), 'Public membership price mismatch');
