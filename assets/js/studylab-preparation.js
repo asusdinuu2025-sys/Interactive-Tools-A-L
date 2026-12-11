@@ -26,7 +26,7 @@ function mount(progress){
  // Public, non-personal feature illustration. No account preparation RPC for Free.
  function lockedView(){
   const catalogue=w.StudyLabPreparationCatalog||{};
-  return {stream:"Physical Science",subjects:["Combined Mathematics","Physics","Chemistry"].map((subject,i)=>({subject,configured:true,custom:false,score:[0,0,0][i],minutes:0,tasks_done:0,tasks_total:0,components:[0,0,0,0,0],units:(catalogue[subject]||[]).map(u=>({...u,done:false,subtopics:[],questions:[]}))}))};
+  return {stream:"Physical Science",subjects:["Combined Mathematics","Physics","Chemistry"].map((subject,i)=>({subject,configured:true,custom:false,score:[70,52,34][i],minutes:0,tasks_done:0,tasks_total:0,components:[0,0,0,0,0],units:(catalogue[subject]||[]).map((u,k)=>({...u,done:false,subtopics:i===1&&k===0?[{title:"Example subtopic",done:false}]:[],questions:i===1&&k===0?[{title:"Example past-paper question",done:false}]:[]}))}))};
  }
  function render(){
   if(!eligible()){panel.hidden=true;if(nav)nav.hidden=true;panel.replaceChildren();return;}
@@ -55,7 +55,7 @@ function mount(progress){
     const save=B(s.subject?"Edit subject":"Add subject",()=>{const v=input.value.trim();if(!v||view.subjects.some((x,k)=>k!==i&&x.subject?.toLowerCase()===v.toLowerCase())){input.setCustomValidity("Enter a different subject name");input.reportValidity();return;}input.setCustomValidity("");dirty=false;selectSubject(i,v);});wrap.append(input,save);
    }else if(i===2){
     const opt=E("select","room-field");opt.setAttribute("aria-label","Choose third subject");opt.add(new Option("Choose third subject",""));const options=view.stream==="Physical Science"?["Chemistry","Information & Communication Technology (ICT)"]:["Physics","Agricultural Science"];
-    for(const value of options)opt.add(new Option(name(value),value));opt.value=s.subject||"";opt.disabled=busy;opt.onchange=()=>{if(opt.value)selectSubject(i,opt.value);};wrap.append(opt,B("Edit subject",()=>{if(typeof opt.showPicker==="function"){try{opt.showPicker();return;}catch(_){}}opt.focus();}));
+    for(const value of options)opt.add(new Option(name(value),value));opt.value=s.subject||"";opt.disabled=busy;opt.onchange=()=>{if(opt.value)selectSubject(i,opt.value);};wrap.append(opt,B(locked?"Add / edit subject":"Edit subject",()=>{if(typeof opt.showPicker==="function"){try{opt.showPicker();return;}catch(_){}}opt.focus();}));
    }
    emblems.append(wrap);
   });content.append(E("p","sl-prep-muted",locked?"Example subject combination · Your profile determines your subjects with Plus.":view.stream+" · Stream from profile. Third subject suggested only when confirmed study records identify one option."),emblems);
