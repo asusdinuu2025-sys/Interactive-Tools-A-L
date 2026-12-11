@@ -35,6 +35,21 @@ button.sl-prep-emblem{cursor:pointer}button.sl-prep-emblem[aria-pressed=true]{bo
 .sl-prep-lesson-title{flex:1;min-width:0;overflow-wrap:anywhere}
 .sl-prep-lesson-title strong,.sl-prep-lesson-title small{display:block}
 .sl-prep-lesson-title small{font-size:.76rem;color:var(--room-muted);margin-top:4px}
+
+/* Apply the same Sinhala-capable font stack to syllabus and custom text. */
+.sl-prep-panel .sl-prep-lesson-title,
+.sl-prep-panel .sl-prep-item-name,
+.sl-prep-panel .sl-prep-entry > .room-field {
+  font-family: "Nirmala Text", "Nirmala UI", "Noto Sans Sinhala", "Segoe UI", sans-serif;
+}
+
+.sl-prep-panel .sl-prep-topic-name {
+  font-weight: 700;
+}
+
+.sl-prep-panel .sl-prep-item-name {
+  font-weight: 400;
+}
 .sl-prep-lesson-chevron{font-size:1.3rem;flex:none}
 .sl-prep-lesson[open] .sl-prep-lesson-chevron{transform:rotate(90deg)}
 .sl-prep-lesson-body{padding:14px;display:grid;gap:12px;border-top:1px solid var(--room-border)}
