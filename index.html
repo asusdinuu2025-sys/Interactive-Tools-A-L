@@ -211,7 +211,7 @@ html[data-sl-first-paint-pending] :is(#studyLabHomeLayout,.room-page) {
   border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;
 }
 html[data-theme="light"] #sl-first-paint-retry {background:#fff;color:#17243c;}
-html[data-sl-first-paint-delayed] #sl-boot-loader {visibility:hidden;pointer-events:none;}
+html[data-sl-first-paint-pending][data-sl-first-paint-delayed] #sl-boot-loader {visibility:hidden;pointer-events:none;}
 </style>
 <script>/* Inlined in the page head: apply theme and select the correct StudyLab loading scene. */
 (function () {

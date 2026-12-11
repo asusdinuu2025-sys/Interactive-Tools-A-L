@@ -176,6 +176,7 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
   // account network. No minimum animation time; slow styles cannot flash old UI.
   {
     const h=harness();h.w.sessionStorage.setItem('studylab-first-entry-in-tab-v2','1');
+    h.w.document.querySelector('link[rel="stylesheet"]').remove();
     let ready;h.w.StudyLabLayoutReady=new Promise(resolve=>{ready=resolve;});
     h.w.StudyLabContentReady=new Promise(()=>{});
     h.w.eval(read('assets/js/page-boot.js'));h.w.eval(read('assets/js/page-first-paint.js'));
@@ -195,7 +196,8 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     assert(!root.hasAttribute('data-sl-first-paint-pending'),'reveal after layout and stylesheet readiness');
     assert(!root.classList.contains('sl-booting'));assert(root.classList.contains('sl-page-ready'));
     h.dom.window.close();
-    const fresh=harness();fresh.w.StudyLabLayoutReady=Promise.resolve('ready');
+    const fresh=harness();fresh.w.document.querySelector('link[rel="stylesheet"]').remove();
+    fresh.w.StudyLabLayoutReady=Promise.resolve('ready');
     fresh.w.eval(read('assets/js/page-boot.js'));fresh.w.eval(read('assets/js/page-first-paint.js'));
     const loader=fresh.w.document.createElement('div');loader.id='studylabLoader';fresh.w.document.body.append(loader);
     fresh.w.document.dispatchEvent(new fresh.w.Event('DOMContentLoaded'));await flush();fresh.frame();
