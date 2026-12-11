@@ -134,3 +134,8 @@ button.sl-prep-emblem{cursor:pointer}button.sl-prep-emblem[aria-pressed=true]{bo
 .sl-prep-panel .sl-prep-checkrow.sl-prep-editing>.sl-prep-inline-edit{flex:1 0 100%;margin:0;max-width:620px}
 .sl-prep-panel .sl-prep-inline-edit>.room-field,.sl-prep-panel .sl-prep-inline-edit>.sl-prep-button{height:32px!important;min-height:32px!important;max-height:32px!important;box-sizing:border-box;align-self:center;margin:0!important}
 .sl-prep-panel .sl-prep-inline-edit>.sl-prep-button{padding:0 10px!important;display:inline-flex;align-items:center;justify-content:center;line-height:1!important;flex-shrink:0}
+
+/* Minimal, borderless section chevrons; retain the existing hit area and focus ring. */
+.sl-prep-panel .sl-prep-compact-line > .sl-prep-icon-button[aria-expanded]{border:0!important;background:transparent!important;box-shadow:none!important;color:var(--room-muted);transition:background-color .15s,color .15s}
+.sl-prep-panel .sl-prep-compact-line > .sl-prep-icon-button[aria-expanded]:hover:not(:disabled){background:var(--room-card)!important;color:var(--room-text)}
+.sl-prep-panel .sl-prep-compact-line > .sl-prep-icon-button[aria-expanded]:focus-visible{outline:2px solid var(--room-accent);outline-offset:2px}
