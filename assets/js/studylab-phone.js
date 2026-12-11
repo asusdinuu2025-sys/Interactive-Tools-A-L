@@ -82,7 +82,7 @@
   };
   const route = () => location.hash.slice(1);
   const roomHref = 'study-room.html?completeProfile=1&returnTo=%2Fstudy-room.html';
-  const roomSections = new Set(['timerSection','phone-attendance','slLocalStudyAnalytics','slStudyWorkspace','leaderboardSection','slStreakPanel']);
+  const roomSections = new Set(['timerSection','phone-attendance','slLocalStudyAnalytics','slStudyWorkspace','leaderboardSection','slStreakPanel','slPreparationPanel']);
   let embeddedRoom = false;
   let frameTimerState = null;
   try { embeddedRoom = Boolean(room && window.parent !== window && window.parent.location.origin === location.origin && new URLSearchParams(location.search).get('phoneEmbed') === '1'); } catch (_) {}
@@ -991,6 +991,13 @@
               }
             };
             frameWindow.addEventListener('studylab:study-room-timer', updateSnapshot);
+            frameWindow.addEventListener('studylab:pet-action', event => {
+              const kind = event.detail?.kind;
+              if (frame !== node || frameUser !== account?.getUser?.()?.id ||
+                  root.dataset.slPhoneView !== 'room' || typeof kind !== 'string' ||
+                  !kind.startsWith('preparation-')) return;
+              window.dispatchEvent(new CustomEvent('studylab:pet-action', {detail: {kind}}));
+            });
             updateSnapshot();
             frameReady = true; node.hidden = false; roomWait.hidden = true; selectFrameSection();
           } catch (_) {
@@ -1222,7 +1229,8 @@
     const sectionNav = make('nav', {class: 'sl-phone-segments', 'aria-label': 'Study Room sections'});
     const panels = [
       ['timerSection', 'Timer'], ['slStudyWorkspace', 'Tasks'], ['phone-attendance', 'People'],
-      ['leaderboardSection', 'Ranks'], ['slStreakPanel', 'Progress'], ['slLocalStudyAnalytics', 'Reports']
+      ['leaderboardSection', 'Ranks'], ['slStreakPanel', 'Progress'], ['slLocalStudyAnalytics', 'Reports'],
+      ['slPreparationPanel', '3A Prep']
     ];
     for (const [id, label] of panels) sectionNav.append(link(label, '#' + id, 'sl-phone-segment'));
     rail?.remove();
@@ -1415,8 +1423,13 @@
         if (node) node.toggleAttribute('data-sl-phone-inactive', id !== next);
       }
       for (const node of sectionNav.children) {
-        if (node.hash === '#' + next) node.setAttribute('aria-current', 'location');
-        else node.removeAttribute('aria-current');
+        if (node.hash === '#' + next) {
+          node.setAttribute('aria-current', 'location');
+          const left = node.offsetLeft;
+          const right = left + node.offsetWidth;
+          if (left < sectionNav.scrollLeft) sectionNav.scrollLeft = left;
+          else if (right > sectionNav.scrollLeft + sectionNav.clientWidth) sectionNav.scrollLeft = right - sectionNav.clientWidth;
+        } else node.removeAttribute('aria-current');
       }
       if (selectedView && selectedView !== view) {
         const restore=previousCollection&&view==='slStreakPanel';
@@ -1432,8 +1445,10 @@
       selectedView=view;
       shortcuts.hidden = next !== 'timerSection';
       placeAttendance(next);
+      const openedPreparation = selected !== next && next === 'slPreparationPanel';
       selected = next;
       paintMini();
+      if (openedPreparation) window.dispatchEvent(new Event('studylab:preparation-open'));
     }
     function switchRoomSection(event) {
       const destination = event.target.closest('a[href^="#"]');
