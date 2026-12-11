@@ -83,5 +83,27 @@ function dom(html){
   assert.equal(active?.dataset.navId,"other-al-resources",
     "Sidebar must highlight Other A/L Resources once it fills the visible screen");
   sidebarScene.window.close();
-  console.log("PASS: 2027/2028 profile countdown + accurate sidebar visible section.");
+  // Portrait tablet rails keep the original membership buttons docked, without
+  // duplicate handlers. Rotate at the same rail breakpoint to verify restoration.
+  const tablet=dom(js("index.html").match(/<body>([\s\S]+)<\/body>/)[1]);
+  const t=tablet.window, doc=t.document;
+  doc.documentElement.setAttribute("data-sl-tablet","true");
+  const orientationListeners=[];
+  let portrait=true;
+  t.matchMedia=query=>({
+    get matches(){return query.includes("orientation: portrait")?portrait:query.includes("min-width: 800px");},
+    addEventListener(type,fn){if(query.includes("orientation: portrait")&&type==="change")orientationListeners.push(fn);}
+  });
+  const buttons=[doc.querySelector("[data-sidebar-plus]"),doc.querySelector("[data-advertiser-launch]")];
+  const footer=doc.querySelector(".sl-home-membership-tools");
+  t.eval(js("assets/js/home-sidebar.js"));
+  const dock=doc.querySelector(".sl-home-quick-actions");
+  assert.ok(buttons.every(button=>dock.contains(button)),"Collapsed portrait tablet must dock both original membership controls");
+  portrait=false;orientationListeners.forEach(fn=>fn());
+  assert.ok(buttons.every(button=>footer.contains(button)),"Compact landscape retains original footer placement");
+  portrait=true;orientationListeners.forEach(fn=>fn());
+  assert.ok(buttons.every(button=>dock.contains(button)),"Rotating back restores portrait docking without duplicate buttons");
+  for(const selector of ["[data-sidebar-plus]","[data-advertiser-launch]"])assert.equal(doc.querySelectorAll(selector).length,1);
+  tablet.window.close();
+  console.log("PASS: 2027/2028 profile countdown + accurate sidebar visible section + portrait tablet membership docking.");
 })().catch(e=>{console.error(e);process.exitCode=1});

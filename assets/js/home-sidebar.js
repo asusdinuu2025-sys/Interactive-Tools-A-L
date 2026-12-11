@@ -53,6 +53,7 @@
   }
   dockItems.forEach(rememberPosition);
   const desktopDock = window.matchMedia("(min-width: 1180px)");
+  const portraitTablet = window.matchMedia("(orientation: portrait)");
   const footer = document.querySelector(".site-footer");
   function syncQuickActionDock(expanded = false) {
     const focused = document.activeElement;
@@ -68,7 +69,9 @@
         if (label === "Suggest" && button.lastElementChild) button.lastElementChild.textContent = label;
         ordered.push(button);
       });
-      if (desktopDock.matches || expanded) ordered.push(...planActions);
+      // Keep membership tools in the collapsed, scrollable portrait tablet rail.
+      // A closed drawer and the landscape layout retain their previous behavior.
+      if (desktopDock.matches || expanded || (presentation === "rail" && portraitTablet.matches)) ordered.push(...planActions);
     } else {
       if (desktopDock.matches || expanded) ordered.push(...dockItems);
       for (const [button, original] of dockPlaceholders) {
@@ -243,6 +246,7 @@
   document.addEventListener("pointerdown",event=>{
     if(compactExpanded&&!sidebar.contains(event.target))closeResponsiveNavigation();
   });
+  portraitTablet.addEventListener?.("change",()=>syncPresentation(true));
   desktopDock.addEventListener?.("change",syncPresentation);
   compactRail.addEventListener?.("change",syncPresentation);
   shortTouch.addEventListener?.("change",syncPresentation);
