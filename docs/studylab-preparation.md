@@ -7,3 +7,6 @@ Score 40% completed lessons, 25% revision freshness (30 days), 20% completed pas
 
 ## Locked layout and topic editing
 Free/guest displays a static, inert feature illustration with no account records; overlay links to /pricing.html#plus-plans. Native circular checkboxes remain keyboard accessible for Plus. Editable topic aliases preserve base titles and IDs. Custom topics appended after base lessons do not inflate base syllabus coverage, revision or practice scores; for Other subjects custom lessons define the personal plan. Subtopic and question edits preserve completion state. Third subject or Other subject names can be changed, compulsory subjects remain profile-derived. New additive migration applied and rollback tests passed for Plus append/rename, score integrity and Free denial. No billing changes. Preview browser rendering not yet independently verified.
+
+## Compact lesson cards
+Lesson header has a circular completion checkbox (lock for Free), with compact Subtopics and Past-paper questions rows that open one small inline editor at a time. The elective dropdown is the only elective selector. When no explicit choice is saved, the eligible elective with the highest confirmed study seconds is suggested automatically; ties and no records remain unset. A manual choice always wins. No changes to score weights, saved completion, or billing.
