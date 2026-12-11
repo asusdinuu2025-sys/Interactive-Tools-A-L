@@ -8,7 +8,9 @@ const name=s=>s==="Information & Communication Technology (ICT)"?"ICT":s==="Comb
 const E=(tag,cls,txt)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
 const B=(txt,fn)=>{const b=E("button","sl-prep-button",txt);b.type="button";b.addEventListener("click",fn);return b;};
 const field=(caption,input)=>{const l=E("label","sl-prep-field");l.append(E("span","",caption),input);return l;};
-const isDemo=/^deploy-preview-\d+--studylablk\.netlify\.app$/i.test(w.location.hostname)&&new URLSearchParams(w.location.search).get("prepDemo")==="1";
+// Isolated sample data on deploy previews; production never enters demo mode.
+const isPreview=/^deploy-preview-\d+--studylablk\.netlify\.app$/i.test(w.location.hostname);
+const isDemo=isPreview&&new URLSearchParams(w.location.search).get("prepDemo")!=="0";
 const demoSubject=(subject,i)=>({subject,configured:true,score:0,components:[0,0,0,0,0],minutes:[90,125,45][i],weekly_minutes:150,tasks_done:[2,3,1][i],tasks_total:4,revision:1,units:[
  {title:"Example unit 1",weight:20,done:true,reviewAge:2,practiceAge:3,reviewed:"2 days ago (demo)",mark:80},
  {title:"Example unit 2",weight:30,done:i!==2,reviewAge:i===1?1:8,practiceAge:5,reviewed:i===2?null:i===1?"1 day ago (demo)":"8 days ago (demo)",mark:i===2?null:72},
@@ -50,7 +52,7 @@ function mount(progress){
   const head=E("header","sl-prep-head"),copy=E("div");copy.append(E("h2","","3A Preparation"),E("p","sl-prep-muted","Your academic preparation, not predicted exam grades"));head.append(copy,E("span","sl-prep-plus","PLUS"));panel.append(head);
   if(isDemo){const controls=E("div","sl-prep-toolbar");controls.append(E("span","sl-prep-muted","Preview only · sample records"),B(demoPlus?"Show Free preview":"Show Plus preview",()=>{demoPlus=!demoPlus;mode=demoPlus?"active":"locked";render();}));if(demoPlus){controls.append(B("Simulate 7 days without new records",()=>{for(const s of sampleRecords.values()){for(const u of s.units){if(u.reviewed){u.reviewAge+=7;u.reviewed=u.reviewAge+" days ago (demo)";}if(u.mark!=null)u.practiceAge+=7;}s.minutes=0;s.tasks_done=0;s.tasks_total=0;}state=demoState();render();}),B("Reset sample",()=>{sampleRecords.clear();state=demoState();selected=0;render();}));}panel.append(controls);}
   if(mode==="locked"){panel.append(locked());return;}
-  if(mode!=="active"||!state){panel.append(E("p","sl-prep-muted",mode==="error"?"Preparation records are unavailable. Your saved records are unchanged.":"Loading preparation…"));if(mode==="error")panel.append(B("Retry",()=>refresh(true)));return;}
+  if(mode!=="active"||!state){panel.append(E("p","sl-prep-muted",mode==="error"?(isPreview?"Real-account preparation is unavailable. Use the isolated sample preview to test the design.":"Preparation records are unavailable. Your saved records are unchanged."):"Loading preparation…"));if(mode==="error"){panel.append(B("Retry",()=>refresh(true)));if(isPreview)panel.append(B("Open sample preview",()=>{const url=new URL(w.location.href);url.searchParams.set("prepDemo","1");w.location.assign(url.href);}));}return;}
   if(isDemo){const stream=E("select","room-field");for(const s of ["Physical Science","Biological Science"])stream.add(new Option(s,s));stream.value=demoStream;stream.onchange=()=>{demoStream=stream.value;demoOption=demoStream==="Physical Science"?"Chemistry":"Physics";state=demoState();selected=0;render();};panel.append(field("Demo academic stream",stream));}
   if(state.subjects.length!==3){panel.append(E("p","sl-prep-muted","The supported Physical Science and Biological Science combinations are loaded from your profile. Update your profile if appropriate."));return;}
   const opt=E("select","room-field");const options=state.stream==="Physical Science"?["Chemistry","Information & Communication Technology (ICT)"]:["Physics","Agricultural Science"];
@@ -86,10 +88,12 @@ function mount(progress){
   panel.append(detail,E("p","sl-prep-muted","Private Plus tracking · No XP or payment bonuses · No daily streak requirement · Missing evidence contributes zero, not a predicted exam result."));
  }
  function record(s,i,action,value){if(isDemo){const u=s.units[i];if(action==="complete")u.done=!!value;if(action==="review"){u.reviewed="Today (demo)";u.reviewAge=0;}if(action==="practice"){u.mark=value;u.practiceAge=0;}if(action==="weekly_target"){if(!Number.isInteger(value)||value<0||value>600)return;s.weekly_minutes=value;}calculateDemo(s);dirty=false;render();return;}void write("studylab_preparation_record",{p_subject:s.subject,p_revision:s.revision,p_index:i,p_action:action,p_value:value});}
- async function write(fn,args){if(busy||mode!=="active"||!eligible()||isDemo)return;busy=true;const id=owner;try{const data=await rpc(fn,args);if(owner===id&&protectedUser()===id){state=data;dirty=false;render();}}catch(e){if(owner===id){const msg=E("p","sl-prep-muted",e.message);msg.setAttribute("role","alert");panel.prepend(msg);}}finally{busy=false;}}
+ async function write(fn,args){if(busy||mode!=="active"||!eligible()||isDemo)return;busy=true;const id=owner;version++;try{const data=await rpc(fn,args);busy=false;if(owner===id&&protectedUser()===id){state=data;dirty=false;render();}}catch(e){busy=false;if(owner===id&&protectedUser()===id){const msg=E("p","sl-prep-muted",e.message);msg.setAttribute("role","alert");panel.prepend(msg);}}finally{busy=false;}}
  async function refresh(force=false){
   if(!eligible()){version++;state=null;mode="loading";dirty=false;render();return;}
   if(isDemo){if(!state)state=demoState();mode=demoPlus?"active":"locked";if(!dirty||force)render();return;}
+  try{await account()?.ready;}catch(_){}
+  if(!eligible())return;
   const id=protectedUser();if(id!==owner){owner=id;state=null;dirty=false;mode="loading";version++;render();}
   if(!id){mode="locked";render();return;}
   if(busy||(!force&&(dirty||d.hidden||Date.now()-last<30000)))return;
@@ -101,11 +105,11 @@ function mount(progress){
    if(!dirty||mode!=="active"){state=data;mode="active";render();}
   }catch(_){if(token===version&&protectedUser()===id){state=null;mode="error";render();}}
  }
- w.addEventListener("studylab:layout-change",()=>void refresh(true));d.addEventListener("studylab:plus-changed",()=>{state=null;dirty=false;mode="loading";render();void refresh(true);});
+ w.addEventListener("studylab:layout-change",()=>void refresh(true));d.addEventListener("studylab:plus-changed",()=>{if(isDemo)return;state=null;dirty=false;mode="loading";render();void refresh(true);});
  w.addEventListener("studylab-profile-updated",()=>void refresh(true));w.addEventListener("studylab:study-history-updated",()=>void refresh());w.addEventListener("studylab:achievement-records",()=>void refresh());
- d.addEventListener("visibilitychange",()=>{if(!d.hidden)void refresh(true);});w.addEventListener("online",()=>void refresh(true));
- account()?.client?.auth?.onAuthStateChange?.(()=>{if(protectedUser()!==owner){state=null;mode="loading";dirty=false;version++;render();w.setTimeout(()=>void refresh(true),0);}});
- w.setInterval(()=>{if(protectedUser()!==owner||!dirty)void refresh();},60000);void refresh(true);
+ d.addEventListener("visibilitychange",()=>{if(!d.hidden&&!isDemo)void refresh(true);});w.addEventListener("online",()=>void refresh(true));
+ account()?.client?.auth?.onAuthStateChange?.(()=>{if(!isDemo&&protectedUser()!==owner){state=null;mode="loading";dirty=false;version++;render();w.setTimeout(()=>void refresh(true),0);}});
+ if(!isDemo)w.setInterval(()=>{if(protectedUser()!==owner||!dirty)void refresh();},60000);void refresh(true);
 }
 w.StudyLabPreparation=Object.freeze({mount});
 })();

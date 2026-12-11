@@ -71,7 +71,10 @@
       });
       // Keep membership tools in the collapsed, scrollable portrait tablet rail.
       // A closed drawer and the landscape layout retain their previous behavior.
-      if (desktopDock.matches || expanded || (presentation === "rail" && portraitTablet.matches)) ordered.push(...planActions);
+      const portraitRail = presentation === "rail" && portraitTablet.matches;
+      // Reuse tablet icon-only styling for the existing buttons.
+      for (const button of planActions) button.classList.toggle("sl-tablet-sidebar-tool", portraitRail);
+      if (desktopDock.matches || expanded || portraitRail) ordered.push(...planActions);
     } else {
       if (desktopDock.matches || expanded) ordered.push(...dockItems);
       for (const [button, original] of dockPlaceholders) {

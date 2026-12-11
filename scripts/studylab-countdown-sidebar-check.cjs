@@ -98,11 +98,11 @@ function dom(html){
   const footer=doc.querySelector(".sl-home-membership-tools");
   t.eval(js("assets/js/home-sidebar.js"));
   const dock=doc.querySelector(".sl-home-quick-actions");
-  assert.ok(buttons.every(button=>dock.contains(button)),"Collapsed portrait tablet must dock both original membership controls");
+  assert.ok(buttons.every(button=>dock.contains(button)&&button.classList.contains("sl-tablet-sidebar-tool")),"Collapsed portrait tablet must dock both original membership controls");
   portrait=false;orientationListeners.forEach(fn=>fn());
-  assert.ok(buttons.every(button=>footer.contains(button)),"Compact landscape retains original footer placement");
+  assert.ok(buttons.every(button=>footer.contains(button)&&!button.classList.contains("sl-tablet-sidebar-tool")),"Compact landscape retains original footer placement");
   portrait=true;orientationListeners.forEach(fn=>fn());
-  assert.ok(buttons.every(button=>dock.contains(button)),"Rotating back restores portrait docking without duplicate buttons");
+  assert.ok(buttons.every(button=>dock.contains(button)&&button.classList.contains("sl-tablet-sidebar-tool")),"Rotating back restores portrait docking without duplicate buttons");
   for(const selector of ["[data-sidebar-plus]","[data-advertiser-launch]"])assert.equal(doc.querySelectorAll(selector).length,1);
   tablet.window.close();
   console.log("PASS: 2027/2028 profile countdown + accurate sidebar visible section + portrait tablet membership docking.");
