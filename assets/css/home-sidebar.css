@@ -1462,3 +1462,30 @@ html[data-theme="light"] body header.site-header {
  #studyLabHomeLayout .sl-home-sidebar:not(.is-collapsed){width:240px!important}
  body:has(#studyLabHomeLayout .sl-home-sidebar:not(.is-collapsed)) .sl-pet-panel{left:254px!important}
 }
+
+/* Keep the tablet header link and show the desktop link beside the plan badge. */
+.sl-sidebar-pricing-link { display:none; }
+html:is([data-sl-layout="desktop"],[data-sl-layout="laptop"]):not([data-sl-phone]):not([data-sl-tablet]) #home-top .sl-public-pricing-link {
+  display:none;
+}
+html:is([data-sl-layout="desktop"],[data-sl-layout="laptop"]):not([data-sl-phone]):not([data-sl-tablet]) .sl-sidebar-pricing-link {
+  display:inline-grid;
+  place-items:center;
+  min-height:34px;
+  margin-inline-start:auto;
+  padding-inline:6px;
+  border-radius:8px;
+  color:var(--text-primary);
+  font-size:.75rem;
+  font-weight:650;
+  text-decoration:none;
+}
+html:is([data-sl-layout="desktop"],[data-sl-layout="laptop"]):not([data-sl-phone]):not([data-sl-tablet]) .sl-home-sidebar.is-collapsed .sl-home-sidebar-head {
+  flex-wrap:wrap;
+}
+html:is([data-sl-layout="desktop"],[data-sl-layout="laptop"]):not([data-sl-phone]):not([data-sl-tablet]) .sl-home-sidebar.is-collapsed .sl-sidebar-pricing-link {
+  order:3;
+  flex-basis:100%;
+  margin:0;
+}
+.sl-sidebar-pricing-link:is(:hover,:focus-visible) {background:var(--card-bg);}

@@ -383,6 +383,8 @@
     ]);
     studyTabs.append(...periods.values());
     const list = el("ol", "sl-xp-ranking-list");
+    list.tabIndex=0;
+    list.setAttribute("aria-label","XP rankings");
     const status = el("p", "sl-xp-caption");
     status.setAttribute("role", "status");
     status.hidden = true;
@@ -621,6 +623,7 @@
       later.addEventListener("click",defer);
       node.addEventListener("cancel",event=>{event.preventDefault();defer();});
       try{node.showModal();confirm.focus({preventScroll:true});}catch(_){close();}
+      if(node.open&&hasLevel)root.dispatchEvent(new CustomEvent("studylab:pet-action",{detail:{kind:"level-up"}}));
     }
     async function check(force=false){
       const uid=currentUser();
@@ -863,7 +866,10 @@
           celebration.hidden = false;
           celebration.textContent = "You reached Level " + state.level + "!";
           celebration.classList.remove("is-celebrating");
-          root.requestAnimationFrame(() => celebration.classList.add("is-celebrating"));
+          root.requestAnimationFrame(() => {
+            celebration.classList.add("is-celebrating");
+            root.dispatchEvent(new CustomEvent("studylab:pet-action",{detail:{kind:"level-up"}}));
+          });
         } else if (lastLevel && state.level < lastLevel) {
           celebration.hidden = true;
         }

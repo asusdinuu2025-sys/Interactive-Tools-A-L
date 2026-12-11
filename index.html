@@ -180,8 +180,8 @@ html.sl-first-intro #sl-boot-loader {
 /* Opaque first-paint gate only for the two dynamically mounted surfaces.
    Visibility preserves layout geometry for synchronous measurement.
    The same existing loader is visible, not a second splash. */
-html[data-sl-first-paint-pending] body > :not(#sl-boot-loader):not(#studylabLoader):not(script):not(style) {
-  visibility:hidden!important;
+html[data-sl-first-paint-pending] body > :not(#sl-boot-loader):not(#studylabLoader):not(#sl-first-paint-retry):not(script):not(style) {
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
 }
 html[data-sl-first-paint-pending]:not(.sl-first-intro)::before {
   visibility:visible;opacity:1;transition:none;
@@ -200,6 +200,18 @@ html[data-sl-first-paint-pending].sl-first-intro #studylabLoader {
 html[data-sl-first-paint-pending] :is(#studyLabHomeLayout,.room-page) {
   animation:none!important;transition:none!important;
 }
+#sl-first-paint-retry {
+  position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);
+  z-index:2147483647;width:min(22rem,calc(100% - 32px));box-sizing:border-box;padding:18px;
+  border:1px solid #657398;border-radius:14px;background:#19243a;color:#fff;
+  text-align:center;font:500 16px/1.45 system-ui,sans-serif;
+}
+#sl-first-paint-retry button {
+  min-height:44px;padding:6px 15px;border:1px solid currentColor;
+  border-radius:8px;background:transparent;color:inherit;font:inherit;cursor:pointer;
+}
+html[data-theme="light"] #sl-first-paint-retry {background:#fff;color:#17243c;}
+html[data-sl-first-paint-delayed] #sl-boot-loader {visibility:hidden;pointer-events:none;}
 </style>
 <script>/* Inlined in the page head: apply theme and select the correct StudyLab loading scene. */
 (function () {
@@ -291,29 +303,63 @@ html[data-sl-first-paint-pending] :is(#studyLabHomeLayout,.room-page) {
     root.classList.remove('sl-booting','sl-first-intro');
     root.classList.add('sl-page-ready');
     root.removeAttribute('data-sl-first-paint-pending');
+    root.removeAttribute('data-sl-first-paint-delayed');
+    document.getElementById('sl-first-paint-retry')?.remove();
     root.removeAttribute('data-sl-phone-mounting');
     document.getElementById('studylabLoader')?.remove();
     resolvePaint(root.dataset.slUiReadiness||'fallback');
   }
-  function afterLayout(){
-    Promise.resolve(window.StudyLabLayoutReady).catch(()=>{}).then(()=>{
-      if(!done)frame=requestAnimationFrame(finish);
-    });
+  function showRetry(){
+    if(done)return;
+    if(root.hasAttribute('data-sl-phone')){finish();return;}
+    root.setAttribute('data-sl-first-paint-delayed','');
+    root.classList.remove('sl-first-intro');
+    document.getElementById('studylabLoader')?.remove();
+    if(!document.body||document.getElementById('sl-first-paint-retry'))return;
+    const notice=document.createElement('section');
+    notice.id='sl-first-paint-retry';
+    const message=document.createElement('p');
+    message.setAttribute('role','status');
+    message.textContent='StudyLab LK is taking longer to load.';
+    const retry=document.createElement('button');
+    retry.type='button';
+    retry.textContent='Reload';
+    retry.addEventListener('click',()=>window.location.reload());
+    notice.append(message,retry);
+    document.body.append(notice);
   }
-  // The existing 12-second hard escape is retained; no new fixed delay.
-  deadline=setTimeout(finish,12000);
+  async function afterLayout(){
+    if(root.hasAttribute('data-sl-first-paint-delayed'))showRetry();
+    try{
+      const result=await window.StudyLabLayoutReady;
+      if(done)return;
+      if(root.hasAttribute('data-sl-phone')){frame=requestAnimationFrame(finish);return;}
+      if(result!=='ready'){showRetry();return;}
+      const sheets=[...document.querySelectorAll('link[rel="stylesheet"][href]')]
+        .filter(link=>!link.disabled&&new URL(link.href,document.baseURI).origin===location.origin&&
+          (!link.media||window.matchMedia(link.media).matches));
+      const loaded=await Promise.all(sheets.map(link=>link.sheet?true:new Promise(resolve=>{
+        link.addEventListener('load',()=>resolve(true),{once:true});
+        link.addEventListener('error',()=>resolve(false),{once:true});
+      })));
+      if(done)return;
+      if(loaded.every(Boolean))frame=requestAnimationFrame(finish);
+      else showRetry();
+    }catch(_){showRetry();}
+  }
+  deadline=setTimeout(showRetry,12000);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',afterLayout,{once:true});
   else afterLayout();
-  // Never restore a pending overlay from BFCache or interrupt live state.
-  window.addEventListener('pagehide',finish,{once:true});
+  // A restored wide page keeps its gate until the selected shell is ready.
+  window.addEventListener('pagehide',()=>{if(root.hasAttribute('data-sl-phone'))finish();},{once:true});
 })();
 </script>
 <!-- /StudyLab early appearance/loading -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <script src="assets/js/studylab-layout.js?v=2-metric-preview-v7-first-paint-v1" data-sl-layout-stable-shell></script>
+  <script src="assets/js/studylab-layout.js?v=2-metric-preview-v7-first-paint-v1-scroll-handoff" data-sl-layout-stable-shell></script>
   <script src="assets/js/studylab-phone-publishing.js?v=3"></script>
   <script src="assets/js/studylab-phone-learn.js?v=3" defer></script>
-  <script src="assets/js/studylab-phone.js?v=26-equation-assembly-first-paint-v1-mobile-preparation-v1" defer></script>
+  <script src="assets/js/studylab-phone.js?v=26-equation-assembly-first-paint-v1-mobile-preparation-v1-wide-readiness-v1" defer></script>
 
   <meta name="monetag" content="9a8a848108d8b944dbc0f0e1520c8959">
 
@@ -340,7 +386,7 @@ html[data-sl-first-paint-pending] :is(#studyLabHomeLayout,.room-page) {
   <link rel="stylesheet" href="assets/css/main.css?v=20261103-filter-chevron-v1" />
   <link rel="stylesheet" href="assets/css/pwa.css?v=1.0.1">
   <link rel="stylesheet" href="assets/css/feed-drawer.css?v=20261115-social-likes-only-v3-overlay-fix">
-  <link rel="stylesheet" href="assets/css/home-sidebar.css?v=guest-plus-v1-dec1">
+  <link rel="stylesheet" href="assets/css/home-sidebar.css?v=guest-plus-v1-dec1-wide-pricing">
 
 
   <!-- =========================================================
@@ -2310,7 +2356,7 @@ html[data-sl-first-paint-pending] :is(#studyLabHomeLayout,.room-page) {
 
       <span class="brand-mark brand-vector-icon" aria-hidden="true"><img class="sl-brand-icon" src="assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="30" height="30" alt=""></span>
 
-      <span class="brand-title-text">Study-Lab for G.C.E. A/L Students in Sri Lanka</span>
+      <span class="brand-title-text">StudyLab LK</span>
       <button type="button" class="sl-home-mobile-nav-toggle" aria-label="Open navigation" title="Open navigation" aria-controls="studyLabHomeNavigation" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 
     </div>
@@ -2372,6 +2418,7 @@ html[data-sl-first-paint-pending] :is(#studyLabHomeLayout,.room-page) {
         <div class="sl-home-sidebar-head">
           <span class="sl-home-sidebar-brand-mark" aria-label="StudyLab"><img class="sl-brand-icon" src="assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="30" height="30" alt=""></span>
           <button class="sl-home-plan-badge" type="button" aria-label="View StudyLab plans">Plans</button>
+          <a class="sl-sidebar-pricing-link" href="/pricing.html">Pricing</a>
           <button class="sl-home-sidebar-collapse" type="button" aria-label="Collapse navigation" aria-expanded="true" title="Collapse navigation">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>
           </button>
@@ -3753,7 +3800,7 @@ html[data-sl-first-paint-pending] :is(#studyLabHomeLayout,.room-page) {
   <script src="assets/js/studylab-account.js?v=20261115-bio35-v4-account-focus-v1-batch-calendar-v2"></script>
   <script src="assets/js/studylab-avatar.js?v=20261116-manual-crop-v1"></script>
   <script src="assets/js/studylab-follow.js?v=20261114-follow-v1-follow-back-contrast"></script>
-  <script src="assets/js/studylab-xp.js?v=sl-xp-v1-phone-details"></script>
+  <script src="assets/js/studylab-xp.js?v=sl-xp-v1-phone-details-wide-readiness-v1"></script>
 <script src="assets/js/studylab-plus.js?v=pr130-guest-ads-fix-v2-manual-v1-early-ranks-v1-pet-life-v2-combined-phone-details-studio-art-v1"></script>
   <script src="assets/js/studylab-name-mark.js?v=20261114-selected-v1-own-v1-plus-9-study-metrics"></script>
   <script src="assets/js/studylab-profile-view.js?v=guest-plus-v1-dec1-follow-back-pet-life-v2-phone-details"></script>
@@ -3820,7 +3867,7 @@ html[data-sl-first-paint-pending] :is(#studyLabHomeLayout,.room-page) {
 <script src="assets/js/ai-response-renderer.js?v=math-style-ready-v1" defer></script>
 <script src="assets/js/ai-tutor.js?v=20261114-richtext-v1" defer></script>
   <script src="assets/js/studylab-pet-layer.js?v=pet-layer-v1" defer></script>
-  <script src="assets/js/studylab-pet.js?v=20261117-smooth-load-plus-9-stable-pet-layer-v1-pet-life-v2-phone-v1-phone-polish-combined-overlay-fix-phone-visible-stable-position-phone-render-v4-account-focus-v1-universal-v1" defer></script>
+  <script src="assets/js/studylab-pet.js?v=20261117-smooth-load-plus-9-stable-pet-layer-v1-pet-life-v2-phone-v1-phone-polish-combined-overlay-fix-phone-visible-stable-position-phone-render-v4-account-focus-v1-universal-v1-wide-readiness-v1" defer></script>
 
 
 

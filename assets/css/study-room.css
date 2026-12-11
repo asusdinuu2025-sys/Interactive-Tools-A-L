@@ -164,3 +164,10 @@ body.study-room-page .profile-button { display: none !important; }
 .profile-username-status[data-state="error"] { color: #ff626f !important; }
 .profile-username-status[data-state="success"] { color: #35c98a !important; }
 .profile-username-status[data-state="checking"] { color: var(--text-secondary) !important; }
+
+body.study-room-page .sl-xp-ranking-list {
+  max-height:min(72vh,640px);
+  overflow:auto;
+  overscroll-behavior-y:auto;
+  scrollbar-width:thin;
+}

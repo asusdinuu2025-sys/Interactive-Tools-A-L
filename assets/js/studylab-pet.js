@@ -2384,7 +2384,13 @@
     "followed": ["You’re following them now!", "Nice, a new study connection!"],
     "room-entry": ["Study Room time. Ready when you are!", "Hey, buddy. Let’s get settled."]
   };
-  const preparationReplies = {
+  const celebrationReplies = {
+    "level-up": {
+      message: "You unlocked the next level!",
+      expression: "delighted",
+      keyframes: {translate: ["0 0", "-5px -10px", "4px -3px", "0 -13px", "-4px -2px", "3px -7px", "0 0"]},
+      duration: 680
+    },
     "preparation-subtopic-completed": {
       message: "Subtopic complete. Nice progress!",
       expression: "happy",
@@ -2404,16 +2410,18 @@
       duration: 760
     }
   };
-  let preparationMotion;
+  let celebrationMotion;
   window.addEventListener("studylab:pet-action", event => {
     const kind = event.detail?.kind;
-    if (Object.hasOwn(preparationReplies, kind)) {
-      const {message, expression, keyframes, duration} = preparationReplies[kind];
+    if (Object.hasOwn(celebrationReplies, kind)) {
+      if (kind === "level-up" && state.enabled && state.sleeping && !document.hidden) wake(false);
+      const {message, expression, keyframes, duration} = celebrationReplies[kind];
       const replied = petReply(kind, [message], expression, false, 0);
       // Animate the wrapper shared by every model, including image-based Plus bots.
-      if (replied && !reducedMotion && typeof visual.animate === "function") {
-        preparationMotion?.cancel();
-        preparationMotion = visual.animate(keyframes, {duration, easing: "ease-in-out"});
+      const lite = document.documentElement.dataset.slLite === "on" || document.documentElement.dataset.slPerformance === "lite";
+      if (replied && !reducedMotion && !lite && typeof visual.animate === "function") {
+        celebrationMotion?.cancel();
+        celebrationMotion = visual.animate(keyframes, {duration, easing: "ease-in-out"});
       }
       return;
     }

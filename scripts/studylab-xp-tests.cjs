@@ -224,6 +224,13 @@ async function checkUI() {
   }
   let own = "100", acknowledged=1, studying=true, earnedMask=0, ackMask=0;
   const rpcCalls=[];
+  const levelReactions=[];
+  w.addEventListener("studylab:pet-action",event=>{
+    if(event.detail?.kind==="level-up"){
+      assert(d.querySelector(".sl-levelup-dialog[open]"),"Pet reacts when the level dialog opens");
+      levelReactions.push(d.documentElement.dataset.slLayout);
+    }
+  });
   try {
     w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute("open","");};
     w.HTMLDialogElement.prototype.close=function(){this.removeAttribute("open");this.dispatchEvent(new w.Event("close"));};
@@ -348,6 +355,7 @@ async function checkUI() {
     d.documentElement.dataset.slLayout="desktop";
     d.documentElement.removeAttribute("data-sl-phone");
     d.documentElement.removeAttribute("data-sl-tablet");
+    assert.deepEqual(levelReactions,["desktop","tablet","phone","desktop"],"One reaction per level, including a combined milestone");
     assert.match(d.querySelector("#progress .sl-xp-caption").textContent,/Max level reached/);
     assert.equal(d.querySelectorAll(".sl-xp-celebration").length,1);
     assert.equal(d.querySelector("#progress .sl-room-level-emblem").dataset.visualTier,"gold");
