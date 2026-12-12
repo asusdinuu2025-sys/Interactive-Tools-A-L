@@ -383,10 +383,16 @@
     const identity = make('div', {class: 'sl-phone-home-identity'});
     const avatar = make('span', {class: 'sl-pv-avatar sl-phone-home-avatar', 'aria-hidden': 'true'});
     avatar.innerHTML=window.StudyLabAvatarIcon.markup();
-    identity.append(avatar, greeting);
+    const avatarAction = action('', () => {
+      if (!window.StudyLabProfileView?.toggleHomePhotoMenu?.(avatarAction)) void openProfile();
+    }, 'sl-phone-home-avatar-trigger');
+    avatarAction.setAttribute('aria-label', 'Profile picture options');
+    avatarAction.setAttribute('aria-expanded', 'false');
+    avatarAction.append(avatar);
+    identity.append(avatarAction, greeting);
     const profileAction = action('', () => openProfile(), 'sl-phone-home-hit');
     profileAction.setAttribute('aria-label', 'View your profile');
-    banner.append(cover, identity, profileAction);
+    banner.append(cover, profileAction, identity);
     const progress = make('div', {class: 'sl-phone-home-progress'});
     const metrics = make('dl', {class: 'sl-phone-home-metrics'});
     progress.append(make('h2', {}, 'Profile progress'), metrics);

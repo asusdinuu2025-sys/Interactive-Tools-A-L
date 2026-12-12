@@ -20,7 +20,13 @@
   async function openProfile(listType){if(!own()){window.StudyLabAuthGateway?.open();return;}const opened=await window.StudyLabProfileView?.open(listType?{listType}:{});if(!opened)window.StudyLabAuthGateway?.open();}
   const hero=el('section','sl-desktop-home-dashboard');hero.setAttribute('aria-label','Personal study dashboard');
   const left=el('div','sl-dhd-left'), identity=el('div','sl-dhd-identity'), identCopy=el('div','sl-dhd-identity-copy');
-  const profileButton=el('button','sl-dhd-profile-button');profileButton.type='button';profileButton.setAttribute('aria-label','View your profile');profileButton.addEventListener('click',()=>void openProfile());
+  const profileButton=el('button','sl-dhd-profile-button');
+  profileButton.type='button';
+  profileButton.setAttribute('aria-label','Profile picture options');
+  profileButton.setAttribute('aria-expanded','false');
+  profileButton.addEventListener('click',()=>{
+    if(!window.StudyLabProfileView?.toggleHomePhotoMenu?.(profileButton))void openProfile();
+  });
   const avatar=el('span','sl-pv-avatar sl-dhd-avatar');
   avatar.innerHTML=window.StudyLabAvatarIcon.markup();
   profileButton.append(avatar);

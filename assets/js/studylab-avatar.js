@@ -256,11 +256,13 @@
       URL.revokeObjectURL(objectUrl);
     }
   }
-  async function save(file,crop) {
+  async function save(file,crop,expectedUserId) {
     const value = account();
     await value.ready;
     const uid = ownId();
+    if(expectedUserId && uid!==expectedUserId)throw new Error("The signed-in account changed.");
     const blob = await readFile(file,crop);
+    if(ownId()!==uid)throw new Error("The signed-in account changed.");
     // Explicit create/update is more reliable than a single upsert across
     // Storage policy versions. Do not remove the old photo until replacement succeeds.
     const bucket = value.client.storage.from(BUCKET);
@@ -295,10 +297,11 @@
     window.dispatchEvent(new CustomEvent("studylab-avatar-updated",{detail:{userId:uid,hasPhoto:true}}));
     return true;
   }
-  async function remove() {
+  async function remove(expectedUserId) {
     const value = account();
     await value.ready;
     const uid = ownId();
+    if(expectedUserId && uid!==expectedUserId)throw new Error("The signed-in account changed.");
     const {error:storageError} = await value.client.storage.from(BUCKET).remove([pathFor(uid)]);
     if (storageError) throw storageError;
     const {error} = await value.client.from("studylab_profile_avatars").delete().eq("user_id",uid);

@@ -137,6 +137,8 @@ assert.equal(node.childNodes[0].tagName,"IMG","Photo must replace SVG, not overl
 assert.ok(tokens.has("sl-avatar-has-image"),"Avatar must enter the visible-photo state");
 assert.equal(node.childNodes[0].style.opacity,"1");
 assert.equal(node.dataset.slAvatarUser,uid);
+await assert.rejects(win.StudyLabAvatar.save(new MockFile(),undefined,"different-account"),/account changed/);
+await assert.rejects(win.StudyLabAvatar.remove("different-account"),/account changed/);
 win.StudyLabAvatar.setFallback(node,"female");
 assert.equal(node.childNodes[0].tagName,"IMG","Updating the portrait must preserve a displayed photo");
 assert.equal(node.dataset.gender,"female","Uploaded photos still use the saved profile color");
