@@ -1,0 +1,93 @@
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const {JSDOM}=require("jsdom");
+const read=p=>fs.readFileSync(p,"utf8");
+const main=read("assets/js/main.js"),room=read("assets/js/study-room-enhancements.js");
+const themeKey="studylab-room-mode-v1",roomKey="studylab-study-room-mode-choice-v2",paletteKey="studylab-room-appearance-v1";
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function setup({phone=false,roomPage=false,reduce=false,lite=false,boot=false,native=false,systemDark=true}={}){
+ const options=["midnight-blue","charcoal","mint","pinky","forest-green","lavender","warm-sand","ocean"];
+ const appearance=roomPage?'<div id="roomAppearance"><button id="roomAppearanceTrigger">Appearance</button><span id="roomAppearanceCurrent"></span><div id="roomAppearanceMenu" hidden>'+["dark","light","system"].map(m=>'<button data-room-mode-choice="'+m+'">'+m+'</button>').join("")+options.map(p=>'<button data-room-theme-choice="'+p+'">'+p+'</button>').join("")+'</div></div>':"";
+ const dom=new JSDOM('<!doctype html><html><head></head><body><button data-theme-toggle>Theme</button>'+appearance+'</body></html>',{url:"https://studylab.invalid/"+(roomPage?"study-room.html":"index.html"),runScripts:"outside-only",pretendToBeVisual:true});
+ const w=dom.window,d=w.document,root=d.documentElement,body=d.body;
+ if(phone)root.dataset.slPhone="true";
+ if(boot)root.classList.add("sl-booting");
+ if(lite)w.localStorage.setItem("studylab-performance-mode","lite");
+ w.localStorage.setItem(themeKey,"dark");
+ if(roomPage){body.dataset.roomModeChoice="dark";body.dataset.roomMode="dark";body.dataset.roomTheme="midnight-blue";w.localStorage.setItem(roomKey,"dark");}
+ const media=new Map();
+ w.matchMedia=query=>{
+  if(!media.has(query))media.set(query,{matches:query.includes("reduced-motion")?reduce:query.includes("color-scheme")?systemDark:false,listeners:[],addEventListener(type,fn){this.listeners.push(fn)}});
+  return media.get(query);
+ };
+ const snapshots=[];
+ if(native)d.startViewTransition=apply=>{
+   let done;
+   const finished=new Promise(resolve=>done=resolve);
+   const record={apply,done,skipped:false,finished,ready:Promise.resolve(),skipTransition(){this.skipped=true;done();}};
+   snapshots.push(record);return record;
+ };
+ w.eval(main);
+ if(roomPage)w.eval(room);
+ d.dispatchEvent(new w.Event("DOMContentLoaded"));
+ return {dom,w,d,root,body,snapshots,media,click:()=>d.querySelector("[data-theme-toggle]").click()};
+}
+test("Wide theme changes animate only on request and rapid choices commit once",async()=>{
+ const h=setup({native:true});try{
+  assert.equal(h.root.dataset.theme,"dark");assert.equal(h.snapshots.length,0);
+  h.click();assert.equal(h.snapshots.length,1);assert.ok(h.root.classList.contains("sl-theme-crossfade"));
+  h.click();assert.equal(h.snapshots[0].skipped,true);assert.equal(h.root.dataset.theme,"light");assert.equal(h.snapshots.length,2);
+  h.snapshots[0].apply();assert.equal(h.root.dataset.theme,"light","skipped callback is idempotent");
+  h.snapshots[1].apply();assert.equal(h.root.dataset.themeMode,"system");assert.equal(h.root.dataset.theme,"dark");
+  h.snapshots[1].done();await pause(0);assert.ok(!h.root.classList.contains("sl-theme-crossfade"));
+  assert.equal(h.w.localStorage.getItem(themeKey),"system");
+ }finally{h.dom.window.close();}
+});
+for(const phone of [false,true])test("CSS color fallback commits immediately and cleans up on "+(phone?"phone":"older browser"),async()=>{
+ const h=setup({phone,native:phone});try{
+  h.click();assert.equal(h.root.dataset.theme,"light");assert.equal(h.snapshots.length,0);
+  assert.ok(h.root.classList.contains("sl-theme-colors"));
+  h.click();assert.equal(h.root.dataset.themeMode,"system");assert.equal(h.root.dataset.theme,"dark");
+  assert.ok(h.root.classList.contains("sl-theme-colors"));
+  await pause(340);assert.ok(!h.root.classList.contains("sl-theme-colors"));
+ }finally{h.dom.window.close();}
+});
+for(const flag of ["reduce","lite","boot"])test("No extra theme animation in "+flag+" mode",()=>{
+ const h=setup({native:true,[flag]:true});try{
+  h.click();assert.equal(h.root.dataset.theme,"light");assert.equal(h.snapshots.length,0);
+  assert.ok(!h.root.classList.contains("sl-theme-colors"));assert.ok(!h.root.classList.contains("sl-theme-crossfade"));
+ }finally{h.dom.window.close();}
+});
+test("Study Room mode and palette transition without overwriting Home preferences",()=>{
+ const h=setup({roomPage:true});try{
+  assert.equal(h.body.dataset.roomTheme,"midnight-blue");assert.ok(!h.root.classList.contains("sl-theme-colors"));
+  for(const palette of ["pinky","mint","charcoal","forest-green","lavender","warm-sand","ocean","midnight-blue"]){
+   h.d.querySelector('[data-room-theme-choice="'+palette+'"]').click();
+   assert.equal(h.body.dataset.roomTheme,palette);assert.equal(h.w.localStorage.getItem(paletteKey),palette);
+   assert.ok(h.root.classList.contains("sl-theme-colors"));
+  }
+  h.d.querySelector('[data-room-mode-choice="light"]').click();
+  assert.equal(h.root.dataset.theme,"light");assert.equal(h.body.dataset.roomMode,"light");
+  assert.equal(h.w.localStorage.getItem(roomKey),"light");assert.equal(h.w.localStorage.getItem(themeKey),"dark");
+  h.w.dispatchEvent(new h.w.StorageEvent("storage",{key:themeKey,newValue:"dark"}));
+  assert.equal(h.root.dataset.theme,"light","independent wide room mode");
+ }finally{h.dom.window.close();}
+});
+test("System changes use fallback and retain saved choice",()=>{
+ const h=setup({phone:true});try{
+  h.click();h.click();assert.equal(h.root.dataset.themeMode,"system");
+  const query=h.media.get("(prefers-color-scheme: dark)");query.matches=false;query.listeners.forEach(fn=>fn());
+  assert.equal(h.root.dataset.theme,"light");assert.equal(h.root.dataset.themeMode,"system");
+  assert.equal(h.w.localStorage.getItem(themeKey),"system");assert.ok(h.root.classList.contains("sl-theme-colors"));
+ }finally{h.dom.window.close();}
+});
+test("Transitions target paint properties, not page navigation or layout",()=>{
+ const css=read("assets/css/main.css"),nav=read("assets/css/page-transitions.css");
+ assert.match(css,/sl-theme-old-fade 220ms/);
+ assert.match(css,/transition-property:background-color,color,border-color,box-shadow!important/);
+ assert.match(css,/prefers-reduced-motion: no-preference/);
+ assert.doesNotMatch(nav,/@view-transition\s*\{\s*navigation:\s*auto/);
+ assert.doesNotMatch(room,/classList\.add\(['"]slr-crown-avatar|filter:drop-shadow\(0 0 3px var\(--slr-neon/);
+ assert.match(read("assets/js/studylab-phone.js"),/StudyLabThemeMotion\.run\(apply,root\.dataset\.theme!==effective\)/);
+});
