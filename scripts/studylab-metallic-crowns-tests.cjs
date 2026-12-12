@@ -4,7 +4,7 @@ const fs=require("node:fs");
 const {JSDOM}=require("jsdom");
 const read=p=>fs.readFileSync(p,"utf8");
 const pause=()=>new Promise(resolve=>setTimeout(resolve,25));
-for(const phone of [false,true]) test("Top three crowns follow daily, weekly and batch ranks on "+(phone?"phone":"wide layout"),async()=>{
+for(const phone of [false,true]) test("Top three metallic numbers follow daily, weekly and batch ranks on "+(phone?"phone":"wide layout"),async()=>{
  const dom=new JSDOM(read("study-room.html"),{url:"https://studylab.invalid/study-room.html",runScripts:"outside-only",pretendToBeVisual:true});
  const w=dom.window,d=w.document;
  try{
@@ -22,36 +22,46 @@ for(const phone of [false,true]) test("Top three crowns follow daily, weekly and
  w.eval(read("assets/js/studylab-avatar-icon.js"));w.eval(read("assets/js/study-room-realtime.js"));await pause();
  const card=id=>d.querySelector('.room-person-card[data-user-id="'+id+'"]');
  const rank=id=>d.querySelector('.room-rank[data-user-id="'+id+'"]');
- const crown=node=>node.querySelector(".room-avatar").dataset.slrCrown;
- const shape=node=>node.querySelector(".room-avatar").dataset.slrCrownShape;
- assert.deepEqual(["a","b","c","d","e"].map(id=>crown(card(id))),["gold","silver","bronze",undefined,undefined]);
- assert.deepEqual(["a","b","c"].map(id=>shape(card(id))),["queen","king","neutral"]);
+ const rankMetal=node=>node.querySelector(".room-avatar").dataset.slrMedal;
+ const rankText=node=>node.querySelector(".room-avatar").dataset.slrRank;
+ assert.deepEqual(["a","b","c","d","e"].map(id=>rankMetal(card(id))),["gold","silver","bronze",undefined,undefined]);
+ assert.deepEqual(["a","b","c"].map(id=>rankText(card(id))),["#1","#2","#3"]);
  assert.equal(card("a").querySelector(".room-avatar").dataset.gender,"female");
- assert.equal(card("b").querySelector(".room-person-card-rank").dataset.slrMedal,"silver");
- assert.deepEqual(["a","b","c","d","e"].map(id=>crown(rank(id))),["gold","silver","bronze",undefined,undefined]);
+ assert.equal(card("b").querySelector(".room-person-card-rank").hasAttribute("data-slr-rank-replaced"),true);
+ assert.equal(rank("b").querySelector(".room-rank-number").hasAttribute("data-slr-rank-replaced"),true);
+ assert.equal(card("d").querySelector(".room-person-card-rank").hasAttribute("data-slr-rank-replaced"),false);
+ assert.deepEqual(["a","b","c","d","e"].map(id=>rankMetal(rank(id))),["gold","silver","bronze",undefined,undefined]);
  d.getElementById("weeklyBoardTab").click();
- assert.deepEqual(["c","b","d","a"].map(id=>crown(rank(id))),["gold","silver","bronze",undefined]);
- assert.equal(crown(card("a")),"gold","attendance remains daily");
+ assert.deepEqual(["c","b","d","a"].map(id=>rankMetal(rank(id))),["gold","silver","bronze",undefined]);
+ assert.equal(rankMetal(card("a")),"gold","attendance remains daily");
  d.getElementById("batchBoardTab").click();await pause();
- assert.deepEqual(["b","d","e"].map(id=>crown(rank(id))),["gold","silver",undefined]);
+ assert.deepEqual(["b","d","e"].map(id=>rankMetal(rank(id))),["gold","silver",undefined]);
  assert.equal(rank("c"),null);
  d.getElementById("islandBoardTab").click();d.getElementById("dailyBoardTab").click();
  const original=card("a");const avatar=original.querySelector(".room-avatar");avatar.dataset.plusFrame="violet";
  rows=rows.map(row=>row.user_id==="a"?{...row,today_seconds:1}:row);
  w.dispatchEvent(new w.Event("online"));await pause();
- assert.equal(card("a"),original);assert.equal(crown(card("a")),undefined);
- assert.equal(avatar.classList.contains("slr-crown-avatar"),false);
- assert.equal(avatar.dataset.plusFrame,"violet");assert.equal(crown(rank("a")),undefined);
- assert.deepEqual(["b","c","d"].map(id=>crown(card(id))),["gold","silver","bronze"]);
+ assert.equal(card("a"),original);assert.equal(rankMetal(card("a")),undefined);
+ assert.equal(avatar.classList.contains("slr-metal-rank-avatar"),false);
+ assert.equal(avatar.dataset.plusFrame,"violet");assert.equal(rankMetal(rank("a")),undefined);
+ assert.equal(rankText(card("a")),undefined);assert.equal(card("a").querySelector(".room-person-card-rank").hasAttribute("data-slr-rank-replaced"),false);
+ assert.equal(rank("a").querySelector(".room-rank-number").hasAttribute("data-slr-rank-replaced"),false);
+ assert.deepEqual(["b","c","d"].map(id=>rankMetal(card(id))),["gold","silver","bronze"]);
  assert.deepEqual(writes,["study_room_ensure_profile","study_room_record_visit"]);
  }finally{dom.window.close();}
 });
-test("Metal sprite and compact crown CSS preserve ring and card geometry",()=>{
- const svg=read("assets/images/study-room/metallic-crowns.svg");
- const xml=new JSDOM(svg,{contentType:"image/svg+xml"});
- try{assert.equal(xml.window.document.querySelectorAll("g").length,6);assert.equal(xml.window.document.querySelectorAll("linearGradient").length,9);}finally{xml.window.close();}
+test("Approved metallic text styles contain no crown artwork or visible badge",()=>{
  const css=read("assets/css/study-room-illustrated-glass.css");
- assert.match(css,/background-size:300% 200%/);assert.match(css,/width:24px;height:18px/);
- assert.match(css,/width:18px;height:13.5px/);assert.doesNotMatch(css,/content:attr\(data-slr-crown\)/);
+ assert.match(css,/content:attr\(data-slr-rank\)!important/);
+ assert.match(css,/left:-9px;top:-9px/);
+ assert.match(css,/font:800 20px\/1 Arial,sans-serif;letter-spacing:-1px/);
+ assert.match(css,/--slr-metal-hi:#fff0b2;--slr-metal-mid:#c99b42;--slr-metal-low:#966b21/);
+ assert.match(css,/--slr-metal-hi:#ffffff;--slr-metal-mid:#bcc6d3;--slr-metal-low:#758296/);
+ assert.match(css,/--slr-metal-hi:#ffe0bf;--slr-metal-mid:#c38b63;--slr-metal-low:#905234/);
+ assert.match(css,/background-clip:text/);
+ assert.match(css,/border:0;border-radius:0;box-shadow:none/);
+ assert.doesNotMatch(css,/metallic-crowns\.svg|content:attr\(data-slr-crown\)/);
+ assert.match(read("assets/css/studylab-plus.css"),/not\(\.slr-metal-rank-avatar\)::after/);
  assert.match(css,/pointer-events:none/);
+ assert.equal(fs.existsSync("assets/images/study-room/metallic-crowns.svg"),false);
 });
