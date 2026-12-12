@@ -12,6 +12,7 @@ The existing GitHub checks run XP regression coverage in isolated Postgres and b
 
 ## Interface
 
-- Levels start at 100 XP and cap at Level 20 at 7,800 XP. Frame upgrades appear at Levels 5, 10, 15, and 20. The XP total can continue growing.
+- Levels start at 100 XP. Levels 1 to 5 require 100, 200, 350, 550, and 800 XP. Each later level adds 280 XP, with Level 20 unlocking at 5,000 XP. The XP total can continue growing. Frame upgrades appear at Levels 5, 10, 15, and 20.
+- Existing accounts qualify for their new level based on their lifetime balance. The level progression migration updates how celebrations calculate eligibility. Deploy the versioned website assets first, then apply that migration so the next eligible Study Room visit can show any pending promotion.
 - The Study Room keeps the study time views. Total XP uses all awards and shows that it includes Plus bonuses. Study XP views use timer, qualifying goal, and task points for today or this week. The weekly boundary is Monday at midnight in Sri Lanka.
 - The profile shows exact XP under the username. The live card opens a small glass bar with the exact amount and level when a student selects its compact chip.
