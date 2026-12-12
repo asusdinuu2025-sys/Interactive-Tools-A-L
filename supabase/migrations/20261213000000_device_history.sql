@@ -56,14 +56,14 @@ begin
    count(*) filter(where device_type='unknown' and first_seen=today) new_unknown,
    min(first_seen) coverage_start from visits
  ), daily_devices as (
-  select first_seen day,count(*) filter(where device_type='desktop') desktop,
+  select first_seen as day,count(*) filter(where device_type='desktop') desktop,
    count(*) filter(where device_type='mobile') mobile,
    count(*) filter(where device_type='tablet') tablet,
    count(*) filter(where device_type='unknown') unknown from visits group by first_seen
  ), daily_accounts as (
-  select first_seen day,count(*) accounts from first_accounts group by first_seen
+  select first_seen as day,count(*) accounts from first_accounts group by first_seen
  ), calendar as (
-  select g::date day from totals cross join lateral generate_series(coverage_start::timestamp,today::timestamp,interval '1 day') g
+  select g::date as day from totals cross join lateral generate_series(coverage_start::timestamp,today::timestamp,interval '1 day') g
  ), increments as (
   select c.day,coalesce(d.desktop,0) new_desktop,coalesce(d.mobile,0) new_mobile,
    coalesce(d.tablet,0) new_tablet,coalesce(d.unknown,0) new_unknown,coalesce(a.accounts,0) new_accounts
