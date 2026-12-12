@@ -12,6 +12,6 @@
     "test:admin": "node scripts/run-admin-regressions.mjs",
     "test:plus-lifecycle": "node scripts/studylab-plus-lifecycle-tests.cjs && node scripts/studylab-payhere-verify-tests.cjs && node scripts/studylab-payhere-reconcile-tests.cjs && node scripts/studylab-plus-checkout-form-tests.cjs && node scripts/studylab-payhere-lite-checkout-tests.cjs && node scripts/studylab-payhere-lite-verify-tests.cjs",
     "test:advertiser-studio": "node scripts/studylab-advertiser-studio-tests.cjs && node scripts/studylab-advertiser-creative-sql-tests.cjs",
-    "test:pwa-promotion": "node --test scripts/studylab-pwa-promotion-tests.cjs"
+    "test:pwa-promotion": "node --test scripts/studylab-pwa-promotion-tests.cjs scripts/studylab-pwa-promotion-sql-tests.cjs"
   }
 }
