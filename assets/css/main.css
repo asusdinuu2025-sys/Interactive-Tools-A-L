@@ -1353,3 +1353,72 @@ html[data-theme="light"] #sl-glass-tooltip{
   html:not([data-sl-performance="lite"],[data-sl-lite="on"]) #sl-glass-tooltip:not([hidden]){animation:sl-page-arrive 120ms ease-out}
 }
 @media(forced-colors:active){#sl-glass-tooltip{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none;backdrop-filter:none}}
+
+/* Shared device refinements: native disclosure semantics remain intact. */
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  @media(prefers-reduced-motion:no-preference) {
+    html:not([data-sl-lite="on"],[data-sl-performance="lite"]) details::details-content {
+      interpolate-size:allow-keywords;block-size:0;overflow:clip;opacity:0;
+      transition:block-size 180ms ease,opacity 160ms ease,content-visibility 180ms allow-discrete;
+    }
+    html:not([data-sl-lite="on"],[data-sl-performance="lite"]) details[open]::details-content {
+      block-size:auto;opacity:1;
+    }
+  }
+}
+/* Native checkboxes retain keyboard, form and checked semantics. Only
+   explicit switches get the animated track and thumb; ordinary checkboxes
+   and radio inputs are deliberately untouched. */
+html body input[type="checkbox"][role="switch"] {
+  appearance:none;-webkit-appearance:none;position:relative;display:inline-block;
+  flex:0 0 42px;width:42px;height:24px;min-width:42px;
+  border:1px solid var(--card-border,#7285a0);border-radius:999px;
+  background:color-mix(in srgb,var(--text-muted,#8293a9) 34%,transparent);
+  cursor:pointer;vertical-align:middle;margin:0;
+}
+html body input[type="checkbox"][role="switch"]::before {
+  content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;
+  background:#f5f8fd;border-radius:50%;box-shadow:0 1px 4px #0003;
+}
+html body input[type="checkbox"][role="switch"]:checked{background:#397cb8;border-color:#397cb8}
+html body input[type="checkbox"][role="switch"]:checked::before{transform:translateX(18px)}
+html body input[type="checkbox"][role="switch"]:focus-visible{outline:2px solid var(--accent-blue,#5b8cff);outline-offset:3px}
+html body input[type="checkbox"][role="switch"]:disabled{opacity:.5;cursor:not-allowed}
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) input[type="checkbox"][role="switch"]{transition:background-color 180ms,border-color 180ms}
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) input[type="checkbox"][role="switch"]::before{transition:transform 180ms cubic-bezier(.2,.7,.2,1)}
+}
+@media(forced-colors:active){html body input[type="checkbox"][role="switch"]{appearance:auto;-webkit-appearance:auto}html body input[type="checkbox"][role="switch"]::before{content:none}}
+#sl-context-menu,#sl-pull-refresh {
+  position:fixed;z-index:20001;background:rgba(22,34,53,.94);color:#edf4ff;
+  border:1px solid rgba(151,180,216,.28);border-radius:12px;
+  box-shadow:0 8px 24px #0003;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+html[data-theme="light"] :is(#sl-context-menu,#sl-pull-refresh){background:rgba(249,251,255,.96);color:#20334d;border-color:#afc1d7}
+#sl-context-menu{padding:5px;min-width:166px;max-width:calc(100vw - 16px)}
+#sl-context-menu button{display:block;width:100%;background:none;color:inherit;border:0;border-radius:8px;text-align:left;padding:9px 11px;font:inherit;font-size:13px;cursor:pointer}
+#sl-context-menu button:is(:hover,:focus-visible){background:rgba(130,160,195,.19)}
+#sl-context-menu[hidden],#sl-pull-refresh[hidden]{display:none!important}
+#sl-pull-refresh{top:calc(72px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:9px 14px;font-size:12px;pointer-events:none;max-width:90vw;text-align:center}
+html:is([data-sl-lite="on"],[data-sl-performance="lite"]) :is(#sl-context-menu,#sl-pull-refresh){backdrop-filter:none;-webkit-backdrop-filter:none}
+.sl-pv-avatar-wrap .sl-pv-zoom-photo{display:none}
+.sl-pv-avatar-wrap:has(.sl-pv-avatar img.sl-avatar-photo) .sl-pv-zoom-photo{
+  display:inline-grid;place-items:center;width:32px;height:32px;min-width:32px;
+  border:1px solid var(--card-border,#7285a0);border-radius:50%;background:var(--card-bg,#24354c);
+  color:var(--text-primary,#eef2ff);cursor:zoom-in;margin:4px 0 0;
+}
+.sl-pv-zoom-photo svg,.sl-room-mode-icon{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#sl-photo-zoom{
+  padding:12px;border:1px solid #758aa6;border-radius:16px;background:#132137;color:#edf4ff;
+  max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;
+}
+#sl-photo-zoom::backdrop{background:#07101ccc}
+#sl-photo-zoom img{display:block;max-width:min(320px,calc(100vw - 52px));max-height:calc(100dvh - 100px);width:auto;height:auto;object-fit:contain;border-radius:8px}
+.sl-photo-zoom-close{display:block;margin:0 0 8px auto;background:transparent;border:0;color:inherit;font-size:24px;cursor:pointer;min-width:40px;min-height:40px}
+@keyframes sl-empty-arrive{from{opacity:.72;transform:translateY(4px)}to{opacity:1;transform:none}}
+.sl-room-empty-illustrated{display:grid;justify-items:center;gap:10px;text-align:center;padding:18px 12px}
+.sl-room-empty-illustrated svg{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) :is(.sl-room-empty-illustrated svg,.sl-feed-empty-icon,#sl-photo-zoom[open]){animation:sl-empty-arrive 220ms ease-out}
+}
+@media(forced-colors:active){#sl-context-menu,#sl-pull-refresh{background:Canvas;color:CanvasText;border-color:CanvasText;backdrop-filter:none;box-shadow:none}}
