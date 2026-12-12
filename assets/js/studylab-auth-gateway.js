@@ -149,6 +149,7 @@ async function google(intent){
     pendingGoogle = "";
     busy(false);
     message(authErrorMessage(error));
+    window.StudyLabDeviceFeedback?.errorFeedback(status);
   }
 }
 async function retry(){
