@@ -24,6 +24,8 @@
   const profileButton=el('button','sl-dhd-profile-button');profileButton.type='button';profileButton.setAttribute('aria-label','View your profile');profileButton.addEventListener('click',()=>void openProfile());
   const avatar=el('span','sl-pv-avatar sl-dhd-avatar');avatar.append(svg(avatarPath));profileButton.append(avatar);
   const year=el('span','sl-dhd-year');year.hidden=true;identCopy.append(year);identity.append(profileButton,identCopy);
+  identCopy.addEventListener('click',()=>void openProfile());
+  identCopy.style.cursor='pointer';
   const tracked=el('div','sl-dhd-tracked'), trackedText=el('strong','sl-dhd-tracked-value','—');tracked.append(el('span',null,'Tracked today'),trackedText);
   const goal=el('div','sl-dhd-goal'), goalLabel=el('div','sl-dhd-goal-label'), goalText=el('strong',null,'Set a study target');goalLabel.append(el('span',null,'Study session target'),goalText);
   const bar=el('div','sl-dhd-bar'), fill=el('span');bar.setAttribute('role','progressbar');bar.setAttribute('aria-label','Study session target progress');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow','0');bar.append(fill);goal.append(goalLabel,bar);
@@ -61,7 +63,7 @@
     kicker.append(dot,kickerText);
     const name=el('strong',null,'—'),time=el('small',null,'Sign in to view batch leaders');
     cell.append(kicker,name,time);batchGrid.append(cell);
-    batchLeaders.set(period,{label,kickerText,name,time});
+    batchLeaders.set(period,{cell,label,kickerText,name,time});
   }
   batch.append(batchHead,batchGrid);rankPanel.append(island,batch);
   const greetingAnchor=d.createComment('desktop greeting origin'), ranksAnchor=d.createComment('desktop ranking origin');
@@ -76,6 +78,7 @@
     const valid=typeof leader?.display_name==='string'&&leader.display_name.trim()&&Number(leader.seconds)>0;
     cell.kickerText.textContent=cell.label+(valid?' · #1':'');
     cell.name.textContent=valid?leader.display_name:'—';
+    window.StudyLabProfileView?.bindTarget?.(cell.cell,valid?leader.user_id:null,leader?.display_name);
     cell.time.textContent=valid?format(leader.seconds)+(period==='daily'?' focused today':' focused this week'):message;
   }
   function resetBatch(){
