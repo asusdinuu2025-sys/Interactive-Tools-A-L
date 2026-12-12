@@ -76,8 +76,11 @@ window.StudyLabPlus = {
     if (valid()) { cover.dataset.plusCover = 'sky-lagoon'; avatar.dataset.plusFrame = 'violet'; }
   }
 };
+let hasPhoto = false;
+let restoredDefault = 0;
 window.StudyLabAvatar = {
-  async get() { return null; },
+  async get(id) { assert.equal(id, own); return hasPhoto; },
+  async remove() { restoredDefault++; hasPhoto = false; },
   decorate(node, id) { assert.ok([own,other].includes(id)); node.dataset.slAvatarUser = id; }
 };
 
@@ -86,7 +89,7 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   .find(node => node.textContent === label).parentElement;
 
 (async () => {
-  for (const file of ['studylab-xp.js', 'studylab-profile-view.js', 'studylab-phone.js', 'home-panels.js']) {
+  for (const file of ['studylab-avatar-icon.js', 'studylab-xp.js', 'studylab-profile-view.js', 'studylab-phone.js', 'home-panels.js']) {
     window.eval(readFileSync('assets/js/' + file,'utf8'));
   }
   await tick();
@@ -148,9 +151,46 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   assert.equal(metric('Following').querySelector('dd').textContent, '4');
   assert.equal(metric('Followers').querySelector('.sl-phone-home-hit').hidden, false);
   assert.equal(metric('Following').querySelector('.sl-phone-home-hit').hidden, false);
-  document.querySelector('.sl-phone-home-banner button').click();
+  const profileName = document.getElementById('homeGreetingProfile');
+  profileName.focus();
+  profileName.click();
   await tick();
   assert.ok(document.querySelector('.sl-pv-dialog').textContent.includes('Zara'));
+  document.querySelector('.sl-pv-dialog .sl-pv-close').click();
+  assert.equal(document.activeElement, profileName);
+  const avatarTrigger = document.querySelector('.sl-phone-home-avatar-trigger');
+  avatarTrigger.click();
+  await tick();
+  const photoMenu = document.querySelector('#slHomePhotoMenu');
+  const photoLabel = photoMenu.querySelector('label');
+  const resetPhoto = photoMenu.querySelector('button');
+  assert.equal(avatarTrigger.getAttribute('aria-expanded'), 'true');
+  assert.equal(photoLabel.textContent, 'Upload Profile Picture');
+  assert.equal(resetPhoto.hidden, true);
+  document.dispatchEvent(new window.KeyboardEvent('keydown', {key:'Escape',bubbles:true}));
+  assert.equal(photoMenu.hidden, true);
+  hasPhoto = true;
+  avatarTrigger.click();
+  await tick();
+  assert.equal(photoLabel.textContent, 'Upload New Profile Picture');
+  assert.equal(resetPhoto.hidden, false);
+  assert.equal(resetPhoto.textContent, 'Use Default Avatar');
+  window.confirm = () => false;
+  resetPhoto.click();
+  assert.equal(restoredDefault, 0);
+  window.confirm = () => true;
+  resetPhoto.click();
+  await tick();
+  assert.equal(restoredDefault, 1);
+  assert.equal(photoMenu.hidden, true);
+  avatarTrigger.click();
+  await tick();
+  const fileInput = photoLabel.querySelector('input');
+  Object.defineProperty(fileInput, 'files', {value:[new window.File([], 'empty.png', {type:'image/png'})]});
+  fileInput.dispatchEvent(new window.Event('change', {bubbles:true}));
+  await tick();
+  assert.equal(photoMenu.hidden, true);
+  assert.match(document.querySelector('.sl-pv-avatar-message').textContent,/1 MB or smaller/);
   document.querySelector('.sl-pv-dialog .sl-pv-close').click();
   for (const label of ['Followers', 'Following']) {
     metric(label).querySelector('.sl-phone-home-hit').click();

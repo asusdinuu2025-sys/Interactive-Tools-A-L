@@ -130,6 +130,8 @@
   function closeView(returnFocus = true) {
     if (!view || view.hidden || deleting || (confirmView && !confirmView.hidden)) return;
     if (avatarCropOverlay && !avatarCropOverlay.hidden) {closeAvatarCrop();return;}
+    avatarCropGeneration++;
+    returnHomeAfterCrop=false;
     view.hidden = true;
     document.body.classList.remove("sl-profile-view-open");
     accountUser = null;
@@ -155,6 +157,7 @@
   // An opt-in manual square selection: no profile data or Storage write
   // happens until the student presses Save Photo.
   const clampCrop = (number,min,max) => Math.min(max,Math.max(min,number));
+  let returnHomeAfterCrop=false;
   function cropGeometry() {
     if (!avatarCropState || !avatarCropStage) return null;
     const {width,height} = avatarCropState;
@@ -189,10 +192,12 @@
     if(avatarCropObjectUrl) URL.revokeObjectURL(avatarCropObjectUrl);
     avatarCropObjectUrl="";
     avatarCropImageElement.removeAttribute("src");
-    if(view && !view.hidden && avatarPick?.isConnected) avatarPick.focus();
+    if(returnHomeAfterCrop) closeView();
+    else if(view && !view.hidden && avatarPick?.isConnected) avatarPick.focus();
   }
   async function openAvatarCrop(file) {
-    if (!file || avatarBusy || viewedUserId!==accountUser?.id) return;
+    if (!file || avatarBusy || !accountUser || accountUser.is_anonymous ||
+        viewedUserId!==accountUser.id || ownPhotoAccount()!==viewedUserId) return;
     if (!(file instanceof File) || !["image/jpeg","image/png","image/webp"].includes(file.type)) {
       avatarStatus.hidden=false;
       avatarStatus.dataset.state="error";
@@ -218,7 +223,10 @@
         image.src=objectUrl;
         if(image.complete && image.naturalWidth>0)resolve();
       });
-      if(generation!==avatarCropGeneration) {URL.revokeObjectURL(objectUrl);return;}
+      if(generation!==avatarCropGeneration || ownPhotoAccount()!==viewedUserId) {
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
       const width=image.naturalWidth,height=image.naturalHeight;
       if(!width || !height || width>8192 || height>8192 || width*height>20000000) {
         throw new Error("Image dimensions are too large.");
@@ -359,7 +367,8 @@
     },{passive:true});
     avatarCropSave.addEventListener("click",async()=>{
       if(avatarBusy || !avatarCropFile || !avatarCropState ||
-          !accountUser || accountUser.is_anonymous || viewedUserId!==accountUser.id)return;
+          !accountUser || accountUser.is_anonymous || viewedUserId!==accountUser.id ||
+          ownPhotoAccount()!==viewedUserId)return;
       const id=viewedUserId;
       const file=avatarCropFile;
       const crop={x:avatarCropState.x,y:avatarCropState.y,size:avatarCropState.size};
@@ -372,7 +381,7 @@
       avatarCropMessage.dataset.state="";
       avatarCropMessage.textContent="Processing and uploading photo…";
       try {
-        await window.StudyLabAvatar.save(file,crop);
+        await window.StudyLabAvatar.save(file,crop,id);
         if(view && !view.hidden && viewedUserId===id) {
           avatarHasPhoto=true;
           avatarStatus.hidden=false;
@@ -495,7 +504,7 @@
       avatarStatus.hidden = false;avatarStatus.textContent = "Removing photo…";
       avatarStatus.dataset.state = "";
       try {
-        await window.StudyLabAvatar.remove();
+        await window.StudyLabAvatar.remove(id);
         if (view.hidden || viewedUserId!==id) return;
         avatarHasPhoto = false;
         avatarStatus.textContent = "Original profile icon restored.";
@@ -757,22 +766,11 @@
 
   function paintAvatar(gender){
     if (avatarNode.dataset.gender === gender) return;
-    avatarNode.dataset.gender = gender;
-    avatarNode.replaceChildren();
+    avatarNode.dataset.gender = gender === "female" ? "female" : "male";
+    avatarNode.innerHTML = window.StudyLabAvatarIcon.markup(gender);
     delete avatarNode.dataset.slAvatarUrl;
     avatarNode.classList.remove("sl-avatar-has-image");
-    const svg=document.createElementNS(SVG_NS,"svg");
-    svg.setAttribute("viewBox","0 0 24 24");
-    svg.setAttribute("aria-hidden","true");
-    const head=document.createElementNS(SVG_NS,"circle");
-    head.setAttribute("cx","12");head.setAttribute("cy","7");head.setAttribute("r","3.2");
-    const body=document.createElementNS(SVG_NS,"path");
-    body.setAttribute("d", gender==="female"
-      ?"M7 20 8 15.8A4.1 4.1 0 0 1 16 15.8L17 20Z"
-      :"M4.5 20V18A7.5 7.5 0 0 1 19.5 18V20Z");
-    svg.append(head,body);
     avatarNode.classList.toggle("sl-pv-avatar-female",gender==="female");
-    avatarNode.append(svg);
   }
   function joinedDate(raw){
     if(!raw)return "Account created · Date unavailable";
@@ -822,17 +820,7 @@
         const row=button("sl-pv-list-user");
         const gender=profile.gender==="female"?"female":"male";
         const avatar=element("span","sl-pv-list-avatar sl-pv-list-avatar-"+gender);
-        const fallback=document.createElementNS(SVG_NS,"svg");
-        fallback.setAttribute("viewBox","0 0 24 24");
-        fallback.setAttribute("aria-hidden","true");
-        const head=document.createElementNS(SVG_NS,"circle");
-        head.setAttribute("cx","12");head.setAttribute("cy","7");head.setAttribute("r","3.2");
-        const shoulders=document.createElementNS(SVG_NS,"path");
-        shoulders.setAttribute("d",gender==="female"
-          ?"M7 20 8 15.8A4.1 4.1 0 0 1 16 15.8L17 20Z"
-          :"M4.5 20V18A7.5 7.5 0 0 1 19.5 18V20Z");
-        fallback.append(head,shoulders);
-        avatar.append(fallback);
+        avatar.innerHTML=window.StudyLabAvatarIcon.markup(profile.gender);
         window.StudyLabAvatar?.decorate(avatar,profile.user_id);
         const identity=element("span","sl-pv-list-identity");
         const name=element("strong","",profile.display_name||"Student");
@@ -873,7 +861,10 @@
       closeAvatarCrop();
     }
     const own=id===user.id;
+    avatarCropGeneration++;
     const guestOwn=own&&Boolean(user.is_anonymous);
+    const homePhoto=own&&!guestOwn&&options.photoUserId===id ? options.photoFile : null;
+    returnHomeAfterCrop=Boolean(homePhoto);
     const serial=++viewSequence;
     lastFocus=document.activeElement;
     editHandler=typeof options.openEdit==="function"
@@ -888,7 +879,7 @@
     studyTimeNode.hidden = true;
     studyTimeNode.textContent = "";
     joinedNode.textContent=own?joinedDate(user.created_at):"Account created · —";
-    paintAvatar("male");
+    paintAvatar(null);
     window.StudyLabAvatar?.decorate(avatarNode,id);
     window.StudyLabNameMark?.decorate(nameNode,null);
     viewStatus.hidden=true;
@@ -942,7 +933,13 @@
     view.hidden=false;
     if(own&&plusEntry)void window.StudyLabPlus?.sync(plusEntry);
     document.body.classList.add("sl-profile-view-open");
-    requestAnimationFrame(()=>dismiss.focus());
+    requestAnimationFrame(()=>{if(serial===viewSequence&&!view.hidden&&avatarCropOverlay.hidden) dismiss.focus();});
+    if(homePhoto){
+      avatarEditor.hidden=false;
+      avatarToggle.setAttribute("aria-expanded","true");
+      dismiss.focus();
+      void openAvatarCrop(homePhoto);
+    }
     if(!guestOwn)updateCounts(id,serial);
     const isCurrent=()=>serial===viewSequence&&!view.hidden&&viewedUserId===id;
     void window.StudyLabPlus?.refreshProfile(dialog,avatarNode,nameNode,id,own,isCurrent);
@@ -975,7 +972,7 @@
       usernameNode.textContent=profile.username?"@"+escText(profile.username):"Username not set";
       if(!guestOwn){void window.StudyLabXP?.showProfile(xpNode,id,isCurrent);void showStudyTime(account.client,id,isCurrent);}
       joinedNode.textContent=joinedDate((own?user.created_at:null)||profile.joined_at||profile.created_at);
-      paintAvatar(profile.gender==="female"?"female":"male");
+      paintAvatar(profile.gender);
       window.StudyLabAvatar?.decorate(avatarNode,id);
       if(own&&!guestOwn)void Promise.resolve(window.StudyLabAvatar?.get(id)).then(hasPhoto=>{
         if (!isCurrent()) return;
@@ -1083,6 +1080,138 @@
     if(own&&entry)void window.StudyLabPlus?.sync(entry);
     void window.StudyLabPlus?.refreshProfile(dialog,avatarNode,nameNode,id,own,()=>serial===viewSequence&&!view.hidden&&viewedUserId===id);
   });
+  let homePhotoMenu, homePhotoTrigger, homePhotoUser, homePhotoUpload, homePhotoInput, homePhotoReset, homePhotoStatus;
+  let homePhotoRequest = 0;
+  let homePhotoRemoval;
+
+  function ownPhotoAccount() {
+    const user=window.StudyLabAccount?.getUser?.();
+    return user&&!user.is_anonymous ? user.id : null;
+  }
+
+  function closeHomePhotoMenu(restoreFocus=false) {
+    if(!homePhotoTrigger)return;
+    const trigger=homePhotoTrigger;
+    homePhotoRequest++;
+    homePhotoMenu.hidden=true;
+    homePhotoTrigger=null;
+    homePhotoUser=null;
+    trigger.setAttribute("aria-expanded","false");
+    if(restoreFocus&&trigger.isConnected)trigger.focus();
+  }
+
+  function placeHomePhotoMenu() {
+    const bounds=homePhotoTrigger.getBoundingClientRect();
+    const width=homePhotoMenu.offsetWidth;
+    const height=homePhotoMenu.offsetHeight;
+    const below=bounds.bottom+8;
+    const above=bounds.top-height-8;
+    homePhotoMenu.style.left=Math.max(8,Math.min(bounds.left,window.innerWidth-width-8))+"px";
+    const top=below+height>window.innerHeight-8 && above>=8 ? above : below;
+    homePhotoMenu.style.top=Math.max(8,Math.min(top,window.innerHeight-height-8))+"px";
+  }
+
+  function makeHomePhotoMenu() {
+    homePhotoMenu=element("div","sl-home-photo-menu");
+    homePhotoMenu.id="slHomePhotoMenu";
+    homePhotoMenu.hidden=true;
+    homePhotoMenu.setAttribute("role","group");
+    homePhotoMenu.setAttribute("aria-label","Profile picture options");
+    homePhotoUpload=element("label","sl-home-photo-action","Upload Profile Picture");
+    homePhotoInput=element("input","sl-home-photo-input");
+    homePhotoInput.type="file";
+    homePhotoInput.accept="image/jpeg,image/png,image/webp";
+    homePhotoUpload.append(homePhotoInput);
+    homePhotoReset=button("sl-home-photo-action","Use Default Avatar");
+    homePhotoStatus=element("p","sl-home-photo-status");
+    homePhotoStatus.setAttribute("role","status");
+    homePhotoMenu.append(homePhotoUpload,homePhotoReset,homePhotoStatus);
+    document.body.append(homePhotoMenu);
+
+    homePhotoInput.addEventListener("change",()=>{
+      const file=homePhotoInput.files?.[0];
+      homePhotoInput.value="";
+      if(!file||!homePhotoUser||ownPhotoAccount()!==homePhotoUser)return;
+      const id=homePhotoUser;
+      closeHomePhotoMenu(true);
+      void open({photoFile:file,photoUserId:id});
+    });
+    homePhotoReset.addEventListener("click",async()=>{
+      if(!homePhotoUser||ownPhotoAccount()!==homePhotoUser||homePhotoReset.disabled)return;
+      if(!window.confirm("Remove your profile picture and use the default avatar?"))return;
+      const request=homePhotoRequest;
+      homePhotoReset.disabled=homePhotoInput.disabled=true;
+      homePhotoStatus.hidden=false;
+      homePhotoStatus.textContent="Restoring default avatar…";
+      placeHomePhotoMenu();
+      try {
+        homePhotoRemoval=window.StudyLabAvatar.remove(homePhotoUser);
+        await homePhotoRemoval;
+        if(request===homePhotoRequest)closeHomePhotoMenu(true);
+      }catch(error){
+        if(request!==homePhotoRequest)return;
+        homePhotoStatus.textContent=error?.message||"Could not restore the default avatar.";
+        homePhotoReset.disabled=homePhotoInput.disabled=false;
+        placeHomePhotoMenu();
+      }finally{
+        homePhotoRemoval=null;
+      }
+    });
+    document.addEventListener("pointerdown",event=>{
+      if(homePhotoTrigger&&!homePhotoMenu.contains(event.target)&&!homePhotoTrigger.contains(event.target))closeHomePhotoMenu();
+    });
+    document.addEventListener("keydown",event=>{
+      if(event.key==="Escape"&&homePhotoTrigger){
+        event.preventDefault();
+        closeHomePhotoMenu(true);
+      }
+    });
+    document.addEventListener("focusin",event=>{
+      if(homePhotoTrigger&&!homePhotoMenu.contains(event.target)&&!homePhotoTrigger.contains(event.target))closeHomePhotoMenu();
+    });
+    window.addEventListener("resize",()=>closeHomePhotoMenu(true));
+    window.addEventListener("scroll",()=>closeHomePhotoMenu(),{capture:true,passive:true});
+    window.StudyLabAccount?.client?.auth?.onAuthStateChange?.((_event,session)=>{
+      if(homePhotoUser&&session?.user?.id!==homePhotoUser)closeHomePhotoMenu();
+    });
+  }
+
+  function toggleHomePhotoMenu(trigger) {
+    const id=ownPhotoAccount(), avatars=window.StudyLabAvatar;
+    if(!id||!avatars)return false;
+    if(homePhotoTrigger===trigger){closeHomePhotoMenu();return true;}
+    if(!homePhotoMenu)makeHomePhotoMenu();
+    closeHomePhotoMenu();
+    const request=++homePhotoRequest;
+    homePhotoTrigger=trigger;
+    homePhotoUser=id;
+    trigger.setAttribute("aria-controls",homePhotoMenu.id);
+    trigger.setAttribute("aria-expanded","true");
+    homePhotoUpload.hidden=homePhotoReset.hidden=true;
+    homePhotoInput.disabled=homePhotoReset.disabled=true;
+    homePhotoStatus.hidden=false;
+    homePhotoStatus.textContent="Checking profile picture…";
+    homePhotoMenu.hidden=false;
+    placeHomePhotoMenu();
+    void Promise.resolve(homePhotoRemoval).catch(()=>{}).then(()=>{
+      if(request===homePhotoRequest&&ownPhotoAccount()===id)return avatars.get(id);
+    }).then(hasPhoto=>{
+      if(request!==homePhotoRequest)return;
+      if(ownPhotoAccount()!==id||!trigger.isConnected){closeHomePhotoMenu();return;}
+      homePhotoUpload.firstChild.textContent=hasPhoto?"Upload New Profile Picture":"Upload Profile Picture";
+      homePhotoUpload.hidden=homePhotoInput.disabled=false;
+      homePhotoReset.hidden=homePhotoReset.disabled=!hasPhoto;
+      homePhotoStatus.hidden=true;
+      placeHomePhotoMenu();
+      if(document.activeElement===trigger)homePhotoInput.focus({preventScroll:true});
+    }).catch(()=>{
+      if(request!==homePhotoRequest)return;
+      homePhotoStatus.textContent="Could not check your photo. Close and try again.";
+      placeHomePhotoMenu();
+    });
+    return true;
+  }
+
   // Rank and attendance surfaces share the same profile dialog. Bind once,
   // update the target as data refreshes, and preserve nested controls.
   const profileTargets=new WeakMap();
@@ -1117,6 +1246,6 @@
     }
   }
   Object.defineProperty(window,"StudyLabProfileView",{
-    value:Object.freeze({open,studySeconds,bindTarget}),writable:false,configurable:false
+    value:Object.freeze({open,studySeconds,bindTarget,toggleHomePhotoMenu}),writable:false,configurable:false
   });
 })();

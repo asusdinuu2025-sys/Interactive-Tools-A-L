@@ -14,17 +14,26 @@
   const ns="http://www.w3.org/2000/svg";
   const el=(tag,cls,text)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
   function svg(path){const s=d.createElementNS(ns,'svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.8');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');const p=d.createElementNS(ns,'path');p.setAttribute('d',path);s.append(p);return s;}
-  const avatarPath='M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8';
   const account=()=>window.StudyLabAccount;
   const own=()=>{const u=account()?.getUser?.();return u?.id&&!u.is_anonymous?u.id:null;};
   const roomLink=target=>'study-room.html?completeProfile=1&returnTo='+encodeURIComponent('/study-room.html#'+target)+'#'+target;
   async function openProfile(listType){if(!own()){window.StudyLabAuthGateway?.open();return;}const opened=await window.StudyLabProfileView?.open(listType?{listType}:{});if(!opened)window.StudyLabAuthGateway?.open();}
   const hero=el('section','sl-desktop-home-dashboard');hero.setAttribute('aria-label','Personal study dashboard');
   const left=el('div','sl-dhd-left'), identity=el('div','sl-dhd-identity'), identCopy=el('div','sl-dhd-identity-copy');
-  const profileButton=el('button','sl-dhd-profile-button');profileButton.type='button';profileButton.setAttribute('aria-label','View your profile');profileButton.addEventListener('click',()=>void openProfile());
-  const avatar=el('span','sl-pv-avatar sl-dhd-avatar');avatar.append(svg(avatarPath));profileButton.append(avatar);
+  const profileButton=el('button','sl-dhd-profile-button');
+  profileButton.type='button';
+  profileButton.setAttribute('aria-label','Profile picture options');
+  profileButton.setAttribute('aria-expanded','false');
+  profileButton.addEventListener('click',()=>{
+    if(!window.StudyLabProfileView?.toggleHomePhotoMenu?.(profileButton))void openProfile();
+  });
+  const avatar=el('span','sl-pv-avatar sl-dhd-avatar');
+  avatar.innerHTML=window.StudyLabAvatarIcon.markup();
+  profileButton.append(avatar);
   const year=el('span','sl-dhd-year');year.hidden=true;identCopy.append(year);identity.append(profileButton,identCopy);
-  identCopy.addEventListener('click',()=>void openProfile());
+  identCopy.addEventListener('click',event=>{
+    if(!event.target.closest('button,a'))void openProfile();
+  });
   identCopy.style.cursor='pointer';
   const tracked=el('div','sl-dhd-tracked'), trackedText=el('strong','sl-dhd-tracked-value','—');tracked.append(el('span',null,'Tracked today'),trackedText);
   const goal=el('div','sl-dhd-goal'), goalLabel=el('div','sl-dhd-goal-label'), goalText=el('strong',null,'Set a study target');goalLabel.append(el('span',null,'Study session target'),goalText);
@@ -174,7 +183,14 @@
     const apply=(fn)=>value=>{if(current(expected,rev))fn(value);};
     const job=(fn,paint)=>Promise.resolve().then(fn).then(apply(paint)).catch(()=>{});
     try{await Promise.all([
-      job(()=>account()?.getProfile?.(),p=>{const y=String(p?.exam_year??'');year.hidden=!/^\d{4}$/.test(y);year.textContent=year.hidden?'':y+' A/L';tiles.get('batchDaily').title=year.hidden?'Your exam batch daily rank':y+' A/L · daily batch rank';setBatchYear(y);}),
+      job(()=>account()?.getProfile?.(),p=>{
+        window.StudyLabAvatar?.setFallback?.(avatar,p?.gender);
+        const y=String(p?.exam_year??'');
+        year.hidden=!/^\d{4}$/.test(y);
+        year.textContent=year.hidden?'':y+' A/L';
+        tiles.get('batchDaily').title=year.hidden?'Your exam batch daily rank':y+' A/L · daily batch rank';
+        setBatchYear(y);
+      }),
       job(()=>window.StudyLabXP?.profileStats?.(expected),s=>{if(s){set('level',s.level);set('points',s.points);}}),
       job(()=>window.StudyLabProfileView?.studySeconds?.(account().client,expected),n=>{if(Number.isSafeInteger(n)&&n>=0)set('time',format(n));}),
       job(()=>window.StudyLabFollow?.stats?.(expected),s=>{for(const key of ['followers','following'])if(Number.isSafeInteger(s?.[key])&&s[key]>=0)set(key,s[key].toLocaleString('en-US'));}),
@@ -200,7 +216,9 @@
       id=next;revision++;appearanceRevision++;pending=false;lastRead=0;
       delete hero.dataset.plusCover;delete hero.dataset.plusMotifs;resetCoverContrast();
       delete avatar.dataset.plusActive;delete avatar.dataset.plusFrame;delete avatar.dataset.slAvatarUser;delete avatar.dataset.slAvatarUrl;
-      avatar.classList.remove('sl-avatar-has-image');avatar.replaceChildren(svg(avatarPath));
+      delete avatar.dataset.gender;
+      avatar.classList.remove('sl-avatar-has-image');
+      avatar.innerHTML=window.StudyLabAvatarIcon.markup();
       year.hidden=true;year.textContent='';resetBatch();for(const [key] of metrics)set(key,'—');
       if(id){window.StudyLabAvatar?.decorate(avatar,id);appearance();}
     }

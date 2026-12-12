@@ -701,11 +701,7 @@
     identity.setAttribute("aria-label", "View profile of " + (post.author_display_name || "Student"));
     const avatar = make("span", "sl-feed-avatar sl-feed-avatar-" + gender);
     avatar.style.setProperty("--sl-avatar-accent", gender === "female" ? "#fa72c7" : "#42b7ff");
-    avatar.innerHTML = gender === "female"
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M7 20l1-4.2a4.1 4.1 0 0 1 8 0l1 4.2z"/></svg>'
-      : gender === "male"
-        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M4.5 20v-2.5a7.5 7.5 0 0 1 15 0V20z"/></svg>'
-        : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.1"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>';
+    avatar.innerHTML = window.StudyLabAvatarIcon.markup(gender);
     window.StudyLabAvatar?.decorate(avatar,post.author_id);
     const identityCopy = make("span","sl-feed-profile-copy");
     const name = make("strong", "sl-feed-post-name sl-social-identity");
@@ -993,9 +989,7 @@
         const commentGender = comment.author_gender === "female" ? "female" : comment.author_gender === "male" ? "male" : "neutral";
         const commentAvatar = make("span","sl-feed-avatar sl-feed-comment-avatar sl-feed-avatar-" + commentGender);
         const commentName = String(comment.author_display_name || "Student").trim();
-        commentAvatar.innerHTML = commentGender === "female"
-          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M7 20l1-4.2a4.1 4.1 0 0 1 8 0l1 4.2z"/></svg>'
-          : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M4.5 20v-2.5a7.5 7.5 0 0 1 15 0V20z"/></svg>';
+        commentAvatar.innerHTML = window.StudyLabAvatarIcon.markup(commentGender);
         window.StudyLabAvatar?.decorate(commentAvatar,comment.author_id);
         commentAvatar.setAttribute("aria-label", (comment.author_display_name || "Student") + " profile");
         const commentNameNode = make("strong", "", comment.author_display_name || "Student");
@@ -1379,9 +1373,7 @@
       const memberGender = member.author_gender === "female" ? "female" : "male";
       const avatar = make("span","sl-feed-member-avatar sl-feed-avatar-" + memberGender);
       avatar.style.setProperty("--sl-member-hue", memberGender === "female" ? "326" : "195");
-      avatar.innerHTML = memberGender === "female"
-        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M7 20l1-4.2a4.1 4.1 0 0 1 8 0l1 4.2z"/></svg>'
-        : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M4.5 20v-2.5a7.5 7.5 0 0 1 15 0V20z"/></svg>';
+      avatar.innerHTML = window.StudyLabAvatarIcon.markup(member.author_gender);
       window.StudyLabAvatar?.decorate(avatar,member.author_id);
       const copy = make("span", "sl-feed-member-copy");
       const memberName = make("strong", "sl-social-identity");

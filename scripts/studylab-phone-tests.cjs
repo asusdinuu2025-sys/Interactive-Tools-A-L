@@ -35,6 +35,7 @@ function fixture({ua, width, height, touch, viewportWidth, viewportHeight, hash 
   window.matchMedia = () => ({matches: false});
   window.scrollTo = () => {};
   window.eval(deviceScript);
+  window.eval(readFileSync('assets/js/studylab-avatar-icon.js','utf8'));
   return dom;
 }
 
@@ -149,11 +150,19 @@ for(const [width,height,touch,expected] of [[1440,900,false,true],[1920,1080,fal
     let studioTab=null;w.StudyLabPlus={openStudio:tab=>{studioTab=tab;}};
     plusButton.click();assert.equal(studioTab,'cover');
     const hero=doc.querySelector('.sl-desktop-home-dashboard');
+    const avatarButton=hero.querySelector('.sl-dhd-profile-button');
+    let photoMenuTrigger;
+    w.StudyLabProfileView={toggleHomePhotoMenu:button=>{photoMenuTrigger=button;return true;}};
+    avatarButton.click();
+    assert.equal(photoMenuTrigger,avatarButton);
     doc.documentElement.dataset.slLayout='tablet';doc.documentElement.dataset.slTablet='true';
     w.dispatchEvent(new w.Event('studylab:layout-change'));
     assert.equal(doc.querySelector('.sl-desktop-home-dashboard'),hero);
     assert.equal(doc.documentElement.hasAttribute('data-sl-tablet-home-dashboard'),true);
     assert.equal(doc.documentElement.hasAttribute('data-sl-desktop-home-dashboard'),false);
+    photoMenuTrigger=null;
+    avatarButton.click();
+    assert.equal(photoMenuTrigger,avatarButton);
     assert.equal(banner.parentElement,parent);
     doc.documentElement.dataset.slLayout='laptop';delete doc.documentElement.dataset.slTablet;
     w.dispatchEvent(new w.Event('studylab:layout-change'));
@@ -745,6 +754,7 @@ async function checkSharedPopup() {
           }
         }
       });
+      roomWin.eval(readFileSync('assets/js/studylab-avatar-icon.js','utf8'));
       roomWin.eval(roomRuntime);
       roomWin.eval(manualScript);
       const manual = roomDoc.getElementById('slManualOpen');

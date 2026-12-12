@@ -382,11 +382,15 @@
     const banner = make('div', {class: 'sl-phone-home-banner'});
     const identity = make('div', {class: 'sl-phone-home-identity'});
     const avatar = make('span', {class: 'sl-pv-avatar sl-phone-home-avatar', 'aria-hidden': 'true'});
-    avatar.append(icon('account'));
-    identity.append(avatar, greeting);
-    const profileAction = action('', () => openProfile(), 'sl-phone-home-hit');
-    profileAction.setAttribute('aria-label', 'View your profile');
-    banner.append(cover, identity, profileAction);
+    avatar.innerHTML=window.StudyLabAvatarIcon.markup();
+    const avatarAction = action('', () => {
+      if (!window.StudyLabProfileView?.toggleHomePhotoMenu?.(avatarAction)) void openProfile();
+    }, 'sl-phone-home-avatar-trigger');
+    avatarAction.setAttribute('aria-label', 'Profile picture options');
+    avatarAction.setAttribute('aria-expanded', 'false');
+    avatarAction.append(avatar);
+    identity.append(avatarAction, greeting);
+    banner.append(cover, identity);
     const progress = make('div', {class: 'sl-phone-home-progress'});
     const metrics = make('dl', {class: 'sl-phone-home-metrics'});
     progress.append(make('h2', {}, 'Profile progress'), metrics);
@@ -615,10 +619,11 @@
       resetCoverContrast();
       delete avatar.dataset.plusFrame;
       delete avatar.dataset.plusActive;
+      delete avatar.dataset.gender;
       delete avatar.dataset.slAvatarUser;
       delete avatar.dataset.slAvatarUrl;
       avatar.classList.remove('sl-avatar-has-image');
-      avatar.replaceChildren(icon('account'));
+      avatar.innerHTML=window.StudyLabAvatarIcon.markup();
       for (const key of values.keys()) {
         if (!['rank','daily'].includes(key) || hadAccount) resetMetric(key, !next);
       }
@@ -632,7 +637,9 @@
       for (const key of values.keys()) setMetric(key, '—');
       setBatchLabel(null);
       Promise.resolve().then(() => window.StudyLabAccount?.getProfile?.()).then(profile => {
-        if (isCurrent(next, revision) && profile?.exam_year) setBatchLabel(profile.exam_year);
+        if (!isCurrent(next, revision)) return;
+        window.StudyLabAvatar?.setFallback?.(avatar, profile?.gender);
+        if (profile?.exam_year) setBatchLabel(profile.exam_year);
       }).catch(() => {});
       void refreshExtras();
       window.StudyLabAvatar?.decorate(avatar, next);
@@ -652,6 +659,9 @@
       }).catch(() => {});
     }
     document.addEventListener('studylab:plus-changed', refreshAppearance);
+    window.addEventListener('studylab-profile-updated', ({detail: profile}) => {
+      if (id && profile?.user_id === id) window.StudyLabAvatar?.setFallback?.(avatar, profile.gender);
+    });
     window.addEventListener('studylab:follow-changed', () => void refreshFollows());
     return {element, progress, sync, refreshExtras, batchPanel};
   }

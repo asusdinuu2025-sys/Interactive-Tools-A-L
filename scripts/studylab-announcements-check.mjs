@@ -24,7 +24,7 @@ assert.doesNotMatch(profile,/manage-announcements/);
 assert.match(admin,/assets\/js\/studylab-announcements\.js\?v=ads-workspace-v1/);
 assert.match(growth,/\["Manage Announcements"/);
 assert.match(growth,/StudyLabAnnouncements\.openManager\(\)/);
-assert.match(profile,/nameText\.className="sl-greeting-name-text"/);
+assert.match(html,/<button type="button" class="sl-greeting-name-text" id="homeGreetingProfile">/);
 assert.match(profile,/profileNameText\.className="sl-header-profile-name-text"/);
 assert.match(profile,/label\.replaceChildren\(profileNameText\)/);
 assert.match(html,/assets\/js\/profile\.js\?v=ads-workspace-v1/);

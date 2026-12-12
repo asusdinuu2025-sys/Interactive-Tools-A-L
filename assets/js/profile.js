@@ -16,6 +16,9 @@
   const profileExamYear = document.getElementById("profileExamYear");
   const profileStream = document.getElementById("profileStream");
   const genderButtons = [...document.querySelectorAll("[data-profile-gender]")];
+  for (const button of genderButtons) {
+    button.innerHTML = window.StudyLabAvatarIcon.markup(button.dataset.profileGender);
+  }
   let selectedGender = "";
   const profileGenderFeedback = document.createElement("p");
   profileGenderFeedback.className = "sl-profile-gender-feedback";
@@ -269,14 +272,12 @@
       : hour >= 17 && hour < 21 ? "Good evening" : "Good night";
     const timeLabel = document.getElementById("homeGreetingTime");
     const nameLabel = document.getElementById("homeGreetingName");
+    const nameText = document.getElementById("homeGreetingProfile");
     if (timeLabel) timeLabel.textContent = greetingTime;
-    if (nameLabel) {
+    if (nameLabel && nameText) {
       // Ellipsis applies only to text, never to the blue account badge.
-      const nameText=document.createElement("span");
-      nameText.className="sl-greeting-name-text";
       nameText.textContent=homeGreetingName;
       nameText.title=homeGreetingName;
-      nameLabel.replaceChildren(nameText);
       const currentUser = window.StudyLabAccount?.getUser?.();
       window.StudyLabNameMark?.decorate(
         nameLabel, !isGuest && homeGreetingName !== "Student" ? currentUser?.id : null
@@ -389,14 +390,9 @@
   document.head.appendChild(profileIconStyle);
   function setButtonProfile(p) {
     const gender = p?.gender === "female" ? "female" : "male";
-    const icon = gender === "female"
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="3.2"/><path d="M7 20l1-4.2a4.1 4.1 0 0 1 8 0l1 4.2z"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="3.2"/><path d="M4.5 20v-2.5a7.5 7.5 0 0 1 15 0V20z"/></svg>';
     const isGuest = Boolean(window.StudyLabAccount?.getUser?.()?.is_anonymous);
     const iconTone = isGuest ? "neutral" : gender;
-    const profileGlyph = isGuest
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.2" r="3.2"/><path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20z"/></svg>'
-      : icon;
+    const profileGlyph = window.StudyLabAvatarIcon.markup(isGuest ? null : p?.gender);
     profileButton.innerHTML = '<span class="header-action-icon header-action-icon-' + iconTone + '\" aria-hidden="true">' + profileGlyph + '</span><span class="profile-button-label"></span><span class="profile-menu-caret" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span>';
     const label = profileButton.querySelector(".profile-button-label");
     if (isGuest) {

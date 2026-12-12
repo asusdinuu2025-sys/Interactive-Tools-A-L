@@ -1,6 +1,6 @@
 /* StudyLab avatars: one optional 320px WebP per account.
    Readable by signed-in students; editable only by the account owner.
-   Keep existing SVGs, neon outlines and crown layers as fallbacks. */
+   Keep profile portraits, neon outlines and crown layers as fallbacks. */
 (() => {
   "use strict";
   if (window.StudyLabAvatar) return;
@@ -22,6 +22,17 @@
     if(saved?.length)node.replaceChildren(...saved.map(child=>child.cloneNode(true)));
     else node.querySelector(":scope > img.sl-avatar-photo")?.remove();
     node.classList.remove("sl-avatar-has-image");
+  }
+
+  function setFallback(node, gender) {
+    node.dataset.gender = gender === "female" || gender === "male" ? gender : "neutral";
+    const template = document.createElement("template");
+    template.innerHTML = window.StudyLabAvatarIcon.markup(gender);
+    const portrait = template.content.firstElementChild;
+    originalIcons.set(node, [portrait]);
+    if (!node.classList.contains("sl-avatar-has-image")) {
+      node.replaceChildren(portrait.cloneNode(true));
+    }
   }
 
   const queue = new Set();
@@ -245,11 +256,13 @@
       URL.revokeObjectURL(objectUrl);
     }
   }
-  async function save(file,crop) {
+  async function save(file,crop,expectedUserId) {
     const value = account();
     await value.ready;
     const uid = ownId();
+    if(expectedUserId && uid!==expectedUserId)throw new Error("The signed-in account changed.");
     const blob = await readFile(file,crop);
+    if(ownId()!==uid)throw new Error("The signed-in account changed.");
     // Explicit create/update is more reliable than a single upsert across
     // Storage policy versions. Do not remove the old photo until replacement succeeds.
     const bucket = value.client.storage.from(BUCKET);
@@ -284,10 +297,11 @@
     window.dispatchEvent(new CustomEvent("studylab-avatar-updated",{detail:{userId:uid,hasPhoto:true}}));
     return true;
   }
-  async function remove() {
+  async function remove(expectedUserId) {
     const value = account();
     await value.ready;
     const uid = ownId();
+    if(expectedUserId && uid!==expectedUserId)throw new Error("The signed-in account changed.");
     const {error:storageError} = await value.client.storage.from(BUCKET).remove([pathFor(uid)]);
     if (storageError) throw storageError;
     const {error} = await value.client.from("studylab_profile_avatars").delete().eq("user_id",uid);
@@ -315,5 +329,5 @@
       .map(node=>node.dataset.slAvatarUser).filter(valid))];
     prefetch(ids).catch(()=>{});
   },CACHE_MS);
-  window.StudyLabAvatar = Object.freeze({decorate,prefetch,get,save,remove});
+  window.StudyLabAvatar = Object.freeze({decorate,prefetch,get,save,remove,setFallback});
 })();
