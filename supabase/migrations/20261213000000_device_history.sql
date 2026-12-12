@@ -19,7 +19,7 @@ begin
   raise exception 'Invalid device category' using errcode='22023';
  end if;
  select case when coalesce(is_anonymous,false) then 'guest' else 'registered' end
- into cohort from auth.users where id=uid;
+ into cohort from auth.users where id=uid and deleted_at is null;
  if cohort is null then return; end if;
  insert into studylab_private.device_first_seen(user_id,audience,device_type)
  values(uid,cohort,p_device) on conflict do nothing;
@@ -39,7 +39,7 @@ begin
   raise exception 'Invalid report filter' using errcode='22023';
  end if;
  with accounts as (
-  select id from auth.users where coalesce(is_anonymous,false)=(p_audience='guest')
+  select id from auth.users where deleted_at is null and coalesce(is_anonymous,false)=(p_audience='guest')
  ), visits as (
   select v.user_id,v.device_type,v.first_seen from studylab_private.device_first_seen v
   join accounts a on a.id=v.user_id where v.audience=p_audience
