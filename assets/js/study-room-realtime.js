@@ -477,9 +477,80 @@
       if (!visible.has(card.dataset.userId)) card.remove();
     }
   }
+  // Rank movement is tab-local and uses only the already-loaded leaderboard.
+  // Keep at most four snapshots, with separate daily/weekly and Island/Batch baselines.
+  const rankMovementSnapshots = new Map();
+  let lastMovementContext = '';
+  function rankMovement(ranked, ownBatch) {
+    const scope = (ownBatch ? 'batch' : 'island') + ':' + selectedBoard;
+    const period = selectedBoard === 'daily' ? dayKey(new Date()) : weekStart(new Date());
+    const context = scope + ':' + period + ':' + userId + (ownBatch ? ':' + batchYear : '');
+    const ready = !ownBatch || (batchOwner === userId && batchMembers !== null && Boolean(batchYear));
+    const previous = rankMovementSnapshots.get(scope);
+    const comparable = ready && previous?.context === context;
+    const positions = new Map();
+    const changes = new Map();
+    if (ready) {
+      ranked.forEach((r,i) => {
+        if (!(r.score > 0)) return;
+        const id = String(r.user_id), position = i+1;
+        positions.set(id,position);
+        if (comparable && previous.positions.has(id)) {
+          const delta = previous.positions.get(id) - position;
+          if (delta) changes.set(id,delta);
+        }
+      });
+      rankMovementSnapshots.set(scope,{context,positions});
+    }
+    const animate = comparable && lastMovementContext === context && changes.size > 0;
+    lastMovementContext = ready ? context : '';
+    return {changes,animate};
+  }
+  function setRankMovement(node, delta) {
+    const direction = delta > 0 ? 'up' : delta < 0 ? 'down' : 'steady';
+    const title = delta ? (delta > 0 ? 'Moved up ' : 'Moved down ') + Math.abs(delta) +
+      (Math.abs(delta) === 1 ? ' place' : ' places') + ' since last observed ranking'
+      : 'No observed rank movement';
+    setLiveText(node, delta ? (delta > 0 ? '↑' : '↓') + Math.abs(delta) : '–');
+    if (node.dataset.direction !== direction) node.dataset.direction = direction;
+    node.title = title;
+    node.setAttribute('aria-label',title);
+  }
+  // FLIP only a small number of visible, actually moved rows, never the
+  // full leaderboard. No animation on a tab change or reduced-motion setting.
+  function captureRankMotion(existing, movement) {
+    const previous = new Map();
+    if (!movement.animate || typeof window.matchMedia !== 'function' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        typeof window.Element.prototype.animate !== 'function') return previous;
+    const bounds = board.getBoundingClientRect();
+    if (bounds.height <= 0 || bounds.bottom <= 0 || bounds.top >= window.innerHeight) return previous;
+    for (const id of movement.changes.keys()) {
+      const row = existing.get(id);
+      if (!row) continue;
+      const rect = row.getBoundingClientRect();
+      if (rect.bottom > Math.max(0,bounds.top) && rect.top < Math.min(window.innerHeight,bounds.bottom)) {
+        previous.set(row,rect.top);
+        if (previous.size >= 24) break;
+      }
+    }
+    return previous;
+  }
+  function playRankMotion(previous) {
+    const moves = [];
+    for (const [row,top] of previous) {
+      if (!row.isConnected) continue;
+      const offset = top - row.getBoundingClientRect().top;
+      if (Math.abs(offset) >= 1 && Math.abs(offset) <= 240) moves.push([row,offset]);
+    }
+    for (const [row,offset] of moves) row.animate(
+      [{transform:'translateY('+offset+'px)'},{transform:'translateY(0)'}],
+      {duration:180,easing:'ease-out'});
+  }
   function renderBoard() {
     const ownBatch=rankScope==='batch';
     const ranked = rankedRoomRows(selectedBoard).filter(r=>!ownBatch||(batchOwner===userId&&batchMembers?.has(String(r.user_id))));
+    const movement = rankMovement(ranked, ownBatch);
     if(batchStatus){batchStatus.hidden=!ownBatch;setLiveText(batchStatus,ownBatch?batchMessage:"");}
     if (!ranked.length) {
       let empty = board.querySelector('.room-empty');
@@ -493,6 +564,7 @@
       board.querySelector('.room-empty')?.remove();
       const existing = new Map([...board.querySelectorAll('.room-rank[data-user-id]')]
         .map(item => [item.dataset.userId, item]));
+      const previousMotion = captureRankMotion(existing, movement);
       const visible = new Set();
       ranked.forEach((r,i) => {
         const id = String(r.user_id);
@@ -503,7 +575,7 @@
           item.className = 'room-rank';
           item.dataset.userId = id;
           item.innerHTML = "<span class='room-rank-number'></span><div class='room-avatar'></div>" +
-            "<div class='room-rank-info'><strong></strong><span class='room-rank-subject'></span></div><span class='room-time'></span>";
+            "<div class='room-rank-info'><strong></strong><span class='room-rank-subject'></span></div><span class='slr-rank-movement' role='img'></span><span class='room-time'></span>";
         }
         item.dataset.plusRankPeriod=selectedBoard;
         const avatar = item.querySelector('.room-avatar');
@@ -524,6 +596,7 @@
         setLiveText(rankName, r.display_name || 'Student');
         window.StudyLabNameMark?.decorate(rankName, id);
         setLiveText(item.querySelector('.room-rank-subject'), r.subject || '—');
+        setRankMovement(item.querySelector('.slr-rank-movement'), movement.changes.get(id) || 0);
         setLiveText(item.querySelector('.room-time'), compact(r.score));
         if (board.children[i] !== item) board.insertBefore(item, board.children[i] || null);
         window.StudyLabPlus?.decorateName?.(rankName,id);
@@ -531,6 +604,7 @@
       for (const item of [...board.querySelectorAll('.room-rank')]) {
         if (!visible.has(item.dataset.userId)) item.remove();
       }
+      playRankMotion(previousMotion);
     }
     dailyTab.classList.toggle('active', selectedBoard === 'daily');
     weeklyTab.classList.toggle('active', selectedBoard === 'weekly');
