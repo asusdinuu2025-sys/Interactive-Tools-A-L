@@ -371,7 +371,28 @@
   window.addEventListener("studylab:follow-error", event => {
     say(event.detail?.message || "Could not update following. Please retry.", true);
   });
+  // Loading placeholders contain no student data, rank or invented study time.
+  function showRoomSkeletons(host, kind) {
+    if (!host || host.querySelector('[data-sl-room-skeleton]')) return;
+    host.setAttribute('aria-busy','true');
+    const markup = kind === 'attendance'
+      ? '<article class="room-person-card sl-room-skeleton" data-sl-room-skeleton aria-hidden="true"><div class="sl-sk-head"><i class="sl-sk-avatar"></i><i class="sl-sk-line sl-sk-short"></i></div><i class="sl-sk-line"></i><i class="sl-sk-line sl-sk-short"></i><i class="sl-sk-line sl-sk-time"></i></article>'
+      : '<div class="room-rank sl-room-skeleton" data-sl-room-skeleton aria-hidden="true"><i class="sl-sk-avatar"></i><div class="sl-sk-copy"><i class="sl-sk-line"></i><i class="sl-sk-line sl-sk-short"></i></div><i class="sl-sk-line sl-sk-time"></i></div>';
+    host.innerHTML = markup.repeat(kind === 'attendance' ? 2 : 4);
+    const status = document.createElement('span');
+    status.className = 'sl-sk-screen-reader';
+    status.setAttribute('data-sl-room-skeleton','');
+    status.setAttribute('role','status');
+    status.textContent = kind === 'attendance' ? 'Loading live attendance' : 'Loading study rankings';
+    host.append(status);
+  }
+  function clearRoomSkeletons(host) {
+    if (!host) return;
+    host.querySelectorAll('[data-sl-room-skeleton]').forEach(node=>node.remove());
+    host.removeAttribute('aria-busy');
+  }
   function renderPeople() {
+    clearRoomSkeletons(people);
     const active = rows.filter(r => heartbeatIsFresh(r) ||
       (r?.session_active && r?.session_presence_state === 'away'));
     setLiveText(activeCount, active.length);
@@ -481,6 +502,23 @@
   // Keep at most four snapshots, with separate daily/weekly and Island/Batch baselines.
   const rankMovementSnapshots = new Map();
   let lastMovementContext = '';
+  let boardVisible = true, lastRenderedScope = '';
+  // Preserve the last seen order while the rank panel is out of view. Data
+  // and timers keep refreshing normally; only presentation is deferred.
+  if (board && typeof window.IntersectionObserver === 'function') {
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries[entries.length-1];
+      if (!entry) return;
+      const wasVisible = boardVisible;
+      boardVisible = entry.isIntersecting;
+      if (boardVisible && !wasVisible && client && lastFullSyncAt) renderBoard();
+    },{threshold:0});
+    observer.observe(board);
+    window.addEventListener('pagehide',event=>{if(!event.persisted)observer.disconnect();});
+    document.addEventListener('visibilitychange',()=>{
+      if (!document.hidden && boardVisible && client && lastFullSyncAt) renderBoard();
+    });
+  }
   function rankMovement(ranked, ownBatch) {
     const scope = (ownBatch ? 'batch' : 'island') + ':' + selectedBoard;
     const period = selectedBoard === 'daily' ? dayKey(new Date()) : weekStart(new Date());
@@ -520,7 +558,10 @@
   // full leaderboard. No animation on a tab change or reduced-motion setting.
   function captureRankMotion(existing, movement) {
     const previous = new Map();
-    if (!movement.animate || typeof window.matchMedia !== 'function' ||
+    if (!movement.animate || document.hidden ||
+        document.documentElement.dataset.slPerformance === 'lite' ||
+        document.documentElement.dataset.slLite === 'on' ||
+        typeof window.matchMedia !== 'function' ||
         window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
         typeof window.Element.prototype.animate !== 'function') return previous;
     const bounds = board.getBoundingClientRect();
@@ -549,6 +590,18 @@
   }
   function renderBoard() {
     const ownBatch=rankScope==='batch';
+    const scopeKey=rankScope+':'+selectedBoard+':'+userId+(ownBatch?':'+batchYear:'');
+    // A newly selected scope always renders. Same-scope offscreen refreshes
+    // retain the old DOM so re-entry can animate old positions to current ones.
+    if ((!boardVisible || document.hidden) && lastRenderedScope===scopeKey &&
+        board.querySelector('.room-rank[data-user-id]')) return;
+    if (ownBatch && batchLoading && batchMembers===null) {
+      showRoomSkeletons(board,'ranks');
+      if(batchStatus){batchStatus.hidden=false;setLiveText(batchStatus,batchMessage);}
+      return;
+    }
+    clearRoomSkeletons(board);
+    lastRenderedScope=scopeKey;
     const ranked = rankedRoomRows(selectedBoard).filter(r=>!ownBatch||(batchOwner===userId&&batchMembers?.has(String(r.user_id))));
     const movement = rankMovement(ranked, ownBatch);
     if(batchStatus){batchStatus.hidden=!ownBatch;setLiveText(batchStatus,ownBatch?batchMessage:"");}
@@ -815,6 +868,8 @@
       return;
     }
     try {
+      showRoomSkeletons(people,'attendance');
+      showRoomSkeletons(board,'ranks');
       const account = window.StudyLabAccount;
       if (!account?.ready) throw new Error('StudyLab account is unavailable. Reload the page and try again.');
       await account.ready;
@@ -832,6 +887,9 @@
       if (!isProfileComplete(profile)) {
         join.disabled = true; pause.disabled = true; leave.disabled = true;
         say('Complete your profile to enter the Study Room.', true);
+        clearRoomSkeletons(people);clearRoomSkeletons(board);
+        people.innerHTML='<p class="room-empty">Complete your profile to view live attendance.</p>';
+        board.innerHTML='<p class="room-empty">Complete your profile to view rankings.</p>';
         const resumeAfterProfileSave = event => {
           if (!isProfileComplete(event.detail)) return;
           window.removeEventListener('studylab-profile-updated', resumeAfterProfileSave);
@@ -957,6 +1015,7 @@
       if (document.documentElement.hasAttribute('data-sl-phone')) notice.setAttribute('data-sl-phone-room-connected', '');
     } catch (e) {
       console.error(e);
+      clearRoomSkeletons(people);clearRoomSkeletons(board);
       say('Supabase connection failed: ' + e.message + '. Check the project URL/key, anonymous sign-in, and SQL setup.', true);
       liveLabel.textContent = 'Connection error';
       join.disabled = true; pause.disabled = true; leave.disabled = true;
