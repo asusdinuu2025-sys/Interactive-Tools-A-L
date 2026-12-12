@@ -929,7 +929,7 @@
         if(pullRefreshing)return;
         pullRefreshing=true;
         try{await loadRows();}finally{pullRefreshing=false;}
-      },()=>!document.documentElement.hasAttribute('data-sl-phone')||['#leaderboardSection','#phone-attendance'].includes(location.hash));
+      },target=>document.documentElement.hasAttribute('data-sl-phone')?['#leaderboardSection','#phone-attendance'].includes(location.hash):Boolean(target?.closest?.('#leaderboardSection,#peopleGrid')));
       startRoomPresenceLifecycle();
       // PR #108: heartbeat-safe Realtime. After the isolated SQL migration,
       // publish compact state-change events only (start, pause, away, end,
