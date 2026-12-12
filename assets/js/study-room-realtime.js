@@ -391,6 +391,15 @@
     host.querySelectorAll('[data-sl-room-skeleton]').forEach(node=>node.remove());
     host.removeAttribute('aria-busy');
   }
+  function illustrateRoomEmpty(node, kind, text) {
+    node.classList.add('sl-room-empty-illustrated');
+    if(!node.querySelector('svg')){
+      node.innerHTML=kind==='ranks'
+        ? '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 7h16v10a8 8 0 0 1-16 0zM16 10H9v5a8 8 0 0 0 8 8M32 10h7v5a8 8 0 0 1-8 8M24 25v10m-9 5h18m-15-5h12"/></svg><span></span>'
+        : '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 10h12q6 0 6 6v24q0-6-6-6H6zM42 10H30q-6 0-6 6v24q0-6 6-6h12zM12 18h6m-6 6h6m12-6h6m-6 6h6"/></svg><span></span>';
+    }
+    setLiveText(node.querySelector('span'),text);
+  }
   function renderPeople() {
     clearRoomSkeletons(people);
     const active = rows.filter(r => heartbeatIsFresh(r) ||
@@ -421,7 +430,7 @@
         empty.className = 'room-empty';
         people.replaceChildren(empty);
       }
-      setLiveText(empty, 'No one is studying right now. Be the first to start.');
+      illustrateRoomEmpty(empty,'attendance','No one is studying right now. Be the first to start.');
       return;
     }
     people.querySelector('.room-empty')?.remove();
@@ -612,7 +621,7 @@
         empty.className = 'room-empty';
         board.replaceChildren(empty);
       }
-      setLiveText(empty, ownBatch?(batchYear?'No students in your batch have Study Room records yet.':batchMessage||'Loading your batch rankings…'):'The leaderboard will appear as students study.');
+      illustrateRoomEmpty(empty, 'ranks', ownBatch?(batchYear?'No students in your batch have Study Room records yet.':batchMessage||'Loading your batch rankings…'):'The leaderboard will appear as students study.');
     } else {
       board.querySelector('.room-empty')?.remove();
       const existing = new Map([...board.querySelectorAll('.room-rank[data-user-id]')]
@@ -915,6 +924,12 @@
         }
       });
       await loadRows();
+      let pullRefreshing=false;
+      window.StudyLabPullRefresh?.register('room',async()=>{
+        if(pullRefreshing)return;
+        pullRefreshing=true;
+        try{await loadRows();}finally{pullRefreshing=false;}
+      },()=>!document.documentElement.hasAttribute('data-sl-phone')||['#leaderboardSection','#phone-attendance'].includes(location.hash));
       startRoomPresenceLifecycle();
       // PR #108: heartbeat-safe Realtime. After the isolated SQL migration,
       // publish compact state-change events only (start, pause, away, end,
