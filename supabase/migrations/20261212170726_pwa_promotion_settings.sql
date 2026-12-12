@@ -27,4 +27,53 @@ as $$
 $$;
 revoke all on function public.studylab_pwa_promotion_settings() from public, anon, authenticated;
 grant execute on function public.studylab_pwa_promotion_settings() to anon, authenticated;
+
+-- Daily deduplicated telemetry. No device fingerprint, IP, or personal profile data.
+-- The dashboard exposes aggregates only. Signals are not independently verified.
+create table if not exists public.studylab_pwa_promotion_events (
+  user_id uuid not null default auth.uid(),
+  event_day date not null default ((now() at time zone 'Asia/Colombo')::date),
+  event text not null check (event in ('impression','click','installed')),
+  primary key (user_id,event_day,event)
+);
+alter table public.studylab_pwa_promotion_events enable row level security;
+revoke all on public.studylab_pwa_promotion_events from public, anon, authenticated;
+grant insert (event) on public.studylab_pwa_promotion_events to authenticated;
+grant select on public.studylab_pwa_promotion_events to authenticated;
+create policy pwa_promotion_event_insert on public.studylab_pwa_promotion_events for insert to authenticated
+with check ((select auth.uid()) = user_id and event_day = ((now() at time zone 'Asia/Colombo')::date));
+create policy pwa_promotion_event_read on public.studylab_pwa_promotion_events for select to authenticated
+using ((select auth.uid()) is not null and coalesce((select auth.jwt())->>'is_anonymous','false') <> 'true' and (select public.studylab_social_is_admin()) is true);
+create index if not exists studylab_pwa_promotion_events_day_idx on public.studylab_pwa_promotion_events(event_day);
+
+create or replace function public.studylab_pwa_promotion_event(p_event text)
+returns void language sql security invoker set search_path = ''
+as $
+  insert into public.studylab_pwa_promotion_events(event)
+  select p_event where auth.uid() is not null
+  on conflict do nothing
+$;
+revoke all on function public.studylab_pwa_promotion_event(text) from public, anon, authenticated;
+grant execute on function public.studylab_pwa_promotion_event(text) to authenticated;
+
+create or replace function public.studylab_admin_pwa_promotion_analytics()
+returns jsonb language plpgsql stable security invoker set search_path = ''
+as $
+declare result jsonb;
+begin
+  if auth.uid() is null or coalesce(auth.jwt()->>'is_anonymous','false') = 'true' or public.studylab_social_is_admin() is distinct from true then
+    raise exception 'Admin access required' using errcode='42501';
+  end if;
+  select jsonb_build_object(
+    'impressions',count(*) filter(where event='impression'),
+    'clicks',count(*) filter(where event='click'),
+    'installed',count(*) filter(where event='installed')
+  ) into result
+  from public.studylab_pwa_promotion_events
+  where event_day >= ((now() at time zone 'Asia/Colombo')::date)-29;
+  return result;
+end
+$;
+revoke all on function public.studylab_admin_pwa_promotion_analytics() from public, anon, authenticated;
+grant execute on function public.studylab_admin_pwa_promotion_analytics() to authenticated;
 commit;
