@@ -749,6 +749,11 @@
       if(!config||typeof config.enabled!=="boolean")throw Error("PWA promotion settings migration is not installed.");
       return config;
     },
+    pwaPromotionAnalytics:async()=>{
+      requireAccess();
+      if(preview)throw Error("Live installation analytics are unavailable in this preview.");
+      return rpc("studylab_admin_pwa_promotion_analytics");
+    },
     savePwaPromotionSettings:async(config)=>{
       requireAccess();
       if(preview||connectedPreview)throw Error("PWA promotion settings require the live admin dashboard.");
