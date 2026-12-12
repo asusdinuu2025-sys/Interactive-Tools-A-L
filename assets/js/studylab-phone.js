@@ -1507,9 +1507,13 @@
         const mode=parentRoot.dataset.themeMode||parentRoot.dataset.theme;
         const effective=parentRoot.dataset.theme;
         if(!['light','dark','system'].includes(mode)||!['light','dark'].includes(effective))return;
-        root.dataset.theme=effective;root.dataset.themeMode=mode;
-        document.body.dataset.roomMode=effective;document.body.dataset.roomModeChoice=mode;
-        document.dispatchEvent(new CustomEvent('studylab:room-mode-change',{detail:{mode,effective}}));
+        const apply=()=>{
+          root.dataset.theme=effective;root.dataset.themeMode=mode;
+          document.body.dataset.roomMode=effective;document.body.dataset.roomModeChoice=mode;
+          document.dispatchEvent(new CustomEvent('studylab:room-mode-change',{detail:{mode,effective}}));
+        };
+        if(window.StudyLabThemeMotion)window.StudyLabThemeMotion.run(apply,root.dataset.theme!==effective);
+        else apply();
       };
       const themeObserver=new MutationObserver(syncParentTheme);
       themeObserver.observe(parentRoot,{attributes:true,attributeFilter:['data-theme','data-theme-mode']});
