@@ -427,7 +427,7 @@
   // resolution images or changing the existing profile photo editor.
   let photoDialog=null,photoTrigger=null;
   function zoomPhoto(trigger){
-    const img=trigger.closest('.sl-pv-avatar-wrap')?.querySelector('.sl-pv-avatar > img.sl-avatar-photo');
+    const img=trigger.querySelector('img.sl-avatar-photo');
     if(!img||!img.complete||!img.naturalWidth)return;
     if(!photoDialog){
       photoDialog=d.createElement('dialog');photoDialog.id='sl-photo-zoom';
@@ -447,8 +447,13 @@
     photoDialog.querySelector('button').focus();
   }
   d.addEventListener('click',e=>{
-    const button=e.target?.closest?.('[data-sl-zoom-photo]')||e.target?.closest?.('.sl-pv-avatar > img.sl-avatar-photo')?.closest('.sl-pv-avatar-wrap')?.querySelector('[data-sl-zoom-photo]');
-    if(button)zoomPhoto(button);
+    const avatar=e.target?.closest?.('.sl-pv-avatar[data-sl-zoom-photo]');
+    if(avatar)zoomPhoto(avatar);
+  });
+  d.addEventListener('keydown',e=>{
+    const avatar=e.target?.closest?.('.sl-pv-avatar[data-sl-zoom-photo]');
+    if(!avatar||e.target!==avatar||!['Enter',' '].includes(e.key)||e.repeat)return;
+    e.preventDefault();zoomPhoto(avatar);
   });
 
   // Pull-to-refresh is registered only by screens with existing refresh

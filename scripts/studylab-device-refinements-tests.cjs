@@ -5,7 +5,7 @@ const {JSDOM}=require("jsdom");
 const read=p=>fs.readFileSync(p,"utf8");
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function setup({phone=false,tablet=false,reduce=false}={}){
- const dom=new JSDOM('<!doctype html><html class="sl-page-ready"><head></head><body><main id="surface"><a id="resource" href="/physics.html">Physics</a><a id="private" href="/study-room.html?token=test">Private</a><input id="edit"><div id="pull">Pull surface</div><div class="sl-pv-avatar-wrap"><div class="sl-pv-avatar"><img class="sl-avatar-photo" src="/cropped.webp"></div><button data-sl-zoom-photo>View photo</button></div></main></body></html>',{url:"https://studylab.invalid/index.html",runScripts:"outside-only",pretendToBeVisual:true});
+ const dom=new JSDOM('<!doctype html><html class="sl-page-ready"><head></head><body><main id="surface"><a id="resource" href="/physics.html">Physics</a><a id="private" href="/study-room.html?token=test">Private</a><input id="edit"><div id="pull">Pull surface</div><div class="sl-pv-avatar-wrap"><div class="sl-pv-avatar" data-sl-zoom-photo role="button" tabindex="0" aria-label="View enlarged profile picture"><img class="sl-avatar-photo" src="/cropped.webp"></div></div></main></body></html>',{url:"https://studylab.invalid/index.html",runScripts:"outside-only",pretendToBeVisual:true});
  const w=dom.window,d=w.document,root=d.documentElement;
  if(phone)root.dataset.slPhone="true";
  if(tablet)root.dataset.slTablet="true";
@@ -47,12 +47,16 @@ for(const device of ["phone","tablet"])test("Touch devices retain native context
 test("Profile zoom uses existing cropped image and restores focus",()=>{
  const h=setup({phone:true});try{
   const trigger=h.d.querySelector("[data-sl-zoom-photo]");
-  trigger.click();const dialog=h.d.getElementById("sl-photo-zoom");
+  trigger.querySelector("img").click();const dialog=h.d.getElementById("sl-photo-zoom");
   assert.equal(dialog.open,true);
   assert.equal(dialog.querySelector("img").src,"https://studylab.invalid/cropped.webp");
   dialog.querySelector("button").click();
   assert.equal(dialog.open,false);assert.equal(dialog.querySelector("img").hasAttribute("src"),false);
   assert.equal(h.d.activeElement,trigger);
+  trigger.dispatchEvent(new h.w.KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+  assert.equal(dialog.open,true);
+  dialog.querySelector("button").click();
+  assert.equal(h.d.querySelector(".sl-pv-zoom-photo"),null);
  }finally{h.dom.window.close();}
 });
 test("Haptics default off, preference is local, desktop unsupported",()=>{
@@ -99,7 +103,8 @@ test("Shared styles preserve native disclosure/checkbox semantics and respect mo
  assert.match(css,/prefers-reduced-motion:no-preference/);
  assert.match(css,/sl-empty-arrive 220ms/);
  assert.match(read("study-room.html"),/class="sl-room-mode-icon"/);
- assert.match(read("assets/js/studylab-profile-view.js"),/data-sl-zoom-photo/);
+ assert.match(read("assets/js/studylab-profile-view.js"),/avatarNode\.toggleAttribute\("data-sl-zoom-photo",hasPhoto\)/);
+ assert.doesNotMatch(read("assets/js/studylab-profile-view.js"),/sl-pv-zoom-photo/);
  assert.match(read("assets/js/study-room-realtime.js"),/StudyLabPullRefresh\?\.register\('room'/);
  assert.match(read("assets/js/home-panels.js"),/StudyLabPullRefresh\?\.register\('home'/);
  assert.match(read("assets/js/studylab-social.js"),/StudyLabPullRefresh\?\.register\('social'/);

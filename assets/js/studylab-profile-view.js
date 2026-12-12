@@ -441,13 +441,24 @@
     avatarToggle.hidden=true;
     avatarToggle.setAttribute("aria-expanded","false");
     avatarToggle.setAttribute("aria-controls","slPvAvatarEditor");
-    const zoomPhoto=button("sl-pv-zoom-photo","","View profile picture");
-    zoomPhoto.setAttribute("data-sl-zoom-photo","");
-    zoomPhoto.hidden=true;
-    const updatePhotoZoom=()=>{zoomPhoto.hidden=!avatarNode.querySelector('img.sl-avatar-photo');};
+    // The photo itself is the zoom control. No overlay or separate icon.
+    const updatePhotoZoom=()=>{
+      const hasPhoto=Boolean(avatarNode.querySelector('img.sl-avatar-photo'));
+      avatarNode.toggleAttribute("data-sl-zoom-photo",hasPhoto);
+      if(hasPhoto){
+        avatarNode.removeAttribute("aria-hidden");
+        avatarNode.setAttribute("role","button");
+        avatarNode.setAttribute("aria-label","View enlarged profile picture");
+        avatarNode.tabIndex=0;
+      }else{
+        avatarNode.setAttribute("aria-hidden","true");
+        avatarNode.removeAttribute("role");
+        avatarNode.removeAttribute("aria-label");
+        avatarNode.removeAttribute("tabindex");
+      }
+    };
     new MutationObserver(updatePhotoZoom).observe(avatarNode,{childList:true});
-    zoomPhoto.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M8 10.5h5m-2.5-2.5v5"/></svg>';
-    avatarWrap.append(avatarNode,avatarToggle,zoomPhoto);
+    avatarWrap.append(avatarNode,avatarToggle);
     identity.append(avatarWrap,titleWrap);
 
     // Profile picture editing lives ONLY in this View Profile card.
