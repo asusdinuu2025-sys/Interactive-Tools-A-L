@@ -112,7 +112,8 @@
       !window.matchMedia('(forced-colors: active)').matches;
     const run = (change, changed = true) => {
       finish();
-      if (!changed || !allowed()) { clearColors(); change(); return; }
+      if (!allowed()) { clearColors(); change(); return; }
+      if (!changed) { change(); return; }
       if (!root.hasAttribute('data-sl-phone') && !root.hasAttribute('data-sl-phone-embedded') &&
           typeof document.startViewTransition === 'function') {
         clearColors();
@@ -189,11 +190,16 @@
   // Keep theme changes made in another StudyLab tab in sync.
   window.addEventListener("storage", function (event) {
     if (event.key !== STORAGE_KEY && event.key !== LEGACY_STORAGE_KEY) return;
+    // Both keys are written by the same toggle; avoid animating twice.
+    if (event.key === LEGACY_STORAGE_KEY) {
+      try { if (validModes.includes(localStorage.getItem(STORAGE_KEY))) return; } catch (_) {}
+    }
     const saved = validModes.includes(event.newValue) ? event.newValue : "dark";
     // The wide Study Room owns its separate mode. Embedded phones follow
     // their parent via the existing room-mode bridge instead.
-    if (document.getElementById('roomAppearance')?.dataset.initialized === 'true' &&
-        !root.hasAttribute('data-sl-phone')) return;
+    if (root.hasAttribute('data-sl-phone-embedded') ||
+        (document.getElementById('roomAppearance')?.dataset.initialized === 'true' &&
+         !root.hasAttribute('data-sl-phone'))) return;
     themeMotion.run(() => applyTheme(saved, false), root.dataset.theme !== resolveTheme(saved));
   });
 })();
