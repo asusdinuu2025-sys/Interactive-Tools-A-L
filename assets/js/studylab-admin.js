@@ -434,7 +434,7 @@
     }
     range.value="30";
     const deviceStats=el("div",undefined,"slws-device-grid"),deviceValues={},deviceDeltas={};
-    const labels=[["desktop","Desktop & laptop"],["mobile","Mobile phones"],["tablet","Tablets"],["tracked_accounts","Unique tracked accounts"],["unknown","Unknown device"],["unobserved","Not yet recorded"]];
+    const labels=[["desktop","Desktop & laptop"],["mobile","Mobile phones"],["tablet","Tablets"],["tracked_accounts","Unique tracked accounts"],["pwa_installed","PWA installed"],["unknown","Unknown device"],["unobserved","Not yet recorded"]];
     for(const [k,label] of labels){
       const tile=el("div",undefined,"sladmin-card"),value=el("strong","—","sladmin-stat"),delta=el("small","","sladmin-stat-label");
       deviceValues[k]=value;deviceDeltas[k]=delta;tile.append(el("small",label),value,delta);deviceStats.append(tile);
@@ -493,9 +493,9 @@
           if(data[key]==null||!Number.isFinite(Number(data[key])))throw Error("Invalid device report");
           deviceValues[key].textContent=formatDevice.format(data[key]);
           const increment=key==="tracked_accounts"?"new_accounts":"new_"+key;
-          deviceDeltas[key].textContent=key==="unobserved"?"Waiting for a recorded visit":data[increment]==null?"":"+"+formatDevice.format(data[increment])+" today";
+          deviceDeltas[key].textContent=key==="unobserved"?"Waiting for a recorded visit":key==="pwa_installed"?formatDevice.format(data.pwa_installed_total)+" installed across both account types":data[increment]==null?"":"+"+formatDevice.format(data[increment])+" today";
         }
-        deviceStatus.textContent=formatDevice.format(data.total_accounts)+" existing "+(selectedAudience==="guest"?"guest":"registered")+" accounts · "+(data.coverage_start?"History starts "+data.coverage_start:"No observations yet")+" · Sri Lanka time. Daily growth means first recorded use, not new registrations; deleted accounts are excluded.";
+        deviceStatus.textContent=formatDevice.format(data.total_accounts)+" existing "+(selectedAudience==="guest"?"guest":"registered")+" accounts · "+(data.coverage_start?"History starts "+data.coverage_start:"No observations yet")+" · Sri Lanka time. Daily growth means first recorded use, not new registrations; deleted accounts are excluded. PWA totals use the existing installation flag, not a live device check.";
         renderDeviceHistory(data);
       }catch(_){if(deviceCard.isConnected&&serial===deviceRevision){
         for(const key of Object.keys(deviceValues)){deviceValues[key].textContent="—";deviceDeltas[key].textContent="";}
