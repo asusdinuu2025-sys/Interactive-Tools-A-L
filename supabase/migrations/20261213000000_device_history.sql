@@ -79,6 +79,8 @@ begin
   'total_accounts',(select count(*) from accounts),'tracked_accounts',(select count(*) from first_accounts),
   'unobserved',(select count(*) from accounts)-(select count(*) from first_accounts),
   'new_accounts',(select count(*) from first_accounts where first_seen=today),
+  'pwa_installed',(select count(*) from accounts a join public.studylab_profiles p on p.id=a.id where p.deleted_at is null and p.pwa_installed='Yes'),
+  'pwa_installed_total',(select count(*) from auth.users u join public.studylab_profiles p on p.id=u.id where u.deleted_at is null and p.deleted_at is null and p.pwa_installed='Yes'),
   'history',coalesce((select jsonb_agg(to_jsonb(c) order by c.day) from cumulative c
    where c.day>=case when p_range='all' then t.coverage_start else today-(p_range::integer-1) end),'[]'::jsonb))
  into result from totals t;
