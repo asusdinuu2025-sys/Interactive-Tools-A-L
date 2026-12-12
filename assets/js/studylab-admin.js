@@ -481,7 +481,7 @@
       }
       table.append(body);scroll.append(table);history.append(scroll);
     }
-    const reloadDevices=button("Refresh devices",async()=>{
+    async function loadDevices(){
       const serial=++deviceRevision,selectedRange=range.value,selectedAudience=audience.value;
       reloadDevices.disabled=true;deviceStatus.textContent="Loading historical counts…";
       history.replaceChildren();
@@ -502,8 +502,9 @@
         deviceStatus.textContent="Historical device data unavailable. Other admin features still work.";
         history.replaceChildren();
       }}finally{if(serial===deviceRevision)reloadDevices.disabled=false;}
-    });
-    audience.addEventListener("change",()=>reloadDevices.click());range.addEventListener("change",()=>reloadDevices.click());
+    }
+    const reloadDevices=button("Refresh devices",loadDevices);
+    audience.addEventListener("change",loadDevices);range.addEventListener("change",loadDevices);
     filters.append(audience,range,reloadDevices);deviceCard.append(filters,deviceStats,deviceStatus,history);host.append(deviceCard);
     if(typeof api.deviceOverview==="function")reloadDevices.click();else deviceStatus.textContent="Device statistics are not connected.";
 
