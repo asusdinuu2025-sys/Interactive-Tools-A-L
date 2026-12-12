@@ -65,6 +65,7 @@ window.StudyLabAccount = {
 window.StudyLabFollow = {
   stats: async id => { assert.ok([own,other].includes(id)); return {followers: 0, following: 4}; },
   getProfile: async id => { assert.equal(id,other);return {display_name:'Asha',username:'asha'}; },
+  makeButton(id) { assert.equal(id,other); return null; },
   list: async (type, id) => { assert.equal(id, own); connectionRequests.push(type); return []; }
 };
 window.StudyLabPlus = {
