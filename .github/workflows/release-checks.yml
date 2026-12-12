@@ -50,6 +50,8 @@ jobs:
         run: node --test scripts/studylab-device-history-tests.cjs
       - name: Verify metallic Study Room rank numbers
         run: node --test scripts/studylab-metallic-crowns-tests.cjs
+      - name: Verify smooth theme switching and palette isolation
+        run: node --test scripts/studylab-theme-motion-tests.cjs
       - name: Verify admin permissions and preview behavior
         run: npm run test:admin
       - name: Verify loading recovery and stylesheet preservation
