@@ -468,7 +468,7 @@
       const name = make('strong', {}, '—');
       const time = make('small', {}, 'Sign in to view batch leaders');
       cell.append(kicker,name,time); batchGrid.append(cell);
-      batchCells.set(period,{label,labelNode,name,time});
+      batchCells.set(period,{cell,label,labelNode,name,time});
     }
     batchPanel.append(batchHeading,batchGrid);
     function paintBatchLeaders(data,message) {
@@ -479,6 +479,7 @@
         const valid = typeof leader?.display_name==='string' && leader.display_name.trim() && Number(leader.seconds)>0;
         cell.labelNode.textContent = cell.label + (valid?' · #1':'');
         cell.name.textContent = valid ? leader.display_name : '—';
+        window.StudyLabProfileView?.bindTarget?.(cell.cell,valid?leader.user_id:null,leader?.display_name);
         const seconds = valid ? Math.floor(Number(leader.seconds)) : 0;
         const h=Math.floor(seconds/3600), m=Math.floor(seconds/60)%60;
         const duration=seconds<60?'<1m':h?h+'h'+(m?' '+m+'m':''):m+'m';

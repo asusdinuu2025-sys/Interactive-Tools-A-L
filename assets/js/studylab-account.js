@@ -85,6 +85,44 @@
   let user = null;
   let profile = null;
 
+  // Coarse account/device analytics only. Do not count preview layouts,
+  // screen widths, page refreshes or embedded Study Room frames as devices.
+  const deviceTrackingHost = ["studylablk.com","www.studylablk.com","studylablk.netlify.app"].includes(location.hostname);
+  const deviceReports = new Map();
+  function deviceCategory(n = navigator) {
+    const ua = String(n.userAgent || ""), platform = String(n.platform || "");
+    if (/iPad|Tablet|PlayBook|Silk/i.test(ua) ||
+        (/Mac/i.test(platform) && Number(n.maxTouchPoints) > 1) ||
+        (/Android/i.test(ua) && !/Mobile/i.test(ua))) return "tablet";
+    if (n.userAgentData?.mobile === true || /iPhone|iPod|Windows Phone|Android.*Mobile|Mobile/i.test(ua)) return "mobile";
+    if (n.userAgentData?.mobile === false || /Windows|Macintosh|MacIntel|Linux|CrOS|X11/i.test(ua+" "+platform)) return "desktop";
+    return "unknown";
+  }
+  function recordDevice() {
+    if (!deviceTrackingHost || window.top !== window || !user?.id ||
+        document.visibilityState === "hidden") return;
+    const category = deviceCategory();
+    const day = new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+    const key = user.id+":"+Boolean(user.is_anonymous)+":"+category;
+    if (deviceReports.get(key) === day) return;
+    const storageKey = "sl-device-report-v1:"+key;
+    try { if (localStorage.getItem(storageKey) === day) return; } catch (_) {}
+    deviceReports.set(key,day);
+    // Delay until outside Supabase auth callbacks; reporting never blocks login.
+    const expected = user.id, anonymous = Boolean(user.is_anonymous);
+    setTimeout(async () => {
+      if (user?.id !== expected || Boolean(user.is_anonymous) !== anonymous) {
+        deviceReports.delete(key); return;
+      }
+      try {
+        const result = await client.rpc("studylab_record_device",{p_device:category});
+        if (result.error) throw result.error;
+        try { localStorage.setItem(storageKey,day); } catch (_) {}
+      } catch (_) { deviceReports.delete(key); }
+    },0);
+  }
+
+
   // Restore existing sessions only. New visitors choose Google or Guest.
   async function restoreSession() {
     const { data, error } = await client.auth.getSession();
@@ -340,6 +378,7 @@
       if (!profile) await ensureProfileRow();
       initializedUserId = user.id;
       if (!readyResolved) { readyResolved = true; resolveReady(user); }
+      recordDevice();
       return user;
     })();
     try { return await activationPromise; }
@@ -426,6 +465,7 @@
     if (session?.user) {
       user = session.user;
       if (event === "USER_UPDATED" && initializedUserId) Promise.resolve().then(updateProfileFromAuth);
+      if (initializedUserId === user.id) recordDevice();
     } else if (event === "SIGNED_OUT") {
       user = null; profile = null; initializedUserId = "";
     }
@@ -443,6 +483,9 @@
     },
     getUser: () => user, getProfile, saveProfile, saveBio
   };
+
+  document.addEventListener("visibilitychange", () => { if (initializedUserId === user?.id) recordDevice(); });
+  window.addEventListener("online", () => { if (initializedUserId === user?.id) recordDevice(); });
 
   // The Study Room page now owns its profile gate and displays the existing
   // profile modal over the room itself. Do not redirect away from the room.

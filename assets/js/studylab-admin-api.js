@@ -742,6 +742,31 @@
       return rpc("studylab_admin_set_exam_batch",{p_year:year,p_exam_date:date||null,p_status:status});
     },
     homeDashboardCards,
+    pwaPromotionSettings:async()=>{
+      requireAccess();
+      if(preview)return {enabled:true,delay_seconds:15,cooldown_days:7,audience:"all",preview:true};
+      const config=await rpc("studylab_pwa_promotion_settings");
+      if(!config||typeof config.enabled!=="boolean")throw Error("PWA promotion settings migration is not installed.");
+      return config;
+    },
+    pwaPromotionAnalytics:async()=>{
+      requireAccess();
+      if(preview)throw Error("Live installation analytics are unavailable in this preview.");
+      return rpc("studylab_admin_pwa_promotion_analytics");
+    },
+    savePwaPromotionSettings:async(config)=>{
+      requireAccess();
+      if(preview||connectedPreview)throw Error("PWA promotion settings require the live admin dashboard.");
+      if(!config||typeof config.enabled!=="boolean"||
+        ![5,15,30,60].includes(config.delay_seconds)||
+        ![0,1,3,7].includes(config.cooldown_days)||
+        !["all","guest","registered"].includes(config.audience))throw Error("Invalid PWA promotion settings.");
+      const result=await client.from("studylab_pwa_promotion_config")
+        .update({enabled:config.enabled,delay_seconds:config.delay_seconds,cooldown_days:config.cooldown_days,audience:config.audience})
+        .eq("singleton",true).select("enabled,delay_seconds,cooldown_days,audience").single();
+      if(result.error||!result.data)throw Error(result.error?.message||"PWA promotion settings were not saved.");
+      return result.data;
+    },
     platformStatus: async () => {
       requireAccess();
       if (preview) return clone(defaultPlatformFeatures.map(setting =>
@@ -791,16 +816,11 @@
     plusEnable:async(value)=>{requireAccess();if(preview||connectedPreview)throw Error('Plus changes require the live admin dashboard.');return rpc('studylab_plus_admin_enable',{p_enabled:value});},
     verificationQueue:async()=>{requireAccess();return rpc('studylab_verification_queue');},
     reviewVerification:async(id,approve)=>{requireAccess();if(preview)throw Error('Read-only preview: use the approved live admin deployment.');return rpc('studylab_review_verification',{p_user:id,p_approve:approve});},
-    deviceOverview:async()=>{
-      requireAccess();if(preview&&!livePreviewStats)throw Error("Live device counts are not connected in this preview.");
-      if(!client?.channel||!window.StudyLabWorkspace)throw Error("Presence unavailable.");
-      const channel=client.channel("studylab-live");
-      let timer;
-      try{return await new Promise((resolve,reject)=>{
-        timer=setTimeout(()=>reject(Error("Device presence unavailable.")),6000);
-        channel.on("presence",{event:"sync"},()=>resolve(window.StudyLabWorkspace.aggregatePresence(channel.presenceState())))
-          .subscribe(state=>{if(state==="CHANNEL_ERROR"||state==="TIMED_OUT")reject(Error("Device presence unavailable."));});
-      });}finally{clearTimeout(timer);try{await client.removeChannel(channel);}catch(_){}}
+    deviceOverview:async(range="30",audience="registered")=>{
+      requireAccess();
+      if(preview&&!livePreviewStats)throw Error("Historical device statistics are not connected in this preview.");
+      if(!["7","30","90","all"].includes(range)||!["registered","guest"].includes(audience))throw Error("Invalid device report filters.");
+      return rpc("studylab_admin_device_history",{p_range:range,p_audience:audience});
     },
     guardianPostStatus:async()=>{requireAccess();if(preview||connectedPreview)throw Error("Live status is unavailable in preview.");return rpc("studylab_guardian_post_status");},
     guardianChatMode:async(value)=>{requireAccess();if(preview||connectedPreview)throw Error("Preview cannot change live chat mode.");return value===undefined?rpc("studylab_guardian_chat_mode"):rpc("studylab_guardian_set_chat_mode",{p_mode:value});},
