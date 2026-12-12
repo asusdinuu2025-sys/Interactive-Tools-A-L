@@ -428,6 +428,7 @@
           const position = el("span", "sl-xp-position", "#" + String(entry.rank));
           const name = button("sl-xp-rank-name", entry.name || "Student");
           name.addEventListener("click", () => root.StudyLabProfileView?.open({userId: entry.user_id}));
+          root.StudyLabProfileView?.bindTarget?.(item,entry.user_id,entry.name,{keyboard:false});
           root.StudyLabNameMark?.decorate(name, entry.user_id);
           root.StudyLabPlus?.decorateName?.(name, entry.user_id);
           const points = el("strong", "sl-xp-full");
