@@ -307,7 +307,7 @@
     emitTimerState();
   }
 
-  // Shared daily/weekly score calculation. Stable ties avoid a crown that
+  // Shared daily/weekly score calculation. Stable ties avoid a rank marker that
   // randomly jumps between accounts with the same number of seconds.
   function rankedRoomRows(period) {
     const daily = period === 'daily';
@@ -325,21 +325,19 @@
   }
   // One decoration for attendance and the active leaderboard scope. It lives
   // on the avatar itself, not inside the portrait which can be replaced async.
-  function updateRankCrown(avatar, position, score, gender, period) {
+  function updateMetalRank(avatar, position, score, period) {
     const eligible = Number.isInteger(position) && position >= 1 && position <= 3 && Number(score) > 0;
-    const metal = eligible ? ['gold','silver','bronze'][position-1] : '';
-    const shape = gender === 'female' ? 'queen' : gender === 'male' ? 'king' : 'neutral';
-    avatar.classList.toggle('slr-crown-avatar', eligible);
+    avatar.classList.toggle('slr-metal-rank-avatar', eligible);
     if (eligible) {
-      if (avatar.dataset.slrCrown !== metal) avatar.dataset.slrCrown = metal;
-      if (avatar.dataset.slrCrownShape !== shape) avatar.dataset.slrCrownShape = shape;
-      const title = (position === 1 && shape !== 'neutral' ? (shape === 'queen' ? 'Study Queen' : 'Study King') + ' · ' : '') +
-        metal[0].toUpperCase() + metal.slice(1) + ' crown · ' + period + ' rank #' + position;
+      const metal = ['gold','silver','bronze'][position-1];
+      if (avatar.dataset.slrMedal !== metal) avatar.dataset.slrMedal = metal;
+      if (avatar.dataset.slrRank !== '#' + position) avatar.dataset.slrRank = '#' + position;
+      const title = period + ' rank #' + position + ' · ' + metal;
       avatar.setAttribute('aria-label', title);
       avatar.title = title;
     } else {
-      delete avatar.dataset.slrCrown;
-      delete avatar.dataset.slrCrownShape;
+      delete avatar.dataset.slrMedal;
+      delete avatar.dataset.slrRank;
       avatar.setAttribute('aria-label', 'Student profile icon');
       avatar.removeAttribute('title');
     }
@@ -454,13 +452,12 @@
       }
       window.StudyLabAvatar?.decorate(avatar,id);
       const number = dailyPositions.get(id);
-      const hasCrown = updateRankCrown(avatar, number, rankedToday[number-1]?.score, r.gender, 'Daily');
-      if (!hasCrown) avatar.title = r.session_presence_state === 'away'
+      const hasMetalRank = updateMetalRank(avatar, number, rankedToday[number-1]?.score, 'Daily');
+      if (!hasMetalRank) avatar.title = r.session_presence_state === 'away'
         ? 'Away · timer continues to target' : 'Studying now';
       const badge = card.querySelector('.room-person-card-rank');
       setLiveText(badge, number ? '#' + number : '—');
-      badge.classList.toggle('is-daily-leader', hasCrown && number === 1);
-      if (hasCrown) badge.dataset.slrMedal = avatar.dataset.slrCrown; else delete badge.dataset.slrMedal;
+      badge.toggleAttribute('data-slr-rank-replaced', hasMetalRank);
       badge.setAttribute('aria-label', number ? 'Daily rank number ' + number : 'No daily rank');
       setLiveText(card.querySelector('.room-person-status'),
         r.session_presence_state === 'away' ? 'Away' : 'Studying now');
@@ -518,10 +515,10 @@
         }
         window.StudyLabAvatar?.decorate(avatar,id);
         const number = item.querySelector('.room-rank-number');
-        const hasCrown = updateRankCrown(avatar, i+1, r.score, r.gender,
+        const hasMetalRank = updateMetalRank(avatar, i+1, r.score,
           (ownBatch ? 'Batch ' : 'Island ') + (selectedBoard === 'daily' ? 'daily' : 'weekly'));
         setLiveText(number, i+1);
-        if (hasCrown) number.dataset.slrMedal = avatar.dataset.slrCrown; else delete number.dataset.slrMedal;
+        number.toggleAttribute('data-slr-rank-replaced', hasMetalRank);
         window.StudyLabProfileView?.bindTarget?.(item,id,r.display_name);
         const rankName = item.querySelector('.room-rank-info strong');
         setLiveText(rankName, r.display_name || 'Student');
