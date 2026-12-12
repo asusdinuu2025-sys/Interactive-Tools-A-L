@@ -553,7 +553,8 @@
     stream.replaceChildren();
     for (let i = 0; i < 3; i++) {
       const skeleton = make("div", "sl-feed-skeleton");
-      skeleton.innerHTML = '<span></span><span></span><span></span>';
+      skeleton.setAttribute("aria-hidden","true");
+      skeleton.innerHTML = '<div class="sl-feed-sk-head"><i></i><div><span></span><span></span></div></div><span class="sl-feed-sk-text"></span><span class="sl-feed-sk-text"></span><div class="sl-feed-sk-actions"><span></span><span></span></div>';
       stream.append(skeleton);
     }
   }
