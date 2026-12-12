@@ -290,6 +290,8 @@ body.study-room-page :is(.room-people-grid,#leaderboardList) .room-avatar.slr-me
   -webkit-text-fill-color:transparent;
   -webkit-text-stroke:.35px var(--slr-metal-low);
   transform:none;pointer-events:none;
+  text-shadow:none!important;filter:none!important;-webkit-filter:none!important;
+  animation:none!important;
 }
 .room-avatar[data-slr-medal="gold"]{--slr-metal-hi:#fff0b2;--slr-metal-mid:#c99b42;--slr-metal-low:#966b21}
 .room-avatar[data-slr-medal="silver"]{--slr-metal-hi:#ffffff;--slr-metal-mid:#bcc6d3;--slr-metal-low:#758296}
@@ -297,11 +299,11 @@ body.study-room-page :is(.room-people-grid,#leaderboardList) .room-avatar.slr-me
 body.study-room-page #leaderboardList .room-avatar.slr-metal-rank-avatar::after {
   font-size:13px;letter-spacing:-.65px;left:-5px;top:-6px;
 }
+/* Remove duplicate labels from layout, not just from sight. */
 body.study-room-page .room-person-card-rank[data-slr-rank-replaced],
 body.study-room-page #leaderboardList .room-rank-number[data-slr-rank-replaced] {
-  visibility:hidden!important;
+  display:none!important;
 }
-body.study-room-page .room-person-card-rank[data-slr-rank-replaced] {display:none!important}
 html[data-sl-phone] body.study-room-page .room-people-grid .room-avatar.slr-metal-rank-avatar::after {
   font-size:17px;left:-6px;top:-7px;
 }
