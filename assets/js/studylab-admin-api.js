@@ -742,6 +742,31 @@
       return rpc("studylab_admin_set_exam_batch",{p_year:year,p_exam_date:date||null,p_status:status});
     },
     homeDashboardCards,
+    pwaPromotionSettings:async()=>{
+      requireAccess();
+      if(preview)return {enabled:true,delay_seconds:15,cooldown_days:7,audience:"all",preview:true};
+      const config=await rpc("studylab_pwa_promotion_settings");
+      if(!config||typeof config.enabled!=="boolean")throw Error("PWA promotion settings migration is not installed.");
+      return config;
+    },
+    pwaPromotionAnalytics:async()=>{
+      requireAccess();
+      if(preview)throw Error("Live installation analytics are unavailable in this preview.");
+      return rpc("studylab_admin_pwa_promotion_analytics");
+    },
+    savePwaPromotionSettings:async(config)=>{
+      requireAccess();
+      if(preview||connectedPreview)throw Error("PWA promotion settings require the live admin dashboard.");
+      if(!config||typeof config.enabled!=="boolean"||
+        ![5,15,30,60].includes(config.delay_seconds)||
+        ![0,1,3,7].includes(config.cooldown_days)||
+        !["all","guest","registered"].includes(config.audience))throw Error("Invalid PWA promotion settings.");
+      const result=await client.from("studylab_pwa_promotion_config")
+        .update({enabled:config.enabled,delay_seconds:config.delay_seconds,cooldown_days:config.cooldown_days,audience:config.audience})
+        .eq("singleton",true).select("enabled,delay_seconds,cooldown_days,audience").single();
+      if(result.error||!result.data)throw Error(result.error?.message||"PWA promotion settings were not saved.");
+      return result.data;
+    },
     platformStatus: async () => {
       requireAccess();
       if (preview) return clone(defaultPlatformFeatures.map(setting =>

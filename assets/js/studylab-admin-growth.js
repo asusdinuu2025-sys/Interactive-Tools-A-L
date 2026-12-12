@@ -438,9 +438,63 @@
     retry.type = "button";
     retry.addEventListener("click", load);
     const adRows=element("section",null,"slgrowth-ad-controls");
+    const promotionRows=element("section",null,"slgrowth-ad-controls");
+    async function refreshPromotion() {
+      promotionRows.replaceChildren(element("h3","PWA Installation Promotion"),
+        element("p","Offer the StudyLab install button to eligible Home visitors. Existing installed apps and study sessions are unaffected."));
+      if(!api.pwaPromotionSettings){promotionRows.append(element("p","Settings unavailable."));return;}
+      try{
+        const settings=await api.pwaPromotionSettings();
+        const readonly=Boolean(api.preview||api.connectedPreview||settings.preview);
+        if(readonly)promotionRows.append(element("p","Read-only preview. Use the live admin dashboard to save settings."));
+        const status=element("p","");status.setAttribute("role","status");
+        const enabled=element("input");enabled.type="checkbox";enabled.checked=settings.enabled;
+        const enableLabel=element("label","Enable installation pop-up");enableLabel.append(enabled);
+        const selects=[];
+        function selectField(label,options,value){
+          const wrapper=element("label",label);const control=element("select");
+          control.setAttribute("aria-label",label);
+          for(const [key,name] of options){const option=element("option",name);option.value=String(key);control.append(option);}
+          control.value=String(value);wrapper.append(control);selects.push(control);
+          const row=element("div",null,"slgrowth-control");row.append(wrapper);promotionRows.append(row);
+          return control;
+        }
+        const row=element("div",null,"slgrowth-control");row.append(enableLabel);promotionRows.append(row);
+        const delay=selectField("Display delay",[[5,"5 seconds"],[15,"15 seconds"],[30,"30 seconds"],[60,"60 seconds"]],settings.delay_seconds);
+        const cooldown=selectField("Show again after dismissal",[[1,"1 day"],[3,"3 days"],[7,"7 days"],[0,"Never"]],settings.cooldown_days);
+        const audience=selectField("Target audience",[["all","All eligible visitors"],["registered","Registered users only"],["guest","Guests only"]],settings.audience);
+        const save=element("button","Save installation settings");save.type="button";
+        const controls=[enabled,...selects,save];controls.forEach(control=>control.disabled=readonly);
+        save.onclick=async()=>{
+          controls.forEach(control=>control.disabled=true);
+          status.textContent="Saving…";
+          try{
+            await api.savePwaPromotionSettings({enabled:enabled.checked,delay_seconds:Number(delay.value),cooldown_days:Number(cooldown.value),audience:audience.value});
+            status.textContent="Installation promotion settings saved. Changes apply on the next Home entry.";
+          }catch(error){status.textContent=error.message||"Could not save installation settings.";}
+          finally{controls.forEach(control=>control.disabled=readonly);}
+        };
+        promotionRows.append(save,status);
+        const metrics=element("section",null,"slgrowth-ad-controls");
+        metrics.append(element("h4","Installation analytics · Last 30 days"),
+          element("p","Deduplicated account/day browser signals, not unique devices. Manual installations may not be observable; conversions are estimates."));
+        promotionRows.append(metrics);
+        try{
+          const data=await api.pwaPromotionAnalytics();
+          if(!data||!["impressions","clicks","installed"].every(k=>Number.isSafeInteger(Number(data[k]))&&Number(data[k])>=0))throw Error("Analytics unavailable.");
+          const grid=element("div",null,"slgrowth-kpis");
+          const impression=Number(data.impressions),click=Number(data.clicks),installed=Number(data.installed);
+          for(const [label,value] of [["Pop-up impressions",impression],["Download clicks",click],["Confirmed install signals",installed],["Click-through ratio",impression?(100*click/impression).toFixed(1)+"%":"—"],["Install-to-click ratio",click?(100*installed/click).toFixed(1)+"%":"—"]]){
+            const card=element("div",null,"slgrowth-kpi");
+            card.append(element("span",label),element("strong",String(value),"slgrowth-total"));grid.append(card);
+          }
+          metrics.append(grid);
+        }catch(error){metrics.append(element("p","Analytics unavailable: "+(error.message||"Could not load metrics.")));}
+      }catch(error){promotionRows.append(element("p",error.message||"Install promotion settings unavailable. Apply the database migration first."));}
+    }
     const batchRows=element("section",null,"slgrowth-ad-controls");
     batchRows.dataset.examBatchManagement="";
-    panel.append(title, visibility, feedback, rows, adRows, batchRows, retry);
+    panel.append(title, visibility, feedback, rows, adRows, promotionRows, batchRows, retry);
     async function refreshBatches(){
       batchRows.replaceChildren(element("h3","A/L Batch Management"),
         element("p","Automatic: new batch on December 1 (year + 3); archive on August 1 of the examination year. Sri Lanka time. An exam-date override replaces the default archive date; existing profiles and study history are retained."));
@@ -634,7 +688,7 @@
       visibilityRows.replaceChildren();
       visibilityFeedback.textContent = "Loading dashboard card settings…";
       try {
-        await Promise.all([refresh(true),refreshAdvertising(),refreshBatches()]);
+        await Promise.all([refresh(true),refreshAdvertising(),refreshBatches(),refreshPromotion()]);
       } catch (error) {
         rows.replaceChildren();
         visibilityFeedback.textContent = "Dashboard card settings unavailable.";
