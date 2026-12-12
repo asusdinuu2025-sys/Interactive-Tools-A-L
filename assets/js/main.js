@@ -327,7 +327,36 @@
   d.addEventListener('change',event=>{
     if(event.isTrusted&&event.target?.matches?.('input[role="switch"]'))pulse();
   });
-  window.StudyLabDeviceFeedback={hapticsSupported,hapticsEnabled,setHaptics};
+  const SHAKE='studylab-visual-error-feedback-v1';
+  const shakeEnabled=()=>{try{return localStorage.getItem(SHAKE)!=='off';}catch(_){return true;}};
+  function setShake(value){
+    try{localStorage.setItem(SHAKE,value?'on':'off');}catch(_){return false;}
+    window.dispatchEvent(new Event('studylab:shake-change'));return true;
+  }
+  const errorAnimations=new WeakMap();
+  let lastErrorPulse=0;
+  function errorFeedback(node){
+    if(!node?.isConnected||!motion()||!node.getClientRects().length)return;
+    if(hapticsSupported()&&hapticsEnabled()&&Date.now()-lastErrorPulse>=200){
+      lastErrorPulse=Date.now();
+      try{navigator.vibrate([10,25,10]);}catch(_){}
+    }
+    if(!shakeEnabled()||typeof node.animate!=='function'||!window.CSS?.supports?.('translate','1px'))return;
+    errorAnimations.get(node)?.cancel();
+    const animation=node.animate(
+      [0,-4,4,-3,3,-1.5,0].map(x=>({translate:x+'px 0'})),
+      {duration:200,easing:'ease-in-out'});
+    errorAnimations.set(node,animation);
+  }
+  // Native validation errors are grouped to avoid shaking multiple fields
+  // from a single failed submission. Existing validation remains in charge.
+  let invalidQueued=false;
+  d.addEventListener('invalid',event=>{
+    if(invalidQueued)return;
+    invalidQueued=true;
+    queueMicrotask(()=>{invalidQueued=false;errorFeedback(event.target);});
+  },true);
+  window.StudyLabDeviceFeedback={hapticsSupported,hapticsEnabled,setHaptics,shakeEnabled,setShake,errorFeedback};
 
   // Native details retain their semantics and browser behavior. CSS handles
   // the transition where supported; no wrappers or event interception.
