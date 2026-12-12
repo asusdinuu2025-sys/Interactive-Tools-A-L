@@ -66,6 +66,9 @@ test('Live pet glides, warns, bounces and settles across Free and Plus model sel
    h.pointer('pointerdown',x,y);h.tick(16);
    h.pointer('pointermove',345,y);h.tick(10);h.pointer('pointerup',345,y);
    assert.equal(h.pet.dataset.petGlide,'true',model);
+   const phone=model==='ghost'||model==='cloud';
+   const key=phone?'studylab-phone-pet-position':'studylab-pet-x';
+   assert.ok(h.w.localStorage.getItem(key),model+' saves release anchor');
    let hit=false,near=false;
    for(let i=0;i<145;i++){h.tick(16);hit ||= h.pet.dataset.petGlideFace==='bump';near ||= h.pet.dataset.petGlideFace==='near';}
    assert.ok(hit,model+' must bounce');assert.equal(h.pet.hasAttribute('data-pet-glide'),false);

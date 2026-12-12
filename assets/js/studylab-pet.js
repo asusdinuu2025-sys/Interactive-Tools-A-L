@@ -1523,6 +1523,8 @@
 
     if(dragged&&completed&&sample&&time-sample.time<=100&&time-sample.lastMotion<=100&&
        startGlide(sample.vx,sample.vy,time)){
+      // Persist the release anchor immediately; update once more at rest.
+      rememberDragPosition();
       state.nextMoveAt=now()+glidePhysics.maxDuration+5000;
       return true;
     }

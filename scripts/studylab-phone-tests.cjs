@@ -383,6 +383,9 @@ async function checkPetPosition() {
     }
     pointer('pointerdown',328,160);
     pointer('pointermove',204,620);
+    // This placement test exercises a stationary release. A moving release
+    // now has its own momentum and final-anchor regression coverage.
+    await new Promise(resolve=>w.setTimeout(resolve,130));
     pointer('pointerup',204,620);
     const location = () => [pet.style.left,pet.style.top].join(',');
     assert.equal(pet.style.transform,'translate(-50%, -50%) scale(var(--pet-size, 1))');
