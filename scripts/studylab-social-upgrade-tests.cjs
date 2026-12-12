@@ -25,7 +25,7 @@ insert(row){if(table==="studylab_social_posts"){events.push("insert-post");retur
 then(resolve){resolve({data:table==="studylab_social_posts"?[post]:[],error:null,count:0});}};}};
 w.StudyLabAccount={ready:Promise.resolve(),client,getUser:()=>user,getProfile:async()=>({display_name:"Test student",username:"test",exam_year:2027,study_stream:"maths"})};
 w.StudyLabGuardianCheck=async(_client,surface)=>{assert.equal(surface,"posts");events.push("guardian");if(guardianReject)throw Error("Synthetic Guardian rejection");};
-for(const path of ["feed-drawer","studylab-social-tools","studylab-social"])w.eval(readFileSync("assets/js/"+path+".js","utf8"));
+for(const path of ["studylab-avatar-icon","feed-drawer","studylab-social-tools","studylab-social"])w.eval(readFileSync("assets/js/"+path+".js","utf8"));
 const tools=w.StudyLabSocialTools;tools.updateUnread("social",2);tools.updateUnread("follow",1);
 assert.equal(d.querySelector(".sl-feed-toggle .sl-social-unread-dot").hidden,false);tools.updateUnread("social",0);assert.equal(d.querySelector(".sl-feed-toggle .sl-social-unread-dot").hidden,false);tools.updateUnread("follow",0);assert.equal(d.querySelector(".sl-feed-toggle .sl-social-unread-dot").hidden,true);
 const form=d.querySelector(".sl-feed-compose"),editor=form.querySelector(".sl-feed-editor"),fileInput=form.querySelector(".sl-feed-file-input");
