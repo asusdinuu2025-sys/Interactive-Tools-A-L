@@ -1424,12 +1424,6 @@ html[data-sl-phone] #home-overview .sl-phone-home-avatar {
   color: white;
   --sl-home-neutral-ring: var(--ph-border);
 }
-html[data-sl-phone] #home-overview .sl-phone-home-avatar > [data-sl-avatar-icon] {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  border-radius: inherit;
-}
 html[data-sl-phone] #home-overview .sl-phone-home-identity .sl-phone-greeting {
   margin: 0 !important;
 }

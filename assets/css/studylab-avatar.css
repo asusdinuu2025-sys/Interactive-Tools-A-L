@@ -1,16 +1,24 @@
-/* Shared profile art and the optional account photo that replaces it. */
-.sl-plus-sample-avatar > [data-sl-avatar-icon],
-.sl-plus-live-avatar > [data-sl-avatar-icon] {
-  width:72%;
-  height:72%;
-}
-
+/* Built-in portraits fill the same circle as a profile photo. Keep rings and
+   crowns outside this layer so they stay visible. */
 .sl-pv-avatar,
 .room-avatar,
 .sl-feed-avatar,
 .sl-feed-member-avatar {
   position:relative;
   isolation:isolate;
+}
+:is(
+  .sl-pv-avatar, .sl-pv-list-avatar, .room-avatar, .study-chat-message-avatar,
+  .sl-feed-avatar, .sl-feed-member-avatar, .sl-plus-sample-avatar, .sl-plus-live-avatar
+) > svg[data-sl-avatar-icon] {
+  position:absolute;
+  inset:0;
+  display:block;
+  inline-size:100%;
+  block-size:100%;
+  min-inline-size:100%;
+  min-block-size:100%;
+  border-radius:inherit;
 }
 .sl-avatar-photo {
   position:absolute;
