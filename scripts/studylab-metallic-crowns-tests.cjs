@@ -9,6 +9,11 @@ for(const phone of [false,true]) test("Top three metallic numbers follow daily, 
  const w=dom.window,d=w.document;
  try{
  if(phone)d.documentElement.dataset.slPhone="true";
+ let intersection,animations=[];
+ w.IntersectionObserver=class {constructor(callback){intersection=callback;}observe(){}disconnect(){}};
+ w.matchMedia=()=>({matches:false});
+ w.Element.prototype.animate=function(frames,options){animations.push({node:this,frames,options});return {cancel(){}};};
+
  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const monday=new Date(today+"T00:00:00Z");monday.setUTCDate(monday.getUTCDate()-((monday.getUTCDay()+6)%7));
  const week=monday.toISOString().slice(0,10),future=new Date(Date.now()+60000).toISOString();
@@ -19,7 +24,14 @@ for(const phone of [false,true]) test("Top three metallic numbers follow daily, 
  ready:Promise.resolve(),getUser:()=>({id:"own"}),getProfile:async()=>({display_name:"Student",profile_completed_at:today,school:"Test School",phone:"0000000000",exam_year:2027,study_stream:"Physical Science",gender:"male"}),
  client:{auth:{getSession:async()=>({data:{session:null}}),onAuthStateChange(){}},rpc:async name=>{if(name==="studylab_own_batch_room_members")return {data:{year:2027,members:["b","d","e"]}};writes.push(name);return {data:true};},from:table=>({select:()=>table==="study_room_live"?Promise.resolve({data:rows}):{limit:async()=>({data:[]})}}),channel:()=>({on(){return this;},subscribe(){}})}
  }});
- w.eval(read("assets/js/studylab-avatar-icon.js"));w.eval(read("assets/js/study-room-realtime.js"));await pause();
+ w.eval(read("assets/js/studylab-avatar-icon.js"));w.eval(read("assets/js/study-room-realtime.js"));
+ assert.equal(d.getElementById("leaderboardList").getAttribute("aria-busy"),"true");
+ assert.equal(d.querySelectorAll("#leaderboardList .sl-room-skeleton").length,4);
+ assert.equal(d.querySelectorAll("#peopleGrid .sl-room-skeleton").length,2);
+ await pause();
+ assert.equal(d.getElementById("leaderboardList").hasAttribute("aria-busy"),false);
+ assert.equal(d.querySelectorAll("[data-sl-room-skeleton]").length,0);
+
  const card=id=>d.querySelector('.room-person-card[data-user-id="'+id+'"]');
  const rank=id=>d.querySelector('.room-rank[data-user-id="'+id+'"]');
  const rankMetal=node=>node.querySelector(".room-avatar").dataset.slrMedal;
@@ -67,12 +79,26 @@ for(const phone of [false,true]) test("Top three metallic numbers follow daily, 
  d.getElementById("dailyBoardTab").click();
  assert.deepEqual(directions(["b","d","e"]),["steady","steady","steady"],"batch daily first observation");
  d.getElementById("islandBoardTab").click();
+ // Offscreen data refresh must preserve the previously seen order.
+ const board=d.getElementById("leaderboardList");
+ const rect=(top,height)=>({top,bottom:top+height,height,width:400,left:0,right:400});
+ board.getBoundingClientRect=()=>rect(0,400);
+ for(const row of board.querySelectorAll(".room-rank"))row.getBoundingClientRect=()=>rect([...board.children].indexOf(row)*50,50);
+ intersection([{isIntersecting:false}]);animations=[];
+ rows=rows.map(row=>row.user_id==="a"?{...row,today_seconds:20000}:row);
+ w.dispatchEvent(new w.Event("online"));await pause();
+ assert.equal(board.firstElementChild.dataset.userId,"b");
+ assert.equal(animations.length,0);
+ intersection([{isIntersecting:true}]);
+ assert.equal(board.firstElementChild.dataset.userId,"a");
+ assert.equal(movement("a").textContent,"↑3");
+ assert.ok(animations.some(item=>item.node.dataset.userId==="a"&&item.options.duration===180));
  // Midnight resets daily comparison even if the order changes.
  const RealDate=w.Date;
  const nextDay=new RealDate(RealDate.now()+86400000);
  const nextKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(nextDay);
  w.Date=class extends RealDate {constructor(...args){super(...(args.length?args:[nextDay.getTime()]));}static now(){return nextDay.getTime();}};
- rows=rows.map(row=>({...row,today_date:nextKey,today_seconds:row.user_id==="a"?50000:row.today_seconds,last_heartbeat_at:null,is_studying:false}));
+ rows=rows.map(row=>({...row,today_date:nextKey,today_seconds:row.user_id==="d"?80000:row.today_seconds,last_heartbeat_at:null,is_studying:false}));
  w.dispatchEvent(new w.Event("online"));await pause();
  assert.deepEqual(directions(["a","b","c","d","e"]),["steady","steady","steady","steady","steady"],"midnight starts a new baseline");
 
