@@ -54,7 +54,7 @@ window.StudyLabAccount = {
         case 'studylab_xp_totals': return {data: {[own]: '44'}};
         case 'studylab_xp_tasks': return {data: [{id:'task1',done:true},{id:'task2',done:false},{id:'task3',done:true}]};
         case 'studylab_own_batch_study_ranks': return {data: {exam_year:'2027',daily_rank:1,weekly_rank:2}};
-        case 'studylab_own_batch_leaders': return {data: {exam_year:'2027',daily_leader:{display_name:'Asha',seconds:3600},weekly_leader:{display_name:'Zara',seconds:7200}}};
+        case 'studylab_own_batch_leaders': return {data: {exam_year:'2027',daily_leader:{user_id:other,display_name:'Asha',seconds:3600},weekly_leader:{user_id:own,display_name:'Zara',seconds:7200}}};
         case 'studylab_profile_study_seconds': return trackedResult ? {data: '8700'}
           : new Promise(resolve => { trackedResult = resolve; });
         default: throw Error('Unexpected RPC: ' + name);
@@ -63,7 +63,8 @@ window.StudyLabAccount = {
   }
 };
 window.StudyLabFollow = {
-  stats: async id => { assert.equal(id, own); return {followers: 0, following: 4}; },
+  stats: async id => { assert.ok([own,other].includes(id)); return {followers: 0, following: 4}; },
+  getProfile: async id => { assert.equal(id,other);return {display_name:'Asha',username:'asha'}; },
   list: async (type, id) => { assert.equal(id, own); connectionRequests.push(type); return []; }
 };
 window.StudyLabPlus = {
@@ -76,7 +77,7 @@ window.StudyLabPlus = {
 };
 window.StudyLabAvatar = {
   async get() { return null; },
-  decorate(node, id) { assert.equal(id, own); node.dataset.slAvatarUser = id; }
+  decorate(node, id) { assert.ok([own,other].includes(id)); node.dataset.slAvatarUser = id; }
 };
 
 const tick = () => new Promise(resolve => window.setTimeout(resolve, 5));
@@ -111,6 +112,22 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   assert.deepEqual([...batchPanel.querySelectorAll('.sl-home-rank-kicker')].map(n=>n.textContent),['TODAY · #1','THIS WEEK · #1']);
   assert.deepEqual([...batchPanel.querySelectorAll('small')].map(n=>n.textContent),['1h focused today','2h focused this week']);
   assert.equal(reads.filter(([name])=>name==='studylab_own_batch_leaders').length,1);
+  const batchCards=[...batchPanel.querySelectorAll('.sl-home-rank-card')];
+  assert.ok(batchCards.every(card=>card.getAttribute('role')==='button'));
+  batchCards[0].querySelector('small').click();
+  await tick();
+  assert.ok(document.querySelector('.sl-pv-dialog').textContent.includes('Asha'));
+  document.querySelector('.sl-pv-close').click();
+  batchCards[1].dispatchEvent(new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+  await tick();
+  assert.ok(document.querySelector('.sl-pv-dialog').textContent.includes('Zara'));
+  document.querySelector('.sl-pv-close').click();
+  const islandCard=document.querySelector('.sl-home-rank-today');
+  assert.equal(islandCard.getAttribute('role'),'button');
+  islandCard.querySelector('small').click();
+  await tick();
+  assert.ok(document.querySelector('.sl-pv-dialog').textContent.includes('Asha'));
+  document.querySelector('.sl-pv-close').click();
   assert.equal(document.querySelector('[data-phone-metric="batchWeekly"]'),null);
   assert.equal(metric('Tasks Completed').querySelector('dd').textContent, '2');
   window.dispatchEvent(new window.CustomEvent('studylab:phone-home-progress',{detail:{userId:own,targetSeconds:7200,elapsedSeconds:3600}}));
@@ -152,6 +169,7 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   occupancyFails = true;
   await roomRefresh();
   assert.equal(occupancy.textContent, 'Live count unavailable');
+  assert.equal(document.querySelector('.sl-home-rank-today').hasAttribute('role'),false);
   assert.equal(rank.parentElement.hidden, false);
   assert.equal(rank.textContent,'—');
 
