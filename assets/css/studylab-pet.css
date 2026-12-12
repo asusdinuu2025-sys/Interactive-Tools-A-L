@@ -1381,3 +1381,10 @@ html[data-sl-phone] #studylabPetStage > .sl-pet-character[data-pet-glide="true"]
 html:is([data-sl-lite="on"],[data-sl-performance="lite"]) #studylabPetStage .sl-pet-character[data-pet-glide-face] .sl-pet-visual{
   animation:none!important;scale:none!important;
 }
+
+#studylabPetStage .sl-pet-character[data-pet-glide-face]{--sl-pet-impact-mouth:#5de7ff}
+#studylabPetStage .sl-pet-character[data-eye="pink"][data-pet-glide-face]{--sl-pet-impact-mouth:#ff84c8}
+#studylabPetStage .sl-pet-character[data-plus-eye-color="custom"][data-pet-glide-face]{--sl-pet-impact-mouth:var(--sl-plus-eye-color,#5de7ff)}
+@media(prefers-reduced-motion:no-preference){
+ #studylabPetStage .sl-pet-character:is([data-pet-glide-face="near"],[data-pet-glide-face="bump"]):not([data-plus-mouth="none"],[data-plus-model="orbit"],[data-plus-model="cloud"]) .sl-pet-mouth{border-color:var(--sl-pet-impact-mouth)!important}
+}

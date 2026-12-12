@@ -1364,7 +1364,13 @@
     delete character.dataset.petGlide;
   }
   function finishGlide(relief=true) {
-    if(!state.glide){if(!relief)clearGlideFace();return;}
+    if(!state.glide){
+      if(!relief&&character.dataset.petGlideFace){
+        clearGlideFace();
+        if(state.enabled&&!state.sleeping)setExpression("neutral",0,true);
+      }
+      return;
+    }
     const face=character.dataset.petGlideFace;
     state.glide=null;
     clearGlideFace();
@@ -1382,7 +1388,7 @@
           if(state.enabled&&!state.sleeping&&state.pointerId===null&&!state.glide)setExpression("relieved",850,true);
         },280);
       }else setExpression("relieved",850,true);
-    }
+    }else if(state.enabled&&!state.sleeping)setExpression("neutral",0,true);
   }
   function startGlide(vx,vy,time) {
     const speed=Math.hypot(vx,vy);

@@ -92,3 +92,19 @@ test('Reactions preserve sunglasses, hidden mouths and model geometry',()=>{
  assert.match(css,/data-pet-glide="true"\][^{]*\{\s*transition:none!important/);
  assert.doesNotMatch(source.slice(start,end),/fetch\(|localStorage|\.rpc\(/);
 });
+
+test('Slow final approach shows nervous face without needing a collision and clears on regrab',()=>{
+ const h=setup();try{
+  const [x,y]=h.pos();h.pointer('pointerdown',x,y);h.tick(16);h.pointer('pointermove',345,y);
+  h.tick(140);h.pointer('pointermove',348,y);h.tick(10);h.pointer('pointerup',348,y);
+  assert.equal(h.pet.dataset.petGlide,'true');
+  h.tick(16);assert.equal(h.pet.dataset.petGlideFace,'near');
+  let bump=false;
+  for(let i=0;i<145;i++){h.tick(16);bump ||= h.pet.dataset.petGlideFace==='bump';}
+  assert.equal(bump,false);assert.equal(h.pet.hasAttribute('data-pet-glide'),false);
+  assert.equal(h.pet.dataset.petGlideFace,'near');
+  h.pointer('pointerdown',...h.pos(),2);
+  assert.equal(h.pet.hasAttribute('data-pet-glide-face'),false);
+  h.pointer('pointerup',...h.pos(),2);
+ }finally{h.dom.window.close();}
+});
