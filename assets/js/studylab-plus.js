@@ -289,8 +289,10 @@ async function openStudio(initial="cover"){
  heading.append(E("span","STUDYLAB · CUSTOMIZATION","sl-plus-eyebrow"),E("h2","Plus Studio"));closeButton.type="button";closeButton.setAttribute("aria-label","Close Plus Studio");closeButton.onclick=()=>editor.close();header.append(heading,closeButton);
  let updateApply;
  let petReactionTimer;
+ let studioLayoutObserver;
  const pending=showPlusDialog(editor,header,"Loading your designs…",()=>{
   clearTimeout(petReactionTimer);
+  studioLayoutObserver?.disconnect();
   if(updateApply)d.removeEventListener("studylab:plus-changed",updateApply);
   if(studio===editor)studio=null;
  });
@@ -394,7 +396,7 @@ async function openStudio(initial="cover"){
    draft.pet="default";
    for(const key of ["shape","eyes","eyeColor","glow","mouth","bodyColor","trimColor","cap","sunglasses"])draft.details[key]="default";
    renderOptions();
-   options.querySelector('[data-option-key="details.petModel"][data-choice="'+v+'"]')?.focus();
+   options.querySelector('[data-option-key="details.petModel"][data-choice="'+v+'"]')?.focus({preventScroll:true});
   }else refresh();
   if(category==="pet"){
    const replies={
@@ -509,6 +511,56 @@ async function openStudio(initial="cover"){
   if(tab==="pet" && revision===draftRevision)petPreviewReaction("It’s official! I like my new look.");
  }catch(e){message.textContent=e.message||"Could not save appearance.";}finally{apply.disabled=false;}};
  controls.append(options);layout.append(controls,previewPane);editor.append(note,tabs,layout,message,actionBar);
+ // Keep the same live customization engine and DOM nodes, but arrange them
+ // in reading/touch order on phones. Restore desktop order on layout changes.
+ const themeButton=E("button","☀","sl-plus-studio-theme");
+ themeButton.type="button";themeButton.hidden=true;
+ function themeControl(){
+  const local=d.querySelector("[data-theme-toggle]");
+  if(local)return local;
+  try{
+   if(root.parent!==root&&root.parent.location.origin===root.location.origin)
+    return root.parent.document.querySelector("[data-theme-toggle]");
+  }catch(_){}
+  return null;
+ }
+ function updateStudioTheme(){
+  const control=themeControl();
+  themeButton.hidden=!editor.classList.contains("sl-plus-phone-page")||!control;
+  const mode=d.documentElement.dataset.theme;
+  themeButton.textContent=mode==="light"?"☾":"☀";
+  themeButton.setAttribute("aria-label","Change StudyLab theme");
+ }
+ themeButton.onclick=()=>themeControl()?.click();
+ let phoneLayout=null;
+ function syncStudioLayout(){
+  const phone=d.documentElement.hasAttribute("data-sl-phone");
+  if(phone!==phoneLayout){
+   phoneLayout=phone;
+   editor.classList.toggle("sl-plus-phone-page",phone);
+   if(phone){
+    header.prepend(closeButton);
+    if(!themeButton.isConnected)header.append(themeButton);
+    closeButton.textContent="‹";
+    closeButton.setAttribute("aria-label","Back from Plus Studio");
+    layout.replaceChildren(previewPane,tabs,controls);
+   }else{
+    header.append(closeButton);
+    themeButton.remove();
+    closeButton.textContent="×";
+    closeButton.setAttribute("aria-label","Close Plus Studio");
+    editor.insertBefore(tabs,layout);
+    layout.replaceChildren(controls,previewPane);
+   }
+  }
+  updateStudioTheme();
+ }
+ tabs.setAttribute("aria-label","Customization categories");
+ controls.setAttribute("aria-label","Customization options");
+ previewPane.setAttribute("aria-label","Live design preview");
+ syncStudioLayout();
+ studioLayoutObserver=new MutationObserver(syncStudioLayout);
+ studioLayoutObserver.observe(d.documentElement,{attributes:true,attributeFilter:["data-sl-phone","data-theme"]});
  const stillOpen=()=>studio===editor&&editor.open&&account.getUser()?.id===user.id;
  updateApply=async()=>{if(!loaded)return;const state=guest?appearance(null):await profileState(user.id);if(!stillOpen())return;apply.dataset.locked=String(!state.active);updateApplyLabel();};
  apply.disabled=true;
