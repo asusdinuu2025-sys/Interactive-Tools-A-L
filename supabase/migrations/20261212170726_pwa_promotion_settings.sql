@@ -31,7 +31,7 @@ grant execute on function public.studylab_pwa_promotion_settings() to anon, auth
 -- Daily deduplicated telemetry. No device fingerprint, IP, or personal profile data.
 -- The dashboard exposes aggregates only. Signals are not independently verified.
 create table if not exists public.studylab_pwa_promotion_events (
-  user_id uuid not null default auth.uid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   event_day date not null default ((now() at time zone 'Asia/Colombo')::date),
   event text not null check (event in ('impression','click','installed')),
   primary key (user_id,event_day,event)
@@ -39,7 +39,7 @@ create table if not exists public.studylab_pwa_promotion_events (
 alter table public.studylab_pwa_promotion_events enable row level security;
 revoke all on public.studylab_pwa_promotion_events from public, anon, authenticated;
 grant insert (event) on public.studylab_pwa_promotion_events to authenticated;
-grant select on public.studylab_pwa_promotion_events to authenticated;
+grant select (event_day,event) on public.studylab_pwa_promotion_events to authenticated;
 create policy pwa_promotion_event_insert on public.studylab_pwa_promotion_events for insert to authenticated
 with check ((select auth.uid()) = user_id and event_day = ((now() at time zone 'Asia/Colombo')::date));
 create policy pwa_promotion_event_read on public.studylab_pwa_promotion_events for select to authenticated
