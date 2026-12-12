@@ -1083,7 +1083,40 @@
     if(own&&entry)void window.StudyLabPlus?.sync(entry);
     void window.StudyLabPlus?.refreshProfile(dialog,avatarNode,nameNode,id,own,()=>serial===viewSequence&&!view.hidden&&viewedUserId===id);
   });
+  // Rank and attendance surfaces share the same profile dialog. Bind once,
+  // update the target as data refreshes, and preserve nested controls.
+  const profileTargets=new WeakMap();
+  function bindTarget(node,userId,label,options={}){
+    if(!node)return;
+    const id=typeof userId==="string"&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(userId)?userId:null;
+    let entry=profileTargets.get(node);
+    if(!entry){
+      entry={id:null,keyboard:options.keyboard!==false};
+      profileTargets.set(node,entry);
+      const ignored=event=>{
+        const target=event.target?.closest?.('button,a,input,select,textarea,summary,[role="button"],[role="link"],[contenteditable="true"]');
+        return target&&target!==node&&node.contains(target);
+      };
+      const activate=event=>{
+        if(!entry.id||event.defaultPrevented||ignored(event))return;
+        if(event.type==="click"&&window.getSelection?.()?.toString())return;
+        void open({userId:entry.id}).then(opened=>{if(!opened)window.StudyLabAuthGateway?.open();}).catch(()=>{});
+      };
+      node.addEventListener("click",activate);
+      node.addEventListener("keydown",event=>{
+        if(!entry.keyboard||event.target!==node||!entry.id||!["Enter"," "].includes(event.key)||event.repeat)return;
+        event.preventDefault(); // Keyboard activation is handled once here.
+        void open({userId:entry.id}).then(opened=>{if(!opened)window.StudyLabAuthGateway?.open();}).catch(()=>{});
+      });
+    }
+    entry.id=id;
+    node.classList.toggle("sl-profile-target",!!id);
+    if(entry.keyboard){
+      if(id){node.setAttribute("role","button");node.tabIndex=0;node.setAttribute("aria-label","View profile of "+(label||"Student"));}
+      else{node.removeAttribute("role");node.removeAttribute("tabindex");node.removeAttribute("aria-label");}
+    }
+  }
   Object.defineProperty(window,"StudyLabProfileView",{
-    value:Object.freeze({open,studySeconds}),writable:false,configurable:false
+    value:Object.freeze({open,studySeconds,bindTarget}),writable:false,configurable:false
   });
 })();
