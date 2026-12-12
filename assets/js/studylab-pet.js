@@ -119,6 +119,8 @@
     pressX: 0,
     pressY: 0,
     pointerMoved: false,
+    glide: null,
+    caughtGlide: false,
 
     lastPointerX: window.innerWidth * 0.72,
     lastPointerY: window.innerHeight * 0.52,
@@ -506,13 +508,15 @@
     }
   }
 
-  function setPosition(x, y, rememberWidePosition = true) {
+  function movementBounds() {
     const viewport = visibleViewport();
     const half = Math.min(safeX(), viewport.width / 2);
     const bounds = safeY(viewport);
-
-    state.x = clamp(x, viewport.left + half, viewport.left + viewport.width - half);
-    state.y = clamp(y, bounds.min, bounds.max);
+    return {minX:viewport.left+half,maxX:viewport.left+viewport.width-half,minY:bounds.min,maxY:bounds.max};
+  }
+  function setPosition(x, y, rememberWidePosition = true, bounds = movementBounds()) {
+    state.x = clamp(x, bounds.minX, bounds.maxX);
+    state.y = clamp(y, bounds.minY, bounds.maxY);
 
     if (!phoneLayout && rememberWidePosition && state.pointerId === null) {
       widePosition.x = state.x;
@@ -635,7 +639,7 @@
   function updateGaze() {
     if (
       state.enabled &&
-      !state.dragging &&
+      !state.dragging && !state.glide &&
       !state.sleeping &&
       state.angerUntil <= now() &&
       !state.enableAnimationFrame
@@ -686,7 +690,7 @@
   }
 
   function startNormalMove() {
-    if (phoneLayout) return;
+    if (phoneLayout || state.pointerId !== null || state.glide) return;
     if (
       !state.enabled ||
       state.sleeping ||
@@ -764,6 +768,7 @@
   }
 
   function updateNormalMove(timestamp) {
+    if (state.pointerId !== null || state.glide) {state.lastFrame=timestamp;return;}
     const p = profile();
 
     if (
@@ -1097,6 +1102,7 @@
   }
 
   function disablePet() {
+    finishGlide(false);
     if (!state.enabled) {
       updateControls();
       return;
@@ -1141,6 +1147,7 @@
 
   function enterAnger(level = 3) {
     if (!state.enabled) return;
+    finishGlide(false);
 
     state.sleeping = false;
     state.angerLevel = clamp(level, 3, 5);
@@ -1212,6 +1219,7 @@
 
   function sleep() {
     if (!state.enabled || state.sleeping) return;
+    finishGlide(false);
     state.sleeping = true;
     state.sleepStartedAt = now();
     stopNormalMove();
@@ -1231,7 +1239,7 @@
     if (!state.enabled || state.sleeping) return;
     const remaining = IDLE_MS - (now() - state.lastActivity);
     if (remaining > 0) idleTimer = setTimeout(checkIdle, remaining);
-    else if (state.angerUntil > now() || state.dragging || state.enableAnimationFrame) {
+    else if (state.angerUntil > now() || state.dragging || state.glide || state.pointerId !== null || state.enableAnimationFrame) {
       idleTimer = setTimeout(checkIdle, 100);
     } else sleep();
   }
@@ -1266,7 +1274,7 @@
   function beginGoalCelebration() {
     // User-disabled pets stay disabled, but a sleeping enabled pet wakes up.
     if (!state.enabled || state.dragging) return;
-    if (state.sleeping || document.hidden) { pendingGoal = true; return; }
+    if (state.sleeping || document.hidden || state.glide) { pendingGoal = true; return; }
     pendingGoal = false;
     setExpression('delighted', 1300, true);
     showThought("Daaamn, you hit your study target! Nice work.", 2200);
@@ -1283,7 +1291,7 @@
   window.addEventListener('studylab:study-room-goal-celebration', beginGoalCelebration);
 
   function blink() {
-    if (!state.enabled || state.sleeping || state.dragging || state.enableAnimationFrame) return;
+    if (!state.enabled || state.sleeping || state.dragging || state.glide || state.enableAnimationFrame) return;
 
     character.dataset.blink = "true";
     setTimeout(() => {
@@ -1307,10 +1315,121 @@
     selected(bubbleDisableButton, !state.bubbleEnabled);
   }
 
+  // Shared, bounded inertial movement. Units: CSS pixels and seconds.
+  // No timers, network calls or per-frame storage writes.
+  const glidePhysics = Object.freeze({
+    maxSpeed: 1500, minSpeed: 16, maxDuration: 2200, friction: 2.8, restitution: .55
+  });
+  function nearWall(x,y,vx,vy,bounds) {
+    const distance = Math.min(76, Math.max(18, Math.hypot(vx,vy)*.14+10));
+    return (vx < -1 && x-bounds.minX<=distance) ||
+      (vx > 1 && bounds.maxX-x<=distance) ||
+      (vy < -1 && y-bounds.minY<=distance) ||
+      (vy > 1 && bounds.maxY-y<=distance);
+  }
+  function advanceGlide(g,x,y,bounds,dt) {
+    const decay = Math.exp(-glidePhysics.friction*dt);
+    const travel = (1-decay)/glidePhysics.friction;
+    let nx=x+g.vx*travel,ny=y+g.vy*travel;
+    let vx=g.vx*decay,vy=g.vy*decay,bump=false;
+    if (bounds.maxX<=bounds.minX) {nx=bounds.minX;vx=0;}
+    else if (nx<=bounds.minX && vx<0 || nx>=bounds.maxX && vx>0) {
+      nx=clamp(nx,bounds.minX,bounds.maxX);vx*=-glidePhysics.restitution;bump=true;
+    }
+    if (bounds.maxY<=bounds.minY) {ny=bounds.minY;vy=0;}
+    else if (ny<=bounds.minY && vy<0 || ny>=bounds.maxY && vy>0) {
+      ny=clamp(ny,bounds.minY,bounds.maxY);vy*=-glidePhysics.restitution;bump=true;
+    }
+    return {x:clamp(nx,bounds.minX,bounds.maxX),y:clamp(ny,bounds.minY,bounds.maxY),vx,vy,bump};
+  }
+  function glideAllowed() {
+    const root=document.documentElement;
+    return state.enabled&&!state.sleeping&&!document.hidden&&!reducedMotion&&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches&&
+      root.dataset.slLite!=="on"&&root.dataset.slPerformance!=="lite"&&
+      !stage.classList.contains("sl-pet-elevated");
+  }
+  function rememberDragPosition() {
+    if(phoneLayout){
+      preferredPhonePosition={x:clamp(state.x/Math.max(1,innerWidth),0,1),y:clamp(state.y/Math.max(1,innerHeight),0,1)};
+      save(phonePositionKey,JSON.stringify(preferredPhonePosition));
+    }else{
+      widePosition.x=state.x;widePosition.y=state.y;savePosition();
+    }
+  }
+  let settleTimer=0;
+  function clearGlideFace() {
+    clearTimeout(settleTimer);settleTimer=0;
+    delete character.dataset.petGlideFace;
+    delete character.dataset.petGlide;
+  }
+  function finishGlide(relief=true) {
+    if(!state.glide){if(!relief)clearGlideFace();return;}
+    const face=character.dataset.petGlideFace;
+    state.glide=null;
+    clearGlideFace();
+    character.dataset.moving="false";
+    character.dataset.direction="idle";
+    rememberDragPosition();
+    state.nextMoveAt=now()+random(5000,9000);
+    if(relief&&state.enabled&&!state.sleeping){
+      // A slow approach can end just short of a wall. Keep the nervous
+      // expression briefly, then recover instead of staying scared forever.
+      if(face==="near"||face==="bump"){
+        character.dataset.petGlideFace=face;
+        settleTimer=setTimeout(()=>{
+          delete character.dataset.petGlideFace;settleTimer=0;
+          if(state.enabled&&!state.sleeping&&state.pointerId===null&&!state.glide)setExpression("relieved",850,true);
+        },280);
+      }else setExpression("relieved",850,true);
+    }
+  }
+  function startGlide(vx,vy,time) {
+    const speed=Math.hypot(vx,vy);
+    if(!glideAllowed()||!Number.isFinite(speed)||speed<glidePhysics.minSpeed)return false;
+    const cap=Math.min(1,glidePhysics.maxSpeed/speed);
+    state.glide={vx:vx*cap,vy:vy*cap,started:time,last:time,hitUntil:0};
+    character.dataset.petGlide="true";
+    character.dataset.moving="true";
+    character.dataset.blink="false";
+    setExpression("surprised",0,true);
+    hideThought();
+    scheduleLife();
+    return true;
+  }
+  function updateGlide(timestamp) {
+    const g=state.glide;if(!g)return;
+    if(!glideAllowed()||state.pointerId!==null){finishGlide(false);return;}
+    const dt=Math.max(0,Math.min(.05,(timestamp-g.last)/1000));
+    g.last=timestamp;
+    const bounds=movementBounds();
+    const next=advanceGlide(g,state.x,state.y,bounds,dt);
+    g.vx=next.vx;g.vy=next.vy;
+    setPosition(next.x,next.y,false,bounds);
+    if(next.bump)g.hitUntil=timestamp+150;
+    const speed=Math.hypot(g.vx,g.vy);
+    const face=timestamp<g.hitUntil?"bump":nearWall(state.x,state.y,g.vx,g.vy,bounds)?"near":speed>350?"fast":"glide";
+    if(character.dataset.petGlideFace!==face){
+      character.dataset.petGlideFace=face;
+      setExpression(face==="bump"||face==="near"?"scared":face==="fast"?"surprised":"curious",0,true);
+    }
+    character.dataset.direction=visualDirection(g.vx,g.vy);
+    setGazeTarget(state.x+g.vx*.3,state.y+g.vy*.3);
+    updateBodyMotion();
+    if(speed<glidePhysics.minSpeed||timestamp-g.started>=glidePhysics.maxDuration)finishGlide();
+  }
+  let releaseSample=null;
   let dragSample, dizzyUntil = 0, fastTurns = 0;
   function startDrag(event) {
     if (state.pointerId !== null || !state.enabled || state.angerUntil > now() || state.enableAnimationFrame) return;
 
+    const caught=Boolean(state.glide);
+    finishGlide(false);
+    clearGlideFace();
+    state.caughtGlide=caught;
+    if(goalCelebrationUntil){
+      goalCelebrationUntil=0;character.classList.remove("is-goal-celebrating");
+    }
     stopNormalMove();
 
     state.pointerId = event.pointerId;
@@ -1319,6 +1438,7 @@
     state.pressX = event.clientX;
     state.pressY = event.clientY;
     dragSample = {x: event.clientX, y: event.clientY, time: performance.now(), dx: 0, dy: 0};
+    releaseSample={x:state.x,y:state.y,time:performance.now(),vx:0,vy:0,lastMotion:0};
     dizzyUntil = fastTurns = 0;
     state.pointerMoved = false;
     state.dragging = false;
@@ -1366,6 +1486,14 @@
       event.clientX - state.dragOffsetX,
       event.clientY - state.dragOffsetY
     );
+    // Sample actual constrained movement rather than the pointer beyond a wall.
+    const sample=releaseSample;
+    const elapsed=Math.max(8,time-sample.time);
+    const vx=(state.x-sample.x)*1000/elapsed,vy=(state.y-sample.y)*1000/elapsed;
+    const fresh=time-sample.time<=110;
+    releaseSample={x:state.x,y:state.y,time,
+      vx:fresh?sample.vx*.25+vx*.75:vx,vy:fresh?sample.vy*.25+vy*.75:vy,
+      lastMotion:Math.hypot(vx,vy)>1?time:sample.lastMotion};
     setGazeTarget(event.clientX, event.clientY);
   }
 
@@ -1374,6 +1502,11 @@
 
     const dragged = state.dragging || state.pointerMoved;
     const completed = event.type === "pointerup";
+    const time=performance.now();
+    const sample=releaseSample;
+    const caught=state.caughtGlide;
+    state.caughtGlide=false;
+    releaseSample=null;
 
     state.dragging = false;
     state.pointerId = null;
@@ -1381,6 +1514,12 @@
     character.classList.remove("is-dragging");
 
     if (character.hasPointerCapture?.(event.pointerId)) character.releasePointerCapture(event.pointerId);
+
+    if(dragged&&completed&&sample&&time-sample.time<=100&&time-sample.lastMotion<=100&&
+       startGlide(sample.vx,sample.vy,time)){
+      state.nextMoveAt=now()+glidePhysics.maxDuration+5000;
+      return true;
+    }
 
     if (phoneLayout) {
       if (dragged && completed) {
@@ -1401,12 +1540,12 @@
       }
     }
 
-    if (!dragged && completed) {
+    if (!dragged && completed && !caught) {
       const bounds = character.getBoundingClientRect();
       registerTap(bounds.height > 0 && state.pressY < bounds.top + bounds.height * .44);
     }
 
-    if (dragged && state.enabled && state.angerUntil <= now()) {
+    if ((dragged || caught) && state.enabled && state.angerUntil <= now()) {
       setExpression(now() < dizzyUntil ? "dizzy" : "relieved", 850, true);
       state.nextMoveAt = now() + random(5000, 9000);
     }
@@ -2090,7 +2229,8 @@
     window.addEventListener(type, markActivity, {capture:true, passive:true});
   }
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden || !state.enabled) return;
+    if (document.hidden) {finishGlide(false);return;}
+    if (!state.enabled) return;
     if (now() - state.lastActivity >= IDLE_MS && state.angerUntil <= now()) sleep();
     markActivity();
     if (pendingWelcomeBack && state.angerUntil <= now()) {
@@ -2107,6 +2247,7 @@
       positionFrame = 0;
       const nextPhoneLayout = document.documentElement.hasAttribute("data-sl-phone");
       const layoutChanged = nextPhoneLayout !== phoneLayout;
+      if(state.glide)finishGlide(false);
       if (layoutChanged) {
         if (state.pointerId !== null) endDrag({type: "pointercancel", pointerId: state.pointerId});
         stopNormalMove();
@@ -2138,6 +2279,7 @@
       }
     });
   }
+  window.addEventListener("pagehide",()=>finishGlide(false));
   window.addEventListener("resize", schedulePosition, {passive: true});
   window.visualViewport?.addEventListener("resize", schedulePosition, {passive: true});
   window.visualViewport?.addEventListener("scroll", schedulePosition, {passive: true});
@@ -2163,11 +2305,13 @@
   function lifeLoop(timestamp) {
     lifeFrame = 0;
     if (!state.enabled || state.sleeping || document.hidden) return;
-    if (phoneLayout && !state.dragging && !goalCelebrationUntil && timestamp - lastPhoneFrame < 32) {
+    if (phoneLayout && !state.dragging && !state.glide && !goalCelebrationUntil && timestamp - lastPhoneFrame < 32) {
       scheduleLife();
       return;
     }
     if (phoneLayout) lastPhoneFrame = timestamp;
+    if(state.glide){updateGlide(timestamp);updateGaze();scheduleLife();return;}
+    if(pendingGoal&&!state.dragging&&state.pointerId===null)beginGoalCelebration();
     updateGaze();
     updateNormalMove(timestamp);
 
@@ -2442,7 +2586,7 @@
       petReply("studio-tip", ["Want a new look for me? Try Plus Studio."], "curious", false, 60000);
       return;
     }
-    if (!button?.isConnected || !state.enabled || state.sleeping || document.hidden || state.dragging || state.angerUntil > now()) return;
+    if (!button?.isConnected || !state.enabled || state.sleeping || document.hidden || state.dragging || state.glide || state.angerUntil > now()) return;
     const rect = button.getBoundingClientRect();
     const half = safeX();
     const otherSide = rect.left >= half * 2 + 12 ? rect.left - half - 12 : rect.right + half + 12;
