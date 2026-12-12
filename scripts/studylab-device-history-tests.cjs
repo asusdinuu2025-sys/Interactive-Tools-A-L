@@ -13,6 +13,8 @@ test("Device history deduplicates accounts, separates guests, preserves dates an
  create role anon; create role authenticated;
  create schema auth; create schema studylab_private;
  create table auth.users(id uuid primary key,is_anonymous boolean,deleted_at timestamptz);
+ create table public.studylab_profiles(id uuid primary key,deleted_at timestamptz,pwa_installed text);
+ insert into public.studylab_profiles values ('${student}',null,'Yes'),('${guest}',null,'Yes'),('${other}',null,'No'),('${admin}',null,null);
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema auth to anon,authenticated;
  create function public.studylab_social_is_admin() returns boolean language sql stable as $$ select auth.uid()='${admin}'::uuid $$;
@@ -39,9 +41,10 @@ test("Device history deduplicates accounts, separates guests, preserves dates an
  let r=await report();
  assert.equal(r.desktop,1);assert.equal(r.mobile,1);assert.equal(r.tablet,0);
  assert.equal(r.tracked_accounts,1);assert.equal(r.total_accounts,3);assert.equal(r.unobserved,2);
+ assert.equal(r.pwa_installed,1);assert.equal(r.pwa_installed_total,2);
  assert.equal(r.new_accounts,1);assert.equal(r.history.length,1);
  assert.equal(r.history[0].accounts,1);assert.equal(r.history[0].new_mobile,1);
- const g=await report("7","guest");assert.equal(g.tablet,1);assert.equal(g.tracked_accounts,1);assert.equal(g.total_accounts,1);
+ const g=await report("7","guest");assert.equal(g.tablet,1);assert.equal(g.tracked_accounts,1);assert.equal(g.total_accounts,1);assert.equal(g.pwa_installed,1);assert.equal(g.pwa_installed_total,2);
  await assert.rejects(()=>report("bad"));
  await db.exec("reset role");
  await db.query("update studylab_private.device_first_seen set first_seen=first_seen-10 where user_id=$1 and device_type='mobile'",[student]);
@@ -53,9 +56,9 @@ test("Device history deduplicates accounts, separates guests, preserves dates an
  await db.query("update auth.users set is_anonymous=false where id=$1",[guest]);
  await as(guest);await query("select public.studylab_record_device('tablet')");
  await as(admin);
- assert.equal((await report()).tablet,1);assert.equal((await report("30","guest")).tracked_accounts,0);
+ assert.equal((await report()).tablet,1);assert.equal((await report("30","guest")).tracked_accounts,0);assert.equal((await report()).pwa_installed,2);assert.equal((await report("30","guest")).pwa_installed,0);
  await db.exec("reset role");await db.query("update auth.users set deleted_at=now() where id=$1",[student]);
- await as(admin);assert.equal((await report()).mobile,0);assert.equal((await report()).total_accounts,3);
+ await as(admin);assert.equal((await report()).mobile,0);assert.equal((await report()).total_accounts,3);assert.equal((await report()).pwa_installed,1);assert.equal((await report()).pwa_installed_total,1);
  await db.exec("reset role");await db.query("delete from auth.users where id=$1",[student]);
  assert.equal((await db.query("select count(*)::int as n from studylab_private.device_first_seen where user_id=$1",[student])).rows[0].n,0);
  }finally{await db.close();}
