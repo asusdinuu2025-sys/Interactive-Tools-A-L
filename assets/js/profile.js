@@ -16,6 +16,9 @@
   const profileExamYear = document.getElementById("profileExamYear");
   const profileStream = document.getElementById("profileStream");
   const genderButtons = [...document.querySelectorAll("[data-profile-gender]")];
+  for (const button of genderButtons) {
+    button.innerHTML = window.StudyLabAvatarIcon.markup(button.dataset.profileGender);
+  }
   let selectedGender = "";
   const profileGenderFeedback = document.createElement("p");
   profileGenderFeedback.className = "sl-profile-gender-feedback";
@@ -389,14 +392,9 @@
   document.head.appendChild(profileIconStyle);
   function setButtonProfile(p) {
     const gender = p?.gender === "female" ? "female" : "male";
-    const icon = gender === "female"
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="3.2"/><path d="M7 20l1-4.2a4.1 4.1 0 0 1 8 0l1 4.2z"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="3.2"/><path d="M4.5 20v-2.5a7.5 7.5 0 0 1 15 0V20z"/></svg>';
     const isGuest = Boolean(window.StudyLabAccount?.getUser?.()?.is_anonymous);
     const iconTone = isGuest ? "neutral" : gender;
-    const profileGlyph = isGuest
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.2" r="3.2"/><path d="M4.5 20v-1.5a7.5 7.5 0 0 1 15 0V20z"/></svg>'
-      : icon;
+    const profileGlyph = window.StudyLabAvatarIcon.markup(isGuest ? null : p?.gender);
     profileButton.innerHTML = '<span class="header-action-icon header-action-icon-' + iconTone + '\" aria-hidden="true">' + profileGlyph + '</span><span class="profile-button-label"></span><span class="profile-menu-caret" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m6 9 6 6 6-6"/></svg></span>';
     const label = profileButton.querySelector(".profile-button-label");
     if (isGuest) {

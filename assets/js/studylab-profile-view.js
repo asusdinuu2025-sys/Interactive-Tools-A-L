@@ -757,22 +757,11 @@
 
   function paintAvatar(gender){
     if (avatarNode.dataset.gender === gender) return;
-    avatarNode.dataset.gender = gender;
-    avatarNode.replaceChildren();
+    avatarNode.dataset.gender = gender === "female" ? "female" : "male";
+    avatarNode.innerHTML = window.StudyLabAvatarIcon.markup(gender);
     delete avatarNode.dataset.slAvatarUrl;
     avatarNode.classList.remove("sl-avatar-has-image");
-    const svg=document.createElementNS(SVG_NS,"svg");
-    svg.setAttribute("viewBox","0 0 24 24");
-    svg.setAttribute("aria-hidden","true");
-    const head=document.createElementNS(SVG_NS,"circle");
-    head.setAttribute("cx","12");head.setAttribute("cy","7");head.setAttribute("r","3.2");
-    const body=document.createElementNS(SVG_NS,"path");
-    body.setAttribute("d", gender==="female"
-      ?"M7 20 8 15.8A4.1 4.1 0 0 1 16 15.8L17 20Z"
-      :"M4.5 20V18A7.5 7.5 0 0 1 19.5 18V20Z");
-    svg.append(head,body);
     avatarNode.classList.toggle("sl-pv-avatar-female",gender==="female");
-    avatarNode.append(svg);
   }
   function joinedDate(raw){
     if(!raw)return "Account created · Date unavailable";
@@ -822,17 +811,7 @@
         const row=button("sl-pv-list-user");
         const gender=profile.gender==="female"?"female":"male";
         const avatar=element("span","sl-pv-list-avatar sl-pv-list-avatar-"+gender);
-        const fallback=document.createElementNS(SVG_NS,"svg");
-        fallback.setAttribute("viewBox","0 0 24 24");
-        fallback.setAttribute("aria-hidden","true");
-        const head=document.createElementNS(SVG_NS,"circle");
-        head.setAttribute("cx","12");head.setAttribute("cy","7");head.setAttribute("r","3.2");
-        const shoulders=document.createElementNS(SVG_NS,"path");
-        shoulders.setAttribute("d",gender==="female"
-          ?"M7 20 8 15.8A4.1 4.1 0 0 1 16 15.8L17 20Z"
-          :"M4.5 20V18A7.5 7.5 0 0 1 19.5 18V20Z");
-        fallback.append(head,shoulders);
-        avatar.append(fallback);
+        avatar.innerHTML=window.StudyLabAvatarIcon.markup(profile.gender);
         window.StudyLabAvatar?.decorate(avatar,profile.user_id);
         const identity=element("span","sl-pv-list-identity");
         const name=element("strong","",profile.display_name||"Student");
@@ -888,7 +867,7 @@
     studyTimeNode.hidden = true;
     studyTimeNode.textContent = "";
     joinedNode.textContent=own?joinedDate(user.created_at):"Account created · —";
-    paintAvatar("male");
+    paintAvatar(null);
     window.StudyLabAvatar?.decorate(avatarNode,id);
     window.StudyLabNameMark?.decorate(nameNode,null);
     viewStatus.hidden=true;
@@ -975,7 +954,7 @@
       usernameNode.textContent=profile.username?"@"+escText(profile.username):"Username not set";
       if(!guestOwn){void window.StudyLabXP?.showProfile(xpNode,id,isCurrent);void showStudyTime(account.client,id,isCurrent);}
       joinedNode.textContent=joinedDate((own?user.created_at:null)||profile.joined_at||profile.created_at);
-      paintAvatar(profile.gender==="female"?"female":"male");
+      paintAvatar(profile.gender);
       window.StudyLabAvatar?.decorate(avatarNode,id);
       if(own&&!guestOwn)void Promise.resolve(window.StudyLabAvatar?.get(id)).then(hasPhoto=>{
         if (!isCurrent()) return;

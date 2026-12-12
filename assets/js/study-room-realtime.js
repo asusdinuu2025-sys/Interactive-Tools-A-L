@@ -157,9 +157,7 @@
     element.setAttribute("aria-label", kind + " profile icon");
     element.style.setProperty('--slr-gender-neon', kind === "female" ? '#ff4fa3' : '#39a8ff');
     element.style.setProperty('color', kind === "female" ? '#ff4fa3' : '#39a8ff', 'important');
-    element.innerHTML = kind === "female"
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true" style="color:#ff4fa3!important;stroke:#ff4fa3!important;filter:drop-shadow(0 0 2px #ff4fa3) drop-shadow(0 0 5px #ff4fa3)"><circle cx="12" cy="7" r="3.2"></circle><path d="M7 20l1-4.2a4.1 4.1 0 0 1 8 0l1 4.2z" style="stroke:#ff4fa3!important"></path></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true" style="color:#39a8ff!important;stroke:#39a8ff!important;filter:drop-shadow(0 0 2px #39a8ff) drop-shadow(0 0 5px #39a8ff)"><circle cx="12" cy="7" r="3.2"></circle><path d="M4.5 20v-2.5a7.5 7.5 0 0 1 15 0V20z" style="stroke:#39a8ff!important"></path></svg>';
+    element.innerHTML = window.StudyLabAvatarIcon.markup(gender);
   }
   function say(text, isError = false) {
     notice.textContent = text;
@@ -430,7 +428,7 @@
       const gender = r.gender === 'female' ? 'female' : 'male';
       if (avatar.dataset.gender !== gender) {
         avatar.classList.remove('room-avatar-female','room-avatar-male');
-        setGenderIcon(avatar, gender);
+        setGenderIcon(avatar, r.gender);
         avatar.dataset.gender = gender;
       }
       window.StudyLabAvatar?.decorate(avatar,id);
@@ -503,7 +501,7 @@
         const gender = r.gender === 'female' ? 'female' : 'male';
         if (avatar.dataset.gender !== gender) {
           avatar.classList.remove('room-avatar-female','room-avatar-male');
-          setGenderIcon(avatar, gender);
+          setGenderIcon(avatar, r.gender);
           avatar.dataset.gender = gender;
         }
         window.StudyLabAvatar?.decorate(avatar,id);

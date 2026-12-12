@@ -582,9 +582,7 @@
     const profile=profilesById.get(row.user_id);
     const isFemale=profile?.gender==="female";
     avatar.classList.toggle("female",isFemale);
-    avatar.innerHTML=isFemale
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M7 20l1-4.2a4.1 4.1 0 0 1 8 0l1 4.2z"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.2"/><path d="M4.5 20v-2.5a7.5 7.5 0 0 1 15 0V20z"/></svg>';
+    avatar.innerHTML=window.StudyLabAvatarIcon.markup(profile?.gender);
     if(safeUuid(row.user_id))window.StudyLabAvatar?.decorate(avatar,row.user_id);
     const name=document.createElement("span");
     name.className="study-chat-message-name";

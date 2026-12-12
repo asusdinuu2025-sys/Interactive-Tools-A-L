@@ -14,10 +14,11 @@ assert.ok(new RegExp(uuidRule[1].slice(1,-2),"i").test(standardUuid),
   "Avatar validator must accept standard five-section Supabase UUIDs");
 
 const tokens=new Set();
-const fallback=()=>({
+const fallback=(markup="")=>({
   nodeType:1,tagName:"svg",className:"original-svg",
+  markup,
   classList:{contains:()=>false},
-  cloneNode(){return fallback();}
+  cloneNode(){return fallback(markup);}
 });
 const node={
   dataset:{},isConnected:true,childNodes:[fallback()],
@@ -87,6 +88,9 @@ const doc={
   getElementById:id=>id==="slProfileViewer"?viewer:null,
   querySelectorAll:selector=>selector.includes(uid)?[node]:[],
   createElement:name=>{
+    if(name==="template")return {
+      set innerHTML(markup){this.content={firstElementChild:fallback(markup)};}
+    };
     if(name!=="canvas")throw Error("Unexpected element: "+name);
     return {
       getContext:()=>({drawImage(...args){lastCropArgs=args;}}),
@@ -96,6 +100,11 @@ const doc={
 };
 const objectURL={createObjectURL:()=> "blob:test",revokeObjectURL(){}};
 const win={StudyLabAccount:account,dispatchEvent(){}};
+vm.runInNewContext(readFileSync("assets/js/studylab-avatar-icon.js","utf8"),{window:win});
+const malePortrait=win.StudyLabAvatarIcon.markup("male");
+const femalePortrait=win.StudyLabAvatarIcon.markup("female");
+assert.notEqual(malePortrait,femalePortrait);
+assert.equal(win.StudyLabAvatarIcon.markup(undefined),win.StudyLabAvatarIcon.markup("neutral"));
 vm.runInNewContext(actualSource,{
   window:win,document:doc,Image:MockImage,File:MockFile,URL:objectURL,
   Date,Promise,Map,WeakMap,Set,console,
@@ -110,6 +119,8 @@ vm.runInNewContext(actualSource,{
 },{timeout:2000});
 
 win.StudyLabAvatar.decorate(node,uid);
+win.StudyLabAvatar.setFallback(node,"male");
+assert.equal(node.childNodes[0].markup,malePortrait);
 await win.StudyLabAvatar.get(uid,true);
 await new Promise(resolve=>setTimeout(resolve,15));
 assert.equal(node.childNodes.length,1);
@@ -117,6 +128,8 @@ assert.equal(node.childNodes[0].tagName,"IMG","Photo must replace SVG, not overl
 assert.ok(tokens.has("sl-avatar-has-image"),"Avatar must enter the visible-photo state");
 assert.equal(node.childNodes[0].style.opacity,"1");
 assert.equal(node.dataset.slAvatarUser,uid);
+win.StudyLabAvatar.setFallback(node,"female");
+assert.equal(node.childNodes[0].tagName,"IMG","Updating the portrait must preserve a displayed photo");
 assert.equal(await win.StudyLabAvatar.save(new MockFile()),true);
 assert.equal(node.childNodes[0].tagName,"IMG");
 assert.equal(await win.StudyLabAvatar.save(new MockFile(),{x:40,y:50,size:120}),true);
@@ -124,6 +137,7 @@ assert.deepEqual(lastCropArgs.slice(1,5),[40,50,120,120], "Saved photo must use 
 assert.equal(node.querySelector(":scope > svg"),null,"SVG must not remain on a successful photo");
 await win.StudyLabAvatar.remove();
 assert.equal(node.childNodes[0].tagName,"svg","Original SVG must return when photo removed");
+assert.equal(node.childNodes[0].markup,femalePortrait,"Removing a photo restores the latest portrait");
 assert.ok(!tokens.has("sl-avatar-has-image"));
 
 const css=readFileSync("assets/css/studylab-follow.css","utf8");
@@ -131,6 +145,8 @@ assert.match(css,/\.sl-pv-backdrop \.sl-pv-avatar-toggle svg/);
 assert.match(css,/color:#14629b!important/);
 for(const page of ["index.html","study-room.html"]){
   const html=readFileSync(page,"utf8");
+  assert.ok(html.indexOf("studylab-avatar-icon.js")>0);
+  assert.ok(html.indexOf("studylab-avatar-icon.js")<html.indexOf("studylab-avatar.js"));
   assert.match(html,/studylab-avatar\.js\?v=20261116-manual-crop-v1/);
   assert.match(html,/studylab-follow\.css\?v=20261116-follow-colors-v2/);
 }

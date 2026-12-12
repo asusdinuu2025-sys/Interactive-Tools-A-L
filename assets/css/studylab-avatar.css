@@ -1,5 +1,10 @@
-/* One shared avatar photo layer. Keep each existing gender neon ring and SVG
-   exactly as before; a loaded WebP only replaces the icon inside the circle. */
+/* Shared profile art and the optional account photo that replaces it. */
+.sl-plus-sample-avatar > [data-sl-avatar-icon],
+.sl-plus-live-avatar > [data-sl-avatar-icon] {
+  width:72%;
+  height:72%;
+}
+
 .sl-pv-avatar,
 .room-avatar,
 .sl-feed-avatar,

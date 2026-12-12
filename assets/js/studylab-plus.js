@@ -523,7 +523,7 @@ async function openStudio(initial="cover"){
   chatName.textContent=displayName||"You";
   for(const name of rankBox.querySelectorAll(".room-rank-info strong"))name.textContent=liveName.textContent;
   for(const avatar of [sampleAvatar,liveAvatar]){
-   avatar.textContent=(displayName||"S").trim().slice(0,1).toUpperCase();
+   avatar.innerHTML=root.StudyLabAvatarIcon.markup(profile?.gender);
    avatar.dataset.gender=profile?.gender==="female"?"female":"male";
   }
   root.StudyLabAvatar?.decorate(sampleAvatar,user.id);
