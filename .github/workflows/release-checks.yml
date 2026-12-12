@@ -36,6 +36,8 @@ jobs:
         run: node scripts/studylab-admin-config-verify.mjs
       - name: Install test dependencies
         run: npm ci
+      - name: Verify PWA install promotion and database permissions
+        run: npm run test:pwa-promotion
       - name: Verify admin permissions and preview behavior
         run: npm run test:admin
       - name: Verify loading recovery and stylesheet preservation
