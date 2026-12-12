@@ -211,7 +211,7 @@
       if (stopped || !entered || !configured) return;
       if (queued) return;
       queued = true;
-      queueMicrotask(() => { queued = false; void evaluate(); });
+      setTimeout(() => { queued = false; void evaluate(); }, 100);
     }
     function eligiblePlatform() {
       // On Chromium, no event may mean the app is already installed or the
@@ -341,8 +341,11 @@
             cooldown_days: [0,1,3,7].includes(s.cooldown_days) ? s.cooldown_days : 7,
             audience: ["all","guest","registered"].includes(s.audience) ? s.audience : "all"
           };
+        } else if (result.error && !/PGRST202|42883|could not find the function|schema cache/i.test(String(result.error.code || "") + " " + String(result.error.message || ""))) {
+          // If live configuration cannot be read, do not risk showing a disabled promotion.
+          settings = { ...defaults, enabled: false };
         }
-      } catch (_) {}
+      } catch (_) { settings = { ...defaults, enabled: false }; }
       if (stopped) return;
       configured = true;
       if (!settings.enabled || cooldownActive()) { stop(); return; }
