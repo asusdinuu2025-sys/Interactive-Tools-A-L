@@ -89,6 +89,60 @@
     document.head.appendChild(lightStyle);
   }
 
+  // Animate deliberate appearance changes only, never initial paint/navigation.
+  // Wide browsers can crossfade gradients; phones/older browsers interpolate
+  // selected surface colors without a full-page screenshot.
+  const themeMotion = (() => {
+    let active = null, colorTimer = 0;
+    const clearColors = () => {
+      clearTimeout(colorTimer);
+      root.classList.remove('sl-theme-colors');
+    };
+    const finish = () => {
+      const task = active;
+      if (!task) return;
+      active = null;
+      task.apply();
+      task.transition?.skipTransition?.();
+      root.classList.remove('sl-theme-crossfade');
+    };
+    const allowed = () => !document.hidden && !root.classList.contains('sl-booting') &&
+      root.dataset.slPerformance !== 'lite' && root.dataset.slLite !== 'on' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+      !window.matchMedia('(forced-colors: active)').matches;
+    const run = (change, changed = true) => {
+      finish();
+      if (!changed || !allowed()) { clearColors(); change(); return; }
+      if (!root.hasAttribute('data-sl-phone') && !root.hasAttribute('data-sl-phone-embedded') &&
+          typeof document.startViewTransition === 'function') {
+        clearColors();
+        root.classList.add('sl-theme-crossfade');
+        let applied = false;
+        const task = {apply() { if (!applied) { applied = true; change(); } }};
+        active = task;
+        try {
+          task.transition = document.startViewTransition(task.apply);
+          // A skipped or interrupted snapshot still commits the selected mode.
+          task.transition.ready?.catch(() => {});
+          task.transition.finished.then(() => {}, () => task.apply()).finally(() => {
+            if (active === task) { active = null; root.classList.remove('sl-theme-crossfade'); }
+          });
+          return;
+        } catch (_) { finish(); return; }
+      }
+      if (!root.classList.contains('sl-theme-colors')) {
+        root.classList.add('sl-theme-colors');
+        // Commit the transition properties before changing the palette.
+        void root.offsetWidth;
+      }
+      clearTimeout(colorTimer);
+      change();
+      colorTimer = setTimeout(clearColors, 300);
+    };
+    return {run,finish};
+  })();
+  window.StudyLabThemeMotion = themeMotion;
+
   const syncVisibility = () => root.classList.toggle('sl-tab-hidden', document.hidden);
   document.addEventListener('visibilitychange', syncVisibility);
   syncVisibility();
@@ -103,21 +157,20 @@
 
     btn.dataset.themeHandlerAttached = "true";
     btn.addEventListener("click", function () {
+      themeMotion.finish();
       const nextMode = {
         dark: "light",
         light: "system",
         system: "dark"
       }[themeMode] || "dark";
-      if (!root.dataset.slPhone && document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.startViewTransition(() => applyTheme(nextMode, true));
-      } else {
-        applyTheme(nextMode, true);
-      }
+      themeMotion.run(() => applyTheme(nextMode, true), root.dataset.theme !== resolveTheme(nextMode));
     });
   });
 
   function handleSystemThemeChange() {
-    if (themeMode === "system") applyTheme("system", false);
+    if (themeMode === "system" && document.getElementById('roomAppearance')?.dataset.initialized !== 'true') {
+      themeMotion.run(() => applyTheme("system", false), root.dataset.theme !== resolveTheme("system"));
+    }
   }
 
   if (typeof media.addEventListener === "function") {
@@ -137,6 +190,10 @@
   window.addEventListener("storage", function (event) {
     if (event.key !== STORAGE_KEY && event.key !== LEGACY_STORAGE_KEY) return;
     const saved = validModes.includes(event.newValue) ? event.newValue : "dark";
-    applyTheme(saved, false);
+    // The wide Study Room owns its separate mode. Embedded phones follow
+    // their parent via the existing room-mode bridge instead.
+    if (document.getElementById('roomAppearance')?.dataset.initialized === 'true' &&
+        !root.hasAttribute('data-sl-phone')) return;
+    themeMotion.run(() => applyTheme(saved, false), root.dataset.theme !== resolveTheme(saved));
   });
 })();
