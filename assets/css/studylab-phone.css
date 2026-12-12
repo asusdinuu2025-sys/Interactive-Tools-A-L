@@ -1422,11 +1422,13 @@ html[data-sl-phone] #home-overview .sl-phone-home-avatar {
   block-size: 44px;
   background: var(--ph-primary);
   color: white;
-  --sl-profile-free-ring: var(--ph-border);
+  --sl-home-neutral-ring: var(--ph-border);
 }
-html[data-sl-phone] #home-overview .sl-phone-home-avatar svg {
-  inline-size: 25px;
-  block-size: 25px;
+html[data-sl-phone] #home-overview .sl-phone-home-avatar > [data-sl-avatar-icon] {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
 }
 html[data-sl-phone] #home-overview .sl-phone-home-identity .sl-phone-greeting {
   margin: 0 !important;

@@ -32,7 +32,7 @@
 
   function markup(gender) {
     const portrait = gender === "female" ? female : gender === "male" ? male : neutral;
-    return `<svg viewBox="0 0 32 32" data-sl-avatar-icon aria-hidden="true" focusable="false" style="stroke:none!important;filter:none">${portrait}</svg>`;
+    return `<svg viewBox="1 1 30 30" data-sl-avatar-icon aria-hidden="true" focusable="false" style="stroke:none!important;filter:none">${portrait}</svg>`;
   }
 
   window.StudyLabAvatarIcon = Object.freeze({markup});

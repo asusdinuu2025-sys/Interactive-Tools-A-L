@@ -412,6 +412,9 @@ body[data-room-mode=light] .room-person-card>.sl-plus-floats{color:#335b92}
 :is(.room-avatar-female,.study-chat-message-avatar.female,.sl-pv-avatar-female,.sl-feed-avatar-female,[data-gender=female]) {
   --sl-profile-free-ring: #fa72c7;
 }
+:is(.sl-dhd-avatar,.sl-phone-home-avatar):not([data-gender=male],[data-gender=female]) {
+  --sl-profile-free-ring: var(--sl-home-neutral-ring,#829bd1);
+}
 .sl-plus-ring-swatch[data-plus-frame=default] { --sl-profile-ring: #879db9; }
 [data-plus-frame=violet] { --sl-profile-ring: #ad92ff; }
 [data-plus-frame=cyan] { --sl-profile-ring: #58e4e9; }
@@ -537,7 +540,8 @@ body[data-room-mode=light] .room-person-card>.sl-plus-floats{color:#335b92}
 
 
 [data-plus-frame="blue-gold"]{--sl-profile-ring:#57a7fd;--sl-ring-second:#f1c370}
-:is(.room-avatar,.study-chat-message-avatar,.sl-pv-avatar,.sl-plus-sample-avatar,.sl-plus-ring-swatch,.sl-feed-avatar,.sl-feed-member-avatar)[data-plus-frame]{
+.sl-plus-ring-swatch[data-plus-frame],
+:is(.room-avatar,.study-chat-message-avatar,.sl-pv-avatar,.sl-plus-sample-avatar,.sl-feed-avatar,.sl-feed-member-avatar)[data-plus-frame]:not([data-plus-frame="default"]){
   outline:2px solid var(--sl-avatar-ring)!important;
   outline-offset:2px!important;
   box-shadow:none!important;

@@ -25,6 +25,7 @@
   }
 
   function setFallback(node, gender) {
+    node.dataset.gender = gender === "female" || gender === "male" ? gender : "neutral";
     const template = document.createElement("template");
     template.innerHTML = window.StudyLabAvatarIcon.markup(gender);
     const portrait = template.content.firstElementChild;

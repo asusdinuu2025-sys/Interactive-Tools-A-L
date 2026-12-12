@@ -614,6 +614,7 @@
       resetCoverContrast();
       delete avatar.dataset.plusFrame;
       delete avatar.dataset.plusActive;
+      delete avatar.dataset.gender;
       delete avatar.dataset.slAvatarUser;
       delete avatar.dataset.slAvatarUrl;
       avatar.classList.remove('sl-avatar-has-image');

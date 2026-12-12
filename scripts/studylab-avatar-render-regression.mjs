@@ -121,6 +121,7 @@ vm.runInNewContext(actualSource,{
 win.StudyLabAvatar.decorate(node,uid);
 win.StudyLabAvatar.setFallback(node,"male");
 assert.equal(node.childNodes[0].markup,malePortrait);
+assert.equal(node.dataset.gender,"male","Home needs the saved profile color while the photo loads");
 await win.StudyLabAvatar.get(uid,true);
 await new Promise(resolve=>setTimeout(resolve,15));
 assert.equal(node.childNodes.length,1);
@@ -130,6 +131,7 @@ assert.equal(node.childNodes[0].style.opacity,"1");
 assert.equal(node.dataset.slAvatarUser,uid);
 win.StudyLabAvatar.setFallback(node,"female");
 assert.equal(node.childNodes[0].tagName,"IMG","Updating the portrait must preserve a displayed photo");
+assert.equal(node.dataset.gender,"female","Uploaded photos still use the saved profile color");
 assert.equal(await win.StudyLabAvatar.save(new MockFile()),true);
 assert.equal(node.childNodes[0].tagName,"IMG");
 assert.equal(await win.StudyLabAvatar.save(new MockFile(),{x:40,y:50,size:120}),true);
@@ -138,6 +140,8 @@ assert.equal(node.querySelector(":scope > svg"),null,"SVG must not remain on a s
 await win.StudyLabAvatar.remove();
 assert.equal(node.childNodes[0].tagName,"svg","Original SVG must return when photo removed");
 assert.equal(node.childNodes[0].markup,femalePortrait,"Removing a photo restores the latest portrait");
+win.StudyLabAvatar.setFallback(node,null);
+assert.equal(node.dataset.gender,"neutral","Profiles without a selection use a neutral ring");
 assert.ok(!tokens.has("sl-avatar-has-image"));
 
 const css=readFileSync("assets/css/studylab-follow.css","utf8");

@@ -205,6 +205,7 @@
       id=next;revision++;appearanceRevision++;pending=false;lastRead=0;
       delete hero.dataset.plusCover;delete hero.dataset.plusMotifs;resetCoverContrast();
       delete avatar.dataset.plusActive;delete avatar.dataset.plusFrame;delete avatar.dataset.slAvatarUser;delete avatar.dataset.slAvatarUrl;
+      delete avatar.dataset.gender;
       avatar.classList.remove('sl-avatar-has-image');
       avatar.innerHTML=window.StudyLabAvatarIcon.markup();
       year.hidden=true;year.textContent='';resetBatch();for(const [key] of metrics)set(key,'—');
