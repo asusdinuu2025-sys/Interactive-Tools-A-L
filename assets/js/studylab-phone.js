@@ -115,8 +115,8 @@
     paneAnimation = null;
     if (!node?.animate || root.dataset.slLite === 'on' || root.dataset.slPerformance === 'lite' ||
         matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    paneAnimation = node.animate([{opacity: .92, transform: direction ? 'translateX(' + (direction * 16) + 'px)' : 'translateY(4px)'}, {opacity: 1, transform: 'none'}], {
-      duration: 200, easing: 'cubic-bezier(.2,.75,.25,1)'
+    paneAnimation = node.animate([{opacity: .88}, {opacity: 1}], {
+      duration: 180, easing: 'ease-out'
     });
   }
 
