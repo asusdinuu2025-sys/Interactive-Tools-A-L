@@ -1241,6 +1241,17 @@ html.sl-theme-crossfade::view-transition-old(root) {
 }
 html.sl-theme-crossfade::view-transition-new(root) {animation:none;opacity:1;mix-blend-mode:normal}
 
+/* During a native crossfade, capture the final theme, not a second
+   transition half-way through. Restrict the suppression to theme surfaces. */
+html.sl-theme-crossfade body,
+html.sl-theme-crossfade :is(
+  .site-header,.hero,.card,.sl-home-sidebar,.sl-home-section,.sl-desktop-home-dashboard,
+  .sl-dhd-tile,.sl-dhd-rank-panel,.room-hero,.room-panel,.room-stat,.room-person-card,
+  .room-rank,.room-session,.room-goal,.room-field,.room-action,.room-tab,
+  .room-appearance-trigger,.room-appearance-menu,.room-theme-option,.study-chat-panel,
+  .study-chat-message,.sl-plus-dialog,.sl-pv-dialog,.profile-dialog
+) {transition:none!important}
+
 /* Phone and older-browser fallback. Animate paint properties on the visible
    application surfaces only during a theme change, not every descendant. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
