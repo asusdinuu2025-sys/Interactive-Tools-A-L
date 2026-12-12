@@ -315,6 +315,18 @@ html[data-sl-phone] body.study-room-page #leaderboardList .room-avatar.slr-metal
     background:none;-webkit-text-fill-color:CanvasText;-webkit-text-stroke:0;color:CanvasText;
   }
 }
+/* Live rank movement: compact, readable text, no badges or glow. */
+body.study-room-page #leaderboardList .slr-rank-movement {
+  display:block;flex:0 0 auto;min-width:2.4ch;text-align:right;
+  font:600 12px/1.1 Arial,sans-serif;font-variant-numeric:tabular-nums;
+  white-space:nowrap;color:var(--room-muted,#8494ad);
+  text-shadow:none!important;filter:none!important;background:none;border:0;
+}
+body.study-room-page #leaderboardList .slr-rank-movement[data-direction="up"]{color:#64c6a0}
+body.study-room-page #leaderboardList .slr-rank-movement[data-direction="down"]{color:#d58b8b}
+body.study-room-page[data-room-mode="light"] #leaderboardList .slr-rank-movement[data-direction="up"]{color:#24734d}
+body.study-room-page[data-room-mode="light"] #leaderboardList .slr-rank-movement[data-direction="down"]{color:#a54242}
+html[data-sl-phone] body.study-room-page #leaderboardList .slr-rank-movement{font-size:11px;min-width:2.2ch}
 /* Home is a real navigation link, not a fifth scroll-only section. */
 body.study-room-page .sl-room-nav .sl-nav-home {
   display:flex;align-items:center;justify-content:center;flex-direction:column;
