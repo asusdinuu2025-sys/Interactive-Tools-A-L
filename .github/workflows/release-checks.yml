@@ -43,7 +43,9 @@ jobs:
       - name: Verify 3A Preparation purchase dialog and Plus benefits
         run: node --test scripts/studylab-preparation-purchase-tests.cjs
       - name: Verify mobile Plus Studio layout and live preview
-        run: node --test scripts/studylab-phone-plus-studio-tests.cjs
+        run: |
+          node --test scripts/studylab-phone-plus-studio-tests.cjs
+          node scripts/studylab-phone-plus-studio-browser-tests.cjs
       - name: Verify admin permissions and preview behavior
         run: npm run test:admin
       - name: Verify loading recovery and stylesheet preservation
