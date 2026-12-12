@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const {PGlite}=require("@electric-sql/pglite");
-const migration=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261212170726_pwa_promotion_settings.sql"),"utf8");
+const migration=fs.readFileSync(path.join(__dirname,"../supabase/migrations/20261212224805_pwa_promotion_settings.sql"),"utf8");
 test("PWA migration: config restrictions, daily deduplication and admin-only analytics",async()=>{
  const db=new PGlite();
  const student="00000000-0000-4000-8000-000000000001",admin="00000000-0000-4000-8000-000000000002";
