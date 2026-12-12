@@ -19,7 +19,7 @@ test("Batch leaders return stable IDs without changing eligibility or scores",as
   await db.query("insert into public.studylab_profiles values ($1,$2,null)",[id,year]);
   await db.query("insert into public.study_room_live(user_id,display_name,today_date,week_start,today_seconds,week_seconds) values ($1,'Same Name',timezone('Asia/Colombo',now())::date,date_trunc('week',timezone('Asia/Colombo',now()))::date,$2,$3)",[id,d,w]);
  }
- await db.exec(fs.readFileSync("supabase/migrations/20261212230000_batch_leader_profile_ids.sql","utf8"));
+ await db.exec(fs.readFileSync("supabase/migrations/20261212230502_batch_leader_profile_ids.sql","utf8"));
  const read=async(id)=>{await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);return (await db.query("select public.studylab_own_batch_leaders() as leaders")).rows[0].leaders;};
  const result=await read(viewer);
  assert.equal(result.daily_leader.user_id,daily);
