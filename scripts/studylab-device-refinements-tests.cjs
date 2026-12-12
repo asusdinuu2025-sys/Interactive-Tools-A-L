@@ -105,3 +105,31 @@ test("Shared styles preserve native disclosure/checkbox semantics and respect mo
  assert.match(read("assets/js/studylab-social.js"),/StudyLabPullRefresh\?\.register\('social'/);
  assert.doesNotMatch(main.slice(main.indexOf("/* Shared opt-in device refinements")),/location\.reload\(|\.rpc\(|\.from\(/);
 });
+
+test("Visual error feedback works with and without haptic hardware, and respects preferences",async()=>{
+ for(const phone of [false,true]){
+  const h=setup({phone});try{
+   const node=h.d.getElementById("edit"),effects=[];
+   h.w.CSS={supports:()=>true};
+   node.getClientRects=()=>[{width:100,height:32}];
+   node.animate=(frames,options)=>{const item={frames,options,cancelled:false,cancel(){this.cancelled=true}};effects.push(item);return item;};
+   const f=h.w.StudyLabDeviceFeedback;
+   assert.equal(f.shakeEnabled(),true);assert.equal(f.hapticsEnabled(),false);
+   f.errorFeedback(node);assert.equal(effects.length,1);assert.equal(effects[0].options.duration,200);
+   assert.deepEqual(Array.from(effects[0].frames,x=>x.translate),["0px 0","-4px 0","4px 0","-3px 0","3px 0","-1.5px 0","0px 0"]);
+   assert.equal(h.vibrations.length,0);
+   f.setHaptics(true);f.errorFeedback(node);
+   assert.equal(effects[0].cancelled,true);assert.equal(h.vibrations.length,phone?1:0);
+   f.setShake(false);f.errorFeedback(node);assert.equal(effects.length,2);
+   f.setShake(true);h.root.dataset.slLite="on";f.errorFeedback(node);assert.equal(effects.length,2);
+   delete h.root.dataset.slLite;node.dispatchEvent(new h.w.Event("invalid",{cancelable:true}));await pause(0);
+   assert.equal(effects.length,3);
+  }finally{h.dom.window.close();}
+ }
+ const h=setup({phone:true,reduce:true});try{
+  const node=h.d.getElementById("edit");node.getClientRects=()=>[{}];
+  node.animate=()=>{throw Error("must not animate with reduced motion");};
+  h.w.StudyLabDeviceFeedback.setHaptics(true);h.w.StudyLabDeviceFeedback.errorFeedback(node);
+  assert.equal(h.vibrations.length,0);
+ }finally{h.dom.window.close();}
+});
