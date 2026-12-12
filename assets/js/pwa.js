@@ -22,6 +22,23 @@
     try { localStorage.setItem(storageKey, JSON.stringify(localState)); } catch (_) {}
   }
 
+  // Best-effort operational telemetry, deduplicated server-side by account/day.
+  // No extra identifying attributes are transmitted.
+  function trackPromotion(event) {
+    try {
+      const account = window.StudyLabAccount;
+      if (!account?.getUser?.()?.id || !account.client?.rpc) return;
+      void Promise.resolve(account.client.rpc("studylab_pwa_promotion_event",{p_event:event})).catch(()=>{});
+    } catch (_) {}
+  }
+  function confirmPromotionInstall() {
+    const uid = window.StudyLabAccount?.getUser?.()?.id;
+    if (uid && localState.clickedBy === uid &&
+        Date.now() >= localState.clickedAt && Date.now()-localState.clickedAt < 7*86400000) {
+      trackPromotion("installed");
+      remember({clickedBy:null,clickedAt:null});
+    }
+  }
   function isStandalone() {
     return window.matchMedia("(display-mode: standalone)").matches ||
       window.matchMedia("(display-mode: minimal-ui)").matches ||
@@ -164,6 +181,7 @@
     installedHere = true;
     deferredPrompt = null;
     remember({ installed: true });
+    confirmPromotionInstall();
     markInstalled();
     hideInstallButton();
   });
@@ -171,6 +189,7 @@
   if (isStandalone()) {
     installedHere = true;
     remember({ installed: true });
+    Promise.resolve(window.StudyLabAccount?.startup).then(confirmPromotionInstall).catch(()=>{});
     hideInstallButton();
     markInstalled();
   }
@@ -280,7 +299,8 @@
       install.type = "button"; install.className = "sl-pwa-promotion-install";
       install.textContent = "Download StudyLab";
       install.addEventListener("click", () => {
-        remember({ dismissedAt: Date.now() });
+        remember({ dismissedAt: Date.now(), clickedAt:Date.now(), clickedBy:account?.getUser?.()?.id || null });
+        trackPromotion("click");
         stop();
         // Keep the browser's trusted click activation for the native prompt.
         void requestInstall();
@@ -297,7 +317,7 @@
       if (stopped || !entered || !configured || checking) return;
       if (installedHere || isStandalone()) { stop(); return; }
       const user = account?.getUser?.();
-      if (!settings.enabled || !audienceAllowed(user) || cooldownActive() ||
+      if (!user?.id || !settings.enabled || !audienceAllowed(user) || cooldownActive() ||
           (localState.installed && !deferredPrompt) || !eligiblePlatform() || !safeHome()) {
         hide(); return;
       }
@@ -321,16 +341,18 @@
       }
       if (!box) box = mountBox();
       if (!safeHome()) { hide(); return; }
-      if (!shown) { shown = true; box.hidden = false; }
+      if (!shown) { shown = true; box.hidden = false; trackPromotion("impression"); }
       else if (box.hidden) box.hidden = false;
+      if (user?.id && !user.is_anonymous) { clearTimeout(timer); timer=setTimeout(schedule,60000); }
     }
     async function enter() {
+      if (entered || stopped) return;
+      try { await window.StudyLabBanGuardReady; } catch (_) { return; }
       if (entered || stopped) return;
       if (window.StudyLabBanned || !account?.getUser?.()?.id ||
           (document.getElementById("studylab-auth-gateway") && !document.getElementById("studylab-auth-gateway").hidden)) return;
       entered = true; enteredAt = Date.now();
-      // Existing deployments keep the safe defaults until the optional
-      // admin settings migration is installed.
+      // Fail closed until the configuration migration is installed.
       try {
         const result = await account.client.rpc("studylab_pwa_promotion_settings");
         if (!result.error && result.data && typeof result.data.enabled === "boolean") {
@@ -341,7 +363,7 @@
             cooldown_days: [0,1,3,7].includes(s.cooldown_days) ? s.cooldown_days : 7,
             audience: ["all","guest","registered"].includes(s.audience) ? s.audience : "all"
           };
-        } else if (result.error && !/PGRST202|42883|could not find the function|schema cache/i.test(String(result.error.code || "") + " " + String(result.error.message || ""))) {
+        } else {
           // If live configuration cannot be read, do not risk showing a disabled promotion.
           settings = { ...defaults, enabled: false };
         }
