@@ -67,6 +67,20 @@ function mount(progress){
   const id="sl-prep-clip-"+Math.random().toString(36).slice(2),defs=make("defs",{}),clip=make("clipPath",{id});clip.append(make("path",{d:path,"clip-rule":"evenodd"}));defs.append(clip);svg.append(defs,make("path",{d:path,"fill-rule":"evenodd",fill:"var(--room-input)",stroke:color,"stroke-width":"1.2"}));
   const y=126-Math.max(0,Math.min(100,score))*1.14;svg.append(make("path",{d:score>=100?"M0 0H110V140H0Z":score<=0?"M0 140H110V140H0Z":"M0 "+y+" Q28 "+(y-5)+" 55 "+y+" T110 "+y+" V140H0Z",fill:color,"clip-path":"url(#"+id+")",opacity:".9"}));return svg;
  }
+ // Reuse the existing membership purchase dialog, not the public pricing page.
+ // When the Study Room is embedded on phones, open in the matching Home shell
+ // so the purchase dialog is not clipped by the embedded Study section.
+ function openMembership(){
+  let host=w;
+  try{
+   if(w.parent!==w&&d.documentElement.hasAttribute("data-sl-phone-embedded")&&
+      w.parent.location.origin===w.location.origin&&
+      w.parent.StudyLabAccount?.getUser?.()?.id===account()?.getUser?.()?.id&&
+      typeof w.parent.StudyLabPlus?.open==="function")host=w.parent;
+  }catch(_){}
+  if(typeof host.StudyLabPlus?.open==="function")void host.StudyLabPlus.open("3A Preparation");
+  else host.StudyLabAuthGateway?.open();
+ }
  // Public, non-personal feature illustration. No account preparation RPC for Free.
  function lockedView(){
   const catalogue=w.StudyLabPreparationCatalog||{};
@@ -90,12 +104,11 @@ function mount(progress){
   const content=E("div","sl-prep-content");
   const phone=isPhone();
   if(locked){
-   const banner=E("div","sl-prep-lock-banner");banner.append(E("strong","","Explore 3A Preparation with Plus"),E("p","sl-prep-muted","Locked illustration · No personal preparation data is displayed."));const link=E("a","sl-prep-button","View Pricing & Plans");link.href="/pricing.html#plus-plans";
-   if(phone){link.target="_blank";link.rel="noopener";}
-   banner.append(link);panel.append(banner);
+   const banner=E("div","sl-prep-lock-banner");banner.append(E("strong","","Explore 3A Preparation with Plus"),E("p","sl-prep-muted","Locked illustration · No personal preparation data is displayed."));const purchase=B("Get StudyLab Plus",openMembership);
+   banner.append(purchase);panel.append(banner);
    const shell=E("div","sl-prep-lock-shell");content.inert=true;content.setAttribute("aria-hidden","true");shell.append(content);
    if(!phone){
-    const overlay=E("a","sl-prep-lock-overlay");overlay.href=link.href;overlay.setAttribute("aria-label","Unlock 3A Preparation with StudyLab Plus — view pricing");shell.append(overlay);
+    const overlay=B("",openMembership);overlay.className="sl-prep-lock-overlay";overlay.setAttribute("aria-label","Unlock 3A Preparation with StudyLab Plus");shell.append(overlay);
    }
    panel.append(shell);
   }else panel.append(content);

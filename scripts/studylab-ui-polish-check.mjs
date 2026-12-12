@@ -92,7 +92,7 @@ assert.doesNotMatch(addedCornerStyles,/opacity:calc\(var\(--slr-art-opacity\) \*
   "New corner styles must not use unsupported opacity arithmetic");
 
 for(const html of [roomHtml,homeHtml]){
-  assert.ok(html.includes("assets/js/studylab-profile-view.js?v="+(html===homeHtml?"guest-plus-v1-dec1":"20261116-manual-crop-v1-profile-wallpapers-spacing2-dec1")+'-follow-back-pet-life-v2-phone-details"'),"Current profile viewer must be loaded on each page");
+  assert.ok(html.includes("assets/js/studylab-profile-view.js?v="+(html===homeHtml?"guest-plus-v1-dec1":"20261116-manual-crop-v1-profile-wallpapers-spacing2-dec1")+'-follow-back-pet-life-v2-phone-details-rank-profile-v1"'),"Current profile viewer must be loaded on each page");
   assert.match(html,/studylab-follow\.css\?v=20261116-follow-colors-v2/);
   assert.match(html,/<link\b(?=[^>]*\brel\s*=\s*["']stylesheet["'])[^>]*\bhref\s*=\s*["']assets\/css\/chat\.css\?(?:v=[\w.-]+(?:&(?:amp;)?rev=[a-f0-9]{16})?|rev=[a-f0-9]{16})["']/i, "Expected a versioned Chat stylesheet link");
   assert.match(html,/chat\.js\?v=guardian-live-v1/);

@@ -36,6 +36,16 @@ jobs:
         run: node scripts/studylab-admin-config-verify.mjs
       - name: Install test dependencies
         run: npm ci
+      - name: Verify PWA install promotion and database permissions
+        run: |
+          npm run test:pwa-promotion
+          node --test scripts/studylab-batch-leader-profile-tests.cjs
+      - name: Verify 3A Preparation purchase dialog and Plus benefits
+        run: node --test scripts/studylab-preparation-purchase-tests.cjs
+      - name: Verify mobile Plus Studio layout and live preview
+        run: |
+          node --test scripts/studylab-phone-plus-studio-tests.cjs
+          node scripts/studylab-phone-plus-studio-browser-tests.cjs
       - name: Verify admin permissions and preview behavior
         run: npm run test:admin
       - name: Verify loading recovery and stylesheet preservation

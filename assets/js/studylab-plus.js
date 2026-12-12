@@ -2,7 +2,7 @@
 (function(root){
 "use strict";
 const core=["Live Study Room and standard timer","Social and Chat","Past papers and simulations","Existing profile pictures and themes","Tasks, notes and bookmarks","Guardian safety screening"];
-const planned=["Plus membership badge","Blue badge while Plus is active","No sponsored pop-up ads","Premium profile covers and avatar rings","Live study card wallpapers and gradients","Daily and weekly leaderboard doodles","Custom studying cards and chat bubbles","Chat bubble colours and 5 extra message fonts","Pet body shapes, eye styles, colours and auras","Compact and micro floating timer","Advanced personal study reports","Missed Study Time Recovery · up to 7h/day and 28h/week, personal progress only"];const future=[];
+const planned=["Plus membership badge","Blue badge while Plus is active","No sponsored pop-up ads","Premium profile covers and avatar rings","Live study card wallpapers and gradients","Daily and weekly leaderboard doodles","Custom studying cards and chat bubbles","Chat bubble colours and 5 extra message fonts","Pet body shapes, eye styles, colours and auras","Compact and micro floating timer","Advanced personal study reports","3A Preparation & Subject Balance · track all three subjects, lesson progress, past-paper practice and revision","Missed Study Time Recovery · up to 7h/day and 28h/week, personal progress only"];const future=[];
 function normalize(s){return {enabled:s?.enabled===true,active:s?.active===true&&s?.enabled===true,granted:s?.granted===true,expires_at:s?.expires_at||null,billing_ready:false};}
 function eligible(u){return Boolean(u?.id&&!u.is_anonymous);}
 function demoAllowed(host){return /^deploy-preview-[0-9]+--studylablk\.netlify\.app$/.test(host)||["localhost","127.0.0.1"].includes(host);}
@@ -283,14 +283,25 @@ async function openStudio(initial="cover"){
  if(studio){if(studio.open)studio.focus();return;}
  const account=root.StudyLabAccount;if(!account?.getUser?.()?.id)await account?.ready;const user=account?.getUser?.();if(!user?.id)return guestAccountPrompt();
  const guest=Boolean(user.is_anonymous);
+ // A phone's embedded Study Room must open the editor above the entire shell,
+ // not inside the iframe's smaller viewport. Never cross account boundaries.
+ try{
+  if(d.documentElement.hasAttribute("data-sl-phone")&&d.documentElement.hasAttribute("data-sl-phone-embedded")&&
+     root.parent!==root&&root.parent.location.origin===root.location.origin&&
+     root.parent.document.documentElement.hasAttribute("data-sl-phone")&&
+     root.parent.StudyLabAccount?.getUser?.()?.id===user.id&&
+     typeof root.parent.StudyLabPlus?.openStudio==="function")return root.parent.StudyLabPlus.openStudio(initial);
+ }catch(_){}
  if(studio)return;
  const editor=E("dialog",null,"sl-plus-dialog sl-plus-studio");studio=editor;editor.setAttribute("aria-label","StudyLab Plus Studio");
  const header=E("header",null,"sl-plus-head"),heading=E("div"),closeButton=E("button","×","sl-plus-close");
  heading.append(E("span","STUDYLAB · CUSTOMIZATION","sl-plus-eyebrow"),E("h2","Plus Studio"));closeButton.type="button";closeButton.setAttribute("aria-label","Close Plus Studio");closeButton.onclick=()=>editor.close();header.append(heading,closeButton);
  let updateApply;
  let petReactionTimer;
+ let studioLayoutObserver;
  const pending=showPlusDialog(editor,header,"Loading your designs…",()=>{
   clearTimeout(petReactionTimer);
+  studioLayoutObserver?.disconnect();
   if(updateApply)d.removeEventListener("studylab:plus-changed",updateApply);
   if(studio===editor)studio=null;
  });
@@ -394,7 +405,7 @@ async function openStudio(initial="cover"){
    draft.pet="default";
    for(const key of ["shape","eyes","eyeColor","glow","mouth","bodyColor","trimColor","cap","sunglasses"])draft.details[key]="default";
    renderOptions();
-   options.querySelector('[data-option-key="details.petModel"][data-choice="'+v+'"]')?.focus();
+   options.querySelector('[data-option-key="details.petModel"][data-choice="'+v+'"]')?.focus({preventScroll:true});
   }else refresh();
   if(category==="pet"){
    const replies={
@@ -509,6 +520,77 @@ async function openStudio(initial="cover"){
   if(tab==="pet" && revision===draftRevision)petPreviewReaction("It’s official! I like my new look.");
  }catch(e){message.textContent=e.message||"Could not save appearance.";}finally{apply.disabled=false;}};
  controls.append(options);layout.append(controls,previewPane);editor.append(note,tabs,layout,message,actionBar);
+ // Keep the same live customization engine and DOM nodes, but arrange them
+ // in reading/touch order on phones. Restore desktop order on layout changes.
+ const themeButton=E("button","☀","sl-plus-studio-theme");
+ themeButton.type="button";themeButton.hidden=true;
+ function themeControl(){
+  const local=d.querySelector("[data-theme-toggle]");
+  if(local)return local;
+  try{
+   if(root.parent!==root&&root.parent.location.origin===root.location.origin)
+    return root.parent.document.querySelector("[data-theme-toggle]");
+  }catch(_){}
+  return null;
+ }
+ function updateStudioTheme(){
+  const control=themeControl();
+  themeButton.hidden=!editor.classList.contains("sl-plus-phone-page")||!control;
+  const mode=d.documentElement.dataset.theme;
+  themeButton.textContent=mode==="light"?"☾":"☀";
+  themeButton.setAttribute("aria-label","Change StudyLab theme");
+ }
+ themeButton.onclick=()=>themeControl()?.click();
+ const phoneTabs={
+  cover:["Cover","M3 5h18v14H3z M3 15l5-5 4 4 3-3 6 6 M16 8h.1"],
+  frame:["Ring","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"],
+  effect:["Card","M3 4h18v16H3z M6 8h5v5H6z M14 8h4 M14 11h4 M6 16h12"],
+  rank:["Rank","M8 3h8v7a4 4 0 0 1-8 0z M8 5H3v3a5 5 0 0 0 5 5 M16 5h5v3a5 5 0 0 1-5 5 M12 14v6 M8 21h8"],
+  bubble:["Chat","M4 4h16v12H9l-5 4z M8 9h8 M8 12h5"],
+  pet:["Pet","M7 5h10a4 4 0 0 1 4 4v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9a4 4 0 0 1 4-4z M12 2v3 M8 11v3 M16 11v3 M10 17h4"]
+ };
+ function syncTabLabels(phone){
+  for(const button of tabs.children){
+   const key=button.dataset.category;
+   button.setAttribute("aria-label",groupNames[key]);
+   if(!phone){button.textContent=groupNames[key];continue;}
+   const [short,path]=phoneTabs[key];
+   const ns="http://www.w3.org/2000/svg",icon=d.createElementNS(ns,"svg"),shape=d.createElementNS(ns,"path");
+   for(const [k,v] of Object.entries({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.7","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"}))icon.setAttribute(k,v);
+   shape.setAttribute("d",path);icon.append(shape);
+   button.replaceChildren(icon,E("span",short));
+  }
+ }
+ let phoneLayout=null;
+ function syncStudioLayout(){
+  const phone=d.documentElement.hasAttribute("data-sl-phone");
+  if(phone!==phoneLayout){
+   phoneLayout=phone;
+   editor.classList.toggle("sl-plus-phone-page",phone);
+   syncTabLabels(phone);
+   if(phone){
+    header.prepend(closeButton);
+    if(!themeButton.isConnected)header.append(themeButton);
+    closeButton.textContent="‹";
+    closeButton.setAttribute("aria-label","Back from Plus Studio");
+    layout.replaceChildren(previewPane,tabs,controls);
+   }else{
+    header.append(closeButton);
+    themeButton.remove();
+    closeButton.textContent="×";
+    closeButton.setAttribute("aria-label","Close Plus Studio");
+    editor.insertBefore(tabs,layout);
+    layout.replaceChildren(controls,previewPane);
+   }
+  }
+  updateStudioTheme();
+ }
+ tabs.setAttribute("aria-label","Customization categories");
+ controls.setAttribute("aria-label","Customization options");
+ previewPane.setAttribute("aria-label","Live design preview");
+ syncStudioLayout();
+ studioLayoutObserver=new MutationObserver(syncStudioLayout);
+ studioLayoutObserver.observe(d.documentElement,{attributes:true,attributeFilter:["data-sl-phone","data-theme"]});
  const stillOpen=()=>studio===editor&&editor.open&&account.getUser()?.id===user.id;
  updateApply=async()=>{if(!loaded)return;const state=guest?appearance(null):await profileState(user.id);if(!stillOpen())return;apply.dataset.locked=String(!state.active);updateApplyLabel();};
  apply.disabled=true;

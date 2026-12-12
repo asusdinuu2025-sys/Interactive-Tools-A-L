@@ -238,3 +238,7 @@ html[data-theme="light"] .sl-pv-confirm-delete{color:#9b364a;background:rgba(236
   .sl-pv-backdrop,.sl-pv-dialog{animation:none!important}
   .sl-pv-actions button{transition:none!important}
 }
+
+/* Clickable student rank/attendance surfaces; preserve all existing geometry. */
+.sl-profile-target{cursor:pointer}
+.sl-profile-target:focus-visible{outline:2px solid var(--accent,#72baff);outline-offset:-2px}
