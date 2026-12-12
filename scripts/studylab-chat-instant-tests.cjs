@@ -21,6 +21,7 @@ const source=readFileSync("assets/js/chat.js","utf8");
  w.StudyLabAccount={ready:Promise.resolve(),getUser:()=>({id:uid}),getProfile:async()=>({display_name:"Student"}),client};
  w.supabase={createClient:()=>client};
  w.StudyLabGuardianCheck=async(_client,surface,body)=>{assert.equal(surface,"chat");checks.push(body);return new Promise((resolve,reject)=>resolvers.push({resolve,reject}));};
+ w.eval(readFileSync("assets/js/studylab-avatar-icon.js","utf8"));
  w.eval(source);
  await wait(100);
  const input=doc.querySelector("[data-chat-input]"),form=doc.querySelector("[data-chat-form]");

@@ -16,6 +16,7 @@ const syntaxFiles = [
   "assets/js/studylab-social-follow-ui.js",
   "assets/js/studylab-profile-view.js",
   "assets/js/studylab-avatar.js",
+  "assets/js/studylab-avatar-icon.js",
   "assets/js/chat.js",
   "assets/js/studylab-popups.js",
   "assets/js/studylab-layout.js",

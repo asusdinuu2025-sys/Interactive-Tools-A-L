@@ -84,7 +84,7 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   .find(node => node.textContent === label).parentElement;
 
 (async () => {
-  for (const file of ['studylab-xp.js', 'studylab-profile-view.js', 'studylab-phone.js', 'home-panels.js']) {
+  for (const file of ['studylab-avatar-icon.js', 'studylab-xp.js', 'studylab-profile-view.js', 'studylab-phone.js', 'home-panels.js']) {
     window.eval(readFileSync('assets/js/' + file,'utf8'));
   }
   await tick();

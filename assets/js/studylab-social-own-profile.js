@@ -163,7 +163,9 @@ async function render(host){
   if(!user||user.is_anonymous){host.append(E("p","Sign in to view and edit your profile."),B("Sign in",()=>{mobileDialog?.close();window.StudyLabAuthGateway?.open("login");}));return;}
   const [profile,counts,posts]=await Promise.all([account.getProfile(true),window.StudyLabFollow?.stats(user.id).catch(()=>null),Promise.resolve(account.client.from("studylab_social_posts").select("id",{head:true,count:"exact"}).eq("author_id",user.id)).catch(()=>null)]);
   if(token!==versions.get(host)||!host.isConnected||account.getUser()?.id!==user.id)return;
-  const avatar=E("div",null,"sl-pv-avatar sl-social-own-avatar");avatar.classList.toggle("sl-pv-avatar-female",profile?.gender==="female");avatar.innerHTML='<svg viewBox="0 0 24 24" width="35" height="35" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>';
+  const avatar=E("div",null,"sl-pv-avatar sl-social-own-avatar");
+  avatar.classList.toggle("sl-pv-avatar-female",profile?.gender==="female");
+  avatar.innerHTML=window.StudyLabAvatarIcon.markup(profile?.gender);
   const name=E("strong",null,"sl-social-own-name sl-social-identity"),username=E("small",profile?.username?"@"+profile.username:"Username not set"),bio=E("p",profile?.bio||"No bio yet.","sl-social-own-bio");
   name.append(E("span",profile?.display_name||"Student","sl-social-identity-text"));
   host.append(avatar,name,username,bio);window.StudyLabAvatar?.decorate(avatar,user.id);window.StudyLabNameMark?.decorate(name,user.id);

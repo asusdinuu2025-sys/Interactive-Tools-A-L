@@ -1,6 +1,6 @@
 /* StudyLab avatars: one optional 320px WebP per account.
    Readable by signed-in students; editable only by the account owner.
-   Keep existing SVGs, neon outlines and crown layers as fallbacks. */
+   Keep profile portraits, neon outlines and crown layers as fallbacks. */
 (() => {
   "use strict";
   if (window.StudyLabAvatar) return;
@@ -22,6 +22,17 @@
     if(saved?.length)node.replaceChildren(...saved.map(child=>child.cloneNode(true)));
     else node.querySelector(":scope > img.sl-avatar-photo")?.remove();
     node.classList.remove("sl-avatar-has-image");
+  }
+
+  function setFallback(node, gender) {
+    node.dataset.gender = gender === "female" || gender === "male" ? gender : "neutral";
+    const template = document.createElement("template");
+    template.innerHTML = window.StudyLabAvatarIcon.markup(gender);
+    const portrait = template.content.firstElementChild;
+    originalIcons.set(node, [portrait]);
+    if (!node.classList.contains("sl-avatar-has-image")) {
+      node.replaceChildren(portrait.cloneNode(true));
+    }
   }
 
   const queue = new Set();
@@ -315,5 +326,5 @@
       .map(node=>node.dataset.slAvatarUser).filter(valid))];
     prefetch(ids).catch(()=>{});
   },CACHE_MS);
-  window.StudyLabAvatar = Object.freeze({decorate,prefetch,get,save,remove});
+  window.StudyLabAvatar = Object.freeze({decorate,prefetch,get,save,remove,setFallback});
 })();

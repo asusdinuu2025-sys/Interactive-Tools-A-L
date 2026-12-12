@@ -35,6 +35,7 @@ function fixture({ua, width, height, touch, viewportWidth, viewportHeight, hash 
   window.matchMedia = () => ({matches: false});
   window.scrollTo = () => {};
   window.eval(deviceScript);
+  window.eval(readFileSync('assets/js/studylab-avatar-icon.js','utf8'));
   return dom;
 }
 
@@ -745,6 +746,7 @@ async function checkSharedPopup() {
           }
         }
       });
+      roomWin.eval(readFileSync('assets/js/studylab-avatar-icon.js','utf8'));
       roomWin.eval(roomRuntime);
       roomWin.eval(manualScript);
       const manual = roomDoc.getElementById('slManualOpen');
