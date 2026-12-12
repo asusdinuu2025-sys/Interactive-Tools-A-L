@@ -13,7 +13,7 @@ test('Friction slows motion, corner impact reflects both axes and loses energy',
  let step=physics.advanceGlide({vx:1000,vy:1000},350,670,bounds,.032);
  assert.equal(step.bump,true);assert.ok(step.vx<0&&step.vy<0);
  assert.ok(Math.hypot(step.vx,step.vy)<Math.hypot(1000,1000));
- assert.equal(step.x,360);assert.equal(step.y,680);
+ assert.ok(step.x<360&&step.x>340);assert.ok(step.y<680&&step.y>660);
  const next=physics.advanceGlide(step,step.x,step.y,bounds,.016);
  assert.ok(next.x<360&&next.y<680);assert.equal(next.bump,false);
 });
@@ -37,7 +37,7 @@ test('Every trajectory loses energy and settles within the hard motion budget',(
    assert.ok(Math.hypot(n.vx,n.vy)<=Math.hypot(g.vx,g.vy)+1e-9);
    g=n;x=n.x;y=n.y;elapsed+=16;
   }
-  assert.ok(elapsed<=2220);
+  assert.ok(elapsed<=4020);
  }
 });
 function setup({phone=false,lite=false,reduce=false}={}){
@@ -70,7 +70,7 @@ test('Live pet glides, warns, bounces and settles across Free and Plus model sel
    const key=phone?'studylab-phone-pet-position':'studylab-pet-x';
    assert.ok(h.w.localStorage.getItem(key),model+' saves release anchor');
    let hit=false,near=false;
-   for(let i=0;i<145;i++){h.tick(16);hit ||= h.pet.dataset.petGlideFace==='bump';near ||= h.pet.dataset.petGlideFace==='near';}
+   for(let i=0;i<255;i++){h.tick(16);hit ||= h.pet.dataset.petGlideFace==='bump';near ||= h.pet.dataset.petGlideFace==='near';}
    assert.ok(hit,model+' must bounce');assert.equal(h.pet.hasAttribute('data-pet-glide'),false);
    assert.equal(h.pet.dataset.plusSunglasses,'on');assert.equal(h.pet.dataset.plusMouth,'none');
    assert.ok(h.pos()[0]>=0&&h.pos()[0]<=400);
@@ -99,15 +99,29 @@ test('Reactions preserve sunglasses, hidden mouths and model geometry',()=>{
 test('Slow final approach shows nervous face without needing a collision and clears on regrab',()=>{
  const h=setup();try{
   const [x,y]=h.pos();h.pointer('pointerdown',x,y);h.tick(16);h.pointer('pointermove',345,y);
-  h.tick(140);h.pointer('pointermove',348,y);h.tick(10);h.pointer('pointerup',348,y);
+  h.tick(140);h.pointer('pointermove',347,y);h.tick(10);h.pointer('pointerup',347,y);
   assert.equal(h.pet.dataset.petGlide,'true');
   h.tick(16);assert.equal(h.pet.dataset.petGlideFace,'near');
   let bump=false;
-  for(let i=0;i<145;i++){h.tick(16);bump ||= h.pet.dataset.petGlideFace==='bump';}
+  for(let i=0;i<255;i++){h.tick(16);bump ||= h.pet.dataset.petGlideFace==='bump';}
   assert.equal(bump,false);assert.equal(h.pet.hasAttribute('data-pet-glide'),false);
   assert.equal(h.pet.dataset.petGlideFace,'near');
   h.pointer('pointerdown',...h.pos(),2);
   assert.equal(h.pet.hasAttribute('data-pet-glide-face'),false);
   h.pointer('pointerup',...h.pos(),2);
  }finally{h.dom.window.close();}
+});
+
+test('Four-second budget and continuous collision motion are refresh-rate independent',()=>{
+ assert.equal(physics.glidePhysics.maxDuration,4000);
+ const roomy={minX:0,maxX:5000,minY:0,maxY:5000};
+ let g={vx:1500,vy:0},x=500,y=500,elapsed=0;
+ while(Math.hypot(g.vx,g.vy)>=physics.glidePhysics.minSpeed&&elapsed<4000){
+  const n=physics.advanceGlide(g,x,y,roomy,.016);g=n;x=n.x;y=n.y;elapsed+=16;
+ }
+ assert.ok(elapsed>3500&&elapsed<=4000);
+ const full=physics.advanceGlide({vx:1100,vy:700},350,670,bounds,.032);
+ const half=physics.advanceGlide({vx:1100,vy:700},350,670,bounds,.016);
+ const rest=physics.advanceGlide(half,half.x,half.y,bounds,.016);
+ for(const key of ['x','y','vx','vy'])assert.ok(Math.abs(full[key]-rest[key])<1e-7,key);
 });

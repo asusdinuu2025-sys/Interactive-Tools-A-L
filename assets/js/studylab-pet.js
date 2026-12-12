@@ -1318,7 +1318,7 @@
   // Shared, bounded inertial movement. Units: CSS pixels and seconds.
   // No timers, network calls or per-frame storage writes.
   const glidePhysics = Object.freeze({
-    maxSpeed: 1500, minSpeed: 16, maxDuration: 2200, friction: 2.8, restitution: .55
+    maxSpeed: 1500, minSpeed: 8, maxDuration: 4000, friction: 1.35, restitution: .62
   });
   function nearWall(x,y,vx,vy,bounds) {
     const distance = Math.min(76, Math.max(18, Math.hypot(vx,vy)*.14+10));
@@ -1327,20 +1327,31 @@
       (vy < -1 && y-bounds.minY<=distance) ||
       (vy > 1 && bounds.maxY-y<=distance);
   }
+  // Solve the collision time within each frame. Spend the remaining
+  // fraction moving away from the wall instead of dropping it at impact.
+  // This gives consistent motion at 60/90/120 Hz and on slower devices.
+  function advanceAxis(position,velocity,min,max,dt) {
+    if(max<=min)return {position:min,velocity:0,bump:false};
+    const friction=glidePhysics.friction;
+    let x=clamp(position,min,max),v=velocity,remaining=dt,bump=false;
+    for(let i=0;i<8&&remaining>1e-7;i++){
+      const decay=Math.exp(-friction*remaining);
+      const end=x+v*(1-decay)/friction;
+      const wall=v<0?min:max;
+      if(!v||(v<0?end>min:end<max)){
+        x=end;v*=decay;break;
+      }
+      const fraction=clamp((wall-x)*friction/v,0,1-1e-12);
+      const hitTime=Math.min(remaining,-Math.log1p(-fraction)/friction);
+      v*=-Math.exp(-friction*hitTime)*glidePhysics.restitution;
+      x=wall;remaining-=hitTime;bump=true;
+    }
+    return {position:clamp(x,min,max),velocity:v,bump};
+  }
   function advanceGlide(g,x,y,bounds,dt) {
-    const decay = Math.exp(-glidePhysics.friction*dt);
-    const travel = (1-decay)/glidePhysics.friction;
-    let nx=x+g.vx*travel,ny=y+g.vy*travel;
-    let vx=g.vx*decay,vy=g.vy*decay,bump=false;
-    if (bounds.maxX<=bounds.minX) {nx=bounds.minX;vx=0;}
-    else if (nx<=bounds.minX && vx<0 || nx>=bounds.maxX && vx>0) {
-      nx=clamp(nx,bounds.minX,bounds.maxX);vx*=-glidePhysics.restitution;bump=true;
-    }
-    if (bounds.maxY<=bounds.minY) {ny=bounds.minY;vy=0;}
-    else if (ny<=bounds.minY && vy<0 || ny>=bounds.maxY && vy>0) {
-      ny=clamp(ny,bounds.minY,bounds.maxY);vy*=-glidePhysics.restitution;bump=true;
-    }
-    return {x:clamp(nx,bounds.minX,bounds.maxX),y:clamp(ny,bounds.minY,bounds.maxY),vx,vy,bump};
+    const horizontal=advanceAxis(x,g.vx,bounds.minX,bounds.maxX,dt);
+    const vertical=advanceAxis(y,g.vy,bounds.minY,bounds.maxY,dt);
+    return {x:horizontal.position,y:vertical.position,vx:horizontal.velocity,vy:vertical.velocity,bump:horizontal.bump||vertical.bump};
   }
   function glideAllowed() {
     const root=document.documentElement;
