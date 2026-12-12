@@ -430,6 +430,7 @@
     profileStatus.textContent = message;
     profileStatus.hidden = false;
     profileStatus.dataset.state = isError ? "error" : "success";
+    if(isError&&message)window.StudyLabDeviceFeedback?.errorFeedback?.(profileStatus);
   }
   async function getCloudProfile(force = false) {
     const account = window.StudyLabAccount;
