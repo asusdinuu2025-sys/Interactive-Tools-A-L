@@ -1781,7 +1781,7 @@
 
 
   window.addEventListener("studylab-social-refresh", () => loadFeed());
-  window.StudyLabPullRefresh?.register('social',loadFeed,()=>document.documentElement.dataset.slPhoneView==='social');
+  window.StudyLabPullRefresh?.register('social',loadFeed,target=>document.documentElement.dataset.slPhoneView==='social'||(panel.getAttribute('aria-hidden')==='false'&&panel.contains(target)));
   window.addEventListener("studylab-home-entered", () => {
     if (!feedHasLoaded && panel.getAttribute("aria-hidden") === "false") void loadFeed();
   });
