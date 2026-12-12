@@ -48,17 +48,17 @@ create index if not exists studylab_pwa_promotion_events_day_idx on public.study
 
 create or replace function public.studylab_pwa_promotion_event(p_event text)
 returns void language sql security invoker set search_path = ''
-as $
+as $$
   insert into public.studylab_pwa_promotion_events(event)
   select p_event where auth.uid() is not null
   on conflict do nothing
-$;
+$$;
 revoke all on function public.studylab_pwa_promotion_event(text) from public, anon, authenticated;
 grant execute on function public.studylab_pwa_promotion_event(text) to authenticated;
 
 create or replace function public.studylab_admin_pwa_promotion_analytics()
 returns jsonb language plpgsql stable security invoker set search_path = ''
-as $
+as $$
 declare result jsonb;
 begin
   if auth.uid() is null or coalesce(auth.jwt()->>'is_anonymous','false') = 'true' or public.studylab_social_is_admin() is distinct from true then
@@ -73,7 +73,7 @@ begin
   where event_day >= ((now() at time zone 'Asia/Colombo')::date)-29;
   return result;
 end
-$;
+$$;
 revoke all on function public.studylab_admin_pwa_promotion_analytics() from public, anon, authenticated;
 grant execute on function public.studylab_admin_pwa_promotion_analytics() to authenticated;
 commit;
