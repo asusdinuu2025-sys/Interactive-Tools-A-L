@@ -1429,3 +1429,93 @@ html:is([data-sl-lite="on"],[data-sl-performance="lite"]) :is(#sl-context-menu,#
 .sl-pv-avatar-wrap:has(.sl-avatar-photo) .sl-pv-avatar img.sl-avatar-photo{cursor:zoom-in;pointer-events:auto}
 
 .sl-pv-zoom-photo[hidden]{display:none!important}
+
+/* Fluid UI: glass is confined to navigation/controls, not study content. */
+:root {
+  --sl-fluid-spring:cubic-bezier(.2,.78,.28,1.06);
+  --sl-fluid-ease:cubic-bezier(.22,1,.36,1);
+  --sl-fluid-surface:#18243a;
+  --sl-fluid-ink:#eaf2ff;
+  --sl-fluid-pill:rgba(137,174,232,.19);
+}
+html[data-theme="light"]{
+  --sl-fluid-surface:#f2f6fc;--sl-fluid-ink:#23354d;--sl-fluid-pill:rgba(82,115,167,.15);
+}
+/* Animated selected backgrounds stay behind the actual existing controls. */
+[data-sl-fluid-pill]{isolation:isolate}
+[data-sl-fluid-pill]:not(.sl-phone-nav){position:relative}
+[data-sl-fluid-pill]::before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  left:0;top:0;width:var(--sl-pill-w);height:var(--sl-pill-h);
+  transform:translate(var(--sl-pill-x),var(--sl-pill-y));
+  border-radius:10px;background:var(--sl-fluid-pill);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+}
+[data-sl-fluid-pill] > :is([aria-current],[aria-pressed="true"]){
+  background:transparent!important;
+}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) [data-sl-fluid-pill]::before{
+    transition:transform 230ms var(--sl-fluid-ease),width 230ms var(--sl-fluid-ease),height 230ms var(--sl-fluid-ease);
+  }
+}
+@media(forced-colors:active){
+  [data-sl-fluid-pill]::before{background:Highlight}
+  [data-sl-fluid-pill] > :is([aria-current],[aria-pressed="true"]){color:HighlightText!important}
+}
+/* Reduced transparency is independent of reduced motion. Default to the
+   operating system's preference, and allow opting in locally on any device. */
+html[data-sl-reduce-transparency] :is(.site-header,.sl-home-sidebar,.sl-home-quick-actions,.sl-room-nav,
+  .sl-phone-header,.sl-phone-nav,.room-site-header,.room-dashboard-controls,.room-appearance-menu,
+  #sl-glass-tooltip,#sl-context-menu,#sl-pull-refresh,.sl-pv-dialog,.sl-plus-dialog,.profile-dialog,
+  .study-header-search-panel,.study-chat-panel,.sl-feed-panel,.room-hero,.room-panel,.room-stat,
+  .room-person-card,.room-rank,.room-session,.room-goal,.room-notice,.slr-toolbar,.slr-focus-card){
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html[data-sl-reduce-transparency] :is(.site-header,.sl-home-sidebar,.sl-room-nav,
+  .sl-phone-header,.sl-phone-nav,.room-site-header,.room-appearance-menu,#sl-glass-tooltip,
+  #sl-context-menu,#sl-pull-refresh,.study-header-search-panel,.study-chat-panel,.sl-feed-panel){
+  background:var(--sl-fluid-surface)!important;color:var(--sl-fluid-ink);
+}
+html[data-sl-reduce-transparency] .sl-plus-dialog::backdrop,
+html[data-sl-reduce-transparency] dialog::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* Under-header shadow is cosmetic; content stays fully readable. */
+html[data-sl-scroll-edge]:not([data-sl-reduce-transparency]) :is(.site-header,.sl-phone-header,.room-site-header){
+  box-shadow:0 10px 14px -11px rgba(0,0,0,.35);
+}
+html[data-theme="light"][data-sl-scroll-edge]:not([data-sl-reduce-transparency]) :is(.site-header,.sl-phone-header,.room-site-header){
+  box-shadow:0 10px 14px -11px rgba(53,78,117,.26);
+}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) :is(.site-header,.sl-phone-header,.room-site-header){
+    transition:box-shadow 180ms ease;
+  }
+}
+@keyframes sl-fluid-popup-enter{
+  from{opacity:0;scale:.965;translate:0 8px}
+  to{opacity:1;scale:1;translate:0 0}
+}
+@keyframes sl-fluid-profile-enter{
+  from{opacity:0;scale:.94;translate:var(--sl-profile-x,0px) var(--sl-profile-y,8px)}
+  to{opacity:1;scale:1;translate:0 0}
+}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) :is(dialog[open]:not(.sl-plus-dialog):not(.sl-social-modal),#profileModal:not([hidden]) .profile-dialog){
+    animation:sl-fluid-popup-enter 260ms var(--sl-fluid-spring) both;
+  }
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){
+  [data-sl-fluid-pill]::before{transition:none!important}
+}
+
+/* Existing search controller owns focus, content and its 220ms exit. */
+html:not([data-sl-lite="on"],[data-sl-performance="lite"]) #studyHeaderSearchPanel{
+  transform-origin:top right;scale:.975;opacity:0;pointer-events:none;
+  transition:scale 220ms var(--sl-fluid-ease),opacity 180ms ease;
+}
+html:not([data-sl-lite="on"],[data-sl-performance="lite"]) #studyHeaderSearchPanel.is-visible{
+  scale:1;opacity:1;pointer-events:auto;
+}
+@media(prefers-reduced-motion:reduce){
+  #studyHeaderSearchPanel{scale:1!important;transition:none!important}
+}

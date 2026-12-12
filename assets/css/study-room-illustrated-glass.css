@@ -1115,3 +1115,17 @@ body.study-room-page[data-room-doodles="off"] .slr-room-name-watermark{
 @media(prefers-reduced-transparency:reduce){
   body.study-room-page .slr-room-name-watermark{filter:none}
 }
+
+/* Keep room palette, rank effects and layout; use opaque room-specific panels
+   when accessibility preference requests reduced transparency. */
+html[data-sl-reduce-transparency] body.study-room-page[data-room-theme] .room-page :is(
+  .room-hero,.room-panel,.room-stat,.room-person-card,.room-person,.room-rank,.room-session,.room-goal,
+  .room-notice,.slr-toolbar,.slr-focus-card,.slr-badge,.slr-achievements,.slr-achievement-summary
+),html[data-sl-reduce-transparency] body.study-room-page[data-room-theme] :is(.room-dashboard-controls .room-mode-control,.room-appearance-menu,.sl-room-nav){
+  background:var(--room-panel-bg,var(--room-page-bg,#19243a))!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body.study-room-page .room-tabs[data-sl-fluid-pill] > .room-tab[aria-pressed="true"],
+body.study-room-page .room-mode-control[data-sl-fluid-pill] > .room-mode-option[aria-pressed="true"]{
+  background:transparent!important;
+}

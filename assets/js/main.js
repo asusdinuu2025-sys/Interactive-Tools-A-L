@@ -509,3 +509,122 @@
   }
   window.StudyLabPullRefresh={register:registerRefresh};
 })();
+
+
+/* Fluid UI layer: cosmetic, device-local, no additional data requests. */
+(() => {
+  'use strict';
+  const d=document, root=d.documentElement;
+  const media=q=>window.matchMedia(q);
+  const reduced=media('(prefers-reduced-motion: reduce)');
+  const transparency=media('(prefers-reduced-transparency: reduce)');
+  const TRANS='studylab-reduced-transparency-v1';
+  const motion=()=>!d.hidden&&!reduced.matches&&!media('(forced-colors: active)').matches&&
+    root.dataset.slLite!=='on'&&root.dataset.slPerformance!=='lite';
+  const transparencyEnabled=()=>{try{return localStorage.getItem(TRANS)==='on'||transparency.matches;}catch(_){return transparency.matches;}};
+  function syncTransparency(){
+    root.toggleAttribute('data-sl-reduce-transparency',transparencyEnabled());
+    window.dispatchEvent(new Event('studylab:transparency-change'));
+  }
+  function setTransparency(value){
+    try{localStorage.setItem(TRANS,value?'on':'off');}catch(_){return false;}
+    syncTransparency();return true;
+  }
+  syncTransparency();
+  transparency.addEventListener?.('change',syncTransparency);
+  window.addEventListener('storage',e=>{if(e.key===TRANS||e.key===null)syncTransparency();});
+
+  // Use the exact current value; animate its arrival, never synthesize XP,
+  // rank, level or time. Do not animate initial values or guest sign-in links.
+  const metricAnimations=new WeakMap();
+  function setMetric(node,value){
+    if(!node)return;
+    const next=String(value??''),old=node.textContent;
+    if(old===next&&!node.children.length)return;
+    metricAnimations.get(node)?.cancel();
+    const number=/^\d[\d,]*$/;
+    const animate=motion()&&number.test(old.trim())&&number.test(next.trim())&&
+      !node.children.length&&node.getClientRects().length&&typeof node.animate==='function';
+    node.textContent=next;
+    if(animate){
+      const direction=Number(next.replaceAll(',',''))>=Number(old.replaceAll(',',''))?1:-1;
+      const effect=node.animate([{opacity:.55,translate:'0 '+(direction*4)+'px'},{opacity:1,translate:'0 0'}],
+        {duration:220,easing:'cubic-bezier(.22,1,.36,1)'});
+      metricAnimations.set(node,effect);
+    }
+  }
+
+  // The moving pill is a pseudo-element. No inserted navigation children,
+  // no changed grid columns, no extra click targets or aria roles.
+  const groups='.sl-phone-nav,.sl-phone-segments,.sl-room-rank-scope,.sl-room-rank-period,.room-mode-control';
+  const activeSelector='[aria-current="page"],[aria-current="location"],[aria-pressed="true"]';
+  const observed=new WeakSet();
+  const queue=new Set();
+  let frame=0;
+  function updateGroup(group){
+    if(!group.isConnected)return;
+    const selected=[...group.children].find(n=>n.matches(activeSelector));
+    if(!selected||!group.getClientRects().length||!selected.getClientRects().length){
+      group.removeAttribute('data-sl-fluid-pill');return;
+    }
+    const outer=group.getBoundingClientRect(),inner=selected.getBoundingClientRect();
+    if(!inner.width||!inner.height){group.removeAttribute('data-sl-fluid-pill');return;}
+    const px=n=>Math.round(n*100)/100+'px';
+    group.style.setProperty('--sl-pill-x',px(inner.left-outer.left+group.scrollLeft-group.clientLeft));
+    group.style.setProperty('--sl-pill-y',px(inner.top-outer.top+group.scrollTop-group.clientTop));
+    group.style.setProperty('--sl-pill-w',px(inner.width));
+    group.style.setProperty('--sl-pill-h',px(inner.height));
+    group.setAttribute('data-sl-fluid-pill','');
+  }
+  function schedule(group){
+    queue.add(group);
+    if(!frame)frame=requestAnimationFrame(()=>{
+      frame=0;for(const g of queue)updateGroup(g);queue.clear();
+    });
+  }
+  function syncSegments(){
+    for(const group of d.querySelectorAll(groups)){
+      if(!observed.has(group)){
+        observed.add(group);
+        new MutationObserver(()=>schedule(group)).observe(group,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','aria-pressed','hidden']});
+        if(typeof ResizeObserver==='function')new ResizeObserver(()=>schedule(group)).observe(group);
+      }
+      schedule(group);
+    }
+  }
+  // Fade at the edge of fixed headers only while content is scrolled;
+  // no text masks and no overlay intercepting touches or clicks.
+  let edgeFrame=0;
+  function syncEdge(){
+    if(edgeFrame)return;
+    edgeFrame=requestAnimationFrame(()=>{
+      edgeFrame=0;
+      root.toggleAttribute('data-sl-scroll-edge',(window.scrollY||d.scrollingElement?.scrollTop||0)>8);
+    });
+  }
+  window.addEventListener('scroll',syncEdge,{passive:true});
+  window.addEventListener('resize',syncSegments,{passive:true});
+  window.addEventListener('studylab:layout-change',()=>{syncSegments();syncEdge();});
+  if(d.readyState==='loading')d.addEventListener('DOMContentLoaded',()=>{syncSegments();syncEdge();},{once:true});
+  else{syncSegments();syncEdge();}
+  window.addEventListener('load',syncSegments,{once:true});
+  // Opening profile uses the selected avatar/trigger as a restrained origin.
+  function profileOrigin(dialog,source){
+    if(!dialog)return;
+    dialog.style.removeProperty('--sl-profile-x');dialog.style.removeProperty('--sl-profile-y');
+    if(!motion()||!source?.isConnected||!source.getClientRects().length)return;
+    const a=source.getBoundingClientRect(),b=dialog.getBoundingClientRect();
+    if(!a.width||!b.width)return;
+    const clamp=v=>Math.max(-28,Math.min(28,v));
+    dialog.style.setProperty('--sl-profile-x',clamp(a.left+a.width/2-b.left-b.width/2)+'px');
+    dialog.style.setProperty('--sl-profile-y',clamp(a.top+a.height/2-b.top-b.height/2)+'px');
+  }
+  // Memory bounded to the current page, never written to storage or synced.
+  function createScrollMemory(){
+    const positions=new Map();
+    return {save(key,position){if(key==null)return;positions.delete(key);positions.set(key,Math.max(0,Number(position)||0));if(positions.size>32)positions.delete(positions.keys().next().value);},
+      get(key){return positions.get(key)||0;}};
+  }
+  window.StudyLabFluidUI={motion,setMetric,syncSegments,profileOrigin,createScrollMemory,
+    transparencyEnabled,setTransparency,systemReducedTransparency:()=>transparency.matches};
+})();

@@ -570,17 +570,21 @@
         button.classList.toggle("is-open", open);
         if (open) {
           panel.hidden = false;
+          panel.inert=false;
           searchInput.setAttribute("aria-expanded", "true");
           globalSearch?.open();
           requestAnimationFrame(() => {
+            if(!button.classList.contains("is-open"))return;
             panel.classList.add("is-visible");
             searchInput.focus();
           });
         } else {
           panel.classList.remove("is-visible");
+          panel.inert=true;
           searchInput.setAttribute("aria-expanded", "false");
           globalSearch?.close();
-          closeTimer = setTimeout(() => {
+          if(window.StudyLabFluidUI&&!window.StudyLabFluidUI.motion())panel.hidden=true;
+          else closeTimer = setTimeout(() => {
             if (!button.classList.contains("is-open")) panel.hidden = true;
           }, 220);
         }

@@ -433,7 +433,9 @@
     let id = null;
     const setMetric = (key, value) => {
       const node = values.get(key);
-      node.textContent = value ?? (id ? '—' : '');
+      const next=value ?? (id ? '—' : '');
+      if(['points','level','followers','following','tasks'].includes(key)&&window.StudyLabFluidUI)window.StudyLabFluidUI.setMetric(node,next);
+      else node.textContent=next;
       node.parentElement.hidden = value == null && !id;
     };
     function resetMetric(key, guest) {
@@ -1132,6 +1134,7 @@
     if (simulation) simulationNotice(simulation);
 
     let previousPane, previousRoute;
+    const homeScroll=window.StudyLabFluidUI?.createScrollMemory();
     const swipeTabs = ['home','study','social','learn','more'];
     const swipeRoutes = ['home-overview','phone-room:timerSection','study-social','learn','phone-more'];
     bindPhonePageSwipe(() => {
@@ -1151,6 +1154,7 @@
       if (previousRoute !== current && ['study-ai', 'study-chat'].includes(current)) {
         utilityReturn.set(current, previousRoute || (current === 'study-chat' ? 'phone-more' : 'home-overview'));
       }
+      if(previousRoute!==undefined&&previousRoute!==current)homeScroll?.save(previousRoute,window.scrollY);
       const social = current === 'study-social' || current === 'social';
       const pane = social ? 'social' : current.startsWith('phone-room:') ? 'room' : current === 'phone-more' ? 'more'
         : current === 'learn' || learnView?.matches(current) || learnIds.has(current) || byId(current)?.dataset.slPhonePane === 'library'
@@ -1176,16 +1180,19 @@
       if (pane === 'room') openRoom(current.split(':')[1]);
       else ++roomRequest;
       if (previousPane && (previousPane !== pane || (pane === 'learn' && previousRoute !== current))) {
-        window.scrollTo(0, 0);
         const fromIndex = swipeTabs.indexOf(previousPane === 'room' ? 'study' : previousPane);
         const toIndex = swipeTabs.indexOf(pane === 'room' ? 'study' : pane);
         const direction = fromIndex >= 0 && toIndex >= 0 ? Math.sign(toIndex - fromIndex) : 0;
         animate(pane === 'learn' ? learn : pane === 'room' ? roomPane : pane === 'more' ? more : pane === 'home' ? overview : pane === 'social' ? byId('studyLabFeedPanel') : null, direction);
       }
       if (pane === 'home' && previousPane !== 'home') void profileCard.refreshExtras();
+      const routeChanged=previousRoute!==current;
       previousPane = pane;
       previousRoute = current;
-      if (featured) requestAnimationFrame(() => window.scrollTo(0, 0));
+      if(routeChanged)requestAnimationFrame(()=>{
+        if(previousRoute===current)window.scrollTo(0,homeScroll?.get(current)||0);
+      });
+      window.StudyLabFluidUI?.syncSegments();
       window.StudyLabPhoneSocial?.(social);
       if (social) openRequestedNotifications();
       else requestedNotifications = false;
@@ -1364,6 +1371,7 @@
     mini.setAttribute('aria-label', 'Return to your Study Room timer');
     document.body.append(mini);
     let selected, selectedView;
+    const roomScroll=window.StudyLabFluidUI?.createScrollMemory();
     let progressScroll = 0, collectionTrigger = null;
     const collectionRoutes = {'phone-level-collection':'levels','phone-achievements':'achievements'};
     function progressCollectionRoute(id) { return Object.prototype.hasOwnProperty.call(collectionRoutes,id) ? collectionRoutes[id] : null; }
@@ -1424,6 +1432,7 @@
       const collectionKey=progressCollectionRoute(current);
       const next = collectionKey ? 'slStreakPanel' : panels.some(([id]) => id === current) ? current : 'timerSection';
       const view=collectionKey ? current : next;
+      if(selectedView&&selectedView!==view)roomScroll?.save(selectedView,window.scrollY);
       prepareProgressCollections();
       const progress=byId('slStreakPanel');
       const previousCollection=progressCollectionRoute(selectedView);
@@ -1455,11 +1464,12 @@
           if(restore){
             collectionTrigger?.focus({preventScroll:true});
             window.scrollTo(0,progressScroll);
-          }else window.scrollTo(0,0);
+          }else window.scrollTo(0,roomScroll?.get(view)||0);
         });
         animate(collectionNode||byId(next),collectionKey?1:restore?-1:0);
       }
       selectedView=view;
+      window.StudyLabFluidUI?.syncSegments();
       shortcuts.hidden = next !== 'timerSection';
       placeAttendance(next);
       const openedPreparation = selected !== next && next === 'slPreparationPanel';

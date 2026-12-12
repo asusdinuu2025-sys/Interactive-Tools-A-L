@@ -937,6 +937,7 @@
       else followAction.append(element("p","sl-pv-status","Follow is temporarily unavailable."));
     }
     view.hidden=false;
+    window.StudyLabFluidUI?.profileOrigin(dialog,lastFocus);
     if(own&&plusEntry)void window.StudyLabPlus?.sync(plusEntry);
     document.body.classList.add("sl-profile-view-open");
     requestAnimationFrame(()=>{if(serial===viewSequence&&!view.hidden&&avatarCropOverlay.hidden) dismiss.focus();});

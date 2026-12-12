@@ -36,6 +36,16 @@ function settings(host){
  const status=E("p","Settings are saved on this device.","slws-muted");
  const name="lite";
  const row=E("label",null,"slws-setting"),copy=E("span"),input=E("input");copy.append(E("strong","Lite Mode"),E("small","Reduce decorative blur, animation and background effects.","slws-muted"));input.type="checkbox";input.setAttribute("role","switch");input.checked=prefs[name]===true;input.addEventListener("change",()=>{status.textContent=setPreference(name,input.checked)?"Saved on this device":"Applied temporarily; local storage unavailable.";});root.addEventListener("studylab-workspace-settings",()=>{input.checked=prefs[name]===true;});row.append(copy,input);host.append(row);
+ const fluid=root.StudyLabFluidUI;
+ if(fluid){
+  const trow=E("label",null,"slws-setting"),tcopy=E("span"),tinput=E("input");
+  tcopy.append(E("strong","Reduce transparency"),E("small","Use solid navigation and dialog surfaces. System preference is always respected.","slws-muted"));
+  tinput.type="checkbox";tinput.setAttribute("role","switch");
+  const sync=()=>{tinput.checked=fluid.transparencyEnabled();tinput.disabled=fluid.systemReducedTransparency();};
+  sync();tinput.addEventListener("change",()=>{status.textContent=fluid.setTransparency(tinput.checked)?"Saved on this device":"Storage unavailable";sync();});
+  root.addEventListener("studylab:transparency-change",sync);
+  trow.append(tcopy,tinput);host.append(trow);
+ }
  const feedback=root.StudyLabDeviceFeedback;
  if(feedback){
   const srow=E("label",null,"slws-setting"),scopy=E("span"),sinput=E("input");
