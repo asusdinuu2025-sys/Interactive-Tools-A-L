@@ -54,6 +54,8 @@ jobs:
         run: node --test scripts/studylab-theme-motion-tests.cjs
       - name: Verify UI feedback, loading states and desktop tooltips
         run: node --test scripts/studylab-ui-feedback-tests.cjs
+      - name: Verify shared device refinements and touch refresh
+        run: node --test scripts/studylab-device-refinements-tests.cjs
       - name: Verify admin permissions and preview behavior
         run: npm run test:admin
       - name: Verify loading recovery and stylesheet preservation
