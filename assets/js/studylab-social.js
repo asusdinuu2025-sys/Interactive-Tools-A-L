@@ -413,6 +413,7 @@
       status.append(spinner);
     }
     status.append(document.createTextNode(message));
+    if(error)window.StudyLabDeviceFeedback?.errorFeedback(status);
   }
 
   window.addEventListener("studylab:follow-error", event => {
