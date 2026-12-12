@@ -132,7 +132,7 @@
             if (current !== revision || !panel.isConnected) return;
             const cards=metricGrid([
               ["Studied today",stats.today_students==null?null:number.format(stats.today_students),"Confirmed study sessions"],
-              ["Online now",null,"Live presence snapshot"],
+              ["Device-tracked accounts",null,"Unique registered accounts ever recorded"],
               ["New registrations today",null],
               ["Active Plus members",stats.active_plus==null?null:number.format(stats.active_plus),"Unique active members"],
               ["Admin-granted Plus",stats.active_plus_granted==null?null:number.format(stats.active_plus_granted),"Complimentary members without an active paid membership"],
@@ -155,7 +155,7 @@
               }).catch(()=>{});
             }
             void Promise.resolve(api.registrationGrowth("today",null,null)).then(today=>setKpi(2,today.added)).catch(()=>{});
-            if(api.deviceOverview)void Promise.resolve(api.deviceOverview()).then(presence=>{const counts=["desktop","mobile","tablet","unknown"].map(key=>Number(presence[key]));if(counts.every(Number.isFinite))setKpi(1,counts.reduce((a,b)=>a+b,0));}).catch(()=>{});
+            if(api.deviceOverview)void Promise.resolve(api.deviceOverview("7","registered")).then(report=>{if(report?.tracked_accounts!=null&&Number.isFinite(Number(report.tracked_accounts)))setKpi(1,Number(report.tracked_accounts));}).catch(()=>{});
             const change = stats.month_students - stats.prior_students;
             const growth = stats.prior_students ? " (" + (100 * change / stats.prior_students).toFixed(1) + "%)" : "";
             const money = value => "Rs. " + number.format(value / 100);
