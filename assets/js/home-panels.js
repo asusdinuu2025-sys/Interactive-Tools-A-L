@@ -128,7 +128,7 @@
   function showUnavailable(message) {
     setOccupancy("Live count unavailable");
     if (phoneOccupancy) phoneOccupancy.textContent = "Live count unavailable";
-    [todayName, weekName].forEach(el => { if (el) el.textContent = message; });
+    [todayName, weekName].forEach(el => { if (el) { el.textContent = message; window.StudyLabNameMark?.decorate(el,null); window.StudyLabProfileView?.bindTarget?.(el.closest(".sl-home-rank-card"),null); } });
     [todayTime, weekTime].forEach(el => { if (el) el.textContent = "Live ranking unavailable right now"; });
     rankRoot.dataset.rankState = "unavailable";
     showPhoneWeeklyRank(0);
@@ -214,11 +214,13 @@
     if (todayName) {
       todayName.textContent = today?.row?.display_name || fallbackName;
       window.StudyLabNameMark?.decorate(todayName, today?.row?.user_id);
+      window.StudyLabProfileView?.bindTarget?.(todayName.closest(".sl-home-rank-card"),today?.row?.user_id,today?.row?.display_name);
     }
     if (todayTime) todayTime.textContent = today ? duration(today.score) + " focused today" : "The daily leaderboard updates as students study";
     if (weekName) {
       weekName.textContent = week?.row?.display_name || fallbackName;
       window.StudyLabNameMark?.decorate(weekName, week?.row?.user_id);
+      window.StudyLabProfileView?.bindTarget?.(weekName.closest(".sl-home-rank-card"),week?.row?.user_id,week?.row?.display_name);
     }
     if (weekTime) weekTime.textContent = week ? duration(week.score) + " focused this week" : "The weekly leaderboard updates as students study";
     rankRoot.dataset.rankState = "live";
