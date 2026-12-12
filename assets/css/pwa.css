@@ -20,3 +20,27 @@ html[data-theme="light"] .pwa-install-dialog .pwa-dialog-close{background:#f1f6f
 @media(max-width:600px){.header-actions{gap:6px}.pwa-install-button{min-height:40px;padding:8px 9px;gap:5px;font-size:.78rem}}
 @media(max-width:390px){.pwa-install-label{display:none}.pwa-install-button{width:40px;min-width:40px;padding:0;border-radius:13px}}
 @media(prefers-reduced-motion:reduce){.pwa-install-button{transition:none}}
+
+
+/* Install promotion: independent, non-modal, theme-aware and safe-area aware. */
+.sl-pwa-promotion[hidden]{display:none!important}
+.sl-pwa-promotion{position:fixed;z-index:1100;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:min(330px,calc(100vw - 32px));box-sizing:border-box;padding:15px;border:1px solid #52658c;border-radius:19px;background:#202d48;color:#edf6ff;box-shadow:0 14px 42px #0006;font:inherit;animation:sl-pwa-enter .22s ease-out;isolation:isolate}
+.sl-pwa-promotion-heading{display:flex;align-items:center;gap:11px}
+.sl-pwa-promotion-heading img{border-radius:11px;flex:none;object-fit:contain}
+.sl-pwa-promotion-heading>div{min-width:0;flex:1}
+.sl-pwa-promotion-heading strong{display:block;font-size:1rem;line-height:1.3;color:inherit}
+.sl-pwa-promotion-heading span{display:block;font-size:.78rem;line-height:1.4;color:#b8c9dc;margin-top:3px}
+.sl-pwa-promotion p{margin:12px 0;color:#d4e0f0;font-size:.85rem;line-height:1.5}
+.sl-pwa-promotion button{font:inherit;cursor:pointer;min-height:44px;box-sizing:border-box}
+.sl-pwa-promotion-close{align-self:flex-start;background:transparent;color:inherit;border:0;border-radius:9px;width:44px;flex:none;font-size:1.35rem!important}
+.sl-pwa-promotion-install{display:block;width:100%;padding:9px 12px;border:1px solid #6686df;border-radius:11px;background:#425fc4;color:white;font-weight:750!important}
+.sl-pwa-promotion-later{display:block;width:100%;margin-top:3px;background:transparent;color:#c4d0e4;border:0;border-radius:9px;font-size:.82rem!important}
+.sl-pwa-promotion button:focus-visible{outline:2px solid #8bcfff;outline-offset:2px}
+html[data-theme="light"] .sl-pwa-promotion{background:#fff;color:#17283c;border-color:#bdcbe2;box-shadow:0 12px 36px #263c6229}
+html[data-theme="light"] .sl-pwa-promotion-heading span,html[data-theme="light"] .sl-pwa-promotion-later{color:#52677d}
+html[data-theme="light"] .sl-pwa-promotion p{color:#344860}
+html[data-sl-phone] .sl-pwa-promotion{right:max(12px,env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom));width:min(330px,calc(100vw - 24px))}
+@media(max-width:600px){.sl-pwa-promotion{right:12px;bottom:calc(88px + env(safe-area-inset-bottom));width:min(330px,calc(100vw - 24px))}}
+@media(max-height:420px){.sl-pwa-promotion{max-height:calc(100dvh - 105px);overflow:auto}}
+@keyframes sl-pwa-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.sl-pwa-promotion{animation:none}}
