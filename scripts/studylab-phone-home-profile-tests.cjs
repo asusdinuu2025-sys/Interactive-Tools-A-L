@@ -133,10 +133,13 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   assert.equal(metric('Following').querySelector('dd').textContent, '4');
   assert.equal(metric('Followers').querySelector('.sl-phone-home-hit').hidden, false);
   assert.equal(metric('Following').querySelector('.sl-phone-home-hit').hidden, false);
-  document.querySelector('.sl-phone-home-banner button').click();
+  const profileName = document.getElementById('homeGreetingProfile');
+  profileName.focus();
+  profileName.click();
   await tick();
   assert.ok(document.querySelector('.sl-pv-dialog').textContent.includes('Zara'));
   document.querySelector('.sl-pv-dialog .sl-pv-close').click();
+  assert.equal(document.activeElement, profileName);
   const avatarTrigger = document.querySelector('.sl-phone-home-avatar-trigger');
   avatarTrigger.click();
   await tick();

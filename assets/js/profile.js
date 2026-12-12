@@ -272,14 +272,12 @@
       : hour >= 17 && hour < 21 ? "Good evening" : "Good night";
     const timeLabel = document.getElementById("homeGreetingTime");
     const nameLabel = document.getElementById("homeGreetingName");
+    const nameText = document.getElementById("homeGreetingProfile");
     if (timeLabel) timeLabel.textContent = greetingTime;
-    if (nameLabel) {
+    if (nameLabel && nameText) {
       // Ellipsis applies only to text, never to the blue account badge.
-      const nameText=document.createElement("span");
-      nameText.className="sl-greeting-name-text";
       nameText.textContent=homeGreetingName;
       nameText.title=homeGreetingName;
-      nameLabel.replaceChildren(nameText);
       const currentUser = window.StudyLabAccount?.getUser?.();
       window.StudyLabNameMark?.decorate(
         nameLabel, !isGuest && homeGreetingName !== "Student" ? currentUser?.id : null

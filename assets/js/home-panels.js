@@ -20,6 +20,11 @@
   updateGreetingTime();
   window.setInterval(updateGreetingTime, 60000);
 
+  document.getElementById("homeGreetingProfile")?.addEventListener("click", async () => {
+    const opened = await window.StudyLabProfileView?.open();
+    if (!opened) window.StudyLabAuthGateway?.open();
+  });
+
   const utilityRow = document.querySelector(".homepage-utility-row");
   const phoneOverview = document.documentElement?.dataset.slPhone && document.getElementById("home-overview");
   const utilityCards = [...((phoneOverview || utilityRow)?.querySelectorAll("[data-home-card]") || [])];

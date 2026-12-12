@@ -359,7 +359,7 @@ html[data-sl-first-paint-pending][data-sl-first-paint-delayed] #sl-boot-loader {
   <script src="assets/js/studylab-layout.js?v=2-metric-preview-v7-first-paint-v1-scroll-handoff" data-sl-layout-stable-shell></script>
   <script src="assets/js/studylab-phone-publishing.js?v=3"></script>
   <script src="assets/js/studylab-phone-learn.js?v=3" defer></script>
-  <script src="assets/js/studylab-phone.js?v=26-equation-assembly-first-paint-v1-mobile-preparation-v1-wide-readiness-v1-portraits-v1-avatar-fit-v1-home-photo-menu-v1" defer></script>
+  <script src="assets/js/studylab-phone.js?v=26-equation-assembly-first-paint-v1-mobile-preparation-v1-wide-readiness-v1-portraits-v1-avatar-fit-v1-home-photo-menu-v1-profile-name-v1" defer></script>
 
   <meta name="monetag" content="9a8a848108d8b944dbc0f0e1520c8959">
 
@@ -665,6 +665,24 @@ html[data-sl-first-paint-pending][data-sl-first-paint-delayed] #sl-boot-loader {
       letter-spacing: -.045em;
       text-shadow: 0 8px 28px rgba(0, 0, 0, .16);
     }
+    #homeGreetingProfile {
+      display: inline-block;
+      max-width: 100%;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+      text-shadow: inherit;
+      text-align: start;
+      white-space: inherit;
+      overflow-wrap: inherit;
+      cursor: pointer;
+    }
+    #homeGreetingProfile:hover { text-decoration: underline; text-underline-offset: .16em; }
+    #homeGreetingProfile:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 3px; }
     .homepage-greeting-welcome {
       margin: 4px 0 0;
       color: var(--text-secondary, rgba(220, 232, 246, .78));
@@ -2473,7 +2491,7 @@ html[data-sl-first-paint-pending][data-sl-first-paint-delayed] #sl-boot-loader {
       <div class="homepage-greeting" id="homeGreeting" aria-live="polite">
         <p class="homepage-greeting-hello">Hello,</p>
         <p class="homepage-greeting-time" id="homeGreetingTime">Good morning</p>
-        <h2 class="homepage-greeting-name" id="homeGreetingName">Student</h2>
+        <h2 class="homepage-greeting-name" id="homeGreetingName"><button type="button" class="sl-greeting-name-text" id="homeGreetingProfile">Student</button></h2>
         <p class="homepage-greeting-welcome">Welcome to Study Lab</p>
       </div>
       <p class="sl-home-overview-subtitle">Your all-in-one A/L hub. Study together, learn and grow.</p>
@@ -3804,7 +3822,7 @@ html[data-sl-first-paint-pending][data-sl-first-paint-delayed] #sl-boot-loader {
   <script src="assets/js/studylab-name-mark.js?v=20261114-selected-v1-own-v1-plus-9-study-metrics"></script>
   <script src="assets/js/studylab-profile-view.js?v=guest-plus-v1-dec1-follow-back-pet-life-v2-phone-details-portraits-v1-home-photo-menu-v1"></script>
   <script src="assets/js/studylab-auth-gateway.js?v=pr130-guest-ads-fix-v2-auth-controls-v1-account-focus-v1-entry-prompts-brand-v1-public-entry-v1-progression-typing-v1"></script>
-  <script src="assets/js/profile.js?v=ads-workspace-v1-social-verification-v1-account-focus-v1-entry-prompts-batch-calendar-v2-portraits-v1"></script>
+  <script src="assets/js/profile.js?v=ads-workspace-v1-social-verification-v1-account-focus-v1-entry-prompts-batch-calendar-v2-portraits-v1-profile-name-v1"></script>
   <script src="assets/js/main.js?v=20261117-smooth-load-phone-v1"></script>
   <script src="assets/js/studylab-global-search.js?v=pr102-guided-v1"></script>
   <script src="assets/js/studylab-workspace.js?v=workspace-v1-activity-v2-sl-xp-v1-polish1-study-metrics-room-tabs-v2-phone-v1-account-focus-v1-tablet-universal-v2-no-home-continue"></script>
@@ -3893,7 +3911,7 @@ html[data-sl-first-paint-pending][data-sl-first-paint-delayed] #sl-boot-loader {
   <script src="assets/js/home-sidebar.js?v=sidebar-scroll-v1-combined-tablet-universal-v4-portrait-icons" defer></script>
   <script src="assets/js/home-popup-clearance.js?v=1" defer></script>
   <script src="assets/js/studylab-desktop-home.js?v=5-tablet-first-paint-v1-portraits-v1-avatar-fit-v1-home-photo-menu-v1" defer></script>
-  <script src="assets/js/home-panels.js?v=desktop-dashboard-v1" defer></script>
+  <script src="assets/js/home-panels.js?v=desktop-dashboard-v1-profile-name-v1" defer></script>
   <script src="assets/js/studylab-social.js?v=guardian-live-v1-social-v2-controls-polish1-spacing2-verification-v1-phone-polish-combined-phone-details-phone-toolbar-contrast-overlay-fix-universal-v1-portraits-v1" defer></script>
   <script src="assets/js/studylab-ad-media.js?v=1" defer></script>
   <script src="assets/js/studylab-sponsored.js?v=studio-phase2-v2-ad-media-v1-phone-details-contrast-shared" defer></script>

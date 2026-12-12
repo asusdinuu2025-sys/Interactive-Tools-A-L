@@ -390,9 +390,7 @@
     avatarAction.setAttribute('aria-expanded', 'false');
     avatarAction.append(avatar);
     identity.append(avatarAction, greeting);
-    const profileAction = action('', () => openProfile(), 'sl-phone-home-hit');
-    profileAction.setAttribute('aria-label', 'View your profile');
-    banner.append(cover, profileAction, identity);
+    banner.append(cover, identity);
     const progress = make('div', {class: 'sl-phone-home-progress'});
     const metrics = make('dl', {class: 'sl-phone-home-metrics'});
     progress.append(make('h2', {}, 'Profile progress'), metrics);
