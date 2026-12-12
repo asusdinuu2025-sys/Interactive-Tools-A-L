@@ -24,6 +24,11 @@ for(const phone of [false,true]) test("Top three metallic numbers follow daily, 
  const rank=id=>d.querySelector('.room-rank[data-user-id="'+id+'"]');
  const rankMetal=node=>node.querySelector(".room-avatar").dataset.slrMedal;
  const rankText=node=>node.querySelector(".room-avatar").dataset.slrRank;
+ const movement=id=>rank(id).querySelector(".slr-rank-movement");
+ const directions=ids=>ids.map(id=>movement(id).dataset.direction);
+ assert.deepEqual(directions(["a","b","c","d","e"]),["steady","steady","steady","steady","steady"]);
+ assert.equal(movement("a").textContent,"–");
+
  assert.deepEqual(["a","b","c","d","e"].map(id=>rankMetal(card(id))),["gold","silver","bronze",undefined,undefined]);
  assert.deepEqual(["a","b","c"].map(id=>rankText(card(id))),["#1","#2","#3"]);
  assert.equal(card("a").querySelector(".room-avatar").dataset.gender,"female");
@@ -33,10 +38,12 @@ for(const phone of [false,true]) test("Top three metallic numbers follow daily, 
  assert.deepEqual(["a","b","c","d","e"].map(id=>rankMetal(rank(id))),["gold","silver","bronze",undefined,undefined]);
  d.getElementById("weeklyBoardTab").click();
  assert.deepEqual(["c","b","d","a"].map(id=>rankMetal(rank(id))),["gold","silver","bronze",undefined]);
+ assert.deepEqual(directions(["a","b","c","d"]),["steady","steady","steady","steady"],"weekly starts with its own baseline");
  assert.equal(rankMetal(card("a")),"gold","attendance remains daily");
  d.getElementById("batchBoardTab").click();await pause();
  assert.deepEqual(["b","d","e"].map(id=>rankMetal(rank(id))),["gold","silver",undefined]);
  assert.equal(rank("c"),null);
+ assert.deepEqual(directions(["b","d","e"]),["steady","steady","steady"],"batch starts with its own baseline");
  d.getElementById("islandBoardTab").click();d.getElementById("dailyBoardTab").click();
  const original=card("a");const avatar=original.querySelector(".room-avatar");avatar.dataset.plusFrame="violet";
  rows=rows.map(row=>row.user_id==="a"?{...row,today_seconds:1}:row);
@@ -47,6 +54,28 @@ for(const phone of [false,true]) test("Top three metallic numbers follow daily, 
  assert.equal(rankText(card("a")),undefined);assert.equal(card("a").querySelector(".room-person-card-rank").hasAttribute("data-slr-rank-replaced"),false);
  assert.equal(rank("a").querySelector(".room-rank-number").hasAttribute("data-slr-rank-replaced"),false);
  assert.deepEqual(["b","c","d"].map(id=>rankMetal(card(id))),["gold","silver","bronze"]);
+ assert.deepEqual(directions(["a","b","c","d","e"]),["down","up","up","up","steady"]);
+ assert.equal(movement("a").textContent,"↓3");
+ assert.equal(movement("b").textContent,"↑1");
+ assert.match(movement("b").getAttribute("aria-label"),/Moved up 1 place/);
+ // A fresh unchanged observation clears the movement; no rank data writes.
+ w.dispatchEvent(new w.Event("online"));await pause();
+ assert.deepEqual(directions(["a","b","c","d","e"]),["steady","steady","steady","steady","steady"]);
+ d.getElementById("weeklyBoardTab").click();
+ assert.deepEqual(directions(["a","b","c","d"]),["steady","steady","steady","steady"],"daily movement never leaks into weekly");
+ d.getElementById("batchBoardTab").click();await pause();
+ d.getElementById("dailyBoardTab").click();
+ assert.deepEqual(directions(["b","d","e"]),["steady","steady","steady"],"batch daily first observation");
+ d.getElementById("islandBoardTab").click();
+ // Midnight resets daily comparison even if the order changes.
+ const RealDate=w.Date;
+ const nextDay=new RealDate(RealDate.now()+86400000);
+ const nextKey=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Colombo",year:"numeric",month:"2-digit",day:"2-digit"}).format(nextDay);
+ w.Date=class extends RealDate {constructor(...args){super(...(args.length?args:[nextDay.getTime()]));}static now(){return nextDay.getTime();}};
+ rows=rows.map(row=>({...row,today_date:nextKey,today_seconds:row.user_id==="a"?50000:row.today_seconds,last_heartbeat_at:null,is_studying:false}));
+ w.dispatchEvent(new w.Event("online"));await pause();
+ assert.deepEqual(directions(["a","b","c","d","e"]),["steady","steady","steady","steady","steady"],"midnight starts a new baseline");
+
  assert.deepEqual(writes,["study_room_ensure_profile","study_room_record_visit"]);
  }finally{dom.window.close();}
 });
@@ -66,4 +95,15 @@ test("Approved metallic text styles contain no crown artwork or visible badge",(
  assert.match(css,/text-shadow:none!important;filter:none!important/);
  assert.match(css,/\.room-rank-number\[data-slr-rank-replaced\]\s*\{\s*display:none!important/);
  assert.equal(fs.existsSync("assets/images/study-room/metallic-crowns.svg"),false);
+});
+
+test("Rank movement uses browser state and reduced-motion-aware bounded animation",()=>{
+ const js=read("assets/js/study-room-realtime.js"),css=read("assets/css/study-room-illustrated-glass.css");
+ const movement=js.slice(js.indexOf("const rankMovementSnapshots"),js.indexOf("function renderBoard()"));
+ assert.match(movement,/rankMovementSnapshots=new Map|rankMovementSnapshots = new Map/);
+ assert.doesNotMatch(movement,/\.rpc\(|\.from\(|fetch\(|localStorage|sessionStorage/);
+ assert.match(movement,/prefers-reduced-motion: reduce/);
+ assert.match(movement,/previous\.size >= 24/);
+ assert.match(css,/\.slr-rank-movement\[data-direction="up"\]/);
+ assert.match(css,/\.slr-rank-movement\[data-direction="down"\]/);
 });
