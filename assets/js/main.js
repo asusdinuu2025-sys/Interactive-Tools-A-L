@@ -360,7 +360,12 @@
     if(!menu){menu=d.createElement('div');menu.id='sl-context-menu';menu.setAttribute('role','group');menu.setAttribute('aria-label','Link actions');d.body.append(menu);}
     menu.replaceChildren();
     const add=(text,action)=>{
-      const b=d.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',action);menu.append(b);
+      const b=d.createElement('button');b.type='button';
+      const glyph=d.createElementNS('http://www.w3.org/2000/svg','svg');
+      glyph.setAttribute('viewBox','0 0 24 24');glyph.setAttribute('aria-hidden','true');
+      const path=d.createElementNS(glyph.namespaceURI,'path');
+      path.setAttribute('d',text==='Copy link'?'M9 9h11v11H9zM15 9V4H4v11h5':'M13 4h7v7m0-7-10 10M10 4H4v16h16v-6');
+      glyph.append(path);b.append(glyph,d.createTextNode(text));b.addEventListener('click',action);menu.append(b);
     };
     add('Open in new tab',()=>{window.open(link.url.href,'_blank','noopener,noreferrer');closeMenu(true);});
     add('Copy link',async()=>{
@@ -413,7 +418,7 @@
     photoDialog.querySelector('button').focus();
   }
   d.addEventListener('click',e=>{
-    const button=e.target?.closest?.('[data-sl-zoom-photo]');
+    const button=e.target?.closest?.('[data-sl-zoom-photo]')||e.target?.closest?.('.sl-pv-avatar > img.sl-avatar-photo')?.closest('.sl-pv-avatar-wrap')?.querySelector('[data-sl-zoom-photo]');
     if(button)zoomPhoto(button);
   });
 
@@ -422,7 +427,8 @@
   // pull-to-refresh on other pages. No reload of an active study session.
   const refreshers=new Map();
   let gesture=null,busy=false,lastRefresh=0,indicator=null;
-  function registerRefresh(name,fn,eligible){refreshers.set(name,{fn,eligible});}
+  let refreshListenersInstalled=false;
+  function registerRefresh(name,fn,eligible){refreshers.set(name,{fn,eligible});if(!refreshListenersInstalled){refreshListenersInstalled=true;installRefreshListeners();}}
   function available(){
     for(const [name,item] of refreshers)if(item.eligible())return {name,fn:item.fn};
     return null;
@@ -435,16 +441,17 @@
   function canStart(e){
     if(!touch()||busy||e.touches.length!==1||Date.now()-lastRefresh<1500||!available())return false;
     if(d.querySelector('dialog[open],.profile-modal:not([hidden]),#slProfileViewer:not([hidden]),.sl-plus-dialog:not([hidden])'))return false;
-    if(e.target?.closest?.('input,textarea,select,button,a,[contenteditable],iframe,#studylabPetStage,#studylabPetLauncher,.study-chat-panel,.room-list,.room-people-grid,.sl-feed-stream,.sl-phone-segments,.sl-phone-nav,[data-no-pull-refresh]'))return false;
+    if(e.target?.closest?.('input,textarea,select,button,a,[contenteditable],iframe,#studylabPetStage,#studylabPetLauncher,.study-chat-panel,.sl-phone-segments,.sl-phone-nav,[data-no-pull-refresh]'))return false;
     if((window.scrollY||d.scrollingElement?.scrollTop||0)>1)return false;
     for(let n=e.target;n&&n!==d.body;n=n.parentElement){
       if(n.scrollTop>1&&/auto|scroll/.test(getComputedStyle(n).overflowY))return false;
     }
     return true;
   }
+  function installRefreshListeners(){
   d.addEventListener('touchstart',e=>{
     gesture=null;if(!canStart(e))return;
-    const t=e.touches[0];gesture={id:t.identifier,x:t.clientX,y:t.clientY,armed:false,claimed:false};
+    const t=e.touches[0];gesture={id:t.identifier,x:t.clientX,y:t.clientY,armed:false,claimed:false,screen:available()?.name};
   },{passive:true});
   d.addEventListener('touchmove',e=>{
     if(!gesture||e.touches.length!==1){clearRefresh();return;}
@@ -458,17 +465,18 @@
     showRefresh(gesture.armed?'Release to refresh':'Pull down to refresh');
   },{passive:false});
   d.addEventListener('touchend',async()=>{
-    const armed=gesture?.armed;clearRefresh();
-    const item=armed&&available();if(!item||busy)return;
+    const previous=gesture;clearRefresh();
+    const item=previous?.armed&&available();if(!item||busy||item.name!==previous.screen)return;
     busy=true;lastRefresh=Date.now();showRefresh('Refreshing…');
     let timeout;
     try{
       await Promise.race([Promise.resolve().then(item.fn),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Refresh timed out')),10000);})]);
-      showRefresh('Updated');
+      showRefresh('Refresh finished');
     }catch(_){showRefresh('Could not refresh');}
     finally{clearTimeout(timeout);setTimeout(()=>{clearRefresh();busy=false;},500);}
   },{passive:true});
   d.addEventListener('touchcancel',clearRefresh,{passive:true});
   window.addEventListener('pagehide',clearRefresh);
+  }
   window.StudyLabPullRefresh={register:registerRefresh};
 })();
