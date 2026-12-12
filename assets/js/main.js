@@ -304,3 +304,171 @@
   window.addEventListener('pagehide',hide);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();});
 })();
+
+/* Shared opt-in device refinements. No network calls, no navigation replacement. */
+(() => {
+  'use strict';
+  const root=document.documentElement,d=document;
+  const media=q=>window.matchMedia(q).matches;
+  const motion=()=>!d.hidden&&root.dataset.slLite!=='on'&&root.dataset.slPerformance!=='lite'&&!media('(prefers-reduced-motion: reduce)');
+  const touch=()=>root.hasAttribute('data-sl-phone')||root.hasAttribute('data-sl-tablet')||media('(pointer: coarse)');
+  const desktop=()=>!touch()&&media('(hover: hover) and (pointer: fine)');
+  const HAPTIC='studylab-haptic-feedback-v1';
+  const hapticsSupported=()=>typeof navigator.vibrate==='function'&&touch();
+  const hapticsEnabled=()=>{try{return localStorage.getItem(HAPTIC)==='on';}catch(_){return false;}};
+  function setHaptics(value){
+    try{localStorage.setItem(HAPTIC,value?'on':'off');}catch(_){return false;}
+    window.dispatchEvent(new Event('studylab:haptics-change'));return true;
+  }
+  function pulse(){
+    if(hapticsSupported()&&hapticsEnabled()&&motion())try{navigator.vibrate(8);}catch(_){}
+  }
+  // Deliberate preference changes only, not study durations, rank changes or notifications.
+  d.addEventListener('change',event=>{
+    if(event.isTrusted&&event.target?.matches?.('input[role="switch"]'))pulse();
+  });
+  window.StudyLabDeviceFeedback={hapticsSupported,hapticsEnabled,setHaptics};
+
+  // Native details retain their semantics and browser behavior. CSS handles
+  // the transition where supported; no wrappers or event interception.
+  // Desktop contextual menu: only ordinary HTTP(S) resource links, never
+  // inputs, private controls, download links, images, or arbitrary text.
+  let menu=null,anchor=null;
+  function closeMenu(restore=false){
+    if(menu)menu.hidden=true;
+    if(restore&&anchor?.isConnected)anchor.focus({preventScroll:true});
+    anchor=null;
+  }
+  function linkFor(event){
+    const node=event.target?.closest?.('a[href]');
+    if(!node||node.matches('[download],[data-no-context-menu]')||
+       node.closest('dialog,[role="dialog"],[contenteditable],.sl-feed-post,.study-chat-panel,.sl-pv-dialog')||
+       event.target?.closest?.('img,input,textarea,select')||String(window.getSelection?.()||'').trim())return null;
+    try{
+      const url=new URL(node.href,location.href);
+      // Do not expose private query strings or intercept external links.
+      if(url.origin!==location.origin||!['http:','https:'].includes(url.protocol)||url.search||url.username||url.password)return null;
+      if(url.pathname===location.pathname&&url.hash)return null;
+      return {node,url};
+    }catch(_){return null;}
+  }
+  function showMenu(event){
+    if(event.shiftKey||!desktop()||!root.classList.contains('sl-page-ready')||!navigator.clipboard?.writeText)return;
+    const link=linkFor(event);
+    if(!link)return;
+    event.preventDefault();closeMenu();anchor=link.node;
+    if(!menu){menu=d.createElement('div');menu.id='sl-context-menu';menu.setAttribute('role','group');menu.setAttribute('aria-label','Link actions');d.body.append(menu);}
+    menu.replaceChildren();
+    const add=(text,action)=>{
+      const b=d.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',action);menu.append(b);
+    };
+    add('Open in new tab',()=>{window.open(link.url.href,'_blank','noopener,noreferrer');closeMenu(true);});
+    add('Copy link',async()=>{
+      try{await navigator.clipboard.writeText(link.url.href);closeMenu(true);}
+      catch(_){menu.lastElementChild.textContent='Could not copy link';}
+    });
+    menu.hidden=false;
+    const rect=menu.getBoundingClientRect(),source=link.node.getBoundingClientRect();
+    const x=event.clientX||source.left,y=event.clientY||source.bottom;
+    menu.style.left=Math.max(8,Math.min(x,innerWidth-rect.width-8))+'px';
+    menu.style.top=Math.max(8,Math.min(y,innerHeight-rect.height-8))+'px';
+    menu.firstElementChild.focus({preventScroll:true});
+  }
+  d.addEventListener('contextmenu',showMenu);
+  d.addEventListener('pointerdown',e=>{if(menu&&!menu.hidden&&!menu.contains(e.target))closeMenu();},{passive:true});
+  d.addEventListener('keydown',e=>{
+    if(!menu||menu.hidden)return;
+    if(e.key==='Escape'){e.preventDefault();closeMenu(true);}
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();const buttons=[...menu.querySelectorAll('button')],i=buttons.indexOf(d.activeElement);
+      buttons[(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();
+    }
+  });
+  d.addEventListener('focusout',e=>{if(menu&&!menu.hidden&&menu.contains(e.target)&&!menu.contains(e.relatedTarget))closeMenu();});
+  window.addEventListener('scroll',()=>closeMenu(),{capture:true,passive:true});
+  window.addEventListener('resize',()=>closeMenu(),{passive:true});
+  window.addEventListener('pagehide',()=>closeMenu());
+
+  // Zoom the already-visible, cropped profile photo. No fetching higher
+  // resolution images or changing the existing profile photo editor.
+  let photoDialog=null,photoTrigger=null;
+  function zoomPhoto(trigger){
+    const img=trigger.closest('.sl-pv-avatar-wrap')?.querySelector('.sl-pv-avatar > img.sl-avatar-photo');
+    if(!img||!img.complete||!img.naturalWidth)return;
+    if(!photoDialog){
+      photoDialog=d.createElement('dialog');photoDialog.id='sl-photo-zoom';
+      photoDialog.setAttribute('aria-label','Profile picture');
+      const close=d.createElement('button');close.type='button';close.className='sl-photo-zoom-close';close.setAttribute('aria-label','Close picture');close.textContent='×';
+      const picture=d.createElement('img');picture.alt='Profile picture';picture.draggable=false;
+      photoDialog.append(close,picture);d.body.append(photoDialog);
+      close.addEventListener('click',()=>photoDialog.close());
+      photoDialog.addEventListener('click',e=>{if(e.target===photoDialog)photoDialog.close();});
+      photoDialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();photoDialog.close();}else if(e.key==='Tab'){e.preventDefault();close.focus();}});
+      photoDialog.addEventListener('close',()=>{picture.removeAttribute('src');photoTrigger?.focus({preventScroll:true});photoTrigger=null;});
+    }
+    if(typeof photoDialog.showModal!=='function')return;
+    photoTrigger=trigger;
+    photoDialog.querySelector('img').src=img.currentSrc||img.src;
+    if(!photoDialog.open)photoDialog.showModal();
+    photoDialog.querySelector('button').focus();
+  }
+  d.addEventListener('click',e=>{
+    const button=e.target?.closest?.('[data-sl-zoom-photo]');
+    if(button)zoomPhoto(button);
+  });
+
+  // Pull-to-refresh is registered only by screens with existing refresh
+  // handlers. Preserve scrolling, horizontal gestures, forms and native
+  // pull-to-refresh on other pages. No reload of an active study session.
+  const refreshers=new Map();
+  let gesture=null,busy=false,lastRefresh=0,indicator=null;
+  function registerRefresh(name,fn,eligible){refreshers.set(name,{fn,eligible});}
+  function available(){
+    for(const [name,item] of refreshers)if(item.eligible())return {name,fn:item.fn};
+    return null;
+  }
+  function showRefresh(text){
+    if(!indicator){indicator=d.createElement('div');indicator.id='sl-pull-refresh';indicator.setAttribute('role','status');d.body.append(indicator);}
+    indicator.textContent=text;indicator.hidden=false;
+  }
+  function clearRefresh(){if(indicator)indicator.hidden=true;gesture=null;}
+  function canStart(e){
+    if(!touch()||busy||e.touches.length!==1||Date.now()-lastRefresh<1500||!available())return false;
+    if(d.querySelector('dialog[open],.profile-modal:not([hidden]),#slProfileViewer:not([hidden]),.sl-plus-dialog:not([hidden])'))return false;
+    if(e.target?.closest?.('input,textarea,select,button,a,[contenteditable],iframe,#studylabPetStage,#studylabPetLauncher,.study-chat-panel,.room-list,.room-people-grid,.sl-feed-stream,.sl-phone-segments,.sl-phone-nav,[data-no-pull-refresh]'))return false;
+    if((window.scrollY||d.scrollingElement?.scrollTop||0)>1)return false;
+    for(let n=e.target;n&&n!==d.body;n=n.parentElement){
+      if(n.scrollTop>1&&/auto|scroll/.test(getComputedStyle(n).overflowY))return false;
+    }
+    return true;
+  }
+  d.addEventListener('touchstart',e=>{
+    gesture=null;if(!canStart(e))return;
+    const t=e.touches[0];gesture={id:t.identifier,x:t.clientX,y:t.clientY,armed:false,claimed:false};
+  },{passive:true});
+  d.addEventListener('touchmove',e=>{
+    if(!gesture||e.touches.length!==1){clearRefresh();return;}
+    const t=e.touches[0];if(t.identifier!==gesture.id){clearRefresh();return;}
+    const x=t.clientX-gesture.x,y=t.clientY-gesture.y;
+    if(y<0||Math.abs(x)>Math.max(12,y*.65)){clearRefresh();return;}
+    if(y<18&&!gesture.claimed)return;
+    if(!e.cancelable&&!gesture.claimed){clearRefresh();return;}
+    if(e.cancelable)e.preventDefault();
+    gesture.claimed=true;gesture.armed=y>=76;
+    showRefresh(gesture.armed?'Release to refresh':'Pull down to refresh');
+  },{passive:false});
+  d.addEventListener('touchend',async()=>{
+    const armed=gesture?.armed;clearRefresh();
+    const item=armed&&available();if(!item||busy)return;
+    busy=true;lastRefresh=Date.now();showRefresh('Refreshing…');
+    let timeout;
+    try{
+      await Promise.race([Promise.resolve().then(item.fn),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Refresh timed out')),10000);})]);
+      showRefresh('Updated');
+    }catch(_){showRefresh('Could not refresh');}
+    finally{clearTimeout(timeout);setTimeout(()=>{clearRefresh();busy=false;},500);}
+  },{passive:true});
+  d.addEventListener('touchcancel',clearRefresh,{passive:true});
+  window.addEventListener('pagehide',clearRefresh);
+  window.StudyLabPullRefresh={register:registerRefresh};
+})();
