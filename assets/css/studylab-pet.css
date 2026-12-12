@@ -1345,3 +1345,46 @@ html[data-sl-phone] #studylabPetStage:not(.is-disabled) > .sl-pet-character[data
 @media(prefers-reduced-motion:reduce) {
   html[data-sl-phone] #studylabPetStage > .sl-pet-character { transition: none !important; }
 }
+
+/* Shared momentum reactions: independent scale preserves model artwork,
+   orientation, selected eye color, hats and sunglasses. */
+html[data-sl-phone] #studylabPetStage > .sl-pet-character[data-pet-glide="true"]{
+  transition:none!important;
+}
+@media(prefers-reduced-motion:no-preference){
+  #studylabPetStage .sl-pet-character[data-pet-glide-face="near"] .sl-pet-eye > i{
+    scale:1 .67!important;
+    transition:scale 100ms ease-out;
+  }
+  #studylabPetStage .sl-pet-character[data-pet-glide-face="bump"] .sl-pet-eye > i{
+    scale:1 .24!important;
+    transition:scale 65ms ease-out;
+  }
+  #studylabPetStage .sl-pet-character[data-pet-glide-face="fast"] .sl-pet-eye > i{
+    scale:1 1.09!important;
+    transition:scale 100ms ease-out;
+  }
+  #studylabPetStage .sl-pet-character[data-pet-glide-face="near"] .sl-pet-eye.left{rotate:8deg}
+  #studylabPetStage .sl-pet-character[data-pet-glide-face="near"] .sl-pet-eye.right{rotate:-8deg}
+  #studylabPetStage .sl-pet-character[data-pet-glide-face="bump"] .sl-pet-visual{
+    animation:sl-pet-wall-bump 150ms ease-out!important;
+  }
+  #studylabPetStage .sl-pet-character[data-pet-glide-face="near"] .sl-pet-visual{scale:.98 1.015}
+  #studylabPetStage .sl-pet-character:is([data-pet-glide-face="near"],[data-pet-glide-face="bump"]):not([data-plus-mouth="none"],[data-plus-model="orbit"],[data-plus-model="cloud"]) .sl-pet-mouth{
+    width:8px!important;height:9px!important;border:2px solid currentColor!important;
+    border-radius:50%!important;background:transparent!important;
+  }
+}
+@keyframes sl-pet-wall-bump{
+  0%{scale:1 1}35%{scale:1.07 .88}100%{scale:1 1}
+}
+html:is([data-sl-lite="on"],[data-sl-performance="lite"]) #studylabPetStage .sl-pet-character[data-pet-glide-face] .sl-pet-visual{
+  animation:none!important;scale:none!important;
+}
+
+#studylabPetStage .sl-pet-character[data-pet-glide-face]{--sl-pet-impact-mouth:#5de7ff}
+#studylabPetStage .sl-pet-character[data-eye="pink"][data-pet-glide-face]{--sl-pet-impact-mouth:#ff84c8}
+#studylabPetStage .sl-pet-character[data-plus-eye-color="custom"][data-pet-glide-face]{--sl-pet-impact-mouth:var(--sl-plus-eye-color,#5de7ff)}
+@media(prefers-reduced-motion:no-preference){
+ #studylabPetStage .sl-pet-character:is([data-pet-glide-face="near"],[data-pet-glide-face="bump"]):not([data-plus-mouth="none"],[data-plus-model="orbit"],[data-plus-model="cloud"]) .sl-pet-mouth{border-color:var(--sl-pet-impact-mouth)!important}
+}
