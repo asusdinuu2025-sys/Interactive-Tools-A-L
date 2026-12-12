@@ -429,20 +429,20 @@
   let gesture=null,busy=false,lastRefresh=0,indicator=null;
   let refreshListenersInstalled=false;
   function registerRefresh(name,fn,eligible){refreshers.set(name,{fn,eligible});if(!refreshListenersInstalled){refreshListenersInstalled=true;installRefreshListeners();}}
-  function available(){
-    for(const [name,item] of refreshers)if(item.eligible())return {name,fn:item.fn};
+  function available(target){
+    for(const [name,item] of refreshers)if(item.eligible(target))return {name,fn:item.fn};
     return null;
   }
   function showRefresh(text){
     if(!indicator){indicator=d.createElement('div');indicator.id='sl-pull-refresh';indicator.setAttribute('role','status');d.body.append(indicator);}
-    indicator.textContent=text;indicator.hidden=false;
+    if(indicator.textContent!==text)indicator.textContent=text;indicator.hidden=false;
   }
   function clearRefresh(){if(indicator)indicator.hidden=true;gesture=null;}
   function canStart(e){
-    if(!touch()||busy||e.touches.length!==1||Date.now()-lastRefresh<1500||!available())return false;
+    if(!touch()||busy||e.touches.length!==1||Date.now()-lastRefresh<1500||!available(e.target))return false;
     if(d.querySelector('dialog[open],.profile-modal:not([hidden]),#slProfileViewer:not([hidden]),.sl-plus-dialog:not([hidden])'))return false;
     if(e.target?.closest?.('input,textarea,select,button,a,[contenteditable],iframe,#studylabPetStage,#studylabPetLauncher,.study-chat-panel,.sl-phone-segments,.sl-phone-nav,[data-no-pull-refresh]'))return false;
-    if((window.scrollY||d.scrollingElement?.scrollTop||0)>1)return false;
+    if((window.scrollY||d.scrollingElement?.scrollTop||0)>1&&!e.target?.closest?.('.sl-feed-panel[aria-hidden="false"],#leaderboardList,#peopleGrid'))return false;
     for(let n=e.target;n&&n!==d.body;n=n.parentElement){
       if(n.scrollTop>1&&/auto|scroll/.test(getComputedStyle(n).overflowY))return false;
     }
@@ -451,7 +451,7 @@
   function installRefreshListeners(){
   d.addEventListener('touchstart',e=>{
     gesture=null;if(!canStart(e))return;
-    const t=e.touches[0];gesture={id:t.identifier,x:t.clientX,y:t.clientY,armed:false,claimed:false,screen:available()?.name};
+    const t=e.touches[0];gesture={id:t.identifier,x:t.clientX,y:t.clientY,armed:false,claimed:false,screen:available(e.target)?.name,target:e.target};
   },{passive:true});
   d.addEventListener('touchmove',e=>{
     if(!gesture||e.touches.length!==1){clearRefresh();return;}
@@ -466,8 +466,8 @@
   },{passive:false});
   d.addEventListener('touchend',async()=>{
     const previous=gesture;clearRefresh();
-    const item=previous?.armed&&available();if(!item||busy||item.name!==previous.screen)return;
-    busy=true;lastRefresh=Date.now();showRefresh('Refreshing…');
+    const item=previous?.armed&&available(previous.target);if(!item||busy||item.name!==previous.screen)return;
+    busy=true;lastRefresh=Date.now();pulse();showRefresh('Refreshing…');
     let timeout;
     try{
       await Promise.race([Promise.resolve().then(item.fn),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Refresh timed out')),10000);})]);
