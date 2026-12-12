@@ -248,7 +248,7 @@ body.study-room-page[data-room-mode="light"]:is(
   .room-notice,.slr-toolbar,.slr-focus-card,.slr-badge) {
   background:color-mix(in srgb,var(--room-card) 49%,transparent)!important;
 }
-/* Compact daily ranks; persistent avatars receive a crown without
+/* Compact daily ranks; persistent avatars receive metallic rank text without
    removing their original male/female neon outline. */
 body.study-room-page[data-room-theme] .room-people-grid .room-person-card {
   border-radius:24px!important;
@@ -271,51 +271,48 @@ body.study-room-page[data-room-theme] .room-people-grid .room-person-card-rank {
   font:800 .76rem/1.1 "Nirmala UI","Segoe UI",sans-serif;
   font-variant-numeric:tabular-nums;
 }
-body.study-room-page .room-people-grid .room-person-card-rank.is-daily-leader {
-  color:#88600f!important;border-color:rgba(215,169,57,.44);
-  background:rgba(255,212,113,.22);
-}
-body.study-room-page[data-room-mode="dark"] .room-people-grid .room-person-card-rank.is-daily-leader {
-  color:#ffe19b!important;border-color:rgba(255,205,95,.46);
-  background:rgba(245,180,62,.15);
-}
-/* Shared metal sprite: three columns (gold/silver/bronze), two silhouettes.
-   The portrait and its Plus/gender ring stay exactly as before. */
-body.study-room-page :is(.room-people-grid,#leaderboardList) .room-avatar.slr-crown-avatar {
+/* Metallic rank text, matching the approved mockup: no crown, chip,
+   border or background around the text. Preserve the original avatar ring. */
+body.study-room-page :is(.room-people-grid,#leaderboardList) .room-avatar.slr-metal-rank-avatar {
   position:relative;overflow:visible!important;
 }
-body.study-room-page :is(.room-people-grid,#leaderboardList) .room-avatar.slr-crown-avatar::after {
-  content:"";position:absolute;z-index:5;right:-5px;top:-7px;
-  width:24px;height:18px;display:block;pointer-events:none;
-  border:0;border-radius:0;box-shadow:none;
-  background-image:url("../images/study-room/metallic-crowns.svg?v=1");
-  background-color:transparent;background-repeat:no-repeat;background-size:300% 200%;
-  background-position:var(--slr-metal-x,0%) var(--slr-shape-y,0%);
-  transform:rotate(14deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.48));
+body.study-room-page :is(.room-people-grid,#leaderboardList) .room-avatar.slr-metal-rank-avatar::after {
+  content:attr(data-slr-rank)!important;
+  position:absolute;z-index:5;left:-9px;top:-9px;right:auto;bottom:auto;
+  display:block;width:max-content;height:auto;
+  padding:0;margin:0;border:0;border-radius:0;box-shadow:none;
+  font:800 20px/1 Arial,sans-serif;letter-spacing:-1px;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+  color:var(--slr-metal-mid);
+  background:transparent;
+  background-image:linear-gradient(174deg,var(--slr-metal-hi) 0%,var(--slr-metal-mid) 40%,var(--slr-metal-low) 50%,var(--slr-metal-hi) 70%,var(--slr-metal-mid) 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  -webkit-text-stroke:.35px var(--slr-metal-low);
+  transform:none;pointer-events:none;
 }
-body.study-room-page #leaderboardList .room-avatar.slr-crown-avatar::after {
-  width:18px;height:13.5px;right:-4px;top:-5px;
+.room-avatar[data-slr-medal="gold"]{--slr-metal-hi:#fff0b2;--slr-metal-mid:#c99b42;--slr-metal-low:#966b21}
+.room-avatar[data-slr-medal="silver"]{--slr-metal-hi:#ffffff;--slr-metal-mid:#bcc6d3;--slr-metal-low:#758296}
+.room-avatar[data-slr-medal="bronze"]{--slr-metal-hi:#ffe0bf;--slr-metal-mid:#c38b63;--slr-metal-low:#905234}
+body.study-room-page #leaderboardList .room-avatar.slr-metal-rank-avatar::after {
+  font-size:13px;letter-spacing:-.65px;left:-5px;top:-6px;
 }
-.room-avatar[data-slr-crown="gold"]{--slr-metal-x:0%}
-.room-avatar[data-slr-crown="silver"]{--slr-metal-x:50%}
-.room-avatar[data-slr-crown="bronze"]{--slr-metal-x:100%}
-.room-avatar[data-slr-crown-shape="queen"]{--slr-shape-y:100%}
-body.study-room-page .room-person-card-rank[data-slr-medal="silver"]{
-  color:#49596d!important;border-color:#9aa8b9;background:#b8c6d333;
+body.study-room-page .room-person-card-rank[data-slr-rank-replaced],
+body.study-room-page #leaderboardList .room-rank-number[data-slr-rank-replaced] {
+  visibility:hidden!important;
 }
-body.study-room-page .room-person-card-rank[data-slr-medal="bronze"]{
-  color:#8a4827!important;border-color:#be8a69;background:#c28c6433;
+body.study-room-page .room-person-card-rank[data-slr-rank-replaced] {display:none!important}
+html[data-sl-phone] body.study-room-page .room-people-grid .room-avatar.slr-metal-rank-avatar::after {
+  font-size:17px;left:-6px;top:-7px;
 }
-body.study-room-page[data-room-mode="dark"] .room-person-card-rank[data-slr-medal="silver"]{color:#e1e8f1!important}
-body.study-room-page[data-room-mode="dark"] .room-person-card-rank[data-slr-medal="bronze"]{color:#edc1a1!important}
-body.study-room-page #leaderboardList .room-rank-number[data-slr-medal="gold"]{color:#88600f}
-body.study-room-page #leaderboardList .room-rank-number[data-slr-medal="silver"]{color:#536377}
-body.study-room-page #leaderboardList .room-rank-number[data-slr-medal="bronze"]{color:#8a4827}
-body.study-room-page[data-room-mode="dark"] #leaderboardList .room-rank-number[data-slr-medal="gold"]{color:#ffe09b}
-body.study-room-page[data-room-mode="dark"] #leaderboardList .room-rank-number[data-slr-medal="silver"]{color:#dce4ee}
-body.study-room-page[data-room-mode="dark"] #leaderboardList .room-rank-number[data-slr-medal="bronze"]{color:#edc1a1}
-html[data-sl-phone] body.study-room-page .room-people-grid .room-avatar.slr-crown-avatar::after{width:20px;height:15px;top:-6px;right:-4px}
-html[data-sl-phone] body.study-room-page #leaderboardList .room-avatar.slr-crown-avatar::after{width:16px;height:12px}
+html[data-sl-phone] body.study-room-page #leaderboardList .room-avatar.slr-metal-rank-avatar::after {
+  font-size:12px;left:-4px;top:-5px;
+}
+@media(forced-colors:active){
+  body.study-room-page :is(.room-people-grid,#leaderboardList) .room-avatar.slr-metal-rank-avatar::after {
+    background:none;-webkit-text-fill-color:CanvasText;-webkit-text-stroke:0;color:CanvasText;
+  }
+}
 /* Home is a real navigation link, not a fifth scroll-only section. */
 body.study-room-page .sl-room-nav .sl-nav-home {
   display:flex;align-items:center;justify-content:center;flex-direction:column;
