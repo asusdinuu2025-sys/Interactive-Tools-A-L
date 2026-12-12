@@ -48,6 +48,8 @@ jobs:
           node scripts/studylab-phone-plus-studio-browser-tests.cjs
       - name: Verify historical device analytics
         run: node --test scripts/studylab-device-history-tests.cjs
+      - name: Verify metallic Study Room crowns
+        run: node --test scripts/studylab-metallic-crowns-tests.cjs
       - name: Verify admin permissions and preview behavior
         run: npm run test:admin
       - name: Verify loading recovery and stylesheet preservation
