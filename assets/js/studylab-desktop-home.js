@@ -89,6 +89,8 @@
     cell.name.textContent=valid?leader.display_name:'—';
     window.StudyLabProfileView?.bindTarget?.(cell.cell,valid?leader.user_id:null,leader?.display_name);
     cell.time.textContent=valid?format(leader.seconds)+(period==='daily'?' focused today':' focused this week'):message;
+    cell.cell.toggleAttribute('data-sl-rank-loading',!valid&&message==='Loading batch ranking…');
+    if(cell.cell.hasAttribute('data-sl-rank-loading'))cell.cell.setAttribute('aria-busy','true');else cell.cell.removeAttribute('aria-busy');
   }
   function resetBatch(){
     for(const period of batchLeaders.keys())paintBatchLeader(period,null,id?'Loading batch ranking…':'Sign in to view batch leaders');
