@@ -541,12 +541,33 @@ async function openStudio(initial="cover"){
   themeButton.setAttribute("aria-label","Change StudyLab theme");
  }
  themeButton.onclick=()=>themeControl()?.click();
+ const phoneTabs={
+  cover:["Cover","M3 5h18v14H3z M3 15l5-5 4 4 3-3 6 6 M16 8h.1"],
+  frame:["Ring","M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"],
+  effect:["Card","M3 4h18v16H3z M6 8h5v5H6z M14 8h4 M14 11h4 M6 16h12"],
+  rank:["Rank","M8 3h8v7a4 4 0 0 1-8 0z M8 5H3v3a5 5 0 0 0 5 5 M16 5h5v3a5 5 0 0 1-5 5 M12 14v6 M8 21h8"],
+  bubble:["Chat","M4 4h16v12H9l-5 4z M8 9h8 M8 12h5"],
+  pet:["Pet","M7 5h10a4 4 0 0 1 4 4v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9a4 4 0 0 1 4-4z M12 2v3 M8 11v3 M16 11v3 M10 17h4"]
+ };
+ function syncTabLabels(phone){
+  for(const button of tabs.children){
+   const key=button.dataset.category;
+   button.setAttribute("aria-label",groupNames[key]);
+   if(!phone){button.textContent=groupNames[key];continue;}
+   const [short,path]=phoneTabs[key];
+   const ns="http://www.w3.org/2000/svg",icon=d.createElementNS(ns,"svg"),shape=d.createElementNS(ns,"path");
+   for(const [k,v] of Object.entries({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.7","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"}))icon.setAttribute(k,v);
+   shape.setAttribute("d",path);icon.append(shape);
+   button.replaceChildren(icon,E("span",short));
+  }
+ }
  let phoneLayout=null;
  function syncStudioLayout(){
   const phone=d.documentElement.hasAttribute("data-sl-phone");
   if(phone!==phoneLayout){
    phoneLayout=phone;
    editor.classList.toggle("sl-plus-phone-page",phone);
+   syncTabLabels(phone);
    if(phone){
     header.prepend(closeButton);
     if(!themeButton.isConnected)header.append(themeButton);
