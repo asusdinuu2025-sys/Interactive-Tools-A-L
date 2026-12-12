@@ -37,9 +37,17 @@ function settings(host){
  const name="lite";
  const row=E("label",null,"slws-setting"),copy=E("span"),input=E("input");copy.append(E("strong","Lite Mode"),E("small","Reduce decorative blur, animation and background effects.","slws-muted"));input.type="checkbox";input.setAttribute("role","switch");input.checked=prefs[name]===true;input.addEventListener("change",()=>{status.textContent=setPreference(name,input.checked)?"Saved on this device":"Applied temporarily; local storage unavailable.";});root.addEventListener("studylab-workspace-settings",()=>{input.checked=prefs[name]===true;});row.append(copy,input);host.append(row);
  const feedback=root.StudyLabDeviceFeedback;
+ if(feedback){
+  const srow=E("label",null,"slws-setting"),scopy=E("span"),sinput=E("input");
+  scopy.append(E("strong","Visual error feedback"),E("small","Brief shake for invalid entries or rejected actions. Available on every device.","slws-muted"));
+  sinput.type="checkbox";sinput.setAttribute("role","switch");sinput.checked=feedback.shakeEnabled();
+  sinput.addEventListener("change",()=>{status.textContent=feedback.setShake(sinput.checked)?"Saved on this device":"Storage unavailable";sinput.checked=feedback.shakeEnabled();});
+  root.addEventListener("studylab:shake-change",()=>{sinput.checked=feedback.shakeEnabled();});
+  srow.append(scopy,sinput);host.append(srow);
+ }
  if(feedback?.hapticsSupported()){
   const hrow=E("label",null,"slws-setting"),hcopy=E("span"),hinput=E("input");
-  hcopy.append(E("strong","Haptic feedback"),E("small","Optional vibration for preference switches. Off by default.","slws-muted"));
+  hcopy.append(E("strong","Haptic feedback"),E("small","Optional vibration for switches, errors and pull-to-refresh. Off by default.","slws-muted"));
   hinput.type="checkbox";hinput.setAttribute("role","switch");hinput.checked=feedback.hapticsEnabled();
   hinput.addEventListener("change",()=>{status.textContent=feedback.setHaptics(hinput.checked)?"Saved on this device":"Storage unavailable";hinput.checked=feedback.hapticsEnabled();});
   root.addEventListener("studylab:haptics-change",()=>{hinput.checked=feedback.hapticsEnabled();});
