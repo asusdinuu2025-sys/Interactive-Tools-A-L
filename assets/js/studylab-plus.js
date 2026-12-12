@@ -283,6 +283,15 @@ async function openStudio(initial="cover"){
  if(studio){if(studio.open)studio.focus();return;}
  const account=root.StudyLabAccount;if(!account?.getUser?.()?.id)await account?.ready;const user=account?.getUser?.();if(!user?.id)return guestAccountPrompt();
  const guest=Boolean(user.is_anonymous);
+ // A phone's embedded Study Room must open the editor above the entire shell,
+ // not inside the iframe's smaller viewport. Never cross account boundaries.
+ try{
+  if(d.documentElement.hasAttribute("data-sl-phone")&&d.documentElement.hasAttribute("data-sl-phone-embedded")&&
+     root.parent!==root&&root.parent.location.origin===root.location.origin&&
+     root.parent.document.documentElement.hasAttribute("data-sl-phone")&&
+     root.parent.StudyLabAccount?.getUser?.()?.id===user.id&&
+     typeof root.parent.StudyLabPlus?.openStudio==="function")return root.parent.StudyLabPlus.openStudio(initial);
+ }catch(_){}
  if(studio)return;
  const editor=E("dialog",null,"sl-plus-dialog sl-plus-studio");studio=editor;editor.setAttribute("aria-label","StudyLab Plus Studio");
  const header=E("header",null,"sl-plus-head"),heading=E("div"),closeButton=E("button","×","sl-plus-close");
