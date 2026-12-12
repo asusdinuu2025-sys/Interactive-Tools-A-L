@@ -1731,7 +1731,8 @@ html[data-sl-phone] body.study-room-page .sl-phone-segments .sl-phone-segment[ar
 }
 html[data-sl-phone] body.study-room-page :is(#timerSection .sl-phone-timer-people,#phone-attendance) .room-people-grid {
   display:grid!important;grid-template-columns:minmax(0,1fr)!important;
-  max-height:none!important;height:auto!important;min-height:0!important;overflow:visible!important;
+  max-height:min(55dvh,480px)!important;height:auto!important;min-height:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto;
   gap:10px;align-content:start;
 }
 html[data-sl-phone] body.study-room-page .sl-phone-timer-people {
@@ -1806,4 +1807,10 @@ html[data-sl-phone] body.study-room-page #timerSection .room-subject-options {
 html[data-sl-phone] .sl-phone-section-pending:not([hidden]) {
   padding:24px 12px;text-align:center;color:var(--ph-muted);
   border:1px solid var(--ph-border);border-radius:12px;background:var(--ph-card);
+}
+
+html[data-sl-phone] body.study-room-page :is(#leaderboardList,.sl-xp-ranking-list) {
+  max-height:min(55dvh,480px);
+  overflow:auto;
+  overscroll-behavior-y:auto;
 }

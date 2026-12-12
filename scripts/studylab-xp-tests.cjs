@@ -41,6 +41,8 @@ async function checkDatabase() {
       " user_id uuid not null, session_id uuid not null, local_day date not null, subject text default 'Maths'," +
       " credited_from timestamptz not null, credited_until timestamptz not null, seconds integer not null," +
       " pending boolean not null default false, created_at timestamptz default now());" +
+      "create table public.study_room_personal_daily(user_id uuid, local_day date, subject text, seconds integer);" +
+      "create table public.study_room_personal_sessions(user_id uuid, seconds integer);" +
       "create function public.studylab_social_is_admin() returns boolean language sql stable as $$ select false $$;");
     await db.exec(fs.readFileSync(path.resolve(__dirname, "../supabase/plus-preview/plus_foundation.sql"), "utf8"));
     for (const [name, uid] of Object.entries(ids)) {
@@ -189,6 +191,30 @@ async function checkDatabase() {
     await signed("", "anon");
     await assert.rejects(one("select public.studylab_level_celebration_pending() value"),/permission denied/i);
     await db.exec("RESET ROLE");
+
+    await db.exec(fs.readFileSync(path.resolve(__dirname,"../supabase/migrations/20261211010000_studylab_achievement_celebrations.sql"),"utf8"));
+    await db.query("update studylab_xp.balances set total=5000, last_acknowledged_level=14 where user_id=$1", [ids.bee]);
+    await db.query("insert into public.study_room_personal_sessions values ($1,360)", [ids.bee]);
+    const balanceBefore = await one("select to_jsonb(b) value from studylab_xp.balances b where user_id=$1", [ids.bee]);
+    const pendingMilestones = () => one("select public.studylab_milestone_celebrations_pending() value");
+    await signed(ids.bee);
+    assert.deepEqual(await pendingMilestones(), {from_level:null, to_level:null, achievement_mask:1});
+    await db.exec("RESET ROLE");
+    await db.exec(fs.readFileSync(path.resolve(__dirname,"../supabase/migrations/20261212072703_studylab_level_emblem_thresholds.sql"),"utf8"));
+    const samples = thresholds.flatMap(target => [target - 1, target]);
+    const results = await db.query(
+      "select studylab_xp.level_for_total(total) as level from unnest($1::bigint[]) with ordinality as samples(total, position) order by position", [samples]
+    );
+    assert.deepEqual(results.rows.map(row => row.level), samples.map(total => progression(total)?.level ?? 0));
+    assert.deepEqual(await one("select to_jsonb(b) value from studylab_xp.balances b where user_id=$1", [ids.bee]), balanceBefore);
+    await signed(ids.bee);
+    assert.equal((await totals(ids.bee))[ids.bee], "5000");
+    assert.deepEqual(await one("select public.studylab_level_celebration_pending() value"), {from_level:14, to_level:20});
+    assert.deepEqual(await pendingMilestones(), {from_level:14, to_level:20, achievement_mask:1});
+    assert.deepEqual(await one("select public.studylab_milestone_celebrations_ack(20,1) value"), {level:20, achievement_mask:1});
+    assert.deepEqual(await pendingMilestones(), {from_level:null, to_level:null, achievement_mask:0});
+    await db.exec("RESET ROLE");
+
     await db.query("delete from auth.users where id=$1",[ids.ada]);
     assert.equal(await one("select count(*)::integer value from studylab_xp.awards where user_id=$1",[ids.ada]),0);
     assert.equal(await one("select count(*)::integer value from studylab_xp.tasks where user_id=$1",[ids.ada]),0);
@@ -223,7 +249,15 @@ async function checkUI() {
     control.click();
   }
   let own = "100", acknowledged=1, studying=true, earnedMask=0, ackMask=0;
+  let legacyLevel;
   const rpcCalls=[];
+  const levelReactions=[];
+  w.addEventListener("studylab:pet-action",event=>{
+    if(event.detail?.kind==="level-up"){
+      assert(d.querySelector(".sl-levelup-dialog[open]"),"Pet reacts when the level dialog opens");
+      levelReactions.push(d.documentElement.dataset.slLayout);
+    }
+  });
   try {
     w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute("open","");};
     w.HTMLDialogElement.prototype.close=function(){this.removeAttribute("open");this.dispatchEvent(new w.Event("close"));};
@@ -241,7 +275,7 @@ async function checkUI() {
             entries:[{user_id:ids.bee,name:"දිගු ශිෂ්‍ය නම",xp:"44198928900233",rank:"1"}],
             own:{xp:own,rank:"2"}
           }};
-          if(name==="studylab_milestone_celebrations_pending"){const level=progression(own).level;return {data:{from_level:level>acknowledged?acknowledged:null,to_level:level>acknowledged?level:null,achievement_mask:earnedMask&~ackMask}};}
+          if(name==="studylab_milestone_celebrations_pending"){const level=legacyLevel??progression(own).level;return {data:{from_level:level>acknowledged?acknowledged:null,to_level:level>acknowledged?level:null,achievement_mask:earnedMask&~ackMask}};}
           if(name==="studylab_milestone_celebrations_ack"){ackMask|=args.p_mask;acknowledged=Math.max(acknowledged,args.p_level||1);return {data:{level:acknowledged,achievement_mask:ackMask}};}
           if(name==="studylab_level_celebration_pending"){const level=progression(own).level;return {data:level>acknowledged?{from_level:acknowledged,to_level:level}:null};}
           if(name==="studylab_level_celebration_ack"){acknowledged=Math.max(acknowledged,args.p_level);return {data:acknowledged};}
@@ -290,12 +324,29 @@ async function checkUI() {
     assert.equal(d.querySelectorAll("#progress .sl-room-collection-card[data-level]").length,20);
     assert.equal(d.querySelector("#progress .sl-room-collection-card[data-level=\"1\"]").dataset.state,"current");
     assert.equal(d.querySelector("#progress .sl-room-collection-card[data-level=\"2\"]").dataset.state,"locked");
-    own="7800";
+    const artwork = [...d.querySelectorAll("#progress .sl-room-collection-card[data-level] .sl-room-level-art")];
+    assert.equal(artwork.length,20);
+    artwork.forEach((image,index) => {
+      const filename = "level-" + String(index+1).padStart(2,"0") + ".jpg";
+      assert.equal(new URL(image.src).pathname,"/assets/images/level-emblems/" + filename);
+      assert(fs.existsSync(path.resolve(__dirname,"../assets/images/level-emblems",filename)));
+    });
+    assert.match(d.querySelector('#progress [data-level="3"] .sl-room-collection-meaning').textContent,/open maze/);
+    artwork[2].dispatchEvent(new w.Event("error"));
+    assert.equal(d.querySelector('#progress [data-level="3"] .sl-room-level-art-fallback').textContent,"Lv. 3");
+    own="5000";
     w.StudyLabXP.refreshOwn();
     await waitFor(()=>d.querySelector("#progress .sl-room-desktop-level")?.textContent==="Level 20");
     assert.equal(d.querySelector(".sl-levelup-dialog"),null);
+    legacyLevel=14;
+    const requests=rpcCalls.filter(call=>call.name==="studylab_milestone_celebrations_pending").length;
     studying=false;
     w.dispatchEvent(new w.CustomEvent("studylab:study-room-timer",{detail:w.StudyRoomTimer.getState()}));
+    await waitFor(()=>rpcCalls.filter(call=>call.name==="studylab_milestone_celebrations_pending").length>requests);
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(d.querySelector(".sl-levelup-dialog"),null);
+    legacyLevel=undefined;
+    w.dispatchEvent(new w.Event("studylab:layout-change"));
     await waitFor(()=>d.querySelector(".sl-levelup-dialog[open]"));
     assert.match(d.querySelector(".sl-levelup-title").textContent,/Apex/);
     assert.match(d.querySelector(".sl-levelup-change").textContent,/Lv. 1.*Lv. 20/);
@@ -308,7 +359,7 @@ async function checkUI() {
       html.dataset.slLayout=layout;
       html.toggleAttribute("data-sl-tablet",layout==="tablet");
       html.toggleAttribute("data-sl-phone",layout==="phone");
-      acknowledged=19;own="7800";
+      acknowledged=19;own="5000";
       w.dispatchEvent(new w.Event("studylab:layout-change"));
       await waitFor(()=>d.querySelector(".sl-levelup-dialog[open]"));
       assert.equal(d.querySelector(".sl-levelup-art .sl-room-level-emblem").dataset.level,"20");
@@ -348,6 +399,7 @@ async function checkUI() {
     d.documentElement.dataset.slLayout="desktop";
     d.documentElement.removeAttribute("data-sl-phone");
     d.documentElement.removeAttribute("data-sl-tablet");
+    assert.deepEqual(levelReactions,["desktop","tablet","phone","desktop"],"One reaction per level, including a combined milestone");
     assert.match(d.querySelector("#progress .sl-xp-caption").textContent,/Max level reached/);
     assert.equal(d.querySelectorAll(".sl-xp-celebration").length,1);
     assert.equal(d.querySelector("#progress .sl-room-level-emblem").dataset.visualTier,"gold");
@@ -371,10 +423,15 @@ async function checkUI() {
 }
 
 async function main() {
-  assert.equal(thresholds.length,20);
+  assert.deepEqual(thresholds, [
+    100,200,350,550,800,1080,1360,1640,1920,2200,
+    2480,2760,3040,3320,3600,3880,4160,4440,4720,5000
+  ]);
   thresholds.forEach((xp,i)=>assert.equal(progression(String(xp)).level,i+1));
-  assert.equal(progression("7799").level,19);
-  assert.equal(progression("7800").target,null);
+  assert.equal(progression("99"),null);
+  assert.equal(progression("4999").level,19);
+  assert.equal(progression("4999").remaining,1);
+  assert.equal(progression("5000").target,null);
   assert.equal(progression("9223372036854775807").level,20);
   assert.equal(compact("999999"),"999.9k");
   assert.equal(compact("1000000"),"1m");

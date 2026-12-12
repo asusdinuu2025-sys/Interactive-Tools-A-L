@@ -3,8 +3,8 @@
   "use strict";
 
   const thresholds = Object.freeze([
-    100, 200, 350, 550, 800, 1100, 1450, 1850, 2300, 2800,
-    3300, 3800, 4300, 4800, 5300, 5800, 6300, 6800, 7300, 7800
+    100, 200, 350, 550, 800, 1080, 1360, 1640, 1920, 2200,
+    2480, 2760, 3040, 3320, 3600, 3880, 4160, 4440, 4720, 5000
   ]);
   const units = ["", "k", "m", "b", "t", "q", "qi"];
   const numberFormat = new Intl.NumberFormat("en-US");
@@ -83,62 +83,56 @@
   // Emblems are presentation only. Never derive an academic level from period XP.
   // The room's established layout flags control visibility at every viewport.
   const inRoom = () => d.body?.classList.contains("study-room-page");
-  const levelNames = ["Initiate","Explorer","Pathfinder","Scholar","Rising Scholar","Seeker","Vanguard","Navigator","Strategist","Adept","Ascendant","Visionary","Luminary","Master","Grandmaster","Champion","Sovereign","Paragon","Celestial","Apex"];
+  const levelEmblems = [
+    { name: "Initiate", meaning: "An open book marks the decision to start learning." },
+    { name: "Explorer", meaning: "The folded map represents trying different ways to learn a subject." },
+    { name: "Pathfinder", meaning: "The open maze represents finding a clear route through a confusing problem." },
+    { name: "Scholar", meaning: "A pen nib represents putting what you understand into your own words." },
+    { name: "Rising Scholar", meaning: "A rising flame represents the momentum you build through steady practice." },
+    { name: "Seeker", meaning: "The key represents asking the question that helps a difficult idea make sense." },
+    { name: "Vanguard", meaning: "The lifted wings represent taking the initiative on something difficult." },
+    { name: "Navigator", meaning: "The sails represent adjusting your plan when your studies change course." },
+    { name: "Strategist", meaning: "The chess knight represents thinking ahead and knowing when to take a different route." },
+    { name: "Adept", meaning: "Two interlocking bands represent combining techniques to solve a problem." },
+    { name: "Ascendant", meaning: "The rising prisms represent making progress in several areas at once." },
+    { name: "Visionary", meaning: "The orbit represents connecting topics to see the bigger picture." },
+    { name: "Luminary", meaning: "The star represents understanding an idea well enough to explain it clearly." },
+    { name: "Master", meaning: "The keystone represents a firm grasp of the fundamentals that support advanced work." },
+    { name: "Grandmaster", meaning: "The branching points represent choosing the right technique under pressure." },
+    { name: "Champion", meaning: "The laurels recognize the determination to finish difficult work." },
+    { name: "Sovereign", meaning: "The diadem represents taking ownership of when and how you study." },
+    { name: "Paragon", meaning: "The balanced wings represent setting a standard through the quality of your work." },
+    { name: "Celestial", meaning: "The widening rays represent using what you know in new situations." },
+    { name: "Apex", meaning: "The converging facets bring knowledge, practice, and discipline together." }
+  ];
+  const emblemTiers = ["silver", "azure", "amethyst", "gold"];
+  const emblemBase = new URL("../images/level-emblems/",
+    d.currentScript?.src || new URL("assets/js/studylab-xp.js", d.baseURI));
+
   function roomEmblem(state, large = false, collection = false) {
     const level = state?.level;
-    if (!inRoom() || !Number.isInteger(level) || level < 1 || level > 20) return null;
-    const tier = Math.floor((level - 1) / 5);
-    const names = ["Silver", "Azure", "Amethyst", "Gold"];
+    if (!inRoom() || !Number.isInteger(level) || level < 1 || level > levelEmblems.length) return null;
     const badge = el("span", "sl-room-level-emblem" + (large ? " is-large" : ""));
     badge.dataset.level = String(level);
-    badge.dataset.visualTier = names[tier].toLowerCase();
+    badge.dataset.visualTier = emblemTiers[Math.floor((level - 1) / 5)];
     if (large) badge.setAttribute("aria-hidden", "true");
     else {
+      const label = "Level " + level + " · " + levelEmblems[level - 1].name;
       badge.setAttribute("role", "img");
-      badge.setAttribute("aria-label", "Level " + level);
-      badge.title = "Level " + level + " · " + names[tier];
+      badge.setAttribute("aria-label", label);
+      badge.title = label;
     }
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = d.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 120 120");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("focusable", "false");
-    function shape(tag, attrs, value) {
-      const node = d.createElementNS(ns, tag);
-      for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, val);
-      if (value !== undefined) node.textContent = value;
-      svg.append(node);
-    }
-    shape("circle", {cx:60,cy:60,r:57,class:"sl-emblem-halo"});
-    const poly=(points,cls="sl-emblem-shell")=>shape("polygon",{points,class:cls});
-    const path=(d,cls="sl-emblem-shell")=>shape("path",{d,class:cls});
-    const circle=(r,cls="sl-emblem-core")=>shape("circle",{cx:60,cy:60,r,class:cls});
-    const rays=(count,points)=>{for(let i=0;i<count;i++)shape("polygon",{points,transform:"rotate("+(i*360/count)+" 60 60)",class:"sl-emblem-crown"});};
-    switch(level){
-      case 1: circle(39,"sl-emblem-shell");circle(31);break;
-      case 2: poly("60,12 102,36 102,84 60,108 18,84 18,36");poly("60,22 93,41 93,79 60,98 27,79 27,41","sl-emblem-core");break;
-      case 3: poly("60,9 111,60 60,111 9,60");poly("60,20 100,60 60,100 20,60","sl-emblem-core");break;
-      case 4: path("M60 8L103 25V63Q99 91 60 114Q21 91 17 63V25Z");path("M60 20L91 34V63Q87 84 60 100Q33 84 29 63V34Z","sl-emblem-core");break;
-      case 5: poly("60,3 74,29 101,19 94,47 117,60 94,74 101,101 74,93 60,117 46,93 19,101 26,74 3,60 26,47 19,19 46,29");circle(31);break;
-      case 6: poly("60,4 103,31 89,87 60,116 31,87 17,31");poly("60,18 89,37 79,79 60,100 41,79 31,37","sl-emblem-core");break;
-      case 7: path("M36 38L4 14 13 64 35 95 60 115 85 95 107 64 116 14 84 38 60 16Z");poly("60,30 90,50 81,84 60,101 39,84 30,50","sl-emblem-core");break;
-      case 8: circle(44,"sl-emblem-outline");rays(4,"60,0 72,30 60,23 48,30");circle(31,"sl-emblem-shell");break;
-      case 9: poly("41,8 79,8 112,41 112,79 79,112 41,112 8,79 8,41");poly("46,22 74,22 98,46 98,74 74,98 46,98 22,74 22,46","sl-emblem-core");break;
-      case 10: path("M60 3L111 33 103 83 60 116 17 83 9 33Z");poly("60,23 92,60 60,97 28,60","sl-emblem-core");break;
-      case 11: path("M60 110L7 62 10 16 36 40 60 4 84 40 110 16 113 62Z");poly("60,22 94,59 60,99 26,59","sl-emblem-core");break;
-      case 12: for(const a of [-40,40])shape("ellipse",{cx:60,cy:60,rx:56,ry:24,transform:"rotate("+a+" 60 60)",class:"sl-emblem-orbit"});poly("60,20 97,60 60,100 23,60");break;
-      case 13: rays(8,"60,2 70,35 60,28 50,35");circle(36,"sl-emblem-shell");circle(29);break;
-      case 14: path("M60 6L106 25 97 88 60 115 23 88 14 25Z");path("M6 35L20 68 6 80M114 35L100 68 114 80","sl-emblem-orbit");path("M60 22L91 36 84 80 60 99 36 80 29 36Z","sl-emblem-core");break;
-      case 15: path("M60 4L83 26 116 19 99 57 116 89 78 90 60 116 42 90 4 89 21 57 4 19 37 26Z");poly("60,20 94,40 94,80 60,100 26,80 26,40","sl-emblem-core");break;
-      case 16: for(const side of [-1,1])for(let j=0;j<5;j++){const x=60+side*(43-1.2*j*j),y=38+14*j;shape("ellipse",{cx:x,cy:y,rx:5,ry:11,transform:"rotate("+side*(25+j*10)+" "+x+" "+y+")",class:"sl-emblem-crown"});}circle(34,"sl-emblem-shell");break;
-      case 17: path("M23 37L12 7 40 22 60 0 80 22 108 7 97 37Z","sl-emblem-crown");path("M20 37H100V76L60 115 20 76Z");path("M30 47H90V72L60 100 30 72Z","sl-emblem-core");break;
-      case 18: path("M60 116L7 81 3 12 36 31 60 10 84 31 117 12 113 81Z");for(const y of [22,32,42])path("M9 "+y+"L35 "+(y+31)+"M111 "+y+"L85 "+(y+31),"sl-emblem-orbit");poly("60,27 91,60 60,93 29,60","sl-emblem-core");break;
-      case 19: rays(12,"60,0 67,27 60,34 53,27");circle(40,"sl-emblem-shell");circle(31);break;
-      case 20: poly("60,0 78,25 110,10 103,44 120,60 103,76 110,110 78,95 60,120 42,95 10,110 17,76 0,60 17,44 10,10 42,25");circle(42);poly("60,22 98,60 60,98 22,60","sl-emblem-core");path("M43 39L39 24 51 30 60 15 69 30 81 24 77 39Z","sl-emblem-crown");break;
-    }
-    if (large && !collection && level!==17 && level!==20) shape("text",{x:60,y:47,class:"sl-emblem-caption","text-anchor":"middle"},"LEVEL");
-    shape("text",{x:60,y:level===17||level===20?79:large&&!collection?78:72,class:"sl-emblem-number","text-anchor":"middle"},String(level).padStart(2,"0"));
-    badge.append(svg);
+    const image = el("img", "sl-room-level-art");
+    image.alt = "";
+    image.width = image.height = 34;
+    image.draggable = false;
+    image.decoding = "async";
+    if (collection) image.loading = "lazy";
+    image.addEventListener("error", () => {
+      badge.replaceChildren(el("span", "sl-room-level-art-fallback", "Lv. " + level));
+    }, { once: true });
+    image.src = new URL("level-" + String(level).padStart(2, "0") + ".jpg", emblemBase).href;
+    badge.append(image);
     return badge;
   }
   function syncRoomEmblem(parent, state, large = false) {
@@ -383,6 +377,8 @@
     ]);
     studyTabs.append(...periods.values());
     const list = el("ol", "sl-xp-ranking-list");
+    list.tabIndex=0;
+    list.setAttribute("aria-label","XP rankings");
     const status = el("p", "sl-xp-caption");
     status.setAttribute("role", "status");
     status.hidden = true;
@@ -521,7 +517,7 @@
 
   // No XP mutation: the server returns the pending milestone and acknowledges
   // only the displayed level. A subsequent increase remains pending.
-  function mountLevelCelebration(panel,bar){
+  function mountLevelCelebration(panel,bar,currentLevel){
     let modal=null, active=null, busy=false, opening=false, requestedAt=0, priorFocus=null;
     let timer=root.StudyRoomTimer?.getState?.();
     let revision=0, generation=0, dismissed=false;
@@ -555,7 +551,7 @@
       const hasLevel=Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to<=20&&to>from;
       const awards=achievementDefs.filter((_,i)=>mask&(1<<i));
       if(!hasLevel&&!awards.length)return;
-      const tier=hasLevel?["silver","azure","amethyst","gold"][Math.floor((to-1)/5)]:"silver";
+      const tier=hasLevel?emblemTiers[Math.floor((to-1)/5)]:"silver";
       const node=el("dialog","sl-levelup-dialog");
       if(typeof node.showModal!=="function")return;
       node.dataset.visualTier=tier;
@@ -580,7 +576,7 @@
         art.append(spark);
       }
       art.setAttribute("aria-hidden","true");if(hasLevel||awards.length===1)content.append(art);
-      const title=el("h2","sl-levelup-title",hasLevel?levelNames[to-1]:awards.length===1?awards[0][0]:awards.length+" new achievements");title.id="sl-levelup-title";
+      const title=el("h2","sl-levelup-title",hasLevel?levelEmblems[to-1].name:awards.length===1?awards[0][0]:awards.length+" new achievements");title.id="sl-levelup-title";
       const change=el("p","sl-levelup-change");
       if(hasLevel)change.append(el("span","","Lv. "+from),el("span","","→"),el("strong","","Lv. "+to));
       else if(awards.length===1)change.textContent=awards[0][1];
@@ -621,6 +617,7 @@
       later.addEventListener("click",defer);
       node.addEventListener("cancel",event=>{event.preventDefault();defer();});
       try{node.showModal();confirm.focus({preventScroll:true});}catch(_){close();}
+      if(node.open&&hasLevel)root.dispatchEvent(new CustomEvent("studylab:pet-action",{detail:{kind:"level-up"}}));
     }
     async function check(force=false){
       const uid=currentUser();
@@ -633,7 +630,8 @@
         try{result=await rpc("studylab_milestone_celebrations_pending");}
         catch(_){result=await rpc("studylab_level_celebration_pending");}
         const from=result?.from_level,to=result?.to_level;
-        const hasLevel=Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&to<=20&&from<to;
+        // The website and the celebration migration can roll out independently.
+        const hasLevel=Number.isInteger(from)&&Number.isInteger(to)&&from>=1&&from<to&&to===currentLevel();
         const mask=roomCelebrationEligible()&&Number.isInteger(result?.achievement_mask)?result.achievement_mask&achievementMask:0;
         if(run!==revision||currentUser()!==uid||!available()||(!hasLevel&&!mask))return;
         const token=generation;
@@ -644,7 +642,7 @@
           await new Promise(resolve=>root.setTimeout(resolve,420));
           bar.classList.remove("sl-levelup-filling");
         }
-        if(run===revision&&token===generation&&currentUser()===uid&&available())render(from,to,uid,false,mask);
+        if(run===revision&&token===generation&&currentUser()===uid&&available())render(hasLevel?from:null,hasLevel?to:null,uid,false,mask);
       }catch(_){/* Missing migration/offline: leave XP and the pending milestone untouched. */}
       finally{opening=false;}
     }
@@ -723,14 +721,14 @@
     }
     let gallery,achievements;
     if(inRoom()){
-      gallery=collectionSection("Level Collection","Your unlocked level emblems","levels");
+      gallery=collectionSection("Level Collection","Level emblems and XP targets","levels");
       achievements=collectionSection("Achievements","Milestones in your academic journey","achievements");
     }
     function updateCollection(state,value){
       if(!gallery)return;
       gallery.details.hidden=!state;
       if(!state){gallery.grid.replaceChildren();levelName.textContent="";return;}
-      levelName.textContent=levelNames[state.level-1];
+      levelName.textContent=levelEmblems[state.level-1].name;
       gallery.count.textContent=state.level+" / "+thresholds.length+" unlocked";
       const points=xpValue(value);
       const previewStart=Math.max(1,Math.min(state.level-1,thresholds.length-2));
@@ -744,7 +742,8 @@
         const artwork=el("div","sl-room-collection-art");
         artwork.append(roomEmblem({level},true,true));
         card.append(artwork,el("strong","sl-room-collection-label","Level "+level),
-          el("p","sl-room-collection-meta",levelNames[i]),
+          el("p","sl-room-collection-meta",levelEmblems[i].name),
+          el("p","sl-room-collection-meta sl-room-collection-meaning",levelEmblems[i].meaning),
           el("p","sl-room-collection-meta",numberFormat.format(required)+" XP required"));
         const status=el("p","sl-room-collection-status",current?"Current level":unlocked?"✓ Unlocked":numberFormat.format(points)+" / "+numberFormat.format(required)+" XP");
         card.append(status);
@@ -795,10 +794,10 @@
       root.addEventListener("studylab:achievement-records",updateAchievements);
       root.addEventListener("studylab-profile-updated",updateAchievements);
     }
-    const levelCelebration=mountLevelCelebration(panel,bar);
+    let savedAt = "", viewerId, lastValue, lastLevel, pending = false, queued = false, requestedAt = 0;
+    const levelCelebration=mountLevelCelebration(panel,bar,()=>lastLevel);
     root.addEventListener("studylab:achievement-records",()=>{if(roomCelebrationEligible())void levelCelebration.check();});
     root.addEventListener("studylab:study-history-updated",()=>{if(roomCelebrationEligible())void levelCelebration.check();});
-    let savedAt = "", viewerId, lastValue, lastLevel, pending = false, queued = false, requestedAt = 0;
 
     async function refresh(force = false) {
       if (d.hidden || (!force && Date.now() - requestedAt < 15000)) return;
@@ -863,7 +862,10 @@
           celebration.hidden = false;
           celebration.textContent = "You reached Level " + state.level + "!";
           celebration.classList.remove("is-celebrating");
-          root.requestAnimationFrame(() => celebration.classList.add("is-celebrating"));
+          root.requestAnimationFrame(() => {
+            celebration.classList.add("is-celebrating");
+            root.dispatchEvent(new CustomEvent("studylab:pet-action",{detail:{kind:"level-up"}}));
+          });
         } else if (lastLevel && state.level < lastLevel) {
           celebration.hidden = true;
         }

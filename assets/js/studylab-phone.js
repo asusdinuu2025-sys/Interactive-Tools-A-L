@@ -667,7 +667,7 @@
     const back = iconLink('back', 'Back to learning resources', '#learn', 'sl-phone-header-back');
     back.hidden = true;
     brand.prepend(back);
-    brandTitle.textContent = 'StudyLab';
+    brandTitle.textContent = 'StudyLab LK';
     find('.sl-home-mobile-nav-toggle', header)?.remove();
     byId('studyLabHomeNavigation')?.remove();
     find('.sl-home-nav-shade', home)?.remove();
@@ -825,6 +825,12 @@
     const plans = action('Buy Plus Membership', () => openPlus(false));
     plans.prepend(icon('membership'));
     membership.append(plans);
+    const pricing = find('#home-top .sl-public-pricing-link');
+    if (pricing) {
+      pricing.classList.remove('dev-link');
+      pricing.classList.add('sl-phone-row');
+      membership.append(pricing);
+    }
     const settings = rowsSection('Settings & support', more);
     settings.classList.add('sl-phone-settings');
     const studio = find('[data-sidebar-plus]');
@@ -995,7 +1001,7 @@
               const kind = event.detail?.kind;
               if (frame !== node || frameUser !== account?.getUser?.()?.id ||
                   root.dataset.slPhoneView !== 'room' || typeof kind !== 'string' ||
-                  !kind.startsWith('preparation-')) return;
+                  (kind !== 'level-up' && !kind.startsWith('preparation-'))) return;
               window.dispatchEvent(new CustomEvent('studylab:pet-action', {detail: {kind}}));
             });
             updateSnapshot();
@@ -1150,7 +1156,7 @@
       }
       brandMark.hidden = Boolean(backTarget);
       brandTitle.textContent = pane === 'learn' ? learnView?.title(current) || 'Learn'
-        : pane === 'room' ? 'Live Study Room' : pane === 'more' ? 'More' : 'StudyLab';
+        : pane === 'room' ? 'Live Study Room' : pane === 'more' ? 'More' : 'StudyLab LK';
       if (pane === 'learn' && !featured) learnView?.render(current);
       for (const section of main.querySelectorAll('[data-sl-phone-library-item]')) {
         section.toggleAttribute('data-sl-phone-library-active', section === featured);

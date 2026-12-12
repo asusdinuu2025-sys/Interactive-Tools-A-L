@@ -176,6 +176,7 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
   // account network. No minimum animation time; slow styles cannot flash old UI.
   {
     const h=harness();h.w.sessionStorage.setItem('studylab-first-entry-in-tab-v2','1');
+    h.w.document.querySelector('link[rel="stylesheet"]').remove();
     let ready;h.w.StudyLabLayoutReady=new Promise(resolve=>{ready=resolve;});
     h.w.StudyLabContentReady=new Promise(()=>{});
     h.w.eval(read('assets/js/page-boot.js'));h.w.eval(read('assets/js/page-first-paint.js'));
@@ -183,11 +184,21 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     assert(root.hasAttribute('data-sl-first-paint-pending'));
     h.w.document.dispatchEvent(new h.w.Event('DOMContentLoaded'));h.tick(0);await flush();h.frame();
     assert(root.hasAttribute('data-sl-first-paint-pending'),'slow layout must remain covered');
-    ready();await flush();h.frame();
-    assert(!root.hasAttribute('data-sl-first-paint-pending'),'reveal on first layout-ready frame');
+    h.tick(12000);await flush();h.frame();
+    assert(root.hasAttribute('data-sl-first-paint-pending'),'desktop timeout must keep the older shell covered');
+    assert(h.w.document.getElementById('sl-first-paint-retry'),'slow desktop gets a recovery control');
+    const sheet=h.w.document.createElement('link');
+    sheet.rel='stylesheet';sheet.href='/layout.css';h.w.document.head.append(sheet);
+    ready('ready');await flush();h.frame();
+    assert(root.hasAttribute('data-sl-first-paint-pending'),'local stylesheet must finish before revealing the shell');
+    sheet.dispatchEvent(new h.w.Event('load'));await flush();h.frame();
+    assert(!h.w.document.getElementById('sl-first-paint-retry'),'late readiness removes the recovery control');
+    assert(!root.hasAttribute('data-sl-first-paint-pending'),'reveal after layout and stylesheet readiness');
     assert(!root.classList.contains('sl-booting'));assert(root.classList.contains('sl-page-ready'));
     h.dom.window.close();
-    const fresh=harness();fresh.w.eval(read('assets/js/page-boot.js'));fresh.w.eval(read('assets/js/page-first-paint.js'));
+    const fresh=harness();fresh.w.document.querySelector('link[rel="stylesheet"]').remove();
+    fresh.w.StudyLabLayoutReady=Promise.resolve('ready');
+    fresh.w.eval(read('assets/js/page-boot.js'));fresh.w.eval(read('assets/js/page-first-paint.js'));
     const loader=fresh.w.document.createElement('div');loader.id='studylabLoader';fresh.w.document.body.append(loader);
     fresh.w.document.dispatchEvent(new fresh.w.Event('DOMContentLoaded'));await flush();fresh.frame();
     assert(!fresh.w.document.documentElement.classList.contains('sl-first-intro'),'no fixed first-intro duration');
