@@ -6,7 +6,7 @@ const {JSDOM}=require("jsdom");
 const source=fs.readFileSync(path.resolve(__dirname,"../assets/js/pwa.js"),"utf8");
 const flush=()=>new Promise(resolve=>setTimeout(resolve,250));
 async function fixture(options={}){
-  const dom=new JSDOM('<!doctype html><html data-theme="dark"><body><button id="installStudyLabButton">Install</button><div id="studylab-auth-gateway" hidden></div><dialog id="pwaInstallHelp"><p id="pwaInstallHelpText"></p><ol id="pwaInstallHelpSteps"></ol><button id="pwaInstallHelpClose"></button></dialog></body></html>',{url:"https://studylab.example/",runScripts:"outside-only",pretendToBeVisual:true});
+  const dom=new JSDOM('<!doctype html><html data-theme="dark"><body><button id="installStudyLabButton">Install</button><div id="studylab-auth-gateway" hidden></div><dialog id="pwaInstallHelp"><p id="pwaInstallHelpText"></p><ol id="pwaInstallHelpSteps"></ol><button id="pwaInstallHelpClose"></button></dialog></body></html>',{url:options.preview?"https://deploy-preview-170--studylablk.netlify.app/":"https://studylablk.com/",runScripts:"outside-only",pretendToBeVisual:true});
   const w=dom.window;let clock=100000;let prompts=0;const events=[];
   w.Date.now=()=>clock;
   w.matchMedia=q=>({matches:!!options.standalone&&q.includes("standalone"),addEventListener(){},removeEventListener(){}});
@@ -49,3 +49,5 @@ test("close records cooldown and hides promotion",async()=>{
 });
 
 test("promotion resumes after another popup is dismissed",async()=>{const f=await fixture({popup:true});try{assert.equal(f.card(),null);f.w.document.querySelector(".slpopup-toast").remove();await flush();assert.ok(f.card());assert.deepEqual(f.events,["impression"]);}finally{f.dom.window.close();}});
+
+test("preview does not contribute to production metrics",async()=>{const f=await fixture({preview:true});try{assert.ok(f.card());f.card().querySelector(".sl-pwa-promotion-install").click();assert.deepEqual(f.events,[]);}finally{f.dom.window.close();}});
