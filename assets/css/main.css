@@ -1226,3 +1226,51 @@ html[data-theme="light"] .phet-card .phet-badge {
 .room-panel-head h2 > .sl-brand-icon {
   margin-inline-end: .12em;
 }
+
+/* Theme-only motion. No cross-document transition or layout animation.
+   The snapshot path is activated only by the shared appearance controller. */
+@keyframes sl-theme-old-fade {
+  from {opacity:1}
+  to {opacity:0}
+}
+html.sl-theme-crossfade::view-transition {pointer-events:none}
+html.sl-theme-crossfade::view-transition-group(root) {animation:none}
+html.sl-theme-crossfade::view-transition-image-pair(root) {isolation:isolate}
+html.sl-theme-crossfade::view-transition-old(root) {
+  animation:sl-theme-old-fade 220ms ease-out both;mix-blend-mode:normal;z-index:1;
+}
+html.sl-theme-crossfade::view-transition-new(root) {animation:none;opacity:1;mix-blend-mode:normal}
+
+/* Phone and older-browser fallback. Animate paint properties on the visible
+   application surfaces only during a theme change, not every descendant. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html.sl-theme-colors:not([data-sl-performance="lite"],[data-sl-lite="on"]),
+  html.sl-theme-colors:not([data-sl-performance="lite"],[data-sl-lite="on"]) body,
+  html.sl-theme-colors:not([data-sl-performance="lite"],[data-sl-lite="on"]) :is(
+    .site-header,.hero,.card,.sl-home-sidebar,.sl-home-section,.sl-desktop-home-dashboard,
+    .sl-dhd-tile,.sl-dhd-rank-panel,.sl-phone-header,.sl-phone-nav,.sl-phone-tab,
+    .sl-phone-page,.sl-phone-study-card,.sl-phone-tile,.sl-phone-row,.sl-phone-segments,
+    .sl-phone-segment,.sl-phone-menu-group,.sl-feed-post,.sl-feed-stage,
+    .room-site-header,.room-hero,.room-panel,.room-stat,.room-person-card,.room-rank,
+    .room-session,.room-goal,.room-field,.room-action,.room-tabs,.room-tab,
+    .room-appearance-trigger,.room-appearance-menu,.room-theme-option,.room-appearance-current,
+    .slr-toolbar,.slr-badge,.slr-focus-card,.study-chat-panel,.study-chat-head,
+    .study-chat-compose,.study-chat-message,.study-chat-input,.study-chat-send,
+    .profile-dialog,.sl-pv-dialog,.sl-plus-dialog,.sl-plus-studio,.sl-plus-studio-controls,
+    .sl-plus-studio-preview,.sl-phone-greeting,.sl-phone-primary,
+    .room-person-card-name,.room-person-card-subject,.room-person-card-time,
+    .room-rank-info strong,.room-rank-subject,.room-time,.room-stat strong,
+    .room-stat span,.room-person-status,.room-session-kicker,.room-session strong,
+    .room-session span,.room-goal-meta,.room-panel h2,.room-hero h1,
+    #homeGreetingName,#homeGreetingTime,.sl-dhd-name,.sl-dhd-value
+  ) {
+    transition-property:background-color,color,border-color,box-shadow!important;
+    transition-duration:220ms!important;
+    transition-timing-function:cubic-bezier(.2,.7,.2,1)!important;
+    transition-delay:0ms!important;
+  }
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active) {
+  html.sl-theme-crossfade::view-transition-old(root) {animation:none;opacity:0}
+  html.sl-theme-crossfade::view-transition-new(root) {animation:none;opacity:1}
+}
