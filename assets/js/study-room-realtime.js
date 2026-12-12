@@ -208,7 +208,9 @@
     });
     if (targetHint) targetHint.textContent = "Please select a target time.";
     say("Please select a target time.", true);
-    (targetHours?.value === "" ? targetHours : targetMinutes)?.focus();
+    const invalidTarget=targetHours?.value === "" ? targetHours : targetMinutes;
+    invalidTarget?.focus();
+    window.StudyLabDeviceFeedback?.errorFeedback(invalidTarget);
   }
 
   function updatePersonal() {
@@ -766,6 +768,7 @@
       window.StudyRoomSubjectPicker?.sync?.();
       if (window.StudyRoomSubjectPicker) window.StudyRoomSubjectPicker.focus();
       else subject.focus();
+      window.StudyLabDeviceFeedback?.errorFeedback(document.activeElement===document.body?subject:document.activeElement);
       return;
     }
 
