@@ -475,6 +475,21 @@
           finally{controls.forEach(control=>control.disabled=readonly);}
         };
         promotionRows.append(save,status);
+        const metrics=element("section",null,"slgrowth-ad-controls");
+        metrics.append(element("h4","Installation analytics · Last 30 days"),
+          element("p","Deduplicated account/day browser signals, not unique devices. Manual installations may not be observable; conversions are estimates."));
+        promotionRows.append(metrics);
+        try{
+          const data=await api.pwaPromotionAnalytics();
+          if(!data||!["impressions","clicks","installed"].every(k=>Number.isSafeInteger(Number(data[k]))&&Number(data[k])>=0))throw Error("Analytics unavailable.");
+          const grid=element("div",null,"slgrowth-kpis");
+          const impression=Number(data.impressions),click=Number(data.clicks),installed=Number(data.installed);
+          for(const [label,value] of [["Pop-up impressions",impression],["Download clicks",click],["Confirmed install signals",installed],["Click-through ratio",impression?(100*click/impression).toFixed(1)+"%":"—"],["Install-to-click ratio",click?(100*installed/click).toFixed(1)+"%":"—"]]){
+            const card=element("div",null,"slgrowth-kpi");
+            card.append(element("span",label),element("strong",String(value),"slgrowth-total"));grid.append(card);
+          }
+          metrics.append(grid);
+        }catch(error){metrics.append(element("p","Analytics unavailable: "+(error.message||"Could not load metrics.")));}
       }catch(error){promotionRows.append(element("p",error.message||"Install promotion settings unavailable. Apply the database migration first."));}
     }
     const batchRows=element("section",null,"slgrowth-ad-controls");
