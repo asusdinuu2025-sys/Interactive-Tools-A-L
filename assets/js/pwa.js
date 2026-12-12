@@ -25,6 +25,8 @@
   // Best-effort operational telemetry, deduplicated server-side by account/day.
   // No extra identifying attributes are transmitted.
   function trackPromotion(event) {
+    // Deploy previews may share the production database. Do not count test traffic.
+    if (!["studylablk.com","www.studylablk.com","studylablk.netlify.app"].includes(location.hostname)) return;
     try {
       const account = window.StudyLabAccount;
       if (!account?.getUser?.()?.id || !account.client?.rpc) return;
