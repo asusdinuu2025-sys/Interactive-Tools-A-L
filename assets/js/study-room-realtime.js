@@ -323,6 +323,28 @@
       String(a.display_name || '').localeCompare(String(b.display_name || ''), 'en', {sensitivity:'base'}) ||
       String(a.user_id || '').localeCompare(String(b.user_id || '')));
   }
+  // One decoration for attendance and the active leaderboard scope. It lives
+  // on the avatar itself, not inside the portrait which can be replaced async.
+  function updateRankCrown(avatar, position, score, gender, period) {
+    const eligible = Number.isInteger(position) && position >= 1 && position <= 3 && Number(score) > 0;
+    const metal = eligible ? ['gold','silver','bronze'][position-1] : '';
+    const shape = gender === 'female' ? 'queen' : gender === 'male' ? 'king' : 'neutral';
+    avatar.classList.toggle('slr-crown-avatar', eligible);
+    if (eligible) {
+      if (avatar.dataset.slrCrown !== metal) avatar.dataset.slrCrown = metal;
+      if (avatar.dataset.slrCrownShape !== shape) avatar.dataset.slrCrownShape = shape;
+      const title = (position === 1 && shape !== 'neutral' ? (shape === 'queen' ? 'Study Queen' : 'Study King') + ' · ' : '') +
+        metal[0].toUpperCase() + metal.slice(1) + ' crown · ' + period + ' rank #' + position;
+      avatar.setAttribute('aria-label', title);
+      avatar.title = title;
+    } else {
+      delete avatar.dataset.slrCrown;
+      delete avatar.dataset.slrCrownShape;
+      avatar.setAttribute('aria-label', 'Student profile icon');
+      avatar.removeAttribute('title');
+    }
+    return eligible;
+  }
   function setLiveText(node, value) {
     const label = String(value ?? '');
     if (!node) return;
@@ -369,7 +391,6 @@
     const today = dayKey(new Date()), boundary = startOfDay(today);
     const rankedToday = rankedRoomRows('daily');
     const dailyPositions = new Map(rankedToday.map((r, i) => [String(r.user_id), i + 1]));
-    const crownId = rankedToday[0]?.score > 0 ? String(rankedToday[0].user_id) : null;
     if (document.documentElement.hasAttribute('data-sl-phone')) {
       const position = dailyPositions.get(String(userId));
       dailyRank = rankedToday[position - 1]?.score > 0 ? position : null;
@@ -432,24 +453,14 @@
         avatar.dataset.gender = gender;
       }
       window.StudyLabAvatar?.decorate(avatar,id);
-      const hasCrown = id === crownId;
-      avatar.classList.toggle('slr-crown-avatar', hasCrown);
-      if (hasCrown) {
-        const title = gender === 'female' ? 'Study Queen' : 'Study King';
-        const crown = gender === 'female' ? '♕' : '♛';
-        if (avatar.getAttribute('data-slr-crown') !== crown) avatar.setAttribute('data-slr-crown', crown);
-        avatar.setAttribute('aria-label', gender + ' profile icon, ' + title + ', daily rank #1');
-        avatar.title = title + ' · daily rank #1';
-      } else {
-        if (avatar.hasAttribute('data-slr-crown')) avatar.removeAttribute('data-slr-crown');
-        avatar.setAttribute('aria-label', gender + ' profile icon');
-        avatar.title = r.session_presence_state === 'away'
-          ? 'Away · timer continues to target' : 'Studying now';
-      }
       const number = dailyPositions.get(id);
+      const hasCrown = updateRankCrown(avatar, number, rankedToday[number-1]?.score, r.gender, 'Daily');
+      if (!hasCrown) avatar.title = r.session_presence_state === 'away'
+        ? 'Away · timer continues to target' : 'Studying now';
       const badge = card.querySelector('.room-person-card-rank');
       setLiveText(badge, number ? '#' + number : '—');
-      badge.classList.toggle('is-daily-leader', hasCrown);
+      badge.classList.toggle('is-daily-leader', hasCrown && number === 1);
+      if (hasCrown) badge.dataset.slrMedal = avatar.dataset.slrCrown; else delete badge.dataset.slrMedal;
       badge.setAttribute('aria-label', number ? 'Daily rank number ' + number : 'No daily rank');
       setLiveText(card.querySelector('.room-person-status'),
         r.session_presence_state === 'away' ? 'Away' : 'Studying now');
@@ -506,7 +517,11 @@
           avatar.dataset.gender = gender;
         }
         window.StudyLabAvatar?.decorate(avatar,id);
-        setLiveText(item.querySelector('.room-rank-number'), i+1);
+        const number = item.querySelector('.room-rank-number');
+        const hasCrown = updateRankCrown(avatar, i+1, r.score, r.gender,
+          (ownBatch ? 'Batch ' : 'Island ') + (selectedBoard === 'daily' ? 'daily' : 'weekly'));
+        setLiveText(number, i+1);
+        if (hasCrown) number.dataset.slrMedal = avatar.dataset.slrCrown; else delete number.dataset.slrMedal;
         window.StudyLabProfileView?.bindTarget?.(item,id,r.display_name);
         const rankName = item.querySelector('.room-rank-info strong');
         setLiveText(rankName, r.display_name || 'Student');
