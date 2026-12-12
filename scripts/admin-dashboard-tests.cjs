@@ -628,7 +628,7 @@ async function setup(admin = true, options = {}) {
     win.eval(read('assets/js/studylab-announcements.js'));
     return loaded;
   }
-  for (const file of ['studylab-phone-publishing','studylab-phone-learn','studylab-phone','studylab-content'])
+  for (const file of ['studylab-avatar-icon','studylab-phone-publishing','studylab-phone-learn','studylab-phone','studylab-content'])
     phone.eval(read('assets/js/' + file + '.js'));
   await phone.StudyLabContentReady;
   await Promise.all([loadSharedBanners(phone),loadSharedBanners(desktopBannerDom.window)]);
