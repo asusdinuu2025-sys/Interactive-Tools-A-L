@@ -203,3 +203,104 @@
     themeMotion.run(() => applyTheme(saved, false), root.dataset.theme !== resolveTheme(saved));
   });
 })();
+
+/* Shared UI feedback: delegate to the actual controls without changing their
+   click actions, forms, navigation, focus, or pre-existing transforms. */
+(() => {
+  'use strict';
+  const root=document.documentElement;
+  const mq=q=>window.matchMedia(q).matches;
+  const motionAllowed=()=>!document.hidden&&!root.classList.contains('sl-booting')&&
+    root.dataset.slPerformance!=='lite'&&root.dataset.slLite!=='on'&&
+    !mq('(prefers-reduced-motion: reduce)')&&!mq('(forced-colors: active)');
+  const pressSelector='button,a.sl-home-nav-item,a.sl-phone-tab,a.sl-phone-segment,a.sl-nav-home,[role="button"]';
+  const pressed=new Map(),releases=new WeakMap();
+  const pressable=event=>{
+    const node=event.target?.closest?.(pressSelector);
+    return node&&!node.matches(':disabled,[aria-disabled="true"],[draggable="true"]')&&
+      !node.closest('[inert],#studylabPetStage,[data-no-press]')?node:null;
+  };
+  function endPress(event,animate=true){
+    const state=pressed.get(event.pointerId);
+    if(!state)return;
+    pressed.delete(event.pointerId);
+    state.animation.cancel();
+    if(animate&&motionAllowed()&&state.node.isConnected){
+      const release=state.node.animate([{scale:'.98'},{scale:'1'}],{duration:140,easing:'ease-out'});
+      releases.set(state.node,release);
+    }
+  }
+  document.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!motionAllowed())return;
+    const node=pressable(event);
+    if(!node?.animate||!window.CSS?.supports?.('scale','1'))return;
+    endPress(event,false);
+    releases.get(node)?.cancel();
+    const animation=node.animate([{scale:'1'},{scale:'.98'}],{duration:80,easing:'ease-out',fill:'forwards'});
+    pressed.set(event.pointerId,{node,animation});
+  },{passive:true});
+  window.addEventListener('pointerup',endPress,{passive:true});
+  window.addEventListener('pointercancel',event=>endPress(event,false),{passive:true});
+  function clearPressed(){for(const id of [...pressed.keys()])endPress({pointerId:id},false);}
+  window.addEventListener('blur',clearPressed);
+  window.addEventListener('pagehide',clearPressed);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearPressed();});
+
+  // Desktop only: use existing titles, not invented labels. One tooltip is
+  // shared across controls; the native title is restored when it closes.
+  const tooltipSelector='button[title],a[title],[role="button"][title],[data-sl-tooltip]';
+  let tip=null,target=null,pending=null,timer=0,savedTitle=null;
+  const desktop=()=>!root.hasAttribute('data-sl-phone')&&!root.hasAttribute('data-sl-tablet')&&
+    !root.classList.contains('sl-booting')&&!document.hidden&&window.innerWidth>=1024&&
+    root.dataset.slPerformance!=='lite'&&root.dataset.slLite!=='on'&&mq('(hover: hover) and (pointer: fine)');
+  function hide(){
+    clearTimeout(timer);pending=null;
+    if(target){
+      if(savedTitle!==null&&!target.hasAttribute('title'))target.setAttribute('title',savedTitle);
+      const ids=(target.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!=='sl-glass-tooltip');
+      if(ids.length)target.setAttribute('aria-describedby',ids.join(' '));else target.removeAttribute('aria-describedby');
+    }
+    target=null;savedTitle=null;
+    if(tip)tip.hidden=true;
+  }
+  function show(node){
+    if(!desktop()||!node.isConnected||node.closest('dialog[open],[inert]')){hide();return;}
+    const label=(node.getAttribute('data-sl-tooltip')||node.getAttribute('title')||'').trim();
+    if(!label){hide();return;}
+    if(!tip){tip=document.createElement('div');tip.id='sl-glass-tooltip';tip.setAttribute('role','tooltip');document.body.append(tip);}
+    target=node;pending=null;savedTitle=node.getAttribute('title');
+    node.removeAttribute('title');
+    const ids=(node.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);
+    if(!ids.includes(tip.id))ids.push(tip.id);
+    node.setAttribute('aria-describedby',ids.join(' '));
+    tip.textContent=label;tip.hidden=false;
+    const rect=node.getBoundingClientRect(),size=tip.getBoundingClientRect();
+    const left=Math.max(8,Math.min(window.innerWidth-size.width-8,rect.left+(rect.width-size.width)/2));
+    const above=rect.top-size.height-8,below=rect.bottom+8;
+    const top=Math.max(8,Math.min(window.innerHeight-size.height-8,above>=8?above:below));
+    tip.style.left=left+'px';tip.style.top=top+'px';
+  }
+  function queue(node,delay){
+    if(!node||!desktop()||node===target||node===pending)return;
+    hide();pending=node;timer=setTimeout(()=>show(node),delay);
+  }
+  document.addEventListener('pointerover',event=>{
+    if(event.pointerType==='touch')return;
+    queue(event.target?.closest?.(tooltipSelector),350);
+  });
+  document.addEventListener('pointerout',event=>{
+    const node=target||pending;
+    if(node&&node.contains(event.target)&&!node.contains(event.relatedTarget))hide();
+  });
+  document.addEventListener('focusin',event=>{
+    if(event.target?.matches?.(':focus-visible'))queue(event.target.closest(tooltipSelector),120);
+  });
+  document.addEventListener('focusout',event=>{if(event.target===(target||pending))hide();});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape')hide();});
+  document.addEventListener('pointerdown',hide,{passive:true});
+  window.addEventListener('scroll',hide,{capture:true,passive:true});
+  window.addEventListener('resize',hide,{passive:true});
+  window.addEventListener('blur',hide);
+  window.addEventListener('pagehide',hide);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hide();});
+})();
