@@ -443,6 +443,9 @@
     avatarToggle.setAttribute("aria-controls","slPvAvatarEditor");
     const zoomPhoto=button("sl-pv-zoom-photo","","View profile picture");
     zoomPhoto.setAttribute("data-sl-zoom-photo","");
+    zoomPhoto.hidden=true;
+    const updatePhotoZoom=()=>{zoomPhoto.hidden=!avatarNode.querySelector('img.sl-avatar-photo');};
+    new MutationObserver(updatePhotoZoom).observe(avatarNode,{childList:true});
     zoomPhoto.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M8 10.5h5m-2.5-2.5v5"/></svg>';
     avatarWrap.append(avatarNode,avatarToggle,zoomPhoto);
     identity.append(avatarWrap,titleWrap);
