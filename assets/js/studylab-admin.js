@@ -421,19 +421,91 @@
     warning.hidden = true;
     warning.setAttribute("role", "alert");
     host.append(warning, stats, grid);
-    const deviceCard=el("article",undefined,"sladmin-card slws-device-card");
-    deviceCard.append(el("h3","Live device overview"),el("p","Approximate device categories from current Home and Study Room presence sessions. Not unique users or historical analytics."));
-    const deviceStats=el("div",undefined,"slws-device-grid"),deviceStatus=el("p","Loading live device counts…","sladmin-stat-label"),deviceValues={};
-    for(const [k,label] of [["desktop","Desktop"],["mobile","Mobile"],["tablet","Tablet"],["unknown","Unknown"]]){
-      const tile=el("div",undefined,"sladmin-card"),value=el("strong","—","sladmin-stat");deviceValues[k]=value;tile.append(el("small",label),value);deviceStats.append(tile);
+    const deviceCard=el("article",undefined,"sladmin-card slws-device-card sladmin-device-history");
+    deviceCard.append(el("h3","Total users by device"),el("p","Unique accounts recorded on each device category, including users who are offline. One account can appear in more than one category."));
+    const filters=el("div",undefined,"sladmin-toolbar sladmin-device-filters");
+    const audience=el("select"),range=el("select");
+    audience.setAttribute("aria-label","Account type");range.setAttribute("aria-label","Device history period");
+    for(const [value,label] of [["registered","Registered accounts"],["guest","Guest accounts"]]){
+      const option=el("option",label);option.value=value;audience.append(option);
     }
-    const reloadDevices=button("Refresh devices",async()=>{
-      reloadDevices.disabled=true;deviceStatus.textContent="Refreshing…";
-      try{const values=await api.deviceOverview();if(!deviceCard.isConnected)return;for(const k of Object.keys(deviceValues))deviceValues[k].textContent=String(values[k]||0);deviceStatus.textContent="Live snapshot · No device history stored.";}
-      catch(_){if(deviceCard.isConnected){for(const v of Object.values(deviceValues))v.textContent="—";deviceStatus.textContent="Live device data unavailable. Other admin features still work.";}}
-      finally{reloadDevices.disabled=false;}
-    });
-    deviceCard.append(deviceStats,deviceStatus,reloadDevices);host.append(deviceCard);
+    for(const [value,label] of [["7","Last 7 days"],["30","Last 30 days"],["90","Last 90 days"],["all","All time"]]){
+      const option=el("option",label);option.value=value;range.append(option);
+    }
+    range.value="30";
+    const deviceStats=el("div",undefined,"slws-device-grid"),deviceValues={},deviceDeltas={};
+    const labels=[["desktop","Desktop & laptop"],["mobile","Mobile phones"],["tablet","Tablets"],["tracked_accounts","Unique tracked accounts"],["pwa_installed","PWA installed"],["unknown","Unknown device"],["unobserved","Not yet recorded"]];
+    for(const [k,label] of labels){
+      const tile=el("div",undefined,"sladmin-card"),value=el("strong","—","sladmin-stat"),delta=el("small","","sladmin-stat-label");
+      deviceValues[k]=value;deviceDeltas[k]=delta;tile.append(el("small",label),value,delta);deviceStats.append(tile);
+    }
+    const deviceStatus=el("p","Loading device history…","sladmin-stat-label"),history=el("div",undefined,"sladmin-device-history-results");
+    deviceStatus.setAttribute("role","status");
+    const formatDevice=new Intl.NumberFormat("en-LK");
+    let deviceRevision=0;
+    function renderDeviceHistory(data){
+      history.replaceChildren();
+      if(!Array.isArray(data.history)||!data.history.length){
+        history.append(el("p","No device history has been recorded yet for this account type. Counts will update as users return.","sladmin-empty"));return;
+      }
+      history.append(el("h4","Cumulative device users"));
+      const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+      svg.setAttribute("viewBox","0 0 680 220");svg.setAttribute("role","img");svg.setAttribute("aria-label","Cumulative desktop, mobile and tablet users; exact daily values are in the table below.");
+      svg.classList.add("sladmin-device-chart");
+      const series=[["desktop","#467dd1"],["mobile","#159a7c"],["tablet","#9675d8"]];
+      const maximum=Math.max(1,...data.history.map(row=>Math.max(...series.map(([key])=>Number(row[key])||0))));
+      const add=(tag,attrs,label)=>{const node=document.createElementNS(ns,tag);for(const [key,value] of Object.entries(attrs))node.setAttribute(key,String(value));if(label!==undefined)node.textContent=label;svg.append(node);return node;};
+      for(let i=0;i<=4;i++){const y=190-i*42;add("line",{x1:46,x2:658,y1:y,y2:y,stroke:"currentColor","stroke-opacity":.13});add("text",{x:40,y:y+4,"text-anchor":"end",fill:"currentColor","font-size":11},formatDevice.format(Math.round(maximum*i/4)));}
+      for(const [key,color] of series){
+        const points=data.history.map((row,i)=>[46+(data.history.length===1?306:i*612/(data.history.length-1)),190-168*(Number(row[key])||0)/maximum]);
+        add("polyline",{points:points.map(point=>point.join(",")).join(" "),fill:"none",stroke:color,"stroke-width":2.5,"stroke-linejoin":"round","stroke-linecap":"round"});
+        const last=points[points.length-1];add("circle",{cx:last[0],cy:last[1],r:4,fill:color});
+      }
+      add("text",{x:46,y:212,fill:"currentColor","font-size":11},data.history[0].day);
+      if(data.history.length>1)add("text",{x:658,y:212,"text-anchor":"end",fill:"currentColor","font-size":11},data.history[data.history.length-1].day);
+      const legend=el("div",undefined,"sladmin-device-legend");
+      for(const [key,color] of series){const item=el("span"),dot=el("i");dot.style.backgroundColor=color;item.append(dot,document.createTextNode(labels.find(([id])=>id===key)[1]));legend.append(item);}
+      history.append(svg,legend,el("h4","Daily growth"));
+      const scroll=el("div",undefined,"sladmin-device-table-scroll"),table=el("table",undefined,"sladmin-device-table");
+      table.setAttribute("aria-label","Daily cumulative accounts and new device users");
+      const head=el("thead"),header=el("tr");
+      for(const label of ["Date","Desktop","Mobile","Tablet","Unknown","Unique tracked"]){const th=el("th",label);th.scope="col";header.append(th);}
+      head.append(header);table.append(head);const body=el("tbody");
+      for(const row of [...data.history].reverse()){
+        const tr=el("tr");tr.append(el("td",row.day));
+        for(const key of ["desktop","mobile","tablet","unknown","accounts"]){
+          const td=el("td"),total=el("strong",formatDevice.format(row[key])),delta=el("small","+"+formatDevice.format(row["new_"+key])+" new");
+          td.append(total,delta);tr.append(td);
+        }
+        body.append(tr);
+      }
+      table.append(body);scroll.append(table);history.append(scroll);
+    }
+    async function loadDevices(){
+      const serial=++deviceRevision,selectedRange=range.value,selectedAudience=audience.value;
+      reloadDevices.disabled=true;deviceStatus.textContent="Loading historical counts…";
+      history.replaceChildren();
+      for(const key of Object.keys(deviceValues)){deviceValues[key].textContent="—";deviceDeltas[key].textContent="";}
+      try{
+        const data=await api.deviceOverview(selectedRange,selectedAudience);
+        if(!deviceCard.isConnected||serial!==deviceRevision)return;
+        for(const key of Object.keys(deviceValues)){
+          if(data[key]==null||!Number.isFinite(Number(data[key])))throw Error("Invalid device report");
+          deviceValues[key].textContent=formatDevice.format(data[key]);
+          const increment=key==="tracked_accounts"?"new_accounts":"new_"+key;
+          deviceDeltas[key].textContent=key==="unobserved"?"Waiting for a recorded visit":key==="pwa_installed"?formatDevice.format(data.pwa_installed_total)+" installed across both account types":data[increment]==null?"":"+"+formatDevice.format(data[increment])+" today";
+        }
+        deviceStatus.textContent=formatDevice.format(data.total_accounts)+" existing "+(selectedAudience==="guest"?"guest":"registered")+" accounts · "+(data.coverage_start?"History starts "+data.coverage_start:"No observations yet")+" · Sri Lanka time. Daily growth means first recorded use, not new registrations; deleted accounts are excluded. PWA totals use the existing installation flag, not a live device check.";
+        renderDeviceHistory(data);
+      }catch(_){if(deviceCard.isConnected&&serial===deviceRevision){
+        for(const key of Object.keys(deviceValues)){deviceValues[key].textContent="—";deviceDeltas[key].textContent="";}
+        deviceStatus.textContent="Historical device data unavailable. Other admin features still work.";
+        history.replaceChildren();
+      }}finally{if(serial===deviceRevision)reloadDevices.disabled=false;}
+    }
+    const reloadDevices=button("Refresh devices",loadDevices);
+    audience.addEventListener("change",loadDevices);range.addEventListener("change",loadDevices);
+    filters.append(audience,range,reloadDevices);deviceCard.append(filters,deviceStats,deviceStatus,history);host.append(deviceCard);
     if(typeof api.deviceOverview==="function")reloadDevices.click();else deviceStatus.textContent="Device statistics are not connected.";
 
     renderVerificationRequests(host);
