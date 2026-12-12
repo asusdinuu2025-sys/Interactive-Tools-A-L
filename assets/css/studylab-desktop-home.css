@@ -424,3 +424,10 @@ html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-o
 html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-overview .sl-dhd-identity-copy > .sl-dhd-year:not([hidden]) {
   align-self:flex-start;margin-inline:0;text-align:start;
 }
+
+/* Re-enable only the approved actual goal fill (not card/layout transforms). */
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+  html:is([data-sl-desktop-home-dashboard],[data-sl-tablet-home-dashboard]):not([data-sl-phone],[data-sl-lite="on"],[data-sl-performance="lite"]) #home-overview .sl-dhd-bar > span{
+    transition:width 260ms var(--sl-fluid-ease)!important;
+  }
+}

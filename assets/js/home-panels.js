@@ -136,6 +136,7 @@
     [todayName, weekName].forEach(el => { if (el) { el.textContent = message; window.StudyLabNameMark?.decorate(el,null); window.StudyLabProfileView?.bindTarget?.(el.closest(".sl-home-rank-card"),null); } });
     [todayTime, weekTime].forEach(el => { if (el) el.textContent = "Live ranking unavailable right now"; });
     rankRoot.dataset.rankState = "unavailable";
+    rankRoot.removeAttribute("aria-busy");
     showPhoneWeeklyRank(0);
     showPhoneRank("[data-sl-phone-daily-rank]",0);
     if (phoneOverview) window.dispatchEvent(new CustomEvent("studylab:phone-home-progress",{detail:null}));
@@ -229,6 +230,7 @@
     }
     if (weekTime) weekTime.textContent = week ? duration(week.score) + " focused this week" : "The weekly leaderboard updates as students study";
     rankRoot.dataset.rankState = "live";
+    rankRoot.removeAttribute("aria-busy");
     rankRoot.dataset.updatedAt = new Date().toISOString();
   }
 
@@ -255,6 +257,7 @@
           refreshing = false;
         }
       };
+      window.StudyLabPullRefresh?.register('home',refresh,target=>document.documentElement.dataset.slPhoneView==='home'||(!document.documentElement.hasAttribute('data-sl-phone')&&!target?.closest?.('.sl-feed-panel[aria-hidden="false"]')));
       await refresh();
       try {
         client.channel("home-study-room-leaderboard")

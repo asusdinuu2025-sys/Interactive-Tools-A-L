@@ -426,14 +426,21 @@
         const rows = entries.map(entry => {
           const item = el("li", "sl-xp-rank");
           const position = el("span", "sl-xp-position", "#" + String(entry.rank));
+          const avatar = el("div", "room-avatar sl-xp-rank-avatar");
+          avatar.setAttribute("aria-hidden", "true");
+          // The XP RPC need not expose profile fields. Use a neutral portrait
+          // when gender is not provided and the shared cached avatar loader
+          // for the account's optional uploaded picture.
+          if(root.StudyLabAvatarIcon)avatar.innerHTML=root.StudyLabAvatarIcon.markup(entry.gender);
+          root.StudyLabAvatar?.decorate(avatar,entry.user_id);
           const name = button("sl-xp-rank-name", entry.name || "Student");
-          name.addEventListener("click", () => root.StudyLabProfileView?.open({userId: entry.user_id}));
+          name.addEventListener("click", () => root.StudyLabProfileView?.open({userId: entry.user_id,source:avatar}));
+          item.append(position, avatar, name);
           root.StudyLabProfileView?.bindTarget?.(item,entry.user_id,entry.name,{keyboard:false});
           root.StudyLabNameMark?.decorate(name, entry.user_id);
           root.StudyLabPlus?.decorateName?.(name, entry.user_id);
           const points = el("strong", "sl-xp-full");
           amount(points, entry.xp);
-          item.append(position, name);
           const emblem = mode === "total" ? roomEmblem(progression(entry.xp)) : null;
           if (emblem) item.append(emblem);
           item.append(points);

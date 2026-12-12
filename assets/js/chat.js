@@ -430,6 +430,7 @@
     feedback.hidden = !text;
     feedback.textContent = text || "";
     feedback.classList.toggle("is-error", Boolean(isError));
+    if(isError&&text)window.StudyLabDeviceFeedback?.errorFeedback(feedback);
   }
 
   function showComposerContext() {

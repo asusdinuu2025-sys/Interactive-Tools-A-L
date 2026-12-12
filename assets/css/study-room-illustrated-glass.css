@@ -248,7 +248,7 @@ body.study-room-page[data-room-mode="light"]:is(
   .room-notice,.slr-toolbar,.slr-focus-card,.slr-badge) {
   background:color-mix(in srgb,var(--room-card) 49%,transparent)!important;
 }
-/* Compact daily ranks; persistent avatars receive a crown without
+/* Compact daily ranks; persistent avatars receive metallic rank text without
    removing their original male/female neon outline. */
 body.study-room-page[data-room-theme] .room-people-grid .room-person-card {
   border-radius:24px!important;
@@ -271,26 +271,62 @@ body.study-room-page[data-room-theme] .room-people-grid .room-person-card-rank {
   font:800 .76rem/1.1 "Nirmala UI","Segoe UI",sans-serif;
   font-variant-numeric:tabular-nums;
 }
-body.study-room-page .room-people-grid .room-person-card-rank.is-daily-leader {
-  color:#88600f!important;border-color:rgba(215,169,57,.44);
-  background:rgba(255,212,113,.22);
+/* Metallic rank text, matching the approved mockup: no crown, chip,
+   border or background around the text. Preserve the original avatar ring. */
+body.study-room-page :is(.room-people-grid,#leaderboardList) .room-avatar.slr-metal-rank-avatar {
+  position:relative;overflow:visible!important;
 }
-body.study-room-page[data-room-mode="dark"] .room-people-grid .room-person-card-rank.is-daily-leader {
-  color:#ffe19b!important;border-color:rgba(255,205,95,.46);
-  background:rgba(245,180,62,.15);
+body.study-room-page :is(.room-people-grid,#leaderboardList) .room-avatar.slr-metal-rank-avatar::after {
+  content:attr(data-slr-rank)!important;
+  position:absolute;z-index:5;left:-9px;top:-9px;right:auto;bottom:auto;
+  display:block;width:max-content;height:auto;
+  padding:0;margin:0;border:0;border-radius:0;box-shadow:none;
+  font:800 20px/1 Arial,sans-serif;letter-spacing:-1px;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+  color:var(--slr-metal-mid);
+  background:transparent;
+  background-image:linear-gradient(174deg,var(--slr-metal-hi) 0%,var(--slr-metal-mid) 40%,var(--slr-metal-low) 50%,var(--slr-metal-hi) 70%,var(--slr-metal-mid) 100%);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+  -webkit-text-stroke:.35px var(--slr-metal-low);
+  transform:none;pointer-events:none;
+  text-shadow:none!important;filter:none!important;-webkit-filter:none!important;
+  animation:none!important;
 }
-body.study-room-page .room-people-grid .room-avatar.slr-crown-avatar {
-  position:relative;overflow:visible!important;outline:2px solid rgba(246,202,98,.55);
-  outline-offset:2px;
+.room-avatar[data-slr-medal="gold"]{--slr-metal-hi:#fff0b2;--slr-metal-mid:#c99b42;--slr-metal-low:#966b21}
+.room-avatar[data-slr-medal="silver"]{--slr-metal-hi:#ffffff;--slr-metal-mid:#bcc6d3;--slr-metal-low:#758296}
+.room-avatar[data-slr-medal="bronze"]{--slr-metal-hi:#ffe0bf;--slr-metal-mid:#c38b63;--slr-metal-low:#905234}
+body.study-room-page #leaderboardList .room-avatar.slr-metal-rank-avatar::after {
+  font-size:13px;letter-spacing:-.65px;left:-5px;top:-6px;
 }
-body.study-room-page .room-people-grid .room-avatar.slr-crown-avatar::after {
-  content:attr(data-slr-crown);
-  position:absolute;z-index:5;right:-9px;top:-12px;
-  width:21px;height:21px;display:grid;place-items:center;
-  border:1px solid rgba(146,98,25,.34);border-radius:50%;
-  color:#50310c;background:#f8d079;box-shadow:0 3px 12px rgba(131,87,21,.21);
-  font:900 12px/1 "Segoe UI Symbol","Segoe UI",sans-serif;pointer-events:none;
+/* Remove duplicate labels from layout, not just from sight. */
+body.study-room-page .room-person-card-rank[data-slr-rank-replaced],
+body.study-room-page #leaderboardList .room-rank-number[data-slr-rank-replaced] {
+  display:none!important;
 }
+html[data-sl-phone] body.study-room-page .room-people-grid .room-avatar.slr-metal-rank-avatar::after {
+  font-size:17px;left:-6px;top:-7px;
+}
+html[data-sl-phone] body.study-room-page #leaderboardList .room-avatar.slr-metal-rank-avatar::after {
+  font-size:12px;left:-4px;top:-5px;
+}
+@media(forced-colors:active){
+  body.study-room-page :is(.room-people-grid,#leaderboardList) .room-avatar.slr-metal-rank-avatar::after {
+    background:none;-webkit-text-fill-color:CanvasText;-webkit-text-stroke:0;color:CanvasText;
+  }
+}
+/* Live rank movement: compact, readable text, no badges or glow. */
+body.study-room-page #leaderboardList .slr-rank-movement {
+  display:block;flex:0 0 auto;min-width:2.4ch;text-align:right;
+  font:600 12px/1.1 Arial,sans-serif;font-variant-numeric:tabular-nums;
+  white-space:nowrap;color:var(--room-muted,#8494ad);
+  text-shadow:none!important;filter:none!important;background:none;border:0;
+}
+body.study-room-page #leaderboardList .slr-rank-movement[data-direction="up"]{color:#64c6a0}
+body.study-room-page #leaderboardList .slr-rank-movement[data-direction="down"]{color:#d58b8b}
+body.study-room-page[data-room-mode="light"] #leaderboardList .slr-rank-movement[data-direction="up"]{color:#24734d}
+body.study-room-page[data-room-mode="light"] #leaderboardList .slr-rank-movement[data-direction="down"]{color:#a54242}
+html[data-sl-phone] body.study-room-page #leaderboardList .slr-rank-movement{font-size:11px;min-width:2.2ch}
 /* Home is a real navigation link, not a fifth scroll-only section. */
 body.study-room-page .sl-room-nav .sl-nav-home {
   display:flex;align-items:center;justify-content:center;flex-direction:column;
@@ -1078,4 +1114,25 @@ body.study-room-page[data-room-doodles="off"] .slr-room-name-watermark{
 }
 @media(prefers-reduced-transparency:reduce){
   body.study-room-page .slr-room-name-watermark{filter:none}
+}
+
+/* Keep room palette, rank effects and layout; use opaque room-specific panels
+   when accessibility preference requests reduced transparency. */
+html[data-sl-reduce-transparency] body.study-room-page[data-room-theme] .room-page :is(
+  .room-hero,.room-panel,.room-stat,.room-person-card,.room-person,.room-rank,.room-session,.room-goal,
+  .room-notice,.slr-toolbar,.slr-focus-card,.slr-badge,.slr-achievements,.slr-achievement-summary
+),html[data-sl-reduce-transparency] body.study-room-page[data-room-theme] :is(.room-dashboard-controls .room-mode-control,.room-appearance-trigger,.room-doodles-toggle,.room-appearance-menu,.sl-room-nav){
+  background:var(--room-menu-bg,var(--room-page-bg,#19243a))!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+body.study-room-page .room-tabs[data-sl-fluid-pill] > .room-tab[aria-pressed="true"],
+body.study-room-page .room-mode-control[data-sl-fluid-pill] > .room-mode-option[aria-pressed="true"]{
+  background:transparent!important;
+}
+
+/* Real timer and achievement progress retain their actual widths. */
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) body.study-room-page :is(#goalProgressBar,.slr-focus-track > span,.slr-achievement-track > span){
+    transition:width 260ms var(--sl-fluid-ease)!important;
+  }
 }

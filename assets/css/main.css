@@ -1226,3 +1226,304 @@ html[data-theme="light"] .phet-card .phet-badge {
 .room-panel-head h2 > .sl-brand-icon {
   margin-inline-end: .12em;
 }
+
+/* Theme-only motion. No cross-document transition or layout animation.
+   The snapshot path is activated only by the shared appearance controller. */
+@keyframes sl-theme-old-fade {
+  from {opacity:1}
+  to {opacity:0}
+}
+html.sl-theme-crossfade::view-transition {pointer-events:none}
+html.sl-theme-crossfade::view-transition-group(root) {animation:none}
+html.sl-theme-crossfade::view-transition-image-pair(root) {isolation:isolate}
+html.sl-theme-crossfade::view-transition-old(root) {
+  animation:sl-theme-old-fade 220ms ease-out both;mix-blend-mode:normal;z-index:1;
+}
+html.sl-theme-crossfade::view-transition-new(root) {animation:none;opacity:1;mix-blend-mode:normal}
+
+/* During a native crossfade, capture the final theme, not a second
+   transition half-way through. Restrict the suppression to theme surfaces. */
+html.sl-theme-crossfade body,
+html.sl-theme-crossfade :is(
+  .site-header,.hero,.card,.sl-home-sidebar,.sl-home-section,.sl-desktop-home-dashboard,
+  .sl-dhd-tile,.sl-dhd-rank-panel,.room-hero,.room-panel,.room-stat,.room-person-card,
+  .room-rank,.room-session,.room-goal,.room-field,.room-action,.room-tab,
+  .room-appearance-trigger,.room-appearance-menu,.room-theme-option,.study-chat-panel,
+  .study-chat-message,.sl-plus-dialog,.sl-pv-dialog,.profile-dialog
+) {transition:none!important}
+
+/* Phone and older-browser fallback. Animate paint properties on the visible
+   application surfaces only during a theme change, not every descendant. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html.sl-theme-colors:not([data-sl-performance="lite"],[data-sl-lite="on"]),
+  html.sl-theme-colors:not([data-sl-performance="lite"],[data-sl-lite="on"]) body,
+  html.sl-theme-colors:not([data-sl-performance="lite"],[data-sl-lite="on"]) :is(
+    .site-header,.hero,.card,.sl-home-sidebar,.sl-home-section,.sl-desktop-home-dashboard,
+    .sl-dhd-tile,.sl-dhd-rank-panel,.sl-phone-header,.sl-phone-nav,.sl-phone-tab,
+    .sl-phone-page,.sl-phone-study-card,.sl-phone-tile,.sl-phone-row,.sl-phone-segments,
+    .sl-phone-segment,.sl-phone-menu-group,.sl-feed-post,.sl-feed-stage,
+    .room-site-header,.room-hero,.room-panel,.room-stat,.room-person-card,.room-rank,
+    .room-session,.room-goal,.room-field,.room-action,.room-tabs,.room-tab,
+    .room-appearance-trigger,.room-appearance-menu,.room-theme-option,.room-appearance-current,
+    .slr-toolbar,.slr-badge,.slr-focus-card,.study-chat-panel,.study-chat-head,
+    .study-chat-compose,.study-chat-message,.study-chat-input,.study-chat-send,
+    .profile-dialog,.sl-pv-dialog,.sl-plus-dialog,.sl-plus-studio,.sl-plus-studio-controls,
+    .sl-plus-studio-preview,.sl-phone-greeting,.sl-phone-primary,
+    .room-person-card-name,.room-person-card-subject,.room-person-card-time,
+    .room-rank-info strong,.room-rank-subject,.room-time,.room-stat strong,
+    .room-stat span,.room-person-status,.room-session-kicker,.room-session strong,
+    .room-session span,.room-goal-meta,.room-panel h2,.room-hero h1,
+    #homeGreetingName,#homeGreetingTime,.sl-dhd-name,.sl-dhd-value
+  ) {
+    transition-property:background-color,color,border-color,box-shadow!important;
+    transition-duration:220ms!important;
+    transition-timing-function:cubic-bezier(.2,.7,.2,1)!important;
+    transition-delay:0ms!important;
+  }
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active) {
+  html.sl-theme-crossfade::view-transition-old(root) {animation:none;opacity:0}
+  html.sl-theme-crossfade::view-transition-new(root) {animation:none;opacity:1}
+}
+
+/* UI refinement: entry-only opacity, no click delays or outgoing snapshots. */
+@keyframes sl-page-arrive {from{opacity:.88}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  html.sl-page-ready:not(.sl-first-intro,.sl-booting,[data-sl-performance="lite"],[data-sl-lite="on"]) main {
+    animation:sl-page-arrive 180ms ease-out;
+  }
+}
+
+/* Skeleton geometry follows the actual cards and rows. Only placeholders
+   pulse, and only until the initial load completes. No simulated data. */
+.sl-room-skeleton,.sl-feed-skeleton,[data-rank-state="loading"],[data-sl-rank-loading] {
+  --sl-sk-ink:rgba(145,165,195,.23);
+  --sl-sk-highlight:rgba(145,165,195,.36);
+}
+html[data-theme="light"] :is(.sl-room-skeleton,.sl-feed-skeleton,[data-rank-state="loading"],[data-sl-rank-loading]){
+  --sl-sk-ink:rgba(90,112,145,.15);--sl-sk-highlight:rgba(90,112,145,.23)
+}
+.sl-room-skeleton{pointer-events:none;user-select:none}
+.sl-room-skeleton .sl-sk-head{display:flex;align-items:center;gap:12px}
+.sl-room-skeleton .sl-sk-copy{display:grid;gap:8px;flex:1;min-width:0}
+.sl-room-skeleton :is(.sl-sk-avatar,.sl-sk-line){display:block;background:var(--sl-sk-ink);border:0;box-shadow:none;border-radius:6px}
+.sl-room-skeleton .sl-sk-avatar{flex:none;width:38px;height:38px;border-radius:50%}
+.sl-room-skeleton .sl-sk-line{height:10px;width:72%}
+.sl-room-skeleton .sl-sk-short{width:43%}
+.sl-room-skeleton .sl-sk-time{width:54px;flex:none;height:13px}
+.sl-room-skeleton.room-person-card{gap:12px;min-height:190px;justify-content:space-between}
+.sl-room-skeleton.room-person-card .sl-sk-avatar{width:46px;height:46px}
+.sl-room-skeleton.room-person-card .sl-sk-time{width:52%;height:18px}
+.sl-sk-screen-reader{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%)!important;white-space:nowrap!important}
+html[data-sl-phone] #leaderboardList .sl-room-skeleton .sl-sk-avatar{width:32px;height:32px}
+[data-rank-state="loading"] .sl-home-rank-card :is(strong,small),
+[data-sl-rank-loading] :is(strong,small){
+  color:transparent!important;background:var(--sl-sk-ink)!important;border-radius:5px;
+  width:min(76%,10rem);min-height:1em;text-shadow:none!important;overflow:hidden;
+}
+[data-rank-state="loading"] .sl-home-rank-card small,[data-sl-rank-loading] small{width:min(55%,7rem)}
+@keyframes sl-sk-breathe{0%,100%{opacity:.72}50%{opacity:1}}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+  html:not([data-sl-performance="lite"],[data-sl-lite="on"]) .sl-room-skeleton :is(.sl-sk-avatar,.sl-sk-line),
+  html:not([data-sl-performance="lite"],[data-sl-lite="on"]) [data-rank-state="loading"] .sl-home-rank-card :is(strong,small),
+  html:not([data-sl-performance="lite"],[data-sl-lite="on"]) [data-sl-rank-loading] :is(strong,small){
+    animation:sl-sk-breathe 1.2s ease-in-out 2;
+  }
+}
+@media(forced-colors:active){
+  .sl-room-skeleton :is(.sl-sk-line,.sl-sk-avatar){background:GrayText}
+  [data-rank-state="loading"] .sl-home-rank-card :is(strong,small),[data-sl-rank-loading] :is(strong,small){color:CanvasText!important;background:none!important}
+}
+/* Single shared desktop glass tooltip, clamped to the viewport by JS. */
+#sl-glass-tooltip{
+  position:fixed;z-index:20000;max-width:min(280px,calc(100vw - 16px));
+  box-sizing:border-box;padding:8px 11px;border-radius:10px;
+  background:rgba(21,33,52,.92);border:1px solid rgba(157,185,224,.25);
+  color:#edf4ff;box-shadow:0 6px 22px rgba(0,0,0,.23);
+  backdrop-filter:blur(12px) saturate(125%);-webkit-backdrop-filter:blur(12px) saturate(125%);
+  font:500 12px/1.4 "Segoe UI",Arial,sans-serif;overflow-wrap:anywhere;
+  pointer-events:none;text-shadow:none;white-space:normal;
+}
+html[data-theme="light"] #sl-glass-tooltip{
+  background:rgba(246,250,255,.94);border-color:rgba(110,142,183,.35);
+  color:#20334d;box-shadow:0 6px 20px rgba(50,72,105,.16);
+}
+#sl-glass-tooltip[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-sl-performance="lite"],[data-sl-lite="on"]) #sl-glass-tooltip:not([hidden]){animation:sl-page-arrive 120ms ease-out}
+}
+@media(forced-colors:active){#sl-glass-tooltip{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none;backdrop-filter:none}}
+
+/* Shared device refinements: native disclosure semantics remain intact. */
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  @media(prefers-reduced-motion:no-preference) {
+    html:not([data-sl-lite="on"],[data-sl-performance="lite"]) details::details-content {
+      interpolate-size:allow-keywords;block-size:0;overflow:clip;opacity:0;
+      transition:block-size 180ms ease,opacity 160ms ease,content-visibility 180ms allow-discrete;
+    }
+    html:not([data-sl-lite="on"],[data-sl-performance="lite"]) details[open]::details-content {
+      block-size:auto;opacity:1;
+    }
+  }
+}
+/* Native checkboxes retain keyboard, form and checked semantics. Only
+   explicit switches get the animated track and thumb; ordinary checkboxes
+   and radio inputs are deliberately untouched. */
+html body input[type="checkbox"][role="switch"] {
+  appearance:none;-webkit-appearance:none;position:relative;display:inline-block;
+  flex:0 0 42px;width:42px;height:24px;min-width:42px;
+  border:1px solid var(--card-border,#7285a0);border-radius:999px;
+  background:color-mix(in srgb,var(--text-muted,#8293a9) 34%,transparent);
+  cursor:pointer;vertical-align:middle;margin:0;
+}
+html body input[type="checkbox"][role="switch"]::before {
+  content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;
+  background:#f5f8fd;border-radius:50%;box-shadow:0 1px 4px #0003;
+}
+html body input[type="checkbox"][role="switch"]:checked{background:#397cb8;border-color:#397cb8}
+html body input[type="checkbox"][role="switch"]:checked::before{transform:translateX(18px)}
+html body input[type="checkbox"][role="switch"]:focus-visible{outline:2px solid var(--accent-blue,#5b8cff);outline-offset:3px}
+html body input[type="checkbox"][role="switch"]:disabled{opacity:.5;cursor:not-allowed}
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) input[type="checkbox"][role="switch"]{transition:background-color 180ms,border-color 180ms}
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) input[type="checkbox"][role="switch"]::before{transition:transform 180ms cubic-bezier(.2,.7,.2,1)}
+}
+@media(forced-colors:active){html body input[type="checkbox"][role="switch"]{appearance:auto;-webkit-appearance:auto}html body input[type="checkbox"][role="switch"]::before{content:none}}
+#sl-context-menu,#sl-pull-refresh {
+  position:fixed;z-index:20001;background:rgba(22,34,53,.94);color:#edf4ff;
+  border:1px solid rgba(151,180,216,.28);border-radius:12px;
+  box-shadow:0 8px 24px #0003;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+html[data-theme="light"] :is(#sl-context-menu,#sl-pull-refresh){background:rgba(249,251,255,.96);color:#20334d;border-color:#afc1d7}
+#sl-context-menu{padding:5px;min-width:166px;max-width:calc(100vw - 16px)}
+#sl-context-menu button{display:block;width:100%;background:none;color:inherit;border:0;border-radius:8px;text-align:left;padding:9px 11px;font:inherit;font-size:13px;cursor:pointer}
+#sl-context-menu button:is(:hover,:focus-visible){background:rgba(130,160,195,.19)}
+#sl-context-menu[hidden],#sl-pull-refresh[hidden]{display:none!important}
+#sl-pull-refresh{top:calc(72px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:9px 14px;font-size:12px;pointer-events:none;max-width:90vw;text-align:center}
+html:is([data-sl-lite="on"],[data-sl-performance="lite"]) :is(#sl-context-menu,#sl-pull-refresh){backdrop-filter:none;-webkit-backdrop-filter:none}
+.sl-pv-avatar[data-sl-zoom-photo]{cursor:zoom-in}
+.sl-pv-avatar[data-sl-zoom-photo]:focus-visible{outline:2px solid #7cdbff;outline-offset:4px}
+.sl-room-mode-icon{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#sl-photo-zoom{
+  padding:12px;border:1px solid #758aa6;border-radius:16px;background:#132137;color:#edf4ff;
+  max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto;
+}
+#sl-photo-zoom::backdrop{background:#07101ccc}
+#sl-photo-zoom img{display:block;width:min(640px,calc(100vw - 52px),calc(100dvh - 100px));max-width:100%;max-height:calc(100dvh - 100px);height:auto;object-fit:contain;border-radius:8px}
+.sl-photo-zoom-close{display:block;margin:0 0 8px auto;background:transparent;border:0;color:inherit;font-size:24px;cursor:pointer;min-width:40px;min-height:40px}
+@keyframes sl-empty-arrive{from{opacity:.72;transform:translateY(4px)}to{opacity:1;transform:none}}
+.sl-room-empty-illustrated{display:grid;justify-items:center;gap:10px;text-align:center;padding:18px 12px}
+.sl-room-empty-illustrated svg{width:42px;height:42px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) :is(.sl-room-empty-illustrated svg,.sl-feed-empty-icon,#sl-photo-zoom[open]){animation:sl-empty-arrive 220ms ease-out}
+}
+@media(forced-colors:active){#sl-context-menu,#sl-pull-refresh{background:Canvas;color:CanvasText;border-color:CanvasText;backdrop-filter:none;box-shadow:none}}
+
+#sl-context-menu button{display:flex;align-items:center;gap:9px}
+#sl-context-menu button svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.room-mode-option{display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.sl-pv-avatar-wrap:has(.sl-avatar-photo) .sl-pv-avatar img.sl-avatar-photo{cursor:zoom-in;pointer-events:auto}
+
+
+/* Fluid UI: glass is confined to navigation/controls, not study content. */
+:root {
+  --sl-fluid-spring:cubic-bezier(.2,.78,.28,1.06);
+  --sl-fluid-ease:cubic-bezier(.22,1,.36,1);
+  --sl-fluid-surface:#18243a;
+  --sl-fluid-ink:#eaf2ff;
+  --sl-fluid-pill:rgba(137,174,232,.19);
+}
+html[data-theme="light"]{
+  --sl-fluid-surface:#f2f6fc;--sl-fluid-ink:#23354d;--sl-fluid-pill:rgba(82,115,167,.15);
+}
+/* Animated selected backgrounds stay behind the actual existing controls. */
+[data-sl-fluid-pill]{isolation:isolate}
+[data-sl-fluid-pill]:not(.sl-phone-nav){position:relative}
+[data-sl-fluid-pill]::before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  left:0;top:0;width:var(--sl-pill-w);height:var(--sl-pill-h);
+  transform:translate(var(--sl-pill-x),var(--sl-pill-y));
+  border-radius:10px;background:var(--sl-fluid-pill);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12);
+}
+[data-sl-fluid-pill] > :is([aria-current],[aria-pressed="true"]){
+  background:transparent!important;
+}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) [data-sl-fluid-pill]::before{
+    transition:transform 230ms var(--sl-fluid-ease),width 230ms var(--sl-fluid-ease),height 230ms var(--sl-fluid-ease);
+  }
+}
+@media(forced-colors:active){
+  [data-sl-fluid-pill]::before{background:Highlight}
+  [data-sl-fluid-pill] > :is([aria-current],[aria-pressed="true"]){color:HighlightText!important}
+}
+/* Reduced transparency is independent of reduced motion. Default to the
+   operating system's preference, and allow opting in locally on any device. */
+html[data-sl-reduce-transparency] :is(.site-header,.sl-home-sidebar,.sl-home-quick-actions,.sl-room-nav,
+  .sl-phone-header,.sl-phone-nav,.room-site-header,.room-dashboard-controls,.room-appearance-menu,
+  #sl-glass-tooltip,#sl-context-menu,#sl-pull-refresh,.sl-pv-dialog,.sl-plus-dialog,.profile-dialog,
+  .study-header-search-panel,.study-chat-panel,.sl-feed-panel,.room-hero,.room-panel,.room-stat,
+  .room-person-card,.room-rank,.room-session,.room-goal,.room-notice,.slr-toolbar,.slr-focus-card){
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html[data-sl-reduce-transparency] :is(.site-header,.sl-home-sidebar,.sl-room-nav,
+  .sl-phone-header,.sl-phone-nav,.room-site-header,.room-appearance-menu,#sl-glass-tooltip,
+  #sl-context-menu,#sl-pull-refresh,.study-header-search-panel,.study-chat-panel,.sl-feed-panel){
+  background:var(--sl-fluid-surface)!important;color:var(--sl-fluid-ink);
+}
+html[data-sl-reduce-transparency] .sl-plus-dialog::backdrop,
+html[data-sl-reduce-transparency] dialog::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* Under-header shadow is cosmetic; content stays fully readable. */
+html[data-sl-scroll-edge]:not([data-sl-reduce-transparency]) :is(.site-header,.sl-phone-header,.room-site-header){
+  box-shadow:0 10px 14px -11px rgba(0,0,0,.35);
+}
+html[data-theme="light"][data-sl-scroll-edge]:not([data-sl-reduce-transparency]) :is(.site-header,.sl-phone-header,.room-site-header){
+  box-shadow:0 10px 14px -11px rgba(53,78,117,.26);
+}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) :is(.site-header,.sl-phone-header,.room-site-header){
+    transition:box-shadow 180ms ease;
+  }
+}
+@keyframes sl-fluid-popup-enter{
+  from{opacity:0;scale:.965;translate:0 8px}
+  to{opacity:1;scale:1;translate:0 0}
+}
+@keyframes sl-fluid-profile-enter{
+  from{opacity:0;scale:.94;translate:var(--sl-profile-x,0px) var(--sl-profile-y,8px)}
+  to{opacity:1;scale:1;translate:0 0}
+}
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) :is(dialog[open]:not(.sl-plus-dialog):not(.sl-social-modal),#profileModal:not([hidden]) .profile-dialog){
+    animation:sl-fluid-popup-enter 260ms var(--sl-fluid-spring) both;
+  }
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active){
+  [data-sl-fluid-pill]::before{transition:none!important}
+}
+
+/* Existing search controller owns focus, content and its 220ms exit. */
+html:not([data-sl-lite="on"],[data-sl-performance="lite"]) #studyHeaderSearchPanel{
+  transform-origin:top right;scale:.975;opacity:0;pointer-events:none;
+  transition:scale 220ms var(--sl-fluid-ease),opacity 180ms ease;
+}
+html:not([data-sl-lite="on"],[data-sl-performance="lite"]) #studyHeaderSearchPanel.is-visible{
+  scale:1;opacity:1;pointer-events:auto;
+}
+@media(prefers-reduced-motion:reduce){
+  #studyHeaderSearchPanel{scale:1!important;transition:none!important}
+}
+
+/* The existing desktop/tablet rail remains in place, with only a rim highlight. */
+@supports(backdrop-filter:blur(1px)){
+  html:not([data-sl-phone],[data-sl-lite="on"],[data-sl-performance="lite"],[data-sl-reduce-transparency]) .sl-home-sidebar{
+    backdrop-filter:blur(18px) saturate(132%);-webkit-backdrop-filter:blur(18px) saturate(132%);
+  }
+}
+html[data-sl-scroll-edge]:not([data-sl-phone],[data-sl-reduce-transparency]) #home-top.site-header{
+  box-shadow:0 12px 20px -12px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+html[data-sl-reduce-transparency] .profile-dialog{
+  background:var(--sl-fluid-surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}

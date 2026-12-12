@@ -441,6 +441,23 @@
     avatarToggle.hidden=true;
     avatarToggle.setAttribute("aria-expanded","false");
     avatarToggle.setAttribute("aria-controls","slPvAvatarEditor");
+    // The photo itself is the zoom control. No overlay or separate icon.
+    const updatePhotoZoom=()=>{
+      const hasPhoto=Boolean(avatarNode.querySelector('img.sl-avatar-photo'));
+      avatarNode.toggleAttribute("data-sl-zoom-photo",hasPhoto);
+      if(hasPhoto){
+        avatarNode.removeAttribute("aria-hidden");
+        avatarNode.setAttribute("role","button");
+        avatarNode.setAttribute("aria-label","View enlarged profile picture");
+        avatarNode.tabIndex=0;
+      }else{
+        avatarNode.setAttribute("aria-hidden","true");
+        avatarNode.removeAttribute("role");
+        avatarNode.removeAttribute("aria-label");
+        avatarNode.removeAttribute("tabindex");
+      }
+    };
+    new MutationObserver(updatePhotoZoom).observe(avatarNode,{childList:true});
     avatarWrap.append(avatarNode,avatarToggle);
     identity.append(avatarWrap,titleWrap);
 
@@ -932,6 +949,7 @@
     }
     view.hidden=false;
     if(own&&plusEntry)void window.StudyLabPlus?.sync(plusEntry);
+    window.StudyLabFluidUI?.profileOrigin(dialog,options.source||lastFocus);
     document.body.classList.add("sl-profile-view-open");
     requestAnimationFrame(()=>{if(serial===viewSequence&&!view.hidden&&avatarCropOverlay.hidden) dismiss.focus();});
     if(homePhoto){
@@ -1229,13 +1247,13 @@
       const activate=event=>{
         if(!entry.id||event.defaultPrevented||ignored(event))return;
         if(event.type==="click"&&window.getSelection?.()?.toString())return;
-        void open({userId:entry.id}).then(opened=>{if(!opened)window.StudyLabAuthGateway?.open();}).catch(()=>{});
+        void open({userId:entry.id,source:node}).then(opened=>{if(!opened)window.StudyLabAuthGateway?.open();}).catch(()=>{});
       };
       node.addEventListener("click",activate);
       node.addEventListener("keydown",event=>{
         if(!entry.keyboard||event.target!==node||!entry.id||!["Enter"," "].includes(event.key)||event.repeat)return;
         event.preventDefault(); // Keyboard activation is handled once here.
-        void open({userId:entry.id}).then(opened=>{if(!opened)window.StudyLabAuthGateway?.open();}).catch(()=>{});
+        void open({userId:entry.id,source:node}).then(opened=>{if(!opened)window.StudyLabAuthGateway?.open();}).catch(()=>{});
       });
     }
     entry.id=id;

@@ -79,7 +79,11 @@
   greeting.before(greetingAnchor);ranks.before(ranksAnchor);
   let active=false,mode=null,id=null,revision=0,appearanceRevision=0,pending=false,lastRead=0,snapshot=null;
   const format=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));if(n>0&&n<60)return '<1m';const h=Math.floor(n/3600),m=Math.floor(n/60)%60;return h?h.toLocaleString('en-US')+'h'+(m?' '+m+'m':''):m+'m';};
-  const set=(key,val)=>{values.get(key).textContent=val??'—';};
+  const set=(key,val)=>{
+    const node=values.get(key),next=val??'—';
+    if(['level','points','followers','following','tasks'].includes(key)&&window.StudyLabFluidUI)window.StudyLabFluidUI.setMetric(node,next);
+    else node.textContent=next;
+  };
   const rankText=n=>Number.isSafeInteger(Number(n))&&Number(n)>0?'#'+Number(n):'—';
   function setBatchYear(y){const value=String(y??'');batchYear.textContent=/^\d{4}$/.test(value)?value+' A/L':'';}
   function paintBatchLeader(period,leader,message){
@@ -89,6 +93,8 @@
     cell.name.textContent=valid?leader.display_name:'—';
     window.StudyLabProfileView?.bindTarget?.(cell.cell,valid?leader.user_id:null,leader?.display_name);
     cell.time.textContent=valid?format(leader.seconds)+(period==='daily'?' focused today':' focused this week'):message;
+    cell.cell.toggleAttribute('data-sl-rank-loading',!valid&&message==='Loading batch ranking…');
+    if(cell.cell.hasAttribute('data-sl-rank-loading'))cell.cell.setAttribute('aria-busy','true');else cell.cell.removeAttribute('aria-busy');
   }
   function resetBatch(){
     for(const period of batchLeaders.keys())paintBatchLeader(period,null,id?'Loading batch ranking…':'Sign in to view batch leaders');

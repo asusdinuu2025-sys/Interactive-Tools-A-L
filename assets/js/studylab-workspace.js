@@ -36,6 +36,33 @@ function settings(host){
  const status=E("p","Settings are saved on this device.","slws-muted");
  const name="lite";
  const row=E("label",null,"slws-setting"),copy=E("span"),input=E("input");copy.append(E("strong","Lite Mode"),E("small","Reduce decorative blur, animation and background effects.","slws-muted"));input.type="checkbox";input.setAttribute("role","switch");input.checked=prefs[name]===true;input.addEventListener("change",()=>{status.textContent=setPreference(name,input.checked)?"Saved on this device":"Applied temporarily; local storage unavailable.";});root.addEventListener("studylab-workspace-settings",()=>{input.checked=prefs[name]===true;});row.append(copy,input);host.append(row);
+ const fluid=root.StudyLabFluidUI;
+ if(fluid){
+  const trow=E("label",null,"slws-setting"),tcopy=E("span"),tinput=E("input");
+  tcopy.append(E("strong","Reduce transparency"),E("small","Use solid navigation and dialog surfaces. System preference is always respected.","slws-muted"));
+  tinput.type="checkbox";tinput.setAttribute("role","switch");
+  const sync=()=>{tinput.checked=fluid.transparencyEnabled();tinput.disabled=fluid.systemReducedTransparency();};
+  sync();tinput.addEventListener("change",()=>{status.textContent=fluid.setTransparency(tinput.checked)?"Saved on this device":"Storage unavailable";sync();});
+  root.addEventListener("studylab:transparency-change",sync);
+  trow.append(tcopy,tinput);host.append(trow);
+ }
+ const feedback=root.StudyLabDeviceFeedback;
+ if(feedback){
+  const srow=E("label",null,"slws-setting"),scopy=E("span"),sinput=E("input");
+  scopy.append(E("strong","Visual error feedback"),E("small","Brief shake for invalid entries or rejected actions. Available on every device.","slws-muted"));
+  sinput.type="checkbox";sinput.setAttribute("role","switch");sinput.checked=feedback.shakeEnabled();
+  sinput.addEventListener("change",()=>{status.textContent=feedback.setShake(sinput.checked)?"Saved on this device":"Storage unavailable";sinput.checked=feedback.shakeEnabled();});
+  root.addEventListener("studylab:shake-change",()=>{sinput.checked=feedback.shakeEnabled();});
+  srow.append(scopy,sinput);host.append(srow);
+ }
+ if(feedback?.hapticsSupported()){
+  const hrow=E("label",null,"slws-setting"),hcopy=E("span"),hinput=E("input");
+  hcopy.append(E("strong","Haptic feedback"),E("small","Optional vibration for switches, errors and pull-to-refresh. Off by default.","slws-muted"));
+  hinput.type="checkbox";hinput.setAttribute("role","switch");hinput.checked=feedback.hapticsEnabled();
+  hinput.addEventListener("change",()=>{status.textContent=feedback.setHaptics(hinput.checked)?"Saved on this device":"Storage unavailable";hinput.checked=feedback.hapticsEnabled();});
+  root.addEventListener("studylab:haptics-change",()=>{hinput.checked=feedback.hapticsEnabled();});
+  hrow.append(hcopy,hinput);host.append(hrow);
+ }
  const keys=E("details",null,"slws-shortcuts");keys.append(E("summary","Keyboard shortcuts"));for(const [k,v] of [["Ctrl/⌘ + K","Search"],["Alt + Q","Quick Access / Workspace"],["Alt + C","Chat"],["Alt + N","Notes"],["Alt + L","Lite Mode"],["Esc","Existing panel close controls"]]){const line=E("div",null,"slws-key");line.append(E("kbd",k),E("span",v));keys.append(line);}keys.append(E("p","Some browser-reserved shortcuts may take priority.","slws-muted"));host.append(keys,status);
 }
 const activityRoutes={

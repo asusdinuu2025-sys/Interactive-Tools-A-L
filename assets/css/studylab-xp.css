@@ -117,7 +117,7 @@ body[data-room-mode="light"] .sl-xp-popup {
 .sl-xp-ranking-list { margin: .5rem 0; padding: 0; list-style: none; display: grid; gap: .36rem; }
 .sl-xp-rank {
   display: grid;
-  grid-template-columns: minmax(2.25rem,auto) minmax(0,1fr) minmax(0,auto);
+  grid-template-columns: minmax(2.25rem,auto) 40px minmax(0,1fr) minmax(0,auto);
   gap: .6rem;
   align-items: center;
   border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
@@ -140,8 +140,8 @@ body[data-room-mode="light"] .sl-xp-popup {
 .sl-xp-rank .sl-xp-full { justify-self: end; text-align: end; }
 .sl-xp-own-rank { margin: .65rem 0 .15rem; }
 @media (max-width: 465px) {
-  .sl-xp-rank { grid-template-columns: 2.6rem minmax(0, 1fr); gap: .15rem .4rem; }
-  .sl-xp-rank .sl-xp-full { grid-column: 2; justify-self: start; text-align: start; padding-inline: .2rem; }
+  .sl-xp-rank { grid-template-columns: 2rem 34px minmax(0,1fr); gap: .15rem .4rem; }
+  .sl-xp-rank .sl-xp-full { grid-column: 3; justify-self: start; text-align: start; padding-inline: .2rem; }
 }
 .sl-xp-progress {
   margin: .72rem 0;
@@ -209,7 +209,7 @@ html:is(:is([data-sl-layout="desktop"],[data-sl-layout="laptop"]):not([data-sl-p
 html:is(:is([data-sl-layout="desktop"],[data-sl-layout="laptop"]):not([data-sl-phone]):not([data-sl-tablet]),[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone])) body.study-room-page #slStreakPanel .sl-xp-progress-bar::-webkit-progress-bar { background:var(--room-chip,#303c53); border-radius:999px; }
 html:is(:is([data-sl-layout="desktop"],[data-sl-layout="laptop"]):not([data-sl-phone]):not([data-sl-tablet]),[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone])) body.study-room-page #slStreakPanel .sl-xp-progress-bar::-webkit-progress-value { background:var(--room-accent,#7ba9d9); border-radius:999px; }
 html:is(:is([data-sl-layout="desktop"],[data-sl-layout="laptop"]):not([data-sl-phone]):not([data-sl-tablet]),[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone])) body.study-room-page #slStreakPanel .sl-xp-progress-bar::-moz-progress-bar { background:var(--room-accent,#7ba9d9); border-radius:999px; }
-html:is(:is([data-sl-layout="desktop"],[data-sl-layout="laptop"]):not([data-sl-phone]):not([data-sl-tablet]),[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone])) body.study-room-page .sl-xp-rank:has(> .sl-room-level-emblem) { grid-template-columns:minmax(2.25rem,auto) minmax(0,1fr) 34px minmax(0,auto); }
+html:is(:is([data-sl-layout="desktop"],[data-sl-layout="laptop"]):not([data-sl-phone]):not([data-sl-tablet]),[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone])) body.study-room-page .sl-xp-rank:has(> .sl-room-level-emblem) { grid-template-columns:minmax(2.25rem,auto) 40px minmax(0,1fr) 34px minmax(0,auto); }
 
 /* Collectible desktop gallery, separate from the existing XP progress bar. */
 .sl-room-collection,.sl-room-level-name {display:none}
@@ -294,7 +294,7 @@ html[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone]):is([data-them
 html[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone]):is([data-theme="light"],[data-room-mode="light"]:not([data-theme])) body.study-room-page #slStreakPanel .sl-room-achievement-icon {color:color-mix(in srgb,var(--sl-achievement-color) 55%,#172b40)}
 html[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone]):is([data-theme="dark"],[data-room-mode="dark"]:not([data-theme])) body.study-room-page #slStreakPanel .sl-room-achievement-icon {color:var(--sl-achievement-color)}
 html[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone]) body.study-room-page #peopleGrid .sl-xp-live-row:not([hidden]):has(> .sl-room-card-level) {max-width:100%;gap:4px;flex-wrap:wrap}
-html[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone]) body.study-room-page .sl-xp-rank:has(> .sl-room-level-emblem) {grid-template-columns:minmax(2.25rem,auto) minmax(0,1fr) 34px minmax(0,auto)}
+html[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone]) body.study-room-page .sl-xp-rank:has(> .sl-room-level-emblem) {grid-template-columns:minmax(2.25rem,auto) 40px minmax(0,1fr) 34px minmax(0,auto)}
 @media (orientation:portrait) {
   html[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone]) body.study-room-page #slStreakPanel .sl-room-collection-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
   html[data-sl-layout="tablet"][data-sl-tablet]:not([data-sl-phone]) body.study-room-page #slStreakPanel .sl-streak-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -529,4 +529,20 @@ html:is([data-sl-phone],[data-sl-tablet])[data-theme="light"] body.study-room-pa
 @media(max-height:480px){
   html[data-sl-phone] body.study-room-page .sl-levelup-dialog[data-achievement-celebration] .sl-levelup-art,html[data-sl-tablet]:not([data-sl-phone]) body.study-room-page .sl-levelup-dialog[data-achievement-celebration] .sl-levelup-art {width:82px;height:82px;margin:5px auto}
   html[data-sl-phone] body.study-room-page .sl-achievement-celebration-grid,html[data-sl-tablet]:not([data-sl-phone]) body.study-room-page .sl-achievement-celebration-grid {grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0}
+}
+
+/* XP ranks have their own layout; the shared room avatar class supplies
+   portrait/photo rendering and supports the existing Plus frame painter. */
+#leaderboardSection .sl-xp-rank > .sl-xp-rank-avatar{
+  position:relative;isolation:isolate;display:grid;place-items:center;
+  width:40px;height:40px;min-width:0;min-height:0;max-width:40px;max-height:40px;
+  border-radius:50%;box-sizing:border-box;justify-self:center;margin:0;
+}
+#leaderboardSection .sl-xp-rank > .sl-xp-rank-name{min-width:0;overflow-wrap:anywhere}
+#leaderboardSection .sl-xp-rank > .sl-xp-full{min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:465px){
+  #leaderboardSection .sl-xp-rank > .sl-xp-rank-avatar{width:34px;height:34px;max-width:34px;max-height:34px;grid-row:1 / span 2}
+  #leaderboardSection .sl-xp-rank > .sl-xp-position{grid-row:1 / span 2}
+  #leaderboardSection .sl-xp-rank > .sl-xp-rank-name{grid-column:3;grid-row:1}
+  #leaderboardSection .sl-xp-rank > .sl-xp-full{grid-column:3;grid-row:2}
 }

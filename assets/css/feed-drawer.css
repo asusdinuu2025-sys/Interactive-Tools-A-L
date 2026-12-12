@@ -2564,3 +2564,15 @@ html[data-theme="light"] .sl-feed-panel .sl-feed-notification-badge {
 .sl-feed-post-top .sl-feed-post-meta { display: grid; justify-items: end; align-content: start; flex: none; }
 .sl-feed-post-top .sl-feed-post-meta .sl-feed-post-date { margin: 0; }
 .sl-feed-post-top .sl-feed-post-menu-toggle { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+
+/* Feed placeholders mirror a post header, body text and action row. */
+.sl-feed-skeleton .sl-feed-sk-head{display:flex;align-items:center;gap:10px}
+.sl-feed-skeleton .sl-feed-sk-head>i{display:block;width:38px;height:38px;flex:none;border-radius:50%;background:rgba(130,160,190,.17)}
+.sl-feed-skeleton .sl-feed-sk-head>div{display:grid;gap:6px;flex:1}
+.sl-feed-skeleton .sl-feed-sk-head span{height:9px;width:40%}
+.sl-feed-skeleton .sl-feed-sk-head span:nth-child(2){height:7px;width:25%}
+.sl-feed-skeleton>.sl-feed-sk-text{height:10px;width:86%}
+.sl-feed-skeleton>.sl-feed-sk-text:nth-child(3){height:10px;width:63%}
+.sl-feed-skeleton .sl-feed-sk-actions{display:flex;gap:14px}
+.sl-feed-skeleton .sl-feed-sk-actions span{height:8px;width:38px}
+html[data-sl-lite="on"] .sl-feed-skeleton,html[data-sl-performance="lite"] .sl-feed-skeleton{animation:none!important}

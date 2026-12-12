@@ -208,7 +208,9 @@
     });
     if (targetHint) targetHint.textContent = "Please select a target time.";
     say("Please select a target time.", true);
-    (targetHours?.value === "" ? targetHours : targetMinutes)?.focus();
+    const invalidTarget=targetHours?.value === "" ? targetHours : targetMinutes;
+    invalidTarget?.focus();
+    window.StudyLabDeviceFeedback?.errorFeedback(invalidTarget);
   }
 
   function updatePersonal() {
@@ -307,7 +309,7 @@
     emitTimerState();
   }
 
-  // Shared daily/weekly score calculation. Stable ties avoid a crown that
+  // Shared daily/weekly score calculation. Stable ties avoid a rank marker that
   // randomly jumps between accounts with the same number of seconds.
   function rankedRoomRows(period) {
     const daily = period === 'daily';
@@ -322,6 +324,26 @@
     })).sort((a, b) => b.score - a.score ||
       String(a.display_name || '').localeCompare(String(b.display_name || ''), 'en', {sensitivity:'base'}) ||
       String(a.user_id || '').localeCompare(String(b.user_id || '')));
+  }
+  // One decoration for attendance and the active leaderboard scope. It lives
+  // on the avatar itself, not inside the portrait which can be replaced async.
+  function updateMetalRank(avatar, position, score, period) {
+    const eligible = Number.isInteger(position) && position >= 1 && position <= 3 && Number(score) > 0;
+    avatar.classList.toggle('slr-metal-rank-avatar', eligible);
+    if (eligible) {
+      const metal = ['gold','silver','bronze'][position-1];
+      if (avatar.dataset.slrMedal !== metal) avatar.dataset.slrMedal = metal;
+      if (avatar.dataset.slrRank !== '#' + position) avatar.dataset.slrRank = '#' + position;
+      const title = period + ' rank #' + position + ' · ' + metal;
+      avatar.setAttribute('aria-label', title);
+      avatar.title = title;
+    } else {
+      delete avatar.dataset.slrMedal;
+      delete avatar.dataset.slrRank;
+      avatar.setAttribute('aria-label', 'Student profile icon');
+      avatar.removeAttribute('title');
+    }
+    return eligible;
   }
   function setLiveText(node, value) {
     const label = String(value ?? '');
@@ -351,7 +373,37 @@
   window.addEventListener("studylab:follow-error", event => {
     say(event.detail?.message || "Could not update following. Please retry.", true);
   });
+  // Loading placeholders contain no student data, rank or invented study time.
+  function showRoomSkeletons(host, kind) {
+    if (!host || host.querySelector('[data-sl-room-skeleton]')) return;
+    host.setAttribute('aria-busy','true');
+    const markup = kind === 'attendance'
+      ? '<article class="room-person-card sl-room-skeleton" data-sl-room-skeleton aria-hidden="true"><div class="sl-sk-head"><i class="sl-sk-avatar"></i><i class="sl-sk-line sl-sk-short"></i></div><i class="sl-sk-line"></i><i class="sl-sk-line sl-sk-short"></i><i class="sl-sk-line sl-sk-time"></i></article>'
+      : '<div class="room-rank sl-room-skeleton" data-sl-room-skeleton aria-hidden="true"><i class="sl-sk-avatar"></i><div class="sl-sk-copy"><i class="sl-sk-line"></i><i class="sl-sk-line sl-sk-short"></i></div><i class="sl-sk-line sl-sk-time"></i></div>';
+    host.innerHTML = markup.repeat(kind === 'attendance' ? 2 : 4);
+    const status = document.createElement('span');
+    status.className = 'sl-sk-screen-reader';
+    status.setAttribute('data-sl-room-skeleton','');
+    status.setAttribute('role','status');
+    status.textContent = kind === 'attendance' ? 'Loading live attendance' : 'Loading study rankings';
+    host.append(status);
+  }
+  function clearRoomSkeletons(host) {
+    if (!host) return;
+    host.querySelectorAll('[data-sl-room-skeleton]').forEach(node=>node.remove());
+    host.removeAttribute('aria-busy');
+  }
+  function illustrateRoomEmpty(node, kind, text) {
+    node.classList.add('sl-room-empty-illustrated');
+    if(!node.querySelector('svg')){
+      node.innerHTML=kind==='ranks'
+        ? '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 7h16v10a8 8 0 0 1-16 0zM16 10H9v5a8 8 0 0 0 8 8M32 10h7v5a8 8 0 0 1-8 8M24 25v10m-9 5h18m-15-5h12"/></svg><span></span>'
+        : '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 10h12q6 0 6 6v24q0-6-6-6H6zM42 10H30q-6 0-6 6v24q0-6 6-6h12zM12 18h6m-6 6h6m12-6h6m-6 6h6"/></svg><span></span>';
+    }
+    setLiveText(node.querySelector('span'),text);
+  }
   function renderPeople() {
+    clearRoomSkeletons(people);
     const active = rows.filter(r => heartbeatIsFresh(r) ||
       (r?.session_active && r?.session_presence_state === 'away'));
     setLiveText(activeCount, active.length);
@@ -369,7 +421,6 @@
     const today = dayKey(new Date()), boundary = startOfDay(today);
     const rankedToday = rankedRoomRows('daily');
     const dailyPositions = new Map(rankedToday.map((r, i) => [String(r.user_id), i + 1]));
-    const crownId = rankedToday[0]?.score > 0 ? String(rankedToday[0].user_id) : null;
     if (document.documentElement.hasAttribute('data-sl-phone')) {
       const position = dailyPositions.get(String(userId));
       dailyRank = rankedToday[position - 1]?.score > 0 ? position : null;
@@ -381,7 +432,7 @@
         empty.className = 'room-empty';
         people.replaceChildren(empty);
       }
-      setLiveText(empty, 'No one is studying right now. Be the first to start.');
+      illustrateRoomEmpty(empty,'attendance','No one is studying right now. Be the first to start.');
       return;
     }
     people.querySelector('.room-empty')?.remove();
@@ -432,24 +483,13 @@
         avatar.dataset.gender = gender;
       }
       window.StudyLabAvatar?.decorate(avatar,id);
-      const hasCrown = id === crownId;
-      avatar.classList.toggle('slr-crown-avatar', hasCrown);
-      if (hasCrown) {
-        const title = gender === 'female' ? 'Study Queen' : 'Study King';
-        const crown = gender === 'female' ? '♕' : '♛';
-        if (avatar.getAttribute('data-slr-crown') !== crown) avatar.setAttribute('data-slr-crown', crown);
-        avatar.setAttribute('aria-label', gender + ' profile icon, ' + title + ', daily rank #1');
-        avatar.title = title + ' · daily rank #1';
-      } else {
-        if (avatar.hasAttribute('data-slr-crown')) avatar.removeAttribute('data-slr-crown');
-        avatar.setAttribute('aria-label', gender + ' profile icon');
-        avatar.title = r.session_presence_state === 'away'
-          ? 'Away · timer continues to target' : 'Studying now';
-      }
       const number = dailyPositions.get(id);
+      const hasMetalRank = updateMetalRank(avatar, number, rankedToday[number-1]?.score, 'Daily');
+      if (!hasMetalRank) avatar.title = r.session_presence_state === 'away'
+        ? 'Away · timer continues to target' : 'Studying now';
       const badge = card.querySelector('.room-person-card-rank');
       setLiveText(badge, number ? '#' + number : '—');
-      badge.classList.toggle('is-daily-leader', hasCrown);
+      badge.toggleAttribute('data-slr-rank-replaced', hasMetalRank);
       badge.setAttribute('aria-label', number ? 'Daily rank number ' + number : 'No daily rank');
       setLiveText(card.querySelector('.room-person-status'),
         r.session_presence_state === 'away' ? 'Away' : 'Studying now');
@@ -469,9 +509,112 @@
       if (!visible.has(card.dataset.userId)) card.remove();
     }
   }
+  // Rank movement is tab-local and uses only the already-loaded leaderboard.
+  // Keep at most four snapshots, with separate daily/weekly and Island/Batch baselines.
+  const rankMovementSnapshots = new Map();
+  let lastMovementContext = '';
+  let boardVisible = true, lastRenderedScope = '';
+  // Preserve the last seen order while the rank panel is out of view. Data
+  // and timers keep refreshing normally; only presentation is deferred.
+  if (board && typeof window.IntersectionObserver === 'function') {
+    const observer = new IntersectionObserver(entries => {
+      const entry = entries[entries.length-1];
+      if (!entry) return;
+      const wasVisible = boardVisible;
+      boardVisible = entry.isIntersecting;
+      if (boardVisible && !wasVisible && client && lastFullSyncAt) renderBoard();
+    },{threshold:0});
+    observer.observe(board);
+    window.addEventListener('pagehide',event=>{if(!event.persisted)observer.disconnect();});
+    document.addEventListener('visibilitychange',()=>{
+      if (!document.hidden && boardVisible && client && lastFullSyncAt) renderBoard();
+    });
+  }
+  function rankMovement(ranked, ownBatch) {
+    const scope = (ownBatch ? 'batch' : 'island') + ':' + selectedBoard;
+    const period = selectedBoard === 'daily' ? dayKey(new Date()) : weekStart(new Date());
+    const context = scope + ':' + period + ':' + userId + (ownBatch ? ':' + batchYear : '');
+    const ready = !ownBatch || (batchOwner === userId && batchMembers !== null && Boolean(batchYear));
+    const previous = rankMovementSnapshots.get(scope);
+    const comparable = ready && previous?.context === context;
+    const positions = new Map();
+    const changes = new Map();
+    if (ready) {
+      ranked.forEach((r,i) => {
+        if (!(r.score > 0)) return;
+        const id = String(r.user_id), position = i+1;
+        positions.set(id,position);
+        if (comparable && previous.positions.has(id)) {
+          const delta = previous.positions.get(id) - position;
+          if (delta) changes.set(id,delta);
+        }
+      });
+      rankMovementSnapshots.set(scope,{context,positions});
+    }
+    const animate = comparable && lastMovementContext === context && changes.size > 0;
+    lastMovementContext = ready ? context : '';
+    return {changes,animate};
+  }
+  function setRankMovement(node, delta) {
+    const direction = delta > 0 ? 'up' : delta < 0 ? 'down' : 'steady';
+    const title = delta ? (delta > 0 ? 'Moved up ' : 'Moved down ') + Math.abs(delta) +
+      (Math.abs(delta) === 1 ? ' place' : ' places') + ' since last observed ranking'
+      : 'No observed rank movement';
+    setLiveText(node, delta ? (delta > 0 ? '↑' : '↓') + Math.abs(delta) : '–');
+    if (node.dataset.direction !== direction) node.dataset.direction = direction;
+    node.title = title;
+    node.setAttribute('aria-label',title);
+  }
+  // FLIP only a small number of visible, actually moved rows, never the
+  // full leaderboard. No animation on a tab change or reduced-motion setting.
+  function captureRankMotion(existing, movement) {
+    const previous = new Map();
+    if (!movement.animate || document.hidden ||
+        document.documentElement.dataset.slPerformance === 'lite' ||
+        document.documentElement.dataset.slLite === 'on' ||
+        typeof window.matchMedia !== 'function' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        typeof window.Element.prototype.animate !== 'function') return previous;
+    const bounds = board.getBoundingClientRect();
+    if (bounds.height <= 0 || bounds.bottom <= 0 || bounds.top >= window.innerHeight) return previous;
+    for (const id of movement.changes.keys()) {
+      const row = existing.get(id);
+      if (!row) continue;
+      const rect = row.getBoundingClientRect();
+      if (rect.bottom > Math.max(0,bounds.top) && rect.top < Math.min(window.innerHeight,bounds.bottom)) {
+        previous.set(row,rect.top);
+        if (previous.size >= 24) break;
+      }
+    }
+    return previous;
+  }
+  function playRankMotion(previous) {
+    const moves = [];
+    for (const [row,top] of previous) {
+      if (!row.isConnected) continue;
+      const offset = top - row.getBoundingClientRect().top;
+      if (Math.abs(offset) >= 1 && Math.abs(offset) <= 240) moves.push([row,offset]);
+    }
+    for (const [row,offset] of moves) row.animate(
+      [{transform:'translateY('+offset+'px)'},{transform:'translateY(0)'}],
+      {duration:180,easing:'ease-out'});
+  }
   function renderBoard() {
     const ownBatch=rankScope==='batch';
+    const scopeKey=rankScope+':'+selectedBoard+':'+userId+(ownBatch?':'+batchYear:'');
+    // A newly selected scope always renders. Same-scope offscreen refreshes
+    // retain the old DOM so re-entry can animate old positions to current ones.
+    if ((!boardVisible || document.hidden) && lastRenderedScope===scopeKey &&
+        board.querySelector('.room-rank[data-user-id]')) return;
+    if (ownBatch && batchLoading && batchMembers===null) {
+      showRoomSkeletons(board,'ranks');
+      if(batchStatus){batchStatus.hidden=false;setLiveText(batchStatus,batchMessage);}
+      return;
+    }
+    clearRoomSkeletons(board);
+    lastRenderedScope=scopeKey;
     const ranked = rankedRoomRows(selectedBoard).filter(r=>!ownBatch||(batchOwner===userId&&batchMembers?.has(String(r.user_id))));
+    const movement = rankMovement(ranked, ownBatch);
     if(batchStatus){batchStatus.hidden=!ownBatch;setLiveText(batchStatus,ownBatch?batchMessage:"");}
     if (!ranked.length) {
       let empty = board.querySelector('.room-empty');
@@ -480,11 +623,12 @@
         empty.className = 'room-empty';
         board.replaceChildren(empty);
       }
-      setLiveText(empty, ownBatch?(batchYear?'No students in your batch have Study Room records yet.':batchMessage||'Loading your batch rankings…'):'The leaderboard will appear as students study.');
+      illustrateRoomEmpty(empty, 'ranks', ownBatch?(batchYear?'No students in your batch have Study Room records yet.':batchMessage||'Loading your batch rankings…'):'The leaderboard will appear as students study.');
     } else {
       board.querySelector('.room-empty')?.remove();
       const existing = new Map([...board.querySelectorAll('.room-rank[data-user-id]')]
         .map(item => [item.dataset.userId, item]));
+      const previousMotion = captureRankMotion(existing, movement);
       const visible = new Set();
       ranked.forEach((r,i) => {
         const id = String(r.user_id);
@@ -495,7 +639,7 @@
           item.className = 'room-rank';
           item.dataset.userId = id;
           item.innerHTML = "<span class='room-rank-number'></span><div class='room-avatar'></div>" +
-            "<div class='room-rank-info'><strong></strong><span class='room-rank-subject'></span></div><span class='room-time'></span>";
+            "<div class='room-rank-info'><strong></strong><span class='room-rank-subject'></span></div><span class='slr-rank-movement' role='img'></span><span class='room-time'></span>";
         }
         item.dataset.plusRankPeriod=selectedBoard;
         const avatar = item.querySelector('.room-avatar');
@@ -506,12 +650,17 @@
           avatar.dataset.gender = gender;
         }
         window.StudyLabAvatar?.decorate(avatar,id);
-        setLiveText(item.querySelector('.room-rank-number'), i+1);
+        const number = item.querySelector('.room-rank-number');
+        const hasMetalRank = updateMetalRank(avatar, i+1, r.score,
+          (ownBatch ? 'Batch ' : 'Island ') + (selectedBoard === 'daily' ? 'daily' : 'weekly'));
+        setLiveText(number, i+1);
+        number.toggleAttribute('data-slr-rank-replaced', hasMetalRank);
         window.StudyLabProfileView?.bindTarget?.(item,id,r.display_name);
         const rankName = item.querySelector('.room-rank-info strong');
         setLiveText(rankName, r.display_name || 'Student');
         window.StudyLabNameMark?.decorate(rankName, id);
         setLiveText(item.querySelector('.room-rank-subject'), r.subject || '—');
+        setRankMovement(item.querySelector('.slr-rank-movement'), movement.changes.get(id) || 0);
         setLiveText(item.querySelector('.room-time'), compact(r.score));
         if (board.children[i] !== item) board.insertBefore(item, board.children[i] || null);
         window.StudyLabPlus?.decorateName?.(rankName,id);
@@ -519,6 +668,7 @@
       for (const item of [...board.querySelectorAll('.room-rank')]) {
         if (!visible.has(item.dataset.userId)) item.remove();
       }
+      playRankMotion(previousMotion);
     }
     dailyTab.classList.toggle('active', selectedBoard === 'daily');
     weeklyTab.classList.toggle('active', selectedBoard === 'weekly');
@@ -618,6 +768,7 @@
       window.StudyRoomSubjectPicker?.sync?.();
       if (window.StudyRoomSubjectPicker) window.StudyRoomSubjectPicker.focus();
       else subject.focus();
+      window.StudyLabDeviceFeedback?.errorFeedback(document.activeElement===document.body?subject:document.activeElement);
       return;
     }
 
@@ -729,6 +880,8 @@
       return;
     }
     try {
+      showRoomSkeletons(people,'attendance');
+      showRoomSkeletons(board,'ranks');
       const account = window.StudyLabAccount;
       if (!account?.ready) throw new Error('StudyLab account is unavailable. Reload the page and try again.');
       await account.ready;
@@ -746,6 +899,9 @@
       if (!isProfileComplete(profile)) {
         join.disabled = true; pause.disabled = true; leave.disabled = true;
         say('Complete your profile to enter the Study Room.', true);
+        clearRoomSkeletons(people);clearRoomSkeletons(board);
+        people.innerHTML='<p class="room-empty">Complete your profile to view live attendance.</p>';
+        board.innerHTML='<p class="room-empty">Complete your profile to view rankings.</p>';
         const resumeAfterProfileSave = event => {
           if (!isProfileComplete(event.detail)) return;
           window.removeEventListener('studylab-profile-updated', resumeAfterProfileSave);
@@ -771,6 +927,12 @@
         }
       });
       await loadRows();
+      let pullRefreshing=false;
+      window.StudyLabPullRefresh?.register('room',async()=>{
+        if(pullRefreshing)return;
+        pullRefreshing=true;
+        try{await loadRows();}finally{pullRefreshing=false;}
+      },target=>document.documentElement.hasAttribute('data-sl-phone')?['#leaderboardSection','#phone-attendance'].includes(location.hash):Boolean(target?.closest?.('#leaderboardSection,#peopleGrid')));
       startRoomPresenceLifecycle();
       // PR #108: heartbeat-safe Realtime. After the isolated SQL migration,
       // publish compact state-change events only (start, pause, away, end,
@@ -871,6 +1033,7 @@
       if (document.documentElement.hasAttribute('data-sl-phone')) notice.setAttribute('data-sl-phone-room-connected', '');
     } catch (e) {
       console.error(e);
+      clearRoomSkeletons(people);clearRoomSkeletons(board);
       say('Supabase connection failed: ' + e.message + '. Check the project URL/key, anonymous sign-in, and SQL setup.', true);
       liveLabel.textContent = 'Connection error';
       join.disabled = true; pause.disabled = true; leave.disabled = true;

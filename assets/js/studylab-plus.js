@@ -733,7 +733,7 @@ async function open(feature){
 const badgeQueue=new Set(),badgeCache=new Map(),styleRevisions=new Map();
 let badgeTimer=null,loadingBadges=false,badgeBlockedUntil=0,badgeViewer=null,authGeneration=0;
 const validId=id=>typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
-const publicSurface=".room-person-card,.room-rank,.study-chat-message,.sl-feed-post-identity,.sl-feed-comment-identity,.sl-feed-member,.sl-social-own-profile";
+const publicSurface=".room-person-card,.room-rank,.sl-xp-rank,.study-chat-message,.sl-feed-post-identity,.sl-feed-comment-identity,.sl-feed-member,.sl-social-own-profile";
 function invalidatePublicStyle(id){
  styleRevisions.set(id,(styleRevisions.get(id)||0)+1);
  const entry=badgeCache.get(id);

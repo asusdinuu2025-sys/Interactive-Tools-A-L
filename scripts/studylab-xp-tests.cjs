@@ -271,8 +271,8 @@ async function checkUI() {
           if(name==="studylab_xp_totals")return {data:{
             [ids.ada]:own, [ids.bee]:"44198928900233"
           }};
-          if(name==="studylab_xp_leaderboard")return {data:{
-            entries:[{user_id:ids.bee,name:"දිගු ශිෂ්‍ය නම",xp:"44198928900233",rank:"1"}],
+          if(name==="studylab_xp_leaderboard"||name==="studylab_own_batch_xp_leaderboard")return {data:{
+            entries:[{user_id:ids.bee,name:"දිගු ශිෂ්‍ය නම",xp:"44198928900233",rank:"1"},{user_id:ids.ada,name:"Fallback student",xp:own,rank:"2"}],
             own:{xp:own,rank:"2"}
           }};
           if(name==="studylab_milestone_celebrations_pending"){const level=legacyLevel??progression(own).level;return {data:{from_level:level>acknowledged?acknowledged:null,to_level:level>acknowledged?level:null,achievement_mask:earnedMask&~ackMask}};}
@@ -285,6 +285,12 @@ async function checkUI() {
         auth:{onAuthStateChange(){}}
       }
     };
+    w.eval(fs.readFileSync(path.resolve(__dirname,"../assets/js/studylab-avatar-icon.js"),"utf8"));
+    const avatarCalls=[];
+    w.StudyLabAvatar={decorate(node,id){
+      avatarCalls.push(id);node.dataset.slAvatarUser=id;
+      if(id===ids.bee){const photo=d.createElement("img");photo.className="sl-avatar-photo";photo.src="/test-avatar.webp";node.replaceChildren(photo);node.classList.add("sl-avatar-has-image");}
+    }};
     w.eval(fs.readFileSync(path.resolve(__dirname,"../assets/js/studylab-xp.js"),"utf8"));
     w.StudyLabXP.mountProgress(d.getElementById("progress"));
     await waitFor(()=>d.querySelector(".sl-xp-live-chip")?.textContent==="44.1t XP");
@@ -311,11 +317,32 @@ async function checkUI() {
     assert.match(d.querySelector(".sl-xp-rankings").textContent,/Includes Plus bonuses/);
     assert.match(d.querySelector(".sl-xp-rank").textContent,/44,198,928,900,233/);
     assert.equal(d.querySelector(".sl-xp-rank > .sl-room-level-emblem").dataset.level,"20");
+    const checkAvatars=()=>{
+      const rows=d.querySelectorAll(".sl-xp-rank");
+      assert.equal(rows.length,2);
+      assert.equal(rows[0].querySelector(".sl-xp-rank-avatar").dataset.slAvatarUser,ids.bee);
+      assert.ok(rows[0].querySelector(".sl-xp-rank-avatar > img.sl-avatar-photo"));
+      assert.equal(rows[1].querySelector(".sl-xp-rank-avatar").dataset.slAvatarUser,ids.ada);
+      assert.ok(rows[1].querySelector(".sl-xp-rank-avatar > svg[data-sl-avatar-icon]"));
+      assert.equal(rows[0].querySelector(".sl-xp-position").textContent,"#1");
+    };
+    checkAvatars();
+    w.dispatchEvent(new w.CustomEvent("studylab:rank-scope",{detail:{scope:"batch"}}));
+    await waitFor(()=>Boolean(d.querySelector(".sl-xp-rank")));
+    checkAvatars();
+    assert.ok(rpcCalls.some(r=>r.name==="studylab_own_batch_xp_leaderboard"));
+    w.dispatchEvent(new w.CustomEvent("studylab:rank-scope",{detail:{scope:"island"}}));
+    await waitFor(()=>Boolean(d.querySelector(".sl-xp-rank")));
     clickLabel("Study XP");
     clickLabel("This Week");
     await waitFor(()=>rpcCalls.some(r=>r.name==="studylab_xp_leaderboard" && r.args.p_metric==="study" && r.args.p_period==="week"));
     await waitFor(()=>Boolean(d.querySelector(".sl-xp-rank")));
     assert.equal(d.querySelector(".sl-xp-rank > .sl-room-level-emblem"),null);
+    checkAvatars();
+    w.dispatchEvent(new w.CustomEvent("studylab:rank-scope",{detail:{scope:"batch"}}));
+    await waitFor(()=>Boolean(d.querySelector(".sl-xp-rank")));
+    checkAvatars();
+    assert.ok(avatarCalls.includes(ids.bee)&&avatarCalls.includes(ids.ada));
     clickLabel("Study Time");
     assert.equal(d.getElementById("leaderboardList").hidden,false);
     await waitFor(()=>d.querySelector("#progress .sl-xp-level")?.textContent==="Lv.1");
