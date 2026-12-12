@@ -104,7 +104,15 @@ vm.runInNewContext(readFileSync("assets/js/studylab-avatar-icon.js","utf8"),{win
 const malePortrait=win.StudyLabAvatarIcon.markup("male");
 const femalePortrait=win.StudyLabAvatarIcon.markup("female");
 assert.notEqual(malePortrait,femalePortrait);
+for (const [gender, markup] of [["male", malePortrait], ["female", femalePortrait]]) {
+  const asset = markup.match(/<image href="([^"]+)"/)?.[1];
+  assert.equal(asset, `assets/img/profile-avatars/layered-paper-${gender}.webp`);
+  const bytes = readFileSync(asset);
+  assert.equal(bytes.toString("ascii", 0, 4), "RIFF");
+  assert.equal(bytes.toString("ascii", 8, 12), "WEBP");
+}
 assert.equal(win.StudyLabAvatarIcon.markup(undefined),win.StudyLabAvatarIcon.markup("neutral"));
+assert.doesNotMatch(win.StudyLabAvatarIcon.markup("neutral"), /<image\b/);
 vm.runInNewContext(actualSource,{
   window:win,document:doc,Image:MockImage,File:MockFile,URL:objectURL,
   Date,Promise,Map,WeakMap,Set,console,
