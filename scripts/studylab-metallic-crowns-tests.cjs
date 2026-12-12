@@ -63,5 +63,7 @@ test("Approved metallic text styles contain no crown artwork or visible badge",(
  assert.doesNotMatch(css,/metallic-crowns\.svg|content:attr\(data-slr-crown\)/);
  assert.match(read("assets/css/studylab-plus.css"),/not\(\.slr-metal-rank-avatar\)::after/);
  assert.match(css,/pointer-events:none/);
+ assert.match(css,/text-shadow:none!important;filter:none!important/);
+ assert.match(css,/\.room-rank-number\[data-slr-rank-replaced\]\s*\{\s*display:none!important/);
  assert.equal(fs.existsSync("assets/images/study-room/metallic-crowns.svg"),false);
 });
