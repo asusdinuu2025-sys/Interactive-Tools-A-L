@@ -11,6 +11,16 @@
 
   let deferredPrompt = null;
   let markingPromise = null;
+  let installedHere = false;
+  let installBusy = false;
+  const storageKey = "studylab-pwa-promotion-v1";
+  let localState = {};
+  try { localState = JSON.parse(localStorage.getItem(storageKey) || "{}") || {}; } catch (_) {}
+  if (typeof localState !== "object" || Array.isArray(localState)) localState = {};
+  function remember(values) {
+    localState = { ...localState, ...values };
+    try { localStorage.setItem(storageKey, JSON.stringify(localState)); } catch (_) {}
+  }
 
   function isStandalone() {
     return window.matchMedia("(display-mode: standalone)").matches ||
@@ -21,6 +31,9 @@
 
   function getPlatform() {
     const value = String(navigator.userAgentData?.platform || navigator.platform || "").toLowerCase();
+    const ua = navigator.userAgent || "";
+    if (/iPhone|iPad|iPod/i.test(ua) || (value.includes("mac") && navigator.maxTouchPoints > 1)) return "iOS";
+    if (/Android/i.test(ua)) return "Android";
     if (value.includes("win")) return "Windows";
     if (value.includes("android")) return "Android";
     if (/iphone|ipad|ipod/.test(value)) return "iOS";
@@ -94,6 +107,7 @@
     }
 
     if (dialog && typeof dialog.showModal === "function") {
+      if (dialog.open) return;
       dialogText.textContent = intro;
       dialogSteps.replaceChildren();
       steps.forEach(step => {
@@ -107,34 +121,54 @@
     }
   }
 
-  button.addEventListener("click", async function () {
+  async function requestInstall() {
+    if (installBusy || installedHere || isStandalone()) return;
     if (!deferredPrompt) {
       showInstallHelp();
       return;
     }
     const promptEvent = deferredPrompt;
     deferredPrompt = null;
+    delete button.dataset.nativePrompt;
+    installBusy = true;
     try {
+      // Invoke directly in the user's click handler, before any await.
       await promptEvent.prompt();
-      await promptEvent.userChoice;
+      const choice = await promptEvent.userChoice;
+      if (choice?.outcome === "accepted") {
+        // The appinstalled event is the confirmed installation signal.
+        // Avoid promoting again while the browser finishes installing.
+        remember({ dismissedAt: Date.now() });
+      }
     } catch (error) {
       console.warn("StudyLab PWA install prompt:", error);
-      showInstallHelp();
+      if (!installedHere) showInstallHelp();
+    } finally {
+      installBusy = false;
     }
-  });
+  }
+  button.addEventListener("click", requestInstall);
 
   window.addEventListener("beforeinstallprompt", function (event) {
     event.preventDefault();
     deferredPrompt = event;
+    // A new browser installation offer can indicate a previous uninstall.
+    installedHere = false;
+    if (localState.installed) remember({ installed: false });
     button.dataset.nativePrompt = "available";
   });
 
   window.addEventListener("appinstalled", function () {
+    installedHere = true;
+    deferredPrompt = null;
+    remember({ installed: true });
     markInstalled();
     hideInstallButton();
   });
 
   if (isStandalone()) {
+    installedHere = true;
+    remember({ installed: true });
     hideInstallButton();
     markInstalled();
   }
@@ -145,6 +179,185 @@
       if (event.target === dialog) dialog.close();
     });
   }
+
+
+  // A non-modal Home-only promotion. Reuses the original installation button,
+  // browser event and platform-specific help; never triggers installation by itself.
+  function mountPromotion() {
+    if (window.top !== window || !/^\/(?:index(?:\.html)?)?\/?$/i.test(location.pathname) || isStandalone()) return;
+    const DAY = 86400000;
+    const defaults = { enabled: true, delay_seconds: 15, cooldown_days: 7, audience: "all" };
+    let settings = defaults;
+    let entered = false, enteredAt = 0, shown = false, stopped = false;
+    let box = null, observer = null, timer = 0, checking = false, queued = false;
+    let activeSession = false, sampledAt = 0, sampledUser = "";
+    let account = window.StudyLabAccount;
+
+    function hide() { if (box) box.hidden = true; }
+    function stop() {
+      stopped = true; hide(); clearTimeout(timer); observer?.disconnect();
+      document.removeEventListener("visibilitychange", schedule);
+      window.removeEventListener("hashchange", schedule);
+      window.removeEventListener("studylab:layout-change", schedule);
+      window.removeEventListener("studylab-home-entered", enter);
+      window.removeEventListener("beforeinstallprompt", schedule);
+      window.removeEventListener("appinstalled", stop);
+    }
+    function schedule() {
+      if (stopped || !entered) return;
+      if (queued) return;
+      queued = true;
+      queueMicrotask(() => { queued = false; void evaluate(); });
+    }
+    function eligiblePlatform() {
+      // On Chromium, no event may mean the app is already installed or the
+      // browser has chosen not to offer installation. Do not guess.
+      return !!deferredPrompt || getPlatform() === "iOS" ||
+        (getPlatform() === "macOS" && getBrowser() === "Safari");
+    }
+    function visible(selector) {
+      return Array.from(document.querySelectorAll(selector)).some(el =>
+        !el.hidden && el.getClientRects().length > 0 &&
+        getComputedStyle(el).visibility !== "hidden");
+    }
+    function safeHome() {
+      const root = document.documentElement;
+      if (document.hidden || window.StudyLabBanned ||
+          root.dataset.slPhoneMounting !== undefined ||
+          root.dataset.slPhoneAwayMini !== undefined) return false;
+      const gateway = document.getElementById("studylab-auth-gateway");
+      if (gateway && !gateway.hidden) return false;
+      if (root.dataset.slPhone && root.dataset.slPhoneView !== "home") return false;
+      if (location.hash && !["#home", "#overview"].includes(location.hash)) return false;
+      if (visible('dialog[open],.slpopup-toast,.sl-pv-dialog:not([hidden]),.sl-plus-dialog:not([hidden]),[aria-modal="true"],.sl-mini-timer-panel:not([hidden]),.sl-phone-away-mini:not([hidden])')) return false;
+      if (document.activeElement?.matches("input,textarea,select,[contenteditable=true]")) return false;
+      return true;
+    }
+    function audienceAllowed(user) {
+      const guest = !user || user.is_anonymous === true;
+      return settings.audience === "all" ||
+        (settings.audience === "guest" && guest) ||
+        (settings.audience === "registered" && !guest);
+    }
+    function cooldownActive() {
+      if (!Number.isFinite(localState.dismissedAt)) return false;
+      return settings.cooldown_days === 0 ||
+        Date.now() - localState.dismissedAt < settings.cooldown_days * DAY;
+    }
+    function dismiss() {
+      remember({ dismissedAt: Date.now() });
+      stop();
+    }
+    function mountBox() {
+      const node = document.createElement("aside");
+      node.className = "sl-pwa-promotion";
+      node.hidden = true;
+      node.setAttribute("aria-label", "Install StudyLab");
+      const title = document.createElement("strong");
+      title.textContent = "Install StudyLab";
+      const logo = document.createElement("img");
+      logo.src = "/assets/icon/studylab-192.png";
+      logo.alt = "";
+      logo.width = 44; logo.height = 44;
+      const heading = document.createElement("div");
+      heading.className = "sl-pwa-promotion-heading";
+      const text = document.createElement("div");
+      const subtitle = document.createElement("span");
+      subtitle.textContent = "Your study space, one tap away.";
+      text.append(title, subtitle);
+      const close = document.createElement("button");
+      close.type = "button"; close.className = "sl-pwa-promotion-close";
+      close.textContent = "×"; close.setAttribute("aria-label", "Dismiss installation suggestion");
+      close.addEventListener("click", dismiss);
+      heading.append(logo, text, close);
+      const message = document.createElement("p");
+      message.textContent = "Quick access, full-screen studying and automatic updates. No app store needed.";
+      const install = document.createElement("button");
+      install.type = "button"; install.className = "sl-pwa-promotion-install";
+      install.textContent = "Download StudyLab";
+      install.addEventListener("click", () => {
+        remember({ dismissedAt: Date.now() });
+        stop();
+        // Keep the browser's trusted click activation for the native prompt.
+        void requestInstall();
+      });
+      const later = document.createElement("button");
+      later.type = "button"; later.className = "sl-pwa-promotion-later";
+      later.textContent = "Maybe later";
+      later.addEventListener("click", dismiss);
+      node.append(heading, message, install, later);
+      document.body.append(node);
+      return node;
+    }
+    async function evaluate() {
+      if (stopped || !entered || checking) return;
+      if (installedHere || isStandalone()) { stop(); return; }
+      const user = account?.getUser?.();
+      if (!settings.enabled || !audienceAllowed(user) || cooldownActive() ||
+          (localState.installed && !deferredPrompt) || !eligiblePlatform() || !safeHome()) {
+        hide(); return;
+      }
+      const wait = settings.delay_seconds * 1000 - (Date.now() - enteredAt);
+      if (wait > 0) { clearTimeout(timer); timer = setTimeout(schedule, wait); return; }
+      if (user?.id && !user.is_anonymous) {
+        // Reuse the existing session state source, with at most one read per
+        // minute. No promotion if we cannot establish that the timer is idle.
+        if (sampledUser !== user.id || Date.now() - sampledAt >= 60000) {
+          checking = true; hide();
+          const uid = user.id;
+          try {
+            const result = await account.client.from("study_room_live")
+              .select("session_active").eq("user_id", uid).maybeSingle();
+            activeSession = !!result.error || !!result.data?.session_active;
+          } catch (_) { activeSession = true; }
+          finally { checking = false; sampledUser = uid; sampledAt = Date.now(); }
+          schedule(); return;
+        }
+        if (activeSession) { hide(); return; }
+      }
+      if (!box) box = mountBox();
+      if (!safeHome()) { hide(); return; }
+      if (!shown) { shown = true; box.hidden = false; }
+      else if (box.hidden) box.hidden = false;
+    }
+    async function enter() {
+      if (entered || stopped) return;
+      if (window.StudyLabBanned || !account?.getUser?.()?.id ||
+          (document.getElementById("studylab-auth-gateway") && !document.getElementById("studylab-auth-gateway").hidden)) return;
+      entered = true; enteredAt = Date.now();
+      // Existing deployments keep the safe defaults until the optional
+      // admin settings migration is installed.
+      try {
+        const result = await account.client.rpc("studylab_pwa_promotion_settings");
+        if (!result.error && result.data && typeof result.data.enabled === "boolean") {
+          const s = result.data;
+          settings = {
+            enabled: s.enabled,
+            delay_seconds: [5,15,30,60].includes(s.delay_seconds) ? s.delay_seconds : 15,
+            cooldown_days: [0,1,3,7].includes(s.cooldown_days) ? s.cooldown_days : 7,
+            audience: ["all","guest","registered"].includes(s.audience) ? s.audience : "all"
+          };
+        }
+      } catch (_) {}
+      if (stopped) return;
+      if (!settings.enabled || cooldownActive()) { stop(); return; }
+      observer = new MutationObserver(records => {
+        if (records.some(r => !box || (r.target !== box && !box.contains(r.target)))) schedule();
+      });
+      observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","open","aria-modal"]});
+      observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-sl-phone","data-sl-phone-view","data-sl-phone-mounting","data-sl-phone-away-mini"]});
+      schedule();
+    }
+    window.addEventListener("studylab-home-entered", enter);
+    window.addEventListener("beforeinstallprompt", schedule);
+    window.addEventListener("appinstalled", stop);
+    window.addEventListener("hashchange", schedule);
+    window.addEventListener("studylab:layout-change", schedule);
+    document.addEventListener("visibilitychange", schedule);
+    window.addEventListener("pagehide", stop, {once:true});
+    Promise.resolve(account?.startup).then(() => Promise.resolve(window.StudyLabBanGuardReady)).then(enter).catch(() => {});
+  }
+  mountPromotion();
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
