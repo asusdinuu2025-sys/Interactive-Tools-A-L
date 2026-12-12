@@ -548,9 +548,11 @@
     node.textContent=next;
     if(animate){
       const direction=Number(next.replaceAll(',',''))>=Number(old.replaceAll(',',''))?1:-1;
-      const effect=node.animate([{opacity:.55,translate:'0 '+(direction*4)+'px'},{opacity:1,translate:'0 0'}],
-        {duration:220,easing:'cubic-bezier(.22,1,.36,1)'});
-      metricAnimations.set(node,effect);
+      try{
+        const effect=node.animate([{opacity:.55,translate:'0 '+(direction*4)+'px'},{opacity:1,translate:'0 0'}],
+          {duration:220,easing:'cubic-bezier(.22,1,.36,1)'});
+        metricAnimations.set(node,effect);
+      }catch(_){} // Unsupported animation syntax must never hide the real value.
     }
   }
 
@@ -613,7 +615,8 @@
     if(!dialog)return;
     dialog.style.removeProperty('--sl-profile-x');dialog.style.removeProperty('--sl-profile-y');
     if(!motion()||!source?.isConnected||!source.getClientRects().length)return;
-    const a=source.getBoundingClientRect(),b=dialog.getBoundingClientRect();
+    const origin=source.querySelector?.('.room-avatar,.sl-avatar-photo,.sl-pv-avatar,.sl-feed-member-avatar')||source;
+    const a=origin.getBoundingClientRect(),b=dialog.getBoundingClientRect();
     if(!a.width||!b.width)return;
     const clamp=v=>Math.max(-28,Math.min(28,v));
     dialog.style.setProperty('--sl-profile-x',clamp(a.left+a.width/2-b.left-b.width/2)+'px');

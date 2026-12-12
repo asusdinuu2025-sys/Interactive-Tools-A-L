@@ -1519,3 +1519,16 @@ html:not([data-sl-lite="on"],[data-sl-performance="lite"]) #studyHeaderSearchPan
 @media(prefers-reduced-motion:reduce){
   #studyHeaderSearchPanel{scale:1!important;transition:none!important}
 }
+
+/* The existing desktop/tablet rail remains in place, with only a rim highlight. */
+@supports(backdrop-filter:blur(1px)){
+  html:not([data-sl-phone],[data-sl-lite="on"],[data-sl-performance="lite"],[data-sl-reduce-transparency]) .sl-home-sidebar{
+    backdrop-filter:blur(18px) saturate(132%);-webkit-backdrop-filter:blur(18px) saturate(132%);
+  }
+}
+html[data-sl-scroll-edge]:not([data-sl-phone],[data-sl-reduce-transparency]) #home-top.site-header{
+  box-shadow:0 12px 20px -12px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+html[data-sl-reduce-transparency] .profile-dialog{
+  background:var(--sl-fluid-surface)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}

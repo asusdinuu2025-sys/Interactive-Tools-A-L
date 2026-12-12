@@ -937,7 +937,7 @@
       else followAction.append(element("p","sl-pv-status","Follow is temporarily unavailable."));
     }
     view.hidden=false;
-    window.StudyLabFluidUI?.profileOrigin(dialog,lastFocus);
+    window.StudyLabFluidUI?.profileOrigin(dialog,options.source||lastFocus);
     if(own&&plusEntry)void window.StudyLabPlus?.sync(plusEntry);
     document.body.classList.add("sl-profile-view-open");
     requestAnimationFrame(()=>{if(serial===viewSequence&&!view.hidden&&avatarCropOverlay.hidden) dismiss.focus();});
@@ -1236,13 +1236,13 @@
       const activate=event=>{
         if(!entry.id||event.defaultPrevented||ignored(event))return;
         if(event.type==="click"&&window.getSelection?.()?.toString())return;
-        void open({userId:entry.id}).then(opened=>{if(!opened)window.StudyLabAuthGateway?.open();}).catch(()=>{});
+        void open({userId:entry.id,source:node}).then(opened=>{if(!opened)window.StudyLabAuthGateway?.open();}).catch(()=>{});
       };
       node.addEventListener("click",activate);
       node.addEventListener("keydown",event=>{
         if(!entry.keyboard||event.target!==node||!entry.id||!["Enter"," "].includes(event.key)||event.repeat)return;
         event.preventDefault(); // Keyboard activation is handled once here.
-        void open({userId:entry.id}).then(opened=>{if(!opened)window.StudyLabAuthGateway?.open();}).catch(()=>{});
+        void open({userId:entry.id,source:node}).then(opened=>{if(!opened)window.StudyLabAuthGateway?.open();}).catch(()=>{});
       });
     }
     entry.id=id;

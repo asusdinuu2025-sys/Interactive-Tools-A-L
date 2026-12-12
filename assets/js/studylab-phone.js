@@ -1154,7 +1154,7 @@
       if (previousRoute !== current && ['study-ai', 'study-chat'].includes(current)) {
         utilityReturn.set(current, previousRoute || (current === 'study-chat' ? 'phone-more' : 'home-overview'));
       }
-      if(previousRoute!==undefined&&previousRoute!==current)homeScroll?.save(previousRoute,window.scrollY);
+      if(previousRoute!==undefined&&previousRoute!==current)homeScroll?.save(previousRoute||'home-overview',window.scrollY);
       const social = current === 'study-social' || current === 'social';
       const pane = social ? 'social' : current.startsWith('phone-room:') ? 'room' : current === 'phone-more' ? 'more'
         : current === 'learn' || learnView?.matches(current) || learnIds.has(current) || byId(current)?.dataset.slPhonePane === 'library'
@@ -1190,7 +1190,7 @@
       previousPane = pane;
       previousRoute = current;
       if(routeChanged)requestAnimationFrame(()=>{
-        if(previousRoute===current)window.scrollTo(0,homeScroll?.get(current)||0);
+        if(previousRoute===current)window.scrollTo(0,homeScroll?.get(current||'home-overview')||0);
       });
       window.StudyLabFluidUI?.syncSegments();
       window.StudyLabPhoneSocial?.(social);

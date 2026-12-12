@@ -1121,11 +1121,18 @@ body.study-room-page[data-room-doodles="off"] .slr-room-name-watermark{
 html[data-sl-reduce-transparency] body.study-room-page[data-room-theme] .room-page :is(
   .room-hero,.room-panel,.room-stat,.room-person-card,.room-person,.room-rank,.room-session,.room-goal,
   .room-notice,.slr-toolbar,.slr-focus-card,.slr-badge,.slr-achievements,.slr-achievement-summary
-),html[data-sl-reduce-transparency] body.study-room-page[data-room-theme] :is(.room-dashboard-controls .room-mode-control,.room-appearance-menu,.sl-room-nav){
-  background:var(--room-panel-bg,var(--room-page-bg,#19243a))!important;
+),html[data-sl-reduce-transparency] body.study-room-page[data-room-theme] :is(.room-dashboard-controls .room-mode-control,.room-appearance-trigger,.room-doodles-toggle,.room-appearance-menu,.sl-room-nav){
+  background:var(--room-menu-bg,var(--room-page-bg,#19243a))!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
 body.study-room-page .room-tabs[data-sl-fluid-pill] > .room-tab[aria-pressed="true"],
 body.study-room-page .room-mode-control[data-sl-fluid-pill] > .room-mode-option[aria-pressed="true"]{
   background:transparent!important;
+}
+
+/* Real timer and achievement progress retain their actual widths. */
+@media(prefers-reduced-motion:no-preference) and (forced-colors:none){
+  html:not([data-sl-lite="on"],[data-sl-performance="lite"]) body.study-room-page :is(#goalProgressBar,.slr-focus-track > span,.slr-achievement-track > span){
+    transition:width 260ms var(--sl-fluid-ease)!important;
+  }
 }

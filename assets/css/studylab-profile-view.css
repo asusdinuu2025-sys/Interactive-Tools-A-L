@@ -252,7 +252,7 @@ html[data-theme="light"] .sl-pv-confirm-delete{color:#9b364a;background:rgba(236
      out; no timeout postpones closing and no click is intercepted. */
   @supports(transition-behavior:allow-discrete){
     html:not([data-sl-lite="on"],[data-sl-performance="lite"]) #slProfileViewer{
-      opacity:1;transition:opacity 160ms ease,display 160ms allow-discrete;
+      opacity:1;animation:none!important;transition:opacity 160ms ease,display 160ms allow-discrete;
     }
     html:not([data-sl-lite="on"],[data-sl-performance="lite"]) #slProfileViewer[hidden]{
       opacity:0;pointer-events:none!important;
@@ -266,3 +266,8 @@ html[data-sl-reduce-transparency] .sl-pv-dialog{
   background:var(--sl-fluid-surface,#18243a)!important;color:var(--sl-fluid-ink,#eaf2ff);
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
 }
+
+html[data-sl-reduce-transparency] .sl-pv-backdrop{
+  background:rgba(4,12,24,.76)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+}
+html[data-theme="light"][data-sl-reduce-transparency] .sl-pv-backdrop{background:rgba(24,52,83,.43)!important}

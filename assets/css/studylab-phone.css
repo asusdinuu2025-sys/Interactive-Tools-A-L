@@ -1833,3 +1833,11 @@ html[data-sl-phone][data-sl-reduce-transparency] :is(.sl-phone-nav,.sl-phone-hea
     transition:width 260ms var(--sl-fluid-ease)!important;
   }
 }
+
+html[data-sl-phone][data-sl-scroll-edge]:not([data-sl-reduce-transparency]) body .site-header.sl-phone-header,
+html[data-sl-phone][data-sl-scroll-edge]:not([data-sl-reduce-transparency]) body .sl-phone-header{
+  box-shadow:0 10px 16px -10px rgba(0,0,0,.37)!important;
+}
+html[data-theme="light"][data-sl-phone][data-sl-scroll-edge]:not([data-sl-reduce-transparency]) body .sl-phone-header{
+  box-shadow:0 10px 16px -10px rgba(53,78,117,.28)!important;
+}
