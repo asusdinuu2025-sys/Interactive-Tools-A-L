@@ -257,6 +257,7 @@
           refreshing = false;
         }
       };
+      window.StudyLabPullRefresh?.register('home',refresh,()=>document.documentElement.dataset.slPhoneView==='home'||(!document.documentElement.hasAttribute('data-sl-phone')&&!document.querySelector('.sl-feed-panel:not([hidden]) .sl-feed-stream:focus-within')));
       await refresh();
       try {
         client.channel("home-study-room-leaderboard")
