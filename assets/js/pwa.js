@@ -155,6 +155,8 @@
     // A new browser installation offer can indicate a previous uninstall.
     installedHere = false;
     if (localState.installed) remember({ installed: false });
+    button.hidden = false;
+    button.removeAttribute("aria-hidden");
     button.dataset.nativePrompt = "available";
   });
 
@@ -188,7 +190,7 @@
     const DAY = 86400000;
     const defaults = { enabled: true, delay_seconds: 15, cooldown_days: 7, audience: "all" };
     let settings = defaults;
-    let entered = false, enteredAt = 0, shown = false, stopped = false;
+    let entered = false, configured = false, enteredAt = 0, shown = false, stopped = false;
     let box = null, observer = null, timer = 0, checking = false, queued = false;
     let activeSession = false, sampledAt = 0, sampledUser = "";
     let account = window.StudyLabAccount;
@@ -197,6 +199,8 @@
     function stop() {
       stopped = true; hide(); clearTimeout(timer); observer?.disconnect();
       document.removeEventListener("visibilitychange", schedule);
+      document.removeEventListener("focusin", schedule);
+      document.removeEventListener("focusout", schedule);
       window.removeEventListener("hashchange", schedule);
       window.removeEventListener("studylab:layout-change", schedule);
       window.removeEventListener("studylab-home-entered", enter);
@@ -204,7 +208,7 @@
       window.removeEventListener("appinstalled", stop);
     }
     function schedule() {
-      if (stopped || !entered) return;
+      if (stopped || !entered || !configured) return;
       if (queued) return;
       queued = true;
       queueMicrotask(() => { queued = false; void evaluate(); });
@@ -290,7 +294,7 @@
       return node;
     }
     async function evaluate() {
-      if (stopped || !entered || checking) return;
+      if (stopped || !entered || !configured || checking) return;
       if (installedHere || isStandalone()) { stop(); return; }
       const user = account?.getUser?.();
       if (!settings.enabled || !audienceAllowed(user) || cooldownActive() ||
@@ -313,7 +317,7 @@
           finally { checking = false; sampledUser = uid; sampledAt = Date.now(); }
           schedule(); return;
         }
-        if (activeSession) { hide(); return; }
+        if (activeSession) { hide(); clearTimeout(timer); timer = setTimeout(schedule, 60000); return; }
       }
       if (!box) box = mountBox();
       if (!safeHome()) { hide(); return; }
@@ -340,6 +344,7 @@
         }
       } catch (_) {}
       if (stopped) return;
+      configured = true;
       if (!settings.enabled || cooldownActive()) { stop(); return; }
       observer = new MutationObserver(records => {
         if (records.some(r => !box || (r.target !== box && !box.contains(r.target)))) schedule();
@@ -354,6 +359,8 @@
     window.addEventListener("hashchange", schedule);
     window.addEventListener("studylab:layout-change", schedule);
     document.addEventListener("visibilitychange", schedule);
+    document.addEventListener("focusin", schedule);
+    document.addEventListener("focusout", schedule);
     window.addEventListener("pagehide", stop, {once:true});
     Promise.resolve(account?.startup).then(() => Promise.resolve(window.StudyLabBanGuardReady)).then(enter).catch(() => {});
   }
