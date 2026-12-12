@@ -441,7 +441,10 @@
     avatarToggle.hidden=true;
     avatarToggle.setAttribute("aria-expanded","false");
     avatarToggle.setAttribute("aria-controls","slPvAvatarEditor");
-    avatarWrap.append(avatarNode,avatarToggle);
+    const zoomPhoto=button("sl-pv-zoom-photo","","View profile picture");
+    zoomPhoto.setAttribute("data-sl-zoom-photo","");
+    zoomPhoto.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4M8 10.5h5m-2.5-2.5v5"/></svg>';
+    avatarWrap.append(avatarNode,avatarToggle,zoomPhoto);
     identity.append(avatarWrap,titleWrap);
 
     // Profile picture editing lives ONLY in this View Profile card.
