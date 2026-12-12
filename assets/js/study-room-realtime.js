@@ -455,6 +455,7 @@
       badge.setAttribute('aria-label', number ? 'Daily rank number ' + number : 'No daily rank');
       setLiveText(card.querySelector('.room-person-status'),
         r.session_presence_state === 'away' ? 'Away' : 'Studying now');
+      window.StudyLabProfileView?.bindTarget?.(card,id,r.display_name,{keyboard:false});
       const liveName = card.querySelector('.room-person-card-name');
       setLiveText(liveName, r.display_name || 'Student');
       liveName.setAttribute('aria-label','View profile of '+(r.display_name||'Student'));
@@ -508,6 +509,7 @@
         }
         window.StudyLabAvatar?.decorate(avatar,id);
         setLiveText(item.querySelector('.room-rank-number'), i+1);
+        window.StudyLabProfileView?.bindTarget?.(item,id,r.display_name);
         const rankName = item.querySelector('.room-rank-info strong');
         setLiveText(rankName, r.display_name || 'Student');
         window.StudyLabNameMark?.decorate(rankName, id);
