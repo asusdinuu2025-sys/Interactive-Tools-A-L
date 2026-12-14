@@ -538,20 +538,33 @@
     const previous = rankMovementSnapshots.get(scope);
     const comparable = ready && previous?.context === context;
     const positions = new Map();
-    const changes = new Map();
     if (ready) {
       ranked.forEach((r,i) => {
         if (!(r.score > 0)) return;
-        const id = String(r.user_id), position = i+1;
-        positions.set(id,position);
-        if (comparable && previous.positions.has(id)) {
-          const delta = previous.positions.get(id) - position;
-          if (delta) changes.set(id,delta);
-        }
+        positions.set(String(r.user_id),i+1);
       });
-      rankMovementSnapshots.set(scope,{context,positions});
+    }
+
+    // renderBoard() also runs for harmless UI repaints (the 10-second clock
+    // refresh, tab focus and visibility changes). Do not erase a real movement
+    // just because the same positions were rendered again.
+    const samePositions = comparable && positions.size === previous.positions.size &&
+      [...positions].every(([id,position]) => previous.positions.get(id) === position);
+    if (samePositions) {
+      lastMovementContext = context;
+      return {changes:previous.changes || new Map(),animate:false};
+    }
+
+    const changes = new Map();
+    if (comparable) {
+      for (const [id,position] of positions) {
+        if (!previous.positions.has(id)) continue;
+        const delta = previous.positions.get(id) - position;
+        if (delta) changes.set(id,delta);
+      }
     }
     const animate = comparable && lastMovementContext === context && changes.size > 0;
+    if (ready) rankMovementSnapshots.set(scope,{context,positions,changes});
     lastMovementContext = ready ? context : '';
     return {changes,animate};
   }
