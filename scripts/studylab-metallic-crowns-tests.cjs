@@ -70,9 +70,12 @@ for(const phone of [false,true]) test("Top three metallic numbers follow daily, 
  assert.equal(movement("a").textContent,"↓3");
  assert.equal(movement("b").textContent,"↑1");
  assert.match(movement("b").getAttribute("aria-label"),/Moved up 1 place/);
- // A fresh unchanged observation clears the movement; no rank data writes.
+ // Ordinary UI repaint and an unchanged fresh observation must not erase
+ // the last observed movement. It remains until that user's position changes.
+ d.getElementById("dailyBoardTab").click();
+ assert.deepEqual(directions(["a","b","c","d","e"]),["down","up","up","up","steady"]);
  w.dispatchEvent(new w.Event("online"));await pause();
- assert.deepEqual(directions(["a","b","c","d","e"]),["steady","steady","steady","steady","steady"]);
+ assert.deepEqual(directions(["a","b","c","d","e"]),["down","up","up","up","steady"]);
  d.getElementById("weeklyBoardTab").click();
  assert.deepEqual(directions(["a","b","c","d"]),["steady","steady","steady","steady"],"daily movement never leaks into weekly");
  d.getElementById("batchBoardTab").click();await pause();
