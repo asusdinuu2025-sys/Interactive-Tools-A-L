@@ -513,6 +513,40 @@
   // Keep at most four snapshots, with separate daily/weekly and Island/Batch baselines.
   const rankMovementSnapshots = new Map();
   let lastMovementContext = '';
+  let movementStorageOwner = null;
+  function restoreRankMovement() {
+    if (!userId || movementStorageOwner === userId) return;
+    movementStorageOwner = userId;
+    rankMovementSnapshots.clear();
+    lastMovementContext = '';
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('studylab:rank-movement:v1:' + userId) || 'null');
+      if (!Array.isArray(saved)) return;
+      for (const item of saved.slice(-4)) {
+        if (!item || typeof item.scope !== 'string' || typeof item.context !== 'string' ||
+            !Array.isArray(item.positions) || !Array.isArray(item.changes)) continue;
+        rankMovementSnapshots.set(item.scope, {
+          context: item.context,
+          positions: new Map(item.positions),
+          changes: new Map(item.changes)
+        });
+      }
+    } catch (_) {
+      rankMovementSnapshots.clear();
+    }
+  }
+  function saveRankMovement() {
+    if (!userId) return;
+    try {
+      const saved = [...rankMovementSnapshots].slice(-4).map(([scope, snapshot]) => ({
+        scope,
+        context: snapshot.context,
+        positions: [...snapshot.positions],
+        changes: [...(snapshot.changes || new Map())]
+      }));
+      sessionStorage.setItem('studylab:rank-movement:v1:' + userId, JSON.stringify(saved));
+    } catch (_) {}
+  }
   let boardVisible = true, lastRenderedScope = '';
   // Preserve the last seen order while the rank panel is out of view. Data
   // and timers keep refreshing normally; only presentation is deferred.
@@ -531,6 +565,7 @@
     });
   }
   function rankMovement(ranked, ownBatch) {
+    restoreRankMovement();
     const scope = (ownBatch ? 'batch' : 'island') + ':' + selectedBoard;
     const period = selectedBoard === 'daily' ? dayKey(new Date()) : weekStart(new Date());
     const context = scope + ':' + period + ':' + userId + (ownBatch ? ':' + batchYear : '');
@@ -564,7 +599,12 @@
       }
     }
     const animate = comparable && lastMovementContext === context && changes.size > 0;
-    if (ready) rankMovementSnapshots.set(scope,{context,positions,changes});
+    if (ready) {
+      rankMovementSnapshots.delete(scope);
+      rankMovementSnapshots.set(scope,{context,positions,changes});
+      while (rankMovementSnapshots.size > 4) rankMovementSnapshots.delete(rankMovementSnapshots.keys().next().value);
+      saveRankMovement();
+    }
     lastMovementContext = ready ? context : '';
     return {changes,animate};
   }

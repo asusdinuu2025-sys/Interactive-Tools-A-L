@@ -15,7 +15,7 @@ begin
    else 0 end),0)
  into coverage,practice from jsonb_array_elements(units) u
  where not coalesce((u->>'extra')::boolean,false) or jsonb_array_length(studylab_preparation.catalog(p_subject))=0;
- -- Study activity has a 35% weight and remains capped at three study days in the rolling week.
+ -- Study activity has a 40% weight and remains capped at three study days in the rolling week.
  study_score:=least(100,100*days::numeric/3);
  return jsonb_build_object('subject',p_subject,'configured',n>0,'custom',jsonb_array_length(studylab_preparation.catalog(p_subject))=0,
  'units',units,'revision',coalesce(plan.revision,0),'minutes',round(mins,1),'days',days,
