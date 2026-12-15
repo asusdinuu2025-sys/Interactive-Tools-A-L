@@ -188,6 +188,10 @@ html:not([data-sl-phone],[data-sl-tablet]) [data-performance-toggle] { display:n
 }
 html:is([data-sl-phone],[data-sl-tablet]) [data-performance-toggle] { white-space:nowrap; }
 html:is([data-sl-phone],[data-sl-tablet]) [data-performance-toggle][aria-pressed="true"] { color:var(--accent-cyan); border-color:color-mix(in srgb,var(--accent-cyan) 48%,var(--card-border)); }
+@media (orientation:landscape) {
+  html[data-sl-tablet]:not([data-sl-phone]) #home-top [data-performance-toggle] .theme-toggle-label { display:none; }
+  html[data-sl-tablet]:not([data-sl-phone]) #home-top [data-performance-toggle] { justify-content:center; min-width:42px; padding-inline:12px; }
+}
 html[data-sl-performance="lite"] :is(.theme-toggle,.sl-phone-row):active { transition-duration:.01ms !important; }
 
 /* ---------- Hero ---------- */

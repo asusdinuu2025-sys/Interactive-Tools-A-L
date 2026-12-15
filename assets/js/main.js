@@ -83,7 +83,8 @@
     if (saved === "lite" || saved === "normal") performancePreference = saved;
   } catch (_) {}
   const compactLayout = () => root.hasAttribute("data-sl-phone") || root.hasAttribute("data-sl-tablet");
-  let lite = performancePreference ? performancePreference === "lite" : compactLayout();
+  const defaultLiteForLayout = () => compactLayout() && (performancePreference ? performancePreference === "lite" : true);
+  let lite = defaultLiteForLayout();
   let lightStyle = null;
   let feedbackTimer = 0;
   function updatePerformanceToggle(){
@@ -93,7 +94,10 @@
     button.setAttribute("aria-pressed",String(lite));
     button.setAttribute("aria-label",label+". Click to "+(lite?"use full effects":"reduce animation effects")+".");
     button.title=label+" · reduce visual effects on touch layouts";
-    button.innerHTML='<span class="sl-performance-icon" aria-hidden="true"><svg class="sl-performance-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-5.7.2-10.4 1.7-13.1 4.4-2.2 2.3-2.4 5.4-.5 7.2 1.9 1.8 5 1.4 7.3-.8C16.5 12 18.7 8.5 20 4Z"/><path d="M4 20c2.9-4.4 6.5-7.8 10.8-10.4"/><path d="m7.2 15-.3 2.3M10.7 12l.2 2.3M14 9.3l1.8.2M3 7h3M2 11h2.5"/></svg></span><span class="theme-toggle-label">'+label+"</span>";
+    const icon=lite
+      ? '<svg class="sl-performance-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-9 0-16 3.5-16 10a6 6 0 0 0 6 6c6.5 0 10-7 10-16Z"/><path d="M5 19c3-4 7-7 12-10"/><path d="m8.5 14.5 3 .5M12 11.5l3 .4M15.2 8.8l2 .2"/></svg>'
+      : '<svg class="sl-performance-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15 9 12a22 22 0 0 1 2-4 13 13 0 0 1 11-6c0 3-1 7.5-6 11a22 22 0 0 1-4 2Z"/><path d="M9 12H4s.5-3 2-4c1.5-1 5 0 5 0M12 15v5s3-.5 4-2c1-1.5 0-5 0-5"/><path d="M6 16c-1.5 1-2 4-2 4s3-.5 4-2a2 2 0 0 0-2-2Z"/><circle cx="15.5" cy="8.5" r="1.4"/></svg>';
+    button.innerHTML='<span class="sl-performance-icon" aria-hidden="true">'+icon+'</span><span class="theme-toggle-label">'+label+"</span>";
   }
   function showPerformanceFeedback(){
     document.getElementById("slPerformanceModeMessage")?.remove();
@@ -119,8 +123,9 @@
     feedbackTimer=window.setTimeout(()=>bubble.remove(),1500);
   }
   function applyPerformanceMode(enabled,persist=false){
-    lite=Boolean(enabled);
-    if(persist){
+    const compact=compactLayout();
+    lite=compact&&Boolean(enabled);
+    if(persist&&compact){
       performancePreference=lite?"lite":"normal";
       try{localStorage.setItem(PERF_KEY,performancePreference);}catch(_){}
     }
@@ -141,7 +146,7 @@
   applyPerformanceMode(lite);
   window.StudyLabPerformanceMode={isLite:()=>lite,setLite:value=>applyPerformanceMode(value,true)};
   window.addEventListener("studylab:layout-change",()=>{
-    if(!performancePreference)applyPerformanceMode(compactLayout());
+    applyPerformanceMode(defaultLiteForLayout());
   });
   const themeButton=document.querySelector("[data-theme-toggle]");
   if(themeButton&&!document.querySelector("[data-performance-toggle]")){
