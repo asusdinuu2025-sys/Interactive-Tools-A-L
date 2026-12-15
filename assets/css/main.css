@@ -156,6 +156,12 @@ img, svg {
   transform: translateY(0);
 }
 
+html:not([data-sl-phone],[data-sl-tablet]) [data-performance-toggle] { display:none !important; }
+.sl-performance-toggle .sl-performance-icon { font-size:1rem; line-height:1; }
+html:is([data-sl-phone],[data-sl-tablet]) [data-performance-toggle] { white-space:nowrap; }
+html:is([data-sl-phone],[data-sl-tablet]) [data-performance-toggle][aria-pressed="true"] { color:var(--accent-cyan); border-color:color-mix(in srgb,var(--accent-cyan) 48%,var(--card-border)); }
+html[data-sl-performance="lite"] :is(.theme-toggle,.sl-phone-row):active { transition-duration:.01ms !important; }
+
 /* ---------- Hero ---------- */
 .hero {
   text-align: center;

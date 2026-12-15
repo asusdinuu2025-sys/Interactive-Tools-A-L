@@ -70,23 +70,64 @@
     updateToggle();
   }
 
-  // Optional lightweight mode for slow devices. Default styling is untouched.
-  // A visitor can enable it with ?performance=lite or disable with
-  // ?performance=normal. The choice persists in this browser.
+  // Touch layouts default to lighter motion; an explicit saved choice or
+  // performance query overrides that default and persists in this browser.
   const PERF_KEY = "studylab-performance-mode";
   const requestedPerf = new URLSearchParams(window.location.search).get("performance");
   try {
     if (requestedPerf === "lite" || requestedPerf === "normal") localStorage.setItem(PERF_KEY, requestedPerf);
   } catch (_) {}
-  let lite = false;
-  try { lite = localStorage.getItem(PERF_KEY) === "lite"; } catch (_) {}
-  // Never alter the approved appearance without an explicit opt-in.
-  if (lite) {
-    root.dataset.slPerformance = "lite";
-    const lightStyle = document.createElement("style");
-    lightStyle.id = "sl-lite-performance-rules";
-    lightStyle.textContent = 'html[data-sl-performance="lite"] *,html[data-sl-performance="lite"] *::before,html[data-sl-performance="lite"] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}html[data-sl-performance="lite"] .sl-home-sidebar,html[data-sl-performance="lite"] .sl-home-section,html[data-sl-performance="lite"] .room-panel,html[data-sl-performance="lite"] .slr-theme-illustrations{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
-    document.head.appendChild(lightStyle);
+  let performancePreference = null;
+  try {
+    const saved = localStorage.getItem(PERF_KEY);
+    if (saved === "lite" || saved === "normal") performancePreference = saved;
+  } catch (_) {}
+  const compactLayout = () => root.hasAttribute("data-sl-phone") || root.hasAttribute("data-sl-tablet");
+  let lite = performancePreference ? performancePreference === "lite" : compactLayout();
+  let lightStyle = null;
+  function updatePerformanceToggle(){
+    const button=document.querySelector("[data-performance-toggle]");
+    if(!button)return;
+    const label=lite?"Lite mode on":"Lite mode off";
+    button.setAttribute("aria-pressed",String(lite));
+    button.setAttribute("aria-label",label+". Click to "+(lite?"use full effects":"reduce animation effects")+".");
+    button.title=label+" · reduce visual effects on touch layouts";
+    button.innerHTML='<span class="sl-performance-icon" aria-hidden="true">'+(lite?"✦":"✧")+'</span><span class="theme-toggle-label">'+label+"</span>";
+  }
+  function applyPerformanceMode(enabled,persist=false){
+    lite=Boolean(enabled);
+    if(persist){
+      performancePreference=lite?"lite":"normal";
+      try{localStorage.setItem(PERF_KEY,performancePreference);}catch(_){}
+    }
+    if(lite){
+      root.dataset.slPerformance="lite";
+      if(!lightStyle){
+        lightStyle=document.createElement("style");
+        lightStyle.id="sl-lite-performance-rules";
+        lightStyle.textContent='html[data-sl-performance="lite"] *,html[data-sl-performance="lite"] *::before,html[data-sl-performance="lite"] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}html[data-sl-performance="lite"] .sl-home-sidebar,html[data-sl-performance="lite"] .sl-home-section,html[data-sl-performance="lite"] .room-panel,html[data-sl-performance="lite"] .slr-theme-illustrations{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
+        document.head.appendChild(lightStyle);
+      }
+    }else{
+      delete root.dataset.slPerformance;
+      lightStyle?.remove();lightStyle=null;
+    }
+    updatePerformanceToggle();
+  }
+  applyPerformanceMode(lite);
+  window.StudyLabPerformanceMode={isLite:()=>lite,setLite:value=>applyPerformanceMode(value,true)};
+  window.addEventListener("studylab:layout-change",()=>{
+    if(!performancePreference)applyPerformanceMode(compactLayout());
+  });
+  const themeButton=document.querySelector("[data-theme-toggle]");
+  if(themeButton&&!document.querySelector("[data-performance-toggle]")){
+    const performanceButton=document.createElement("button");
+    performanceButton.type="button";
+    performanceButton.className=themeButton.className+" sl-performance-toggle";
+    performanceButton.dataset.performanceToggle="";
+    themeButton.insertAdjacentElement("afterend",performanceButton);
+    performanceButton.addEventListener("click",()=>applyPerformanceMode(!lite,true));
+    updatePerformanceToggle();
   }
 
   // Animate deliberate appearance changes only, never initial paint/navigation.

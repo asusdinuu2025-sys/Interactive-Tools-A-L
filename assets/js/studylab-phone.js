@@ -871,7 +871,7 @@
       advertise.classList.add('sl-phone-row');
       membership.append(advertise);
     }
-    for (const selector of ['[data-theme-toggle]', '#installStudyLabButton', '#profileButton']) {
+    for (const selector of ['[data-theme-toggle]', '[data-performance-toggle]', '#installStudyLabButton', '#profileButton']) {
       find(selector, headerActions)?.classList.add('sl-phone-header-control');
     }
     if (root.dataset.slPhonePreview) settings.append(iconLink('exit', 'Exit phone preview', '?view=default', 'sl-phone-row'));
