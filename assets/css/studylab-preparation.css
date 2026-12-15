@@ -241,6 +241,22 @@ html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-panel .sl-prep-compact-entrie
   padding-inline-start: 8px;
 }
 
+/* Keep the subject balance summary grouped with its three subject bars on tablets. */
+@container sl-preparation (min-width: 42rem) {
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+
+  html[data-sl-tablet]:not([data-sl-phone]) .sl-prep-overview-stats {
+    display: block;
+    min-width: 0;
+    margin-block: 16px;
+  }
+}
+
 html:is([data-sl-phone],[data-sl-tablet]) .sl-prep-panel :is(.sl-prep-button, .sl-prep-compact-toggle, .room-field) {
   min-height: 44px !important;
 }
@@ -307,20 +323,6 @@ html:is([data-sl-phone],[data-sl-tablet]) .sl-prep-panel input.sl-prep-circle[ty
     scroll-margin-top: 24px;
   }
 
-  @container sl-preparation (min-width: 42rem) {
-    .sl-prep-overview {
-      display: grid;
-      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-      gap: 16px;
-      align-items: start;
-    }
-
-    .sl-prep-overview-stats {
-      display: block;
-      min-width: 0;
-      margin-block: 16px;
-    }
-  }
 }
 
 /* The seventh mobile tab stays reachable even on narrow 320 px screens. */
