@@ -1920,3 +1920,27 @@ html[data-theme=light] .sl-guardian-notice{background:#edf5fc;color:#19334d;bord
 :is(html[data-theme="light"], body.study-room-page[data-room-mode="light"]) .study-chat-list .study-chat-message:not(.own) :is(.study-chat-message-menu-wrap,.sl-plus-inline-badge,.sl-name-mark) {
   flex-shrink: 0 !important;
 }
+
+/* Keep sender names readable and unclipped in both room themes. */
+.study-chat-message .study-chat-message-author {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible !important;
+}
+.study-chat-message .study-chat-message-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible !important;
+}
+.study-chat-message .study-chat-message-name-text {
+  display: block !important;
+  min-width: 0;
+  max-width: 100%;
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+  text-shadow: none !important;
+}
