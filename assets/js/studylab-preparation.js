@@ -4,7 +4,7 @@
 const d=document,w=window,account=()=>w.StudyLabAccount;
 const isPhone=()=>d.documentElement.hasAttribute("data-sl-phone");
 const eligible=()=>isPhone()||["desktop","laptop","tablet"].includes(d.documentElement.dataset.slLayout);
-const labels=["Syllabus coverage","Revision freshness","Past-paper practice","Recent study activity","Subject tasks"],weights=[40,25,20,10,5],colors=["#67a9f7","#42c9a5","#b39af2"];
+const labels=["Syllabus coverage","Past-paper practice","Study time","Subject tasks"],weights=[40,20,35,5],colors=["#67a9f7","#42c9a5","#b39af2"];
 const name=s=>s==="Information & Communication Technology (ICT)"?"ICT":s==="Combined Mathematics"?"Combined Maths":s;
 const E=(tag,cls,txt)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n;};
 const B=(txt,fn)=>{const b=E("button","sl-prep-button",txt);b.type="button";b.addEventListener("click",fn);return b;};
@@ -84,7 +84,7 @@ function mount(progress){
  // Public, non-personal feature illustration. No account preparation RPC for Free.
  function lockedView(){
   const catalogue=w.StudyLabPreparationCatalog||{};
-  return {stream:"Physical Science",subjects:["Combined Mathematics","Physics","Chemistry"].map((subject,i)=>({subject,configured:true,custom:false,score:[70,52,34][i],minutes:0,tasks_done:0,tasks_total:0,components:[0,0,0,0,0],units:(isPhone()?(catalogue[subject]||[]).slice(0,2):(catalogue[subject]||[])).map((u,k)=>({...u,done:false,subtopics:i===1&&k===0?[{title:"Example subtopic",done:false}]:[],questions:i===1&&k===0?[{title:"Example past-paper question",done:false}]:[]}))}))};
+  return {stream:"Physical Science",subjects:["Combined Mathematics","Physics","Chemistry"].map((subject,i)=>({subject,configured:true,custom:false,score:[70,52,34][i],minutes:0,tasks_done:0,tasks_total:0,components:[0,0,0,0],units:(isPhone()?(catalogue[subject]||[]).slice(0,2):(catalogue[subject]||[])).map((u,k)=>({...u,done:false,subtopics:i===1&&k===0?[{title:"Example subtopic",done:false}]:[],questions:i===1&&k===0?[{title:"Example past-paper question",done:false}]:[]}))}))};
  }
  function render(){
   if(!eligible()){panel.hidden=true;if(nav)nav.hidden=true;panel.replaceChildren();return;}
@@ -148,7 +148,7 @@ function mount(progress){
   if(!s.subject){detail.append(E("p","sl-prep-muted","Choose this subject above to begin."));content.append(detail);return;}
   detail.append(E("h3","",name(s.subject)),E("p","sl-prep-muted",locked?"Personal study time and tasks are locked.":"Confirmed study time (last 7 days): "+s.minutes+" min · Completed subject tasks: "+s.tasks_done+" / "+s.tasks_total));
   if(s.configured){
-   const components=E("div","sl-prep-factors");s.components.forEach((v,i)=>{const row=E("div","sl-prep-factor"),track=E("div","sl-prep-track"),fill=E("i");fill.style.width=(locked?[65,48,36,58,42][i]:v)+"%";fill.style.background=colors[activeIndex];track.append(fill);row.append(E("span","",labels[i]+" · "+weights[i]+"%"),E("strong","",locked?"—":v+"%"),track);components.append(row);});detail.append(components);
+   const components=E("div","sl-prep-factors");s.components.forEach((v,i)=>{const row=E("div","sl-prep-factor"),track=E("div","sl-prep-track"),fill=E("i");fill.style.width=(locked?[65,36,58,42][i]:v)+"%";fill.style.background=colors[activeIndex];track.append(fill);row.append(E("span","",labels[i]+" · "+weights[i]+"%"),E("strong","",locked?"—":v+"%"),track);components.append(row);});detail.append(components);
   }
   detail.append(E("h3","","Syllabus lessons"),E("p","sl-prep-muted",s.custom?"Personal lesson plan; not a verified official curriculum.":"Numbered learning units with Sinhala titles and English translations. Check the course guide for your exam year. Base lessons have equal weights. Additional personal topics are tracked separately."));
   const lessonList=E("div","sl-prep-lesson-list sl-prep-compact-list");
@@ -224,7 +224,7 @@ function mount(progress){
   }
   detail.append(lessonList);
   const add=E("input","room-field");add.placeholder="New custom topic (Sinhala / English)";add.maxLength=180;add.setAttribute("aria-label","New custom topic");add.addEventListener("input",()=>dirty=true);const addRow=E("div","sl-prep-entry sl-prep-add-topic");addRow.append(add,B("+ Add topic",()=>{if(add.value.trim())change(s,-1,"lesson_add",null,null,add.value.trim());}));detail.append(addRow);
-  content.append(detail,E("p","sl-prep-muted","Private Plus tracking. Self-reported checklist completion is not mastery or a grade prediction. Revision and practice freshness fade over 30 days. Recent study activity is capped, with no hours target or streak requirement. Custom names may not match existing timer records."));
+  content.append(detail,E("p","sl-prep-muted","Private Plus tracking. Self-reported checklist completion is not mastery or a grade prediction. Past-paper practice freshness fades over 30 days. Study time is capped, with no hours target or streak requirement. Custom names may not match existing timer records."));
  }
  function editName(parent,value,save,cancel=null,focus=true){
   if(parent.querySelector(":scope > .sl-prep-inline-edit"))return;
