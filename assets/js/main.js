@@ -85,6 +85,7 @@
   const compactLayout = () => root.hasAttribute("data-sl-phone") || root.hasAttribute("data-sl-tablet");
   let lite = performancePreference ? performancePreference === "lite" : compactLayout();
   let lightStyle = null;
+  let feedbackTimer = 0;
   function updatePerformanceToggle(){
     const button=document.querySelector("[data-performance-toggle]");
     if(!button)return;
@@ -92,7 +93,30 @@
     button.setAttribute("aria-pressed",String(lite));
     button.setAttribute("aria-label",label+". Click to "+(lite?"use full effects":"reduce animation effects")+".");
     button.title=label+" · reduce visual effects on touch layouts";
-    button.innerHTML='<span class="sl-performance-icon" aria-hidden="true">'+(lite?"✦":"✧")+'</span><span class="theme-toggle-label">'+label+"</span>";
+    button.innerHTML='<span class="sl-performance-icon" aria-hidden="true"><svg class="sl-performance-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-5.7.2-10.4 1.7-13.1 4.4-2.2 2.3-2.4 5.4-.5 7.2 1.9 1.8 5 1.4 7.3-.8C16.5 12 18.7 8.5 20 4Z"/><path d="M4 20c2.9-4.4 6.5-7.8 10.8-10.4"/><path d="m7.2 15-.3 2.3M10.7 12l.2 2.3M14 9.3l1.8.2M3 7h3M2 11h2.5"/></svg></span><span class="theme-toggle-label">'+label+"</span>";
+  }
+  function showPerformanceFeedback(){
+    document.getElementById("slPerformanceModeMessage")?.remove();
+    window.clearTimeout(feedbackTimer);
+    const bubble=document.createElement("div");
+    bubble.id="slPerformanceModeMessage";
+    bubble.className="sl-performance-feedback";
+    bubble.setAttribute("role","status");
+    bubble.setAttribute("aria-live","polite");
+    bubble.setAttribute("aria-atomic","true");
+    bubble.textContent=lite?"Lite mode on":"Lite mode off";
+    const button=document.querySelector("[data-performance-toggle]");
+    if(button){
+      const rect=button.getBoundingClientRect();
+      const bubbleWidth=Math.min(190,Math.max(0,window.innerWidth-24));
+      const minCenter=12+bubbleWidth/2;
+      const maxCenter=window.innerWidth-12-bubbleWidth/2;
+      const center=Math.max(minCenter,Math.min(maxCenter,rect.left+rect.width/2));
+      bubble.style.left=Math.round(center)+"px";
+      bubble.style.top=Math.round(Math.min(rect.bottom+8,window.innerHeight-42))+"px";
+    }
+    document.body.appendChild(bubble);
+    feedbackTimer=window.setTimeout(()=>bubble.remove(),1500);
   }
   function applyPerformanceMode(enabled,persist=false){
     lite=Boolean(enabled);
@@ -126,7 +150,10 @@
     performanceButton.className=themeButton.className+" sl-performance-toggle";
     performanceButton.dataset.performanceToggle="";
     themeButton.insertAdjacentElement("afterend",performanceButton);
-    performanceButton.addEventListener("click",()=>applyPerformanceMode(!lite,true));
+    performanceButton.addEventListener("click",()=>{
+      applyPerformanceMode(!lite,true);
+      showPerformanceFeedback();
+    });
     updatePerformanceToggle();
   }
 
