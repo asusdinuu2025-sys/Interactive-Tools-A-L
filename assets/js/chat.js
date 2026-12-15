@@ -238,6 +238,9 @@
   let unreadCount = 0;
   const muteButton=root.querySelector("[data-chat-mute]");
   let notificationState={enabled:true,seen:0}, notificationUser="", toastQueue=[],toastTimers=new Map(),previewPending=new Map(),previewTimer=0,previewEpoch=0,previewBusy=false;
+  let chatSoundContext=null;
+  function playChatNotification(){if(!notificationState.enabled||document.hidden||isOpen)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!chatSoundContext||chatSoundContext.state==="closed")chatSoundContext=new Audio();const ctx=chatSoundContext;if(ctx.state!=="running")return;const oscillator=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;oscillator.type="sine";oscillator.frequency.value=740;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.16,now+.018);gain.gain.exponentialRampToValueAtTime(.0001,now+.18);oscillator.connect(gain);gain.connect(ctx.destination);oscillator.start(now);oscillator.stop(now+.19);oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};}catch(_){/* Audio is optional and never interrupts chat. */}}
+  root.addEventListener("pointerdown",()=>{try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!chatSoundContext||chatSoundContext.state==="closed")chatSoundContext=new Audio();if(chatSoundContext.state==="suspended")void chatSoundContext.resume().catch(()=>{});}catch(_){}} ,{once:true});
   const toastHost=document.createElement("div");toastHost.className="sl-chat-toasts";toastHost.setAttribute("aria-label","Chat notifications");document.body.append(toastHost);
   const notifyKey=()=>"studylab-chat-notifications-v2:"+notificationUser;
   function saveNotifications(){if(notificationUser)try{localStorage.setItem(notifyKey(),JSON.stringify(notificationState));}catch(_){}}
@@ -286,7 +289,7 @@
     }catch(_){/* A missing or interrupted approval check never exposes unchecked text. */}
     finally{previewBusy=false;schedulePreview(1000);}
   }
-  function notifyIncoming(row){if(!notificationState.enabled||row.user_id===userId||window.StudyLabAccount?.getUser?.()?.id!==notificationUser)return;if(isOpen&&!document.hidden){markChatSeen();return;}setUnread(unreadCount+1);if(canPreview()&&previewPending.size<20){previewPending.set(row.id,Date.now()+15000);schedulePreview();}}
+  function notifyIncoming(row){if(!notificationState.enabled||row.user_id===userId||window.StudyLabAccount?.getUser?.()?.id!==notificationUser)return;if(isOpen&&!document.hidden){markChatSeen();return;}playChatNotification();setUnread(unreadCount+1);if(canPreview()&&previewPending.size<20){previewPending.set(row.id,Date.now()+15000);schedulePreview();}}
   paintMute();
   muteButton?.addEventListener("click",()=>{if(!notificationUser)return;notificationState.enabled=!notificationState.enabled;markChatSeen();paintMute();});
   window.addEventListener("storage",e=>{if(notificationUser&&e.key===notifyKey()){readNotificationState();clearToasts();reconcileUnread([...messagesById.values()]);}});
