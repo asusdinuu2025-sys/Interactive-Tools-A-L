@@ -190,7 +190,10 @@ html:is([data-sl-phone],[data-sl-tablet]) [data-performance-toggle] { white-spac
 html:is([data-sl-phone],[data-sl-tablet]) [data-performance-toggle][aria-pressed="true"] { color:var(--accent-cyan); border-color:color-mix(in srgb,var(--accent-cyan) 48%,var(--card-border)); }
 @media (orientation:landscape) {
   html[data-sl-tablet]:not([data-sl-phone]) #home-top [data-performance-toggle] .theme-toggle-label { display:none; }
-  html[data-sl-tablet]:not([data-sl-phone]) #home-top [data-performance-toggle] { justify-content:center; min-width:42px; padding-inline:12px; }
+  html[data-sl-tablet]:not([data-sl-phone]) #home-top [data-performance-toggle] { justify-content:center; width:48px; min-width:48px; min-height:48px; padding:10px; }
+  html[data-sl-tablet]:not([data-sl-phone]) #home-top [data-performance-toggle] .sl-performance-icon { width:26px; height:26px; color:var(--accent-cyan); }
+  html[data-sl-tablet]:not([data-sl-phone]) #home-top [data-performance-toggle][aria-pressed="false"] .sl-performance-icon { color:var(--accent-purple); }
+  html[data-sl-tablet]:not([data-sl-phone]) #home-top [data-performance-toggle] .sl-performance-svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:2.1; }
 }
 html[data-sl-performance="lite"] :is(.theme-toggle,.sl-phone-row):active { transition-duration:.01ms !important; }
 
