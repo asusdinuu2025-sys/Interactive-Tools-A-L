@@ -241,6 +241,31 @@
   let chatSoundContext=null;
   function playChatNotification(){if(!notificationState.enabled||document.hidden||isOpen)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!chatSoundContext||chatSoundContext.state==="closed")chatSoundContext=new Audio();const ctx=chatSoundContext;if(ctx.state!=="running")return;const oscillator=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;oscillator.type="sine";oscillator.frequency.value=740;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.16,now+.018);gain.gain.exponentialRampToValueAtTime(.0001,now+.18);oscillator.connect(gain);gain.connect(ctx.destination);oscillator.start(now);oscillator.stop(now+.19);oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};}catch(_){/* Audio is optional and never interrupts chat. */}}
   root.addEventListener("pointerdown",()=>{try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!chatSoundContext||chatSoundContext.state==="closed")chatSoundContext=new Audio();if(chatSoundContext.state==="suspended")void chatSoundContext.resume().catch(()=>{});}catch(_){}} ,{once:true});
+  let chatImageViewer=null,chatViewerItems=[],chatViewerIndex=0;
+  function ensureChatImageViewer(){
+    if(chatImageViewer)return chatImageViewer;
+    const dialog=document.createElement("dialog");dialog.className="sl-chat-image-viewer";dialog.setAttribute("aria-label","Chat image viewer");
+    const frame=document.createElement("div");frame.className="sl-chat-image-viewer-frame";
+    const image=document.createElement("img");image.className="sl-chat-image-viewer-image";image.alt="";
+    const caption=document.createElement("p");caption.className="sl-chat-image-viewer-caption";
+    const close=document.createElement("button");close.type="button";close.className="sl-chat-image-viewer-close";close.setAttribute("aria-label","Close image viewer");close.textContent="×";close.addEventListener("click",()=>dialog.close());
+    const previous=document.createElement("button");previous.type="button";previous.className="sl-chat-image-viewer-nav is-previous";previous.setAttribute("aria-label","Previous image");previous.textContent="‹";previous.addEventListener("click",()=>showChatImage(chatViewerIndex-1));
+    const next=document.createElement("button");next.type="button";next.className="sl-chat-image-viewer-nav is-next";next.setAttribute("aria-label","Next image");next.textContent="›";next.addEventListener("click",()=>showChatImage(chatViewerIndex+1));
+    frame.append(image,previous,next,close,caption);dialog.append(frame);dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
+    dialog.addEventListener("keydown",event=>{if(event.key==="ArrowLeft"&&chatViewerItems.length>1){event.preventDefault();showChatImage(chatViewerIndex-1);}if(event.key==="ArrowRight"&&chatViewerItems.length>1){event.preventDefault();showChatImage(chatViewerIndex+1);}});
+    dialog.addEventListener("close",()=>{image.removeAttribute("src");image.alt="";chatViewerItems=[];});
+    document.body.append(dialog);chatImageViewer=dialog;return dialog;
+  }
+  function showChatImage(index){
+    if(!chatViewerItems.length)return;
+    chatViewerIndex=(index+chatViewerItems.length)%chatViewerItems.length;
+    const dialog=ensureChatImageViewer(),image=dialog.querySelector(".sl-chat-image-viewer-image"),caption=dialog.querySelector(".sl-chat-image-viewer-caption");
+    const item=chatViewerItems[chatViewerIndex];image.src=item.src;image.alt=item.alt||"Study chat image";
+    caption.textContent=chatViewerItems.length>1?(chatViewerIndex+1)+" of "+chatViewerItems.length:"";
+    dialog.querySelector(".is-previous").hidden=chatViewerItems.length<2;
+    dialog.querySelector(".is-next").hidden=chatViewerItems.length<2;
+    if(!dialog.open){if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");}
+  }
   const toastHost=document.createElement("div");toastHost.className="sl-chat-toasts";toastHost.setAttribute("aria-label","Chat notifications");document.body.append(toastHost);
   const notifyKey=()=>"studylab-chat-notifications-v2:"+notificationUser;
   function saveNotifications(){if(notificationUser)try{localStorage.setItem(notifyKey(),JSON.stringify(notificationState));}catch(_){}}
@@ -463,7 +488,7 @@
   function linkifyMessage(textValue) {
     const fragment=document.createDocumentFragment();
     const raw=String(textValue||"");
-    const pattern=/(?:https?:\/\/|www\.)[^\s<>"']+|(?:\+?\d[\d().\s-]{7,}\d)/gi;
+    const pattern=/(?:https?:\/\/|www\.)[^\s<>"']+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?(?:[/?#][^\s<>"']*)?|(?:\+?\d[\d().\s-]{7,}\d)/gi;
     let pos=0;
     for(const match of raw.matchAll(pattern)){
       const index=match.index;
@@ -472,14 +497,15 @@
       const matched=match[0];
       let candidate=matched;
       let suffix="";
-      if(/^(?:https?:\/\/|www\.)/i.test(candidate)){
+      if(/^(?:https?:\/\/|www\.)/i.test(candidate)||/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}/i.test(candidate)){
         candidate=candidate.replace(/[.,;!?]+$/g,m=>{suffix=m+suffix;return "";});
         if(candidate.endsWith(")") &&
           (candidate.match(/\(/g)||[]).length < (candidate.match(/\)/g)||[]).length){
           candidate=candidate.slice(0,-1);suffix=")"+suffix;
         }
+        if(raw[index-1]==="@"){fragment.append(document.createTextNode(candidate));if(suffix)fragment.append(document.createTextNode(suffix));pos=index+matched.length;continue;}
         try {
-          const parsed=new URL(candidate.startsWith("www.")?"https://"+candidate:candidate);
+          const parsed=new URL(candidate.startsWith("www.")||!/^https?:\/\//i.test(candidate)?"https://"+candidate:candidate);
           if(["http:","https:"].includes(parsed.protocol)){
             const link=document.createElement("a");
             link.textContent=candidate;link.href=parsed.href;
@@ -689,10 +715,17 @@
         tile.setAttribute("aria-label","Open chat attachment");
         const image=document.createElement("img");
         image.alt="Study chat image";image.loading="lazy";
+        tile.addEventListener("click",event=>{
+          if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+          event.preventDefault();
+          const available=[...gallery.querySelectorAll("img[data-full-image-url]")].map(item=>({src:item.dataset.fullImageUrl,alt:item.alt}));
+          const selected=available.findIndex(item=>item.src===image.dataset.fullImageUrl);
+          if(selected>=0){chatViewerItems=available;showChatImage(selected);}
+        });
         tile.append(image);gallery.append(tile);
         const cached=imageUrlCache.get(path);
         if(cached?.expires>Date.now()){
-          tile.href=cached.url;image.src=cached.url;
+          tile.href=cached.url;image.src=cached.url;image.dataset.fullImageUrl=cached.url;
           tile.classList.remove("is-loading");
         }else if(client){
           client.storage.from(CONFIG.imageBucket).createSignedUrl(path,3600)
@@ -702,7 +735,7 @@
               }
               const url=data.signedUrl;
               imageUrlCache.set(path,{url,expires:Date.now()+3500000});
-              tile.href=url;image.src=url;tile.classList.remove("is-loading");
+              tile.href=url;image.src=url;image.dataset.fullImageUrl=url;tile.classList.remove("is-loading");
             }).catch(()=>tile.classList.add("is-unavailable"));
         }
       }
