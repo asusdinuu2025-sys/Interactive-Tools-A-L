@@ -105,7 +105,7 @@
       if(!lightStyle){
         lightStyle=document.createElement("style");
         lightStyle.id="sl-lite-performance-rules";
-        lightStyle.textContent='html[data-sl-performance="lite"] *,html[data-sl-performance="lite"] *::before,html[data-sl-performance="lite"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}html[data-sl-performance="lite"] .sl-home-sidebar,html[data-sl-performance="lite"] .sl-home-section,html[data-sl-performance="lite"] .room-panel,html[data-sl-performance="lite"] .slr-theme-illustrations{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
+        lightStyle.textContent='html[data-sl-performance="lite"] :not(#sl-lite-motion-never-match),html[data-sl-performance="lite"] :not(#sl-lite-motion-never-match)::before,html[data-sl-performance="lite"] :not(#sl-lite-motion-never-match)::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}html[data-sl-performance="lite"] .sl-home-sidebar,html[data-sl-performance="lite"] .sl-home-section,html[data-sl-performance="lite"] .room-panel,html[data-sl-performance="lite"] .slr-theme-illustrations{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
         document.head.appendChild(lightStyle);
       }
     }else{
