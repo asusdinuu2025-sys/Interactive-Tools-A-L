@@ -191,7 +191,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  await wait(2150); // Backoff is 1500-1850 ms, with a safety margin.
  assert.equal(channels.length,2,"At most one replacement channel after repeated errors");
  assert.equal(retired.length,1,"Old channel must be removed before replacing it");
- assert.match(w.document.querySelector("[data-chat-status]").textContent,/Live • newest 100 messages/);
+ assert.equal(w.document.querySelector("[data-chat-status]").textContent,"Live");
  assert.equal(w.document.querySelector('[data-message-id="'+original.id+'"]'),null,
    "A delete missed while offline must be reconciled");
  assert.ok(w.document.querySelector('[data-message-id="'+missed.id+'"]'),
@@ -199,7 +199,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  assert.ok(w.document.querySelector('[data-message-id="'+writes[0].id+'"]'),
    "Locally sent messages already in the database must be retained");
  firstChannel.statusCallback("CLOSED");
- assert.match(w.document.querySelector("[data-chat-status]").textContent,/Live • newest 100 messages/,
+ assert.equal(w.document.querySelector("[data-chat-status]").textContent,"Live",
    "Late callbacks from a retired channel must not re-disable live status");
  toggle.click();
  await wait(25);
