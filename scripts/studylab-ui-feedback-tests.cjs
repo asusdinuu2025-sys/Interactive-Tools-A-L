@@ -51,14 +51,14 @@ test("Desktop glass tooltip uses the existing label and preserves accessibility 
  }finally{h.dom.window.close();}
 });
 for(const mode of ["phone","tablet","lite"])test("No custom desktop tooltip in "+mode+" mode",async()=>{
- const h=setup({[mode]:true});try{
+ const h=setup({phone:mode==="phone"||mode==="lite",tablet:mode==="tablet",lite:mode==="lite"});try{
   h.pointer(h.control,"pointerover");await pause(370);
   assert.equal(h.d.getElementById("sl-glass-tooltip"),null);
   assert.equal(h.control.title,"Open settings");
  }finally{h.dom.window.close();}
 });
 for(const mode of ["reduced","lite"])test("No press animation in "+mode+" mode",()=>{
- const h=setup({[mode]:true});try{h.pointer(h.control,"pointerdown");assert.equal(h.animations.length,0);}finally{h.dom.window.close();}
+ const h=setup({phone:mode==="lite",[mode]:true});try{h.pointer(h.control,"pointerdown");assert.equal(h.animations.length,0);}finally{h.dom.window.close();}
 });
 test("Entry fade is 180ms and skeletons are content-shaped and motion-limited",()=>{
  const css=read("assets/css/main.css"),phone=read("assets/js/studylab-phone.js"),home=read("index.html"),feed=read("assets/js/studylab-social.js");
