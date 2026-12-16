@@ -70,9 +70,12 @@ for(const phone of [false,true]) test("Top three metallic numbers follow daily, 
  assert.equal(movement("a").textContent,"↓3");
  assert.equal(movement("b").textContent,"↑1");
  assert.match(movement("b").getAttribute("aria-label"),/Moved up 1 place/);
- // A fresh unchanged observation clears the movement; no rank data writes.
+ // Ordinary UI repaint and an unchanged fresh observation must not erase
+ // the last observed movement. It remains until that user's position changes.
+ d.getElementById("dailyBoardTab").click();
+ assert.deepEqual(directions(["a","b","c","d","e"]),["down","up","up","up","steady"]);
  w.dispatchEvent(new w.Event("online"));await pause();
- assert.deepEqual(directions(["a","b","c","d","e"]),["steady","steady","steady","steady","steady"]);
+ assert.deepEqual(directions(["a","b","c","d","e"]),["down","up","up","up","steady"]);
  d.getElementById("weeklyBoardTab").click();
  assert.deepEqual(directions(["a","b","c","d"]),["steady","steady","steady","steady"],"daily movement never leaks into weekly");
  d.getElementById("batchBoardTab").click();await pause();
@@ -127,7 +130,8 @@ test("Rank movement uses browser state and reduced-motion-aware bounded animatio
  const js=read("assets/js/study-room-realtime.js"),css=read("assets/css/study-room-illustrated-glass.css");
  const movement=js.slice(js.indexOf("const rankMovementSnapshots"),js.indexOf("function renderBoard()"));
  assert.match(movement,/rankMovementSnapshots=new Map|rankMovementSnapshots = new Map/);
- assert.doesNotMatch(movement,/\.rpc\(|\.from\(|fetch\(|localStorage|sessionStorage/);
+ assert.doesNotMatch(movement,/\.rpc\(|\.from\(|fetch\(|localStorage/);
+ assert.match(movement,/sessionStorage/,"rank observations survive a page reload within the same tab");
  assert.match(movement,/prefers-reduced-motion: reduce/);
  assert.match(movement,/previous\.size >= 24/);
  assert.match(css,/\.slr-rank-movement\[data-direction="up"\]/);

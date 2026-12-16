@@ -18,6 +18,8 @@
     supabasePublishableKey: "sb_publishable_zd8S3PcyicJX6Cgyh0ez8A_sUSTCuiB",
     table: "studylab_chat_messages",
     maxMessages: 100,
+    initialMessagePage: 25,
+    olderMessagePage: 25,
     maxLength: 500,
     rateLimitMs: 2500,
     imageBucket:"studylab-chat-images",
@@ -160,6 +162,9 @@
   const closeButton = root.querySelector("[data-chat-close]");
   const expandButton = root.querySelector("[data-chat-expand]");
   const list = root.querySelector("[data-chat-list]");
+  let hasOlderMessages = false;
+  let loadingOlderMessages = false;
+  let initialMessagesLoaded = false;
   const form = root.querySelector("[data-chat-form]");
   const input = root.querySelector("[data-chat-input]");
   const sendButton = root.querySelector("[data-chat-send]");
@@ -238,6 +243,34 @@
   let unreadCount = 0;
   const muteButton=root.querySelector("[data-chat-mute]");
   let notificationState={enabled:true,seen:0}, notificationUser="", toastQueue=[],toastTimers=new Map(),previewPending=new Map(),previewTimer=0,previewEpoch=0,previewBusy=false;
+  let chatSoundContext=null;
+  function playChatNotification(){if(!notificationState.enabled||document.hidden||isOpen)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!chatSoundContext||chatSoundContext.state==="closed")chatSoundContext=new Audio();const ctx=chatSoundContext;if(ctx.state!=="running")return;const oscillator=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;oscillator.type="sine";oscillator.frequency.value=740;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.16,now+.018);gain.gain.exponentialRampToValueAtTime(.0001,now+.18);oscillator.connect(gain);gain.connect(ctx.destination);oscillator.start(now);oscillator.stop(now+.19);oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};}catch(_){/* Audio is optional and never interrupts chat. */}}
+  root.addEventListener("pointerdown",()=>{try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!chatSoundContext||chatSoundContext.state==="closed")chatSoundContext=new Audio();if(chatSoundContext.state==="suspended")void chatSoundContext.resume().catch(()=>{});}catch(_){}} ,{once:true});
+  let chatImageViewer=null,chatViewerItems=[],chatViewerIndex=0;
+  function ensureChatImageViewer(){
+    if(chatImageViewer)return chatImageViewer;
+    const dialog=document.createElement("dialog");dialog.className="sl-chat-image-viewer";dialog.setAttribute("aria-label","Chat image viewer");
+    const frame=document.createElement("div");frame.className="sl-chat-image-viewer-frame";
+    const image=document.createElement("img");image.className="sl-chat-image-viewer-image";image.alt="";
+    const caption=document.createElement("p");caption.className="sl-chat-image-viewer-caption";
+    const close=document.createElement("button");close.type="button";close.className="sl-chat-image-viewer-close";close.setAttribute("aria-label","Close image viewer");close.textContent="×";close.addEventListener("click",()=>dialog.close());
+    const previous=document.createElement("button");previous.type="button";previous.className="sl-chat-image-viewer-nav is-previous";previous.setAttribute("aria-label","Previous image");previous.textContent="‹";previous.addEventListener("click",()=>showChatImage(chatViewerIndex-1));
+    const next=document.createElement("button");next.type="button";next.className="sl-chat-image-viewer-nav is-next";next.setAttribute("aria-label","Next image");next.textContent="›";next.addEventListener("click",()=>showChatImage(chatViewerIndex+1));
+    frame.append(image,previous,next,close,caption);dialog.append(frame);dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
+    dialog.addEventListener("keydown",event=>{if(event.key==="ArrowLeft"&&chatViewerItems.length>1){event.preventDefault();showChatImage(chatViewerIndex-1);}if(event.key==="ArrowRight"&&chatViewerItems.length>1){event.preventDefault();showChatImage(chatViewerIndex+1);}});
+    dialog.addEventListener("close",()=>{image.removeAttribute("src");image.alt="";chatViewerItems=[];});
+    document.body.append(dialog);chatImageViewer=dialog;return dialog;
+  }
+  function showChatImage(index){
+    if(!chatViewerItems.length)return;
+    chatViewerIndex=(index+chatViewerItems.length)%chatViewerItems.length;
+    const dialog=ensureChatImageViewer(),image=dialog.querySelector(".sl-chat-image-viewer-image"),caption=dialog.querySelector(".sl-chat-image-viewer-caption");
+    const item=chatViewerItems[chatViewerIndex];image.src=item.src;image.alt=item.alt||"Study chat image";
+    caption.textContent=chatViewerItems.length>1?(chatViewerIndex+1)+" of "+chatViewerItems.length:"";
+    dialog.querySelector(".is-previous").hidden=chatViewerItems.length<2;
+    dialog.querySelector(".is-next").hidden=chatViewerItems.length<2;
+    if(!dialog.open){if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","");}
+  }
   const toastHost=document.createElement("div");toastHost.className="sl-chat-toasts";toastHost.setAttribute("aria-label","Chat notifications");document.body.append(toastHost);
   const notifyKey=()=>"studylab-chat-notifications-v2:"+notificationUser;
   function saveNotifications(){if(notificationUser)try{localStorage.setItem(notifyKey(),JSON.stringify(notificationState));}catch(_){}}
@@ -286,7 +319,7 @@
     }catch(_){/* A missing or interrupted approval check never exposes unchecked text. */}
     finally{previewBusy=false;schedulePreview(1000);}
   }
-  function notifyIncoming(row){if(!notificationState.enabled||row.user_id===userId||window.StudyLabAccount?.getUser?.()?.id!==notificationUser)return;if(isOpen&&!document.hidden){markChatSeen();return;}setUnread(unreadCount+1);if(canPreview()&&previewPending.size<20){previewPending.set(row.id,Date.now()+15000);schedulePreview();}}
+  function notifyIncoming(row){if(!notificationState.enabled||row.user_id===userId||window.StudyLabAccount?.getUser?.()?.id!==notificationUser)return;if(isOpen&&!document.hidden){markChatSeen();return;}playChatNotification();setUnread(unreadCount+1);if(canPreview()&&previewPending.size<20){previewPending.set(row.id,Date.now()+15000);schedulePreview();}}
   paintMute();
   muteButton?.addEventListener("click",()=>{if(!notificationUser)return;notificationState.enabled=!notificationState.enabled;markChatSeen();paintMute();});
   window.addEventListener("storage",e=>{if(notificationUser&&e.key===notifyKey()){readNotificationState();clearToasts();reconcileUnread([...messagesById.values()]);}});
@@ -460,7 +493,7 @@
   function linkifyMessage(textValue) {
     const fragment=document.createDocumentFragment();
     const raw=String(textValue||"");
-    const pattern=/(?:https?:\/\/|www\.)[^\s<>"']+|(?:\+?\d[\d().\s-]{7,}\d)/gi;
+    const pattern=/(?:https?:\/\/|www\.)[^\s<>"']+|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d+)?(?:[/?#][^\s<>"']*)?|(?:\+?\d[\d().\s-]{7,}\d)/gi;
     let pos=0;
     for(const match of raw.matchAll(pattern)){
       const index=match.index;
@@ -469,14 +502,15 @@
       const matched=match[0];
       let candidate=matched;
       let suffix="";
-      if(/^(?:https?:\/\/|www\.)/i.test(candidate)){
+      if(/^(?:https?:\/\/|www\.)/i.test(candidate)||/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}/i.test(candidate)){
         candidate=candidate.replace(/[.,;!?]+$/g,m=>{suffix=m+suffix;return "";});
         if(candidate.endsWith(")") &&
           (candidate.match(/\(/g)||[]).length < (candidate.match(/\)/g)||[]).length){
           candidate=candidate.slice(0,-1);suffix=")"+suffix;
         }
+        if(raw[index-1]==="@"){fragment.append(document.createTextNode(candidate));if(suffix)fragment.append(document.createTextNode(suffix));pos=index+matched.length;continue;}
         try {
-          const parsed=new URL(candidate.startsWith("www.")?"https://"+candidate:candidate);
+          const parsed=new URL(candidate.startsWith("www.")||!/^https?:\/\//i.test(candidate)?"https://"+candidate:candidate);
           if(["http:","https:"].includes(parsed.protocol)){
             const link=document.createElement("a");
             link.textContent=candidate;link.href=parsed.href;
@@ -548,7 +582,7 @@
     }
   }
 
-  function renderMessage(row,animate=false) {
+  function renderMessage(row,animate=false,options={}) {
     if (!list || !row?.id) return;
     const existing=[...list.querySelectorAll(".study-chat-message")]
       .find(node=>node.dataset.messageId===row.id);
@@ -686,10 +720,17 @@
         tile.setAttribute("aria-label","Open chat attachment");
         const image=document.createElement("img");
         image.alt="Study chat image";image.loading="lazy";
+        tile.addEventListener("click",event=>{
+          if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+          event.preventDefault();
+          const available=[...gallery.querySelectorAll("img[data-full-image-url]")].map(item=>({src:item.dataset.fullImageUrl,alt:item.alt}));
+          const selected=available.findIndex(item=>item.src===image.dataset.fullImageUrl);
+          if(selected>=0){chatViewerItems=available;showChatImage(selected);}
+        });
         tile.append(image);gallery.append(tile);
         const cached=imageUrlCache.get(path);
         if(cached?.expires>Date.now()){
-          tile.href=cached.url;image.src=cached.url;
+          tile.href=cached.url;image.src=cached.url;image.dataset.fullImageUrl=cached.url;
           tile.classList.remove("is-loading");
         }else if(client){
           client.storage.from(CONFIG.imageBucket).createSignedUrl(path,3600)
@@ -699,7 +740,7 @@
               }
               const url=data.signedUrl;
               imageUrlCache.set(path,{url,expires:Date.now()+3500000});
-              tile.href=url;image.src=url;tile.classList.remove("is-loading");
+              tile.href=url;image.src=url;image.dataset.fullImageUrl=url;tile.classList.remove("is-loading");
             }).catch(()=>tile.classList.add("is-unavailable"));
         }
       }
@@ -806,19 +847,16 @@
     if(!existing){
       if(animate && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
         article.classList.add("is-entering");
-      list.appendChild(article);
-    }
-    while(list.querySelectorAll(".study-chat-message").length>CONFIG.maxMessages){
-      const oldest=list.querySelector(".study-chat-message");
-      if(oldest){
-        messagesById.delete(oldest.dataset.messageId);
-        reactionsByMessage.delete(oldest.dataset.messageId);
-        oldest.remove();
+      if(options.prepend){
+        const firstMessage=list.querySelector(".study-chat-message");
+        list.insertBefore(article,firstMessage||list.firstChild);
+      }else{
+        list.appendChild(article);
       }
     }
     // Dates are derived from actual message timestamps, not stored separately.
-    if(!existing)refreshDateSeparators();
-    placePendingText();
+    if(!existing&&!options.deferLayout)refreshDateSeparators();
+    if(!options.deferLayout)placePendingText();
   }
 
   async function loadProfiles() {
@@ -834,13 +872,46 @@
         const byId=new Map(results.flat().filter(p=>p?.user_id).map(p=>[p.user_id,p]));
         for(const id of missing)profilesById.set(id,byId.get(id)||{user_id:id});
         for(const row of [...messagesById.values()]){
-          if(missing.includes(row.user_id))renderMessage(row);
+          if(missing.includes(row.user_id))refreshMessageIdentity(row);
         }
       }
       // StudyLabAvatar internally caches photos for 90 seconds, so this never
       // re-fetches existing avatars on every new message.
       await window.StudyLabAvatar?.prefetch(ids).catch(()=>{});
     }catch(error){console.warn("Chat profile labels unavailable:",error);}
+  }
+
+  function refreshMessageIdentity(row){
+    const article=[...list.querySelectorAll(".study-chat-message")]
+      .find(node=>node.dataset.messageId===row.id);
+    if(!article)return;
+    const profile=profilesById.get(row.user_id);
+    const avatar=article.querySelector(".study-chat-message-avatar");
+    if(avatar){
+      avatar.classList.toggle("female",profile?.gender==="female");
+      avatar.innerHTML=window.StudyLabAvatarIcon.markup(profile?.gender);
+      if(safeUuid(row.user_id))window.StudyLabAvatar?.decorate(avatar,row.user_id);
+    }
+    const name=article.querySelector(".study-chat-message-name");
+    const nameText=name?.querySelector(".study-chat-message-name-text");
+    if(nameText){
+      nameText.textContent=profile?.display_name||row.nickname||"Student";
+      nameText.title=nameText.textContent;
+      if(safeUuid(row.user_id))window.StudyLabNameMark?.decorate(name,row.user_id);
+      window.StudyLabPlus?.decorateName?.(name,row.user_id);
+    }
+  }
+
+  function refreshReplyQuotes(){
+    for(const row of messagesById.values()){
+      if(!row.reply_to)continue;
+      const source=messagesById.get(row.reply_to);
+      if(!source)continue;
+      const article=[...list.querySelectorAll(".study-chat-message")]
+        .find(node=>node.dataset.messageId===row.id);
+      const quote=article?.querySelector(".study-chat-reply-quote");
+      if(quote)quote.textContent="↳ "+(source.nickname||"Student")+": "+String(source.message||"").slice(0,76);
+    }
   }
 
   async function loadReactions(onlyIds) {
@@ -949,7 +1020,8 @@
   }
   function refreshDateSeparators(){
     if(!list)return;
-    list.querySelectorAll(".study-chat-date-separator").forEach(item=>item.remove());
+    const available=new Map([...list.querySelectorAll(".study-chat-date-separator[data-date-key]")]
+      .map(item=>[item.dataset.dateKey,item]));
     let previousKey="";
     for(const node of list.querySelectorAll(".study-chat-message")){
       const row=messagesById.get(node.dataset.messageId);
@@ -959,14 +1031,35 @@
       const key=dateKey(date);
       if(key===previousKey)continue;
       const label=dateLabel(date);
-      const separator=document.createElement("div");
+      const separator=available.get(key)||document.createElement("div");
       separator.className="study-chat-date-separator";
+      separator.dataset.dateKey=key;
       separator.textContent=label;
       separator.setAttribute("role","separator");
       separator.setAttribute("aria-label","Messages from "+label);
-      list.insertBefore(separator,node);
+      if(node.previousElementSibling!==separator)list.insertBefore(separator,node);
+      available.delete(key);
       previousKey=key;
     }
+    available.forEach(separator=>separator.remove());
+  }
+
+  function makeMessageSkeleton(){
+    const skeleton=document.createElement("div");
+    skeleton.className="study-chat-message-skeleton";
+    skeleton.setAttribute("aria-hidden","true");
+    skeleton.innerHTML='<span class="study-chat-skeleton-avatar"></span><span class="study-chat-skeleton-lines"><i></i><i></i><i></i></span>';
+    return skeleton;
+  }
+
+  function showInitialMessageSkeletons(){
+    if(!list)return;
+    list.replaceChildren();
+    const status=document.createElement("div");
+    status.className="study-chat-loading-status";
+    status.setAttribute("role","status");
+    status.textContent="Loading recent messages…";
+    list.append(status,makeMessageSkeleton(),makeMessageSkeleton(),makeMessageSkeleton());
   }
 
   function renderInitial(rows) {
@@ -983,7 +1076,7 @@
       return;
     }
 
-    rows.slice(-CONFIG.maxMessages).forEach(renderMessage);
+    rows.slice(-CONFIG.initialMessagePage).forEach(row=>renderMessage(row,false,{deferLayout:true}));
     refreshDateSeparators();
     placePendingText();
     scrollToBottom(true);
@@ -1035,12 +1128,14 @@
     if (!client) return;
     if (await checkChatMaintenance()) return;
 
+    showInitialMessageSkeletons();
+
     const { data, error } = await client
       .from(CONFIG.table)
       .select(selectMessageColumns())
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
-      .limit(CONFIG.maxMessages);
+      .limit(CONFIG.initialMessagePage+1);
 
     if (error) {
       console.warn("StudyLab Chat load:", error);
@@ -1049,11 +1144,59 @@
       return;
     }
 
-    const rows=(data||[]).reverse();renderInitial(rows);reconcileUnread(rows);
+    const newest=data||[];
+    hasOlderMessages=newest.length>CONFIG.initialMessagePage;
+    const rows=newest.slice(0,CONFIG.initialMessagePage).reverse();
+    initialMessagesLoaded=true;
+    renderInitial(rows);reconcileUnread(newest);list?.addEventListener("scroll",onMessageListScroll,{passive:true});
     // Separate, read-only student identity lookup: never expose private
     // student profile fields or require individual profile queries per bubble.
     loadProfiles();
     loadReactions();
+  }
+
+  function onMessageListScroll(){
+    if(list?.scrollTop<42)void loadOlderMessages();
+  }
+
+  async function loadOlderMessages(){
+    if(!client||!list||!initialMessagesLoaded||!hasOlderMessages||loadingOlderMessages)return;
+    const oldest=list.querySelector(".study-chat-message");
+    const cursor=oldest&&messagesById.get(oldest.dataset.messageId);
+    if(!cursor?.created_at||!cursor?.id){hasOlderMessages=false;return;}
+    loadingOlderMessages=true;
+    const loadingNodes=[makeMessageSkeleton(),makeMessageSkeleton()];
+    loadingNodes.forEach(node=>list.insertBefore(node,list.firstChild));
+    const loadingHeight=list.scrollHeight;
+    try{
+      const {data,error}=await client.from(CONFIG.table)
+        .select(selectMessageColumns())
+        .or(`created_at.lt.${cursor.created_at},and(created_at.eq.${cursor.created_at},id.lt.${cursor.id})`)
+        .order("created_at",{ascending:false})
+        .order("id",{ascending:false})
+        .limit(CONFIG.olderMessagePage+1);
+      if(error)throw error;
+      const page=data||[];
+      hasOlderMessages=page.length>CONFIG.olderMessagePage;
+      const visibleRows=page.slice(0,CONFIG.olderMessagePage);
+      visibleRows.forEach(row=>renderMessage(row,false,{prepend:true,deferLayout:true}));
+      if(visibleRows.length){
+        refreshDateSeparators();
+        refreshReplyQuotes();
+        placePendingText();
+        void loadProfiles();
+        void loadReactions(visibleRows.map(row=>row.id));
+      }else hasOlderMessages=false;
+    }catch(error){
+      console.warn("StudyLab Chat older messages:",error);
+      hasOlderMessages=true;
+    }finally{
+      loadingNodes.forEach(node=>node.remove());
+      const contentDelta=list.scrollHeight-loadingHeight;
+      // Keep the message the student was reading at the same viewport position.
+      list.scrollTop=Math.max(0,list.scrollTop+contentDelta);
+      loadingOlderMessages=false;
+    }
   }
 
   async function checkChatMaintenance() {
@@ -1070,7 +1213,7 @@
           publishTyping(false);
           setUnread(0);
         }
-        setStatus(channelSubscribed, channelSubscribed ? "Live • newest 100 messages" : "Connecting…");
+        setStatus(channelSubscribed, channelSubscribed ? "Live" : "Connecting…");
         updateComposer();
       }
     } catch (_) {
@@ -1100,34 +1243,33 @@
         syncRequested = true; return;
       }
       const rows = (data || []).reverse();
-      const ids = new Set(rows.map(row=>row.id));
       const nearBottom = list.scrollHeight-list.scrollTop-list.clientHeight<140;
       const previousTop = list.scrollTop;
       const fields = ["message","created_at","edited_at","reply_to","nickname","image_paths"];
       if(fileSharingAvailable)fields.push("file_attachments");
-      for (const row of rows) {
+      let addedMessage=false;
+      let newestLoaded=[...messagesById.values()].reduce((newest,row)=>{
+        if(!newest)return row;
+        const delta=Date.parse(row.created_at)-Date.parse(newest.created_at);
+        return delta>0||(delta===0&&String(row.id)>String(newest.id))?row:newest;
+      },null);
+      const hadNoLoadedMessages=!newestLoaded;
+      const candidates=hadNoLoadedMessages?rows.slice(-CONFIG.initialMessagePage):rows;
+      for (const row of candidates) {
         const previous = messagesById.get(row.id);
-        if (!previous || fields.some(field =>
-          JSON.stringify(previous[field]) !== JSON.stringify(row[field]))) renderMessage(row);
-      }
-      for (const id of [...messagesById.keys()]) {
-        if (ids.has(id)) continue;
-        messagesById.delete(id);
-        reactionsByMessage.delete(id);
-        const old = [...list.querySelectorAll(".study-chat-message")]
-          .find(node=>node.dataset.messageId===id);
-        old?.remove();
-        if(editTarget===id || replyTarget===id)clearComposerContext();
-      }
-      if (!rows.length) renderInitial([]);
-      else {
-        const nodes = new Map([...list.querySelectorAll(".study-chat-message")]
-          .map(node=>[node.dataset.messageId,node]));
-        for (const row of rows) {
-          const node = nodes.get(row.id);
-          if(node)list.appendChild(node);
+        if(!previous){
+          const newer=!newestLoaded||Date.parse(row.created_at)>Date.parse(newestLoaded.created_at)||
+            (Date.parse(row.created_at)===Date.parse(newestLoaded.created_at)&&String(row.id)>String(newestLoaded.id));
+          if(!newer)continue;
+          renderMessage(row,false,{deferLayout:true});addedMessage=true;newestLoaded=row;
         }
-        refreshDateSeparators();
+        else if(fields.some(field=>
+          JSON.stringify(previous[field]) !== JSON.stringify(row[field])))renderMessage(row);
+      }
+      if(hadNoLoadedMessages&&rows.length===CONFIG.maxMessages)hasOlderMessages=true;
+      if (!rows.length&&messagesById.size===0) renderInitial([]);
+      else {
+        if(addedMessage)refreshDateSeparators();
         placePendingText();
         if(nearBottom)scrollToBottom(true);
         else list.scrollTop=previousTop;
@@ -1268,7 +1410,7 @@
         clearTimeout(reconnectTimer);
         reconnectTimer=0;
         reconnectAttempts=0;
-        setStatus(true,"Live • newest 100 messages");
+        setStatus(true,"Live");
         publishTyping(false);
         void syncChatSnapshot();
       }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){

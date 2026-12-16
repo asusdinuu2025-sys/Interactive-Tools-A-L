@@ -513,6 +513,40 @@
   // Keep at most four snapshots, with separate daily/weekly and Island/Batch baselines.
   const rankMovementSnapshots = new Map();
   let lastMovementContext = '';
+  let movementStorageOwner = null;
+  function restoreRankMovement() {
+    if (!userId || movementStorageOwner === userId) return;
+    movementStorageOwner = userId;
+    rankMovementSnapshots.clear();
+    lastMovementContext = '';
+    try {
+      const saved = JSON.parse(sessionStorage.getItem('studylab:rank-movement:v1:' + userId) || 'null');
+      if (!Array.isArray(saved)) return;
+      for (const item of saved.slice(-4)) {
+        if (!item || typeof item.scope !== 'string' || typeof item.context !== 'string' ||
+            !Array.isArray(item.positions) || !Array.isArray(item.changes)) continue;
+        rankMovementSnapshots.set(item.scope, {
+          context: item.context,
+          positions: new Map(item.positions),
+          changes: new Map(item.changes)
+        });
+      }
+    } catch (_) {
+      rankMovementSnapshots.clear();
+    }
+  }
+  function saveRankMovement() {
+    if (!userId) return;
+    try {
+      const saved = [...rankMovementSnapshots].slice(-4).map(([scope, snapshot]) => ({
+        scope,
+        context: snapshot.context,
+        positions: [...snapshot.positions],
+        changes: [...(snapshot.changes || new Map())]
+      }));
+      sessionStorage.setItem('studylab:rank-movement:v1:' + userId, JSON.stringify(saved));
+    } catch (_) {}
+  }
   let boardVisible = true, lastRenderedScope = '';
   // Preserve the last seen order while the rank panel is out of view. Data
   // and timers keep refreshing normally; only presentation is deferred.
@@ -531,6 +565,7 @@
     });
   }
   function rankMovement(ranked, ownBatch) {
+    restoreRankMovement();
     const scope = (ownBatch ? 'batch' : 'island') + ':' + selectedBoard;
     const period = selectedBoard === 'daily' ? dayKey(new Date()) : weekStart(new Date());
     const context = scope + ':' + period + ':' + userId + (ownBatch ? ':' + batchYear : '');
@@ -538,20 +573,38 @@
     const previous = rankMovementSnapshots.get(scope);
     const comparable = ready && previous?.context === context;
     const positions = new Map();
-    const changes = new Map();
     if (ready) {
       ranked.forEach((r,i) => {
         if (!(r.score > 0)) return;
-        const id = String(r.user_id), position = i+1;
-        positions.set(id,position);
-        if (comparable && previous.positions.has(id)) {
-          const delta = previous.positions.get(id) - position;
-          if (delta) changes.set(id,delta);
-        }
+        positions.set(String(r.user_id),i+1);
       });
-      rankMovementSnapshots.set(scope,{context,positions});
+    }
+
+    // renderBoard() also runs for harmless UI repaints (the 10-second clock
+    // refresh, tab focus and visibility changes). Do not erase a real movement
+    // just because the same positions were rendered again.
+    const samePositions = comparable && positions.size === previous.positions.size &&
+      [...positions].every(([id,position]) => previous.positions.get(id) === position);
+    if (samePositions) {
+      lastMovementContext = context;
+      return {changes:previous.changes || new Map(),animate:false};
+    }
+
+    const changes = new Map();
+    if (comparable) {
+      for (const [id,position] of positions) {
+        if (!previous.positions.has(id)) continue;
+        const delta = previous.positions.get(id) - position;
+        if (delta) changes.set(id,delta);
+      }
     }
     const animate = comparable && lastMovementContext === context && changes.size > 0;
+    if (ready) {
+      rankMovementSnapshots.delete(scope);
+      rankMovementSnapshots.set(scope,{context,positions,changes});
+      while (rankMovementSnapshots.size > 4) rankMovementSnapshots.delete(rankMovementSnapshots.keys().next().value);
+      saveRankMovement();
+    }
     lastMovementContext = ready ? context : '';
     return {changes,animate};
   }

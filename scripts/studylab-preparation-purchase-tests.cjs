@@ -14,7 +14,7 @@ async function fixture({phone=false,guest=false,active=false}={}){
  w.HTMLDialogElement.prototype.close=function(){this.removeAttribute("open");this.dispatchEvent(new w.Event("close"));};
  const calls=[];
  const user={id:"00000000-0000-4000-8000-000000000001",is_anonymous:guest};
- w.StudyLabAccount={ready:Promise.resolve(),getUser:()=>user,client:{rpc:async(name)=>{calls.push(name);if(name==="studylab_plus_status")return {data:{active,enabled:true}};if(name==="studylab_preparation_get")return {data:{stream:"Physical Science",subjects:["Combined Mathematics","Physics","Chemistry"].map(subject=>({subject,configured:true,score:20,components:[0,0,0,0,0],units:[],minutes:0,tasks_done:0,tasks_total:0}))}};throw Error("Unexpected RPC: "+name);}}};
+ w.StudyLabAccount={ready:Promise.resolve(),getUser:()=>user,client:{rpc:async(name)=>{calls.push(name);if(name==="studylab_plus_status")return {data:{active,enabled:true}};if(name==="studylab_preparation_get")return {data:{stream:"Physical Science",subjects:["Combined Mathematics","Physics","Chemistry"].map(subject=>({subject,configured:true,score:20,components:[0,0,0],units:[],minutes:0}))}};throw Error("Unexpected RPC: "+name);}}};
  w.eval(plus);w.eval(prep);
  w.StudyLabPreparation.mount(d.getElementById("progress"));
  await settle();

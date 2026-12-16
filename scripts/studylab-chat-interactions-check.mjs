@@ -82,13 +82,14 @@ const mockDocument={
   createElement(tag){return {type:"element",tag}}
 };
 const linkify=Function("document","URL",fnText+"; return linkifyMessage;")(mockDocument,URL);
-const fragment=linkify('Visit https://studylablk.netlify.app now. Call +94771234567. <img src=x onerror=alert(1)>');
+const fragment=linkify('Visit https://studylablk.netlify.app now, or studylablk.net/chat. Call +94771234567. <img src=x onerror=alert(1)>');
 const anchors=fragment.children.filter(n=>n.tag==="a");
-assert.equal(anchors.length,2,"URL and phone should produce exactly two safe anchors");
+assert.equal(anchors.length,3,"absolute URLs, bare domains and phone numbers should produce safe anchors");
 assert.equal(anchors[0].href,"https://studylablk.netlify.app/");
+assert.equal(anchors[1].href,"https://studylablk.net/chat");
 assert.equal(anchors[0].target,"_blank");
 assert.match(anchors[0].rel,/noopener noreferrer/);
-assert.equal(anchors[1].href,"tel:+94771234567");
+assert.equal(anchors[2].href,"tel:+94771234567");
 assert.ok(fragment.children.some(node=>node.type==="text"&&node.text.includes("<img")),
   "HTML-like text must remain a text node, never become markup");
 const unsafe=linkify("javascript:alert(1) mailto:test@site.net");
