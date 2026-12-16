@@ -6,7 +6,7 @@ const read=p=>fs.readFileSync(p,"utf8");
 const main=read("assets/js/main.js"),room=read("assets/js/study-room-enhancements.js");
 const themeKey="studylab-room-mode-v1",roomKey="studylab-study-room-mode-choice-v2",paletteKey="studylab-room-appearance-v1";
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function setup({phone=false,roomPage=false,reduce=false,lite=false,boot=false,native=false,systemDark=true}={}){
+function setup({phone=false,roomPage=false,reduce=false,lite=false,normal=false,boot=false,native=false,systemDark=true}={}){
  const options=["midnight-blue","charcoal","mint","pinky","forest-green","lavender","warm-sand","ocean"];
  const appearance=roomPage?'<div id="roomAppearance"><button id="roomAppearanceTrigger">Appearance</button><span id="roomAppearanceCurrent"></span><div id="roomAppearanceMenu" hidden>'+["dark","light","system"].map(m=>'<button data-room-mode-choice="'+m+'">'+m+'</button>').join("")+options.map(p=>'<button data-room-theme-choice="'+p+'">'+p+'</button>').join("")+'</div></div>':"";
  const dom=new JSDOM('<!doctype html><html><head></head><body><button data-theme-toggle>Theme</button>'+appearance+'</body></html>',{url:"https://studylab.invalid/"+(roomPage?"study-room.html":"index.html"),runScripts:"outside-only",pretendToBeVisual:true});
@@ -14,6 +14,7 @@ function setup({phone=false,roomPage=false,reduce=false,lite=false,boot=false,na
  if(phone)root.dataset.slPhone="true";
  if(boot)root.classList.add("sl-booting");
  if(lite)w.localStorage.setItem("studylab-performance-mode","lite");
+ else if(normal)w.localStorage.setItem("studylab-performance-mode","normal");
  w.localStorage.setItem(themeKey,"dark");
  if(roomPage){body.dataset.roomModeChoice="dark";body.dataset.roomMode="dark";body.dataset.roomTheme="midnight-blue";w.localStorage.setItem(roomKey,"dark");}
  const media=new Map();
@@ -45,7 +46,7 @@ test("Wide theme changes animate only on request and rapid choices commit once",
  }finally{h.dom.window.close();}
 });
 for(const phone of [false,true])test("CSS color fallback commits immediately and cleans up on "+(phone?"phone":"older browser"),async()=>{
- const h=setup({phone,native:phone});try{
+ const h=setup({phone,native:phone,normal:phone});try{
   h.click();assert.equal(h.root.dataset.theme,"light");assert.equal(h.snapshots.length,0);
   assert.ok(h.root.classList.contains("sl-theme-colors"));
   h.click();assert.equal(h.root.dataset.themeMode,"system");assert.equal(h.root.dataset.theme,"dark");
@@ -54,7 +55,7 @@ for(const phone of [false,true])test("CSS color fallback commits immediately and
  }finally{h.dom.window.close();}
 });
 for(const flag of ["reduce","lite","boot"])test("No extra theme animation in "+flag+" mode",()=>{
- const h=setup({native:true,[flag]:true});try{
+ const h=setup({native:true,[flag]:true,phone:flag==="lite"});try{
   h.click();assert.equal(h.root.dataset.theme,"light");assert.equal(h.snapshots.length,0);
   assert.ok(!h.root.classList.contains("sl-theme-colors"));assert.ok(!h.root.classList.contains("sl-theme-crossfade"));
  }finally{h.dom.window.close();}
@@ -75,7 +76,7 @@ test("Study Room mode and palette transition without overwriting Home preference
  }finally{h.dom.window.close();}
 });
 test("System changes use fallback and retain saved choice",()=>{
- const h=setup({phone:true});try{
+ const h=setup({phone:true,normal:true});try{
   h.click();h.click();assert.equal(h.root.dataset.themeMode,"system");
   const query=h.media.get("(prefers-color-scheme: dark)");query.matches=false;query.listeners.forEach(fn=>fn());
   assert.equal(h.root.dataset.theme,"light");assert.equal(h.root.dataset.themeMode,"system");
