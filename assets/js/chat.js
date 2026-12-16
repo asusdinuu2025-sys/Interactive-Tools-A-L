@@ -1243,6 +1243,7 @@
         syncRequested = true; return;
       }
       const rows = (data || []).reverse();
+      const snapshotIds = new Set(rows.map(row=>row.id));
       const nearBottom = list.scrollHeight-list.scrollTop-list.clientHeight<140;
       const previousTop = list.scrollTop;
       const fields = ["message","created_at","edited_at","reply_to","nickname","image_paths"];
@@ -1265,6 +1266,22 @@
         }
         else if(fields.some(field=>
           JSON.stringify(previous[field]) !== JSON.stringify(row[field])))renderMessage(row);
+      }
+      const oldestSnapshotRow=rows[0];
+      const oldestTimestamp=oldestSnapshotRow?Date.parse(oldestSnapshotRow.created_at):NaN;
+      const renderedNodes=new Map([...list.querySelectorAll(".study-chat-message")]
+        .map(node=>[node.dataset.messageId,node]));
+      for(const [id,previous] of [...messagesById]){
+        if(snapshotIds.has(id))continue;
+        const timestamp=Date.parse(previous.created_at);
+        const withinSnapshot=!oldestSnapshotRow||rows.length<CONFIG.maxMessages||
+          timestamp>oldestTimestamp||
+          (timestamp===oldestTimestamp&&String(previous.id)>=String(oldestSnapshotRow.id));
+        if(!withinSnapshot)continue;
+        messagesById.delete(id);
+        reactionsByMessage.delete(id);
+        renderedNodes.get(String(id))?.remove();
+        if(editTarget===id||replyTarget===id)clearComposerContext();
       }
       if(hadNoLoadedMessages&&rows.length===CONFIG.maxMessages)hasOlderMessages=true;
       if (!rows.length&&messagesById.size===0) renderInitial([]);
