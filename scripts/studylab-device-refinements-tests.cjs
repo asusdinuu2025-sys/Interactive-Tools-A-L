@@ -4,11 +4,12 @@ const fs=require("node:fs");
 const {JSDOM}=require("jsdom");
 const read=p=>fs.readFileSync(p,"utf8");
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function setup({phone=false,tablet=false,reduce=false}={}){
+function setup({phone=false,tablet=false,reduce=false,normal=false}={}){
  const dom=new JSDOM('<!doctype html><html class="sl-page-ready"><head></head><body><main id="surface"><a id="resource" href="/physics.html">Physics</a><a id="private" href="/study-room.html?token=test">Private</a><input id="edit"><div id="pull">Pull surface</div><div class="sl-pv-avatar-wrap"><div class="sl-pv-avatar" data-sl-zoom-photo role="button" tabindex="0" aria-label="View enlarged profile picture"><img class="sl-avatar-photo" src="/cropped.webp"></div></div></main></body></html>',{url:"https://studylab.invalid/index.html",runScripts:"outside-only",pretendToBeVisual:true});
  const w=dom.window,d=w.document,root=d.documentElement;
  if(phone)root.dataset.slPhone="true";
  if(tablet)root.dataset.slTablet="true";
+ if(normal)w.localStorage.setItem("studylab-performance-mode","normal");
  w.matchMedia=q=>({matches:q.includes("prefers-reduced-motion")?reduce:q.includes("hover: hover")?!phone&&!tablet:q.includes("pointer: coarse")?phone||tablet:false,addEventListener(){}});
  const copied=[],vibrations=[];
  Object.defineProperty(w.navigator,"clipboard",{value:{writeText:async value=>copied.push(value)}});
@@ -113,7 +114,7 @@ test("Shared styles preserve native disclosure/checkbox semantics and respect mo
 
 test("Visual error feedback works with and without haptic hardware, and respects preferences",async()=>{
  for(const phone of [false,true]){
-  const h=setup({phone});try{
+  const h=setup({phone,normal:phone});try{
    const node=h.d.getElementById("edit"),effects=[];
    h.w.CSS={supports:()=>true};
    node.getClientRects=()=>[{width:100,height:32}];
