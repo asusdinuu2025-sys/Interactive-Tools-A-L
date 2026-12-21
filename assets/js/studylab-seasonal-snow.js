@@ -71,21 +71,42 @@
 
   const count = window.matchMedia?.('(max-width: 600px)').matches ? 20 : 32;
   const fragment = document.createDocumentFragment();
-  for (let i = 0; i < count; i += 1) {
+
+  // Keep a natural mix: 70% tiny snow specks, 20% medium flakes, 10% larger ❄️.
+  const particleTypes = [
+    ...Array(Math.round(count * 0.7)).fill('tiny'),
+    ...Array(Math.round(count * 0.2)).fill('medium'),
+    ...Array(count - Math.round(count * 0.7) - Math.round(count * 0.2)).fill('large')
+  ];
+  for (let i = particleTypes.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [particleTypes[i], particleTypes[j]] = [particleTypes[j], particleTypes[i]];
+  }
+
+  particleTypes.forEach(type => {
     const flake = document.createElement('i');
     flake.className = 'sl-snowflake';
-    flake.textContent = '❄️';
-    const isLargeFlake = i % 6 === 0;
+    if (type === 'tiny') {
+      flake.textContent = '*';
+      flake.style.setProperty('--snow-size', (4 + Math.random() * 3).toFixed(1) + 'px');
+      flake.style.setProperty('--snow-opacity', (0.35 + Math.random() * 0.35).toFixed(2));
+    } else if (type === 'medium') {
+      flake.textContent = 'o';
+      flake.style.setProperty('--snow-size', (7 + Math.random() * 3).toFixed(1) + 'px');
+      flake.style.setProperty('--snow-opacity', (0.45 + Math.random() * 0.35).toFixed(2));
+    } else {
+      flake.textContent = '❄️';
+      flake.style.setProperty('--snow-size', (23 + Math.random() * 7).toFixed(1) + 'px');
+      flake.style.setProperty('--snow-opacity', (0.82 + Math.random() * 0.18).toFixed(2));
+    }
     flake.style.setProperty('--snow-left', (Math.random() * 100).toFixed(2) + '%');
-    flake.style.setProperty('--snow-size', (isLargeFlake ? 25 + Math.random() * 9 : 11 + Math.random() * 7).toFixed(1) + 'px');
-    flake.style.setProperty('--snow-opacity', (isLargeFlake ? .78 + Math.random() * .2 : .48 + Math.random() * .42).toFixed(2));
-    flake.style.setProperty('--snow-duration', (isLargeFlake ? 15 + Math.random() * 10 : 10 + Math.random() * 13).toFixed(1) + 's');
+    flake.style.setProperty('--snow-duration', (type === 'large' ? 16 + Math.random() * 9 : 10 + Math.random() * 13).toFixed(1) + 's');
     flake.style.setProperty('--snow-delay', (-Math.random() * 22).toFixed(1) + 's');
-    const drift = (Math.random() - .5) * 54;
+    const drift = (Math.random() - 0.5) * 54;
     flake.style.setProperty('--snow-drift', drift.toFixed(1) + 'px');
-    flake.style.setProperty('--snow-drift-end', (drift * -.45).toFixed(1) + 'px');
+    flake.style.setProperty('--snow-drift-end', (drift * -0.45).toFixed(1) + 'px');
     fragment.appendChild(flake);
-  }
+  });
   layer.appendChild(fragment);
   (document.body || document.documentElement).appendChild(layer);
 })();
