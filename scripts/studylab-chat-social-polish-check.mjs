@@ -43,7 +43,10 @@ assert.match(chat,/\.or\(`created_at\.lt\.\$\{cursor\.created_at\},and\(created_
 assert.match(chat,/study-chat-message-skeleton/);
 assert.match(chat,/list\.scrollTop=Math\.max\(0,list\.scrollTop\+contentDelta\)/);
 assert.doesNotMatch(chat,/for \(const row of rows\) \{\s*const node = nodes\.get\(row\.id\);\s*if\(node\)list\.appendChild\(node\);/);
-assert.match(main,/html\[data-sl-performance="lite"\] :not\(#sl-lite-motion-never-match\).*animation:none!important;transition:none!important;scroll-behavior:auto!important/);
+const performanceController=main.slice(main.indexOf("// Phone/tablet performance"),main.indexOf("// Animate deliberate appearance"));
+assert.match(performanceController,/data-sl-performance="optimized"/);
+assert.match(performanceController,/backdrop-filter:none!important/);
+assert.doesNotMatch(performanceController,/animation:none|transition:none|scroll-behavior:auto/);
 assert.doesNotMatch(main,/animation-duration:\.01ms!important/);
 assert.match(chat,/react\.setAttribute\("aria-expanded"/);
 assert.match(chatCss,/\.study-chat-message\.is-reactions-open \.study-chat-reactions/);
