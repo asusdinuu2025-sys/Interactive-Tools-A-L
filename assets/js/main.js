@@ -82,7 +82,9 @@
     else {
       const legacy = localStorage.getItem(LEGACY_PERF_KEY);
       if (legacy === "lite" || legacy === "normal") {
-        performancePreference = legacy === "lite" ? "on" : "off";
+        // The new optimization preserves all motion, so both legacy choices
+        // can safely migrate to the optimized default.
+        performancePreference = "on";
         localStorage.setItem(PERF_KEY, performancePreference);
       }
     }
