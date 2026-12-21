@@ -283,12 +283,8 @@
     media.addListener(handleSystemThemeChange);
   }
 
-  // The Live Study Room keeps its own controller; this event bridges its selected mode.
-  document.addEventListener("studylab:room-mode-change", function (event) {
-    const mode = event.detail && event.detail.mode;
-    // Study Room's theme choice is page-local; do not overwrite Home preferences.
-    if (validModes.includes(mode)) applyTheme(mode, false);
-  });
+  // Live Study Room appearance is controlled locally on body[data-room-mode].
+  // Do not mirror its mode into html[data-theme], which owns the site-wide theme.
 
   // Keep theme changes made in another StudyLab tab in sync.
   window.addEventListener("storage", function (event) {
