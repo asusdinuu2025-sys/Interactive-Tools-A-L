@@ -53,7 +53,7 @@
       animation: sl-snow-fall var(--snow-duration) linear var(--snow-delay) infinite;
       will-change: transform;
     }
-    /* Tiny and medium particles retain the soft glow. Large O particles stay clean. */
+    /* Tiny and medium particles retain the soft glow. Large snowflakes stay clean. */
     #sl-seasonal-snow .sl-snowflake--tiny,
     #sl-seasonal-snow .sl-snowflake--medium {
       text-shadow: 0 0 7px rgba(210,235,255,.75);
@@ -109,7 +109,7 @@
       flake.style.setProperty('--snow-size', (7 + Math.random() * 3).toFixed(1) + 'px');
       flake.style.setProperty('--snow-opacity', (0.45 + Math.random() * 0.35).toFixed(2));
     } else {
-      flake.textContent = 'O';
+      flake.textContent = '❄️';
       flake.style.setProperty('--snow-size', (23 + Math.random() * 7).toFixed(1) + 'px');
       flake.style.setProperty('--snow-opacity', (0.72 + Math.random() * 0.2).toFixed(2));
     }
