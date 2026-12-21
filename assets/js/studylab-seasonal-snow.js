@@ -19,6 +19,9 @@
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
   const root = document.documentElement;
+  const phone = window.matchMedia?.('(max-width: 600px)').matches;
+  const tablet = !phone && window.matchMedia?.('(max-width: 1024px)').matches;
+  const compact = phone || tablet;
   if (root.dataset.slSnowMounted === '1') return;
   root.dataset.slSnowMounted = '1';
 
@@ -28,15 +31,18 @@
     #sl-seasonal-snow {
       position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100vh;
-      height: 100dvh;
       z-index: 9998;
       overflow: hidden;
       pointer-events: none;
       user-select: none;
       opacity: .78;
       isolation: isolate;
+      contain: strict;
+    }
+    #sl-seasonal-snow.sl-snow-compact {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
       contain: layout style paint;
     }
     #sl-seasonal-snow .sl-snowflake {
@@ -57,6 +63,7 @@
       transform: translate3d(0,-32px,0);
       animation: sl-snow-fall var(--snow-duration) linear var(--snow-delay) infinite;
       pointer-events: none;
+      will-change: transform;
     }
     #sl-seasonal-snow .sl-snowflake--tiny,
     #sl-seasonal-snow .sl-snowflake--medium { text-shadow: 0 0 7px rgba(210,235,255,.75); }
@@ -75,8 +82,6 @@
   layer.id = 'sl-seasonal-snow';
   layer.setAttribute('aria-hidden', 'true');
 
-  const phone = window.matchMedia?.('(max-width: 600px)').matches;
-  const tablet = !phone && window.matchMedia?.('(max-width: 1024px)').matches;
   const count = phone ? 30 : tablet ? 42 : 64;
   const tinyCount = Math.round(count * 0.7);
   const mediumCount = Math.round(count * 0.2);
@@ -117,15 +122,19 @@
   });
 
   layer.appendChild(fragment);
-  // Keep the fixed overlay outside page wrappers that may transform or clip it.
-  root.appendChild(layer);
-
-  const updateViewportHeight = () => {
-    if (window.visualViewport) layer.style.height = Math.ceil(window.visualViewport.height) + 'px';
-  };
-  window.visualViewport?.addEventListener('resize', updateViewportHeight, { passive: true });
-  window.addEventListener('pagehide', () => {
-    window.visualViewport?.removeEventListener('resize', updateViewportHeight);
-  }, { once: true });
-  updateViewportHeight();
+  if (compact) {
+    layer.classList.add('sl-snow-compact');
+    // Keep the touch-layout overlay outside wrappers that may transform or clip it.
+    root.appendChild(layer);
+    const updateViewportHeight = () => {
+      if (window.visualViewport) layer.style.height = Math.ceil(window.visualViewport.height) + 'px';
+    };
+    window.visualViewport?.addEventListener('resize', updateViewportHeight, { passive: true });
+    window.addEventListener('pagehide', () => {
+      window.visualViewport?.removeEventListener('resize', updateViewportHeight);
+    }, { once: true });
+    updateViewportHeight();
+  } else {
+    (document.body || root).appendChild(layer);
+  }
 })();
