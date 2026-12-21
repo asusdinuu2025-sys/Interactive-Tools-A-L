@@ -54,11 +54,31 @@ for(const phone of [false,true])test("CSS color fallback commits immediately and
   await pause(340);assert.ok(!h.root.classList.contains("sl-theme-colors"));
  }finally{h.dom.window.close();}
 });
-for(const flag of ["reduce","lite","boot"])test("No extra theme animation in "+flag+" mode",()=>{
- const h=setup({native:true,[flag]:true,phone:flag==="lite"});try{
+for(const flag of ["reduce","boot"])test("No extra theme animation in "+flag+" mode",()=>{
+ const h=setup({native:true,[flag]:true});try{
   h.click();assert.equal(h.root.dataset.theme,"light");assert.equal(h.snapshots.length,0);
   assert.ok(!h.root.classList.contains("sl-theme-colors"));assert.ok(!h.root.classList.contains("sl-theme-crossfade"));
  }finally{h.dom.window.close();}
+});
+test("Phone performance optimization preserves motion and removes Lite mode",()=>{
+ const h=setup({native:true,phone:true,lite:true});try{
+  const button=h.d.querySelector("[data-performance-toggle]");
+  assert.ok(button);
+  assert.equal(h.root.dataset.slPerformance,"optimized");
+  assert.match(button.textContent,/Performance on/);
+  assert.doesNotMatch(button.textContent,/Lite/i);
+  h.click();
+  assert.ok(h.root.classList.contains("sl-theme-colors"),"theme color motion remains enabled");
+  button.click();
+  assert.equal(h.root.dataset.slPerformance,undefined);
+  assert.match(button.textContent,/Performance off/);
+ }finally{h.dom.window.close();}
+});
+test("Midnight Blue Light mode has desktop and tablet palette rules",()=>{
+ const roomCss=read("assets/css/study-room-themes.css");
+ const tabletCss=read("assets/css/studylab-tablet.css");
+ assert.match(roomCss,/data-room-theme="midnight-blue"\]\[data-room-mode="light"/);
+ assert.match(tabletCss,/:has\(body\.study-room-page\[data-room-mode="light"\]\)/);
 });
 test("Study Room mode and palette transition without overwriting Home preferences",()=>{
  const h=setup({roomPage:true});try{
