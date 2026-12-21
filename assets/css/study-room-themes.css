@@ -198,3 +198,25 @@ body.study-room-page[data-room-theme="charcoal"] .room-theme-option[data-room-th
 @media(prefers-reduced-motion:reduce) {
   .room-site-header .room-back { transition:none; }
 }
+
+/* Midnight Blue supports the Study Room's explicit Light mode on every layout. */
+body.study-room-page[data-room-theme="midnight-blue"][data-room-mode="light"] {
+  --room-page-bg: #f1f6fc;
+  --room-hero-bg: linear-gradient(125deg,#ffffff,#e7f1fc 62%,#edf0ff);
+  --room-panel-bg: rgba(255,255,255,.96);
+  --room-card: #ffffff;
+  --room-chip: #e6eff9;
+  --room-input: #ffffff;
+  --room-menu-bg: #ffffff;
+  --room-border: #d1deed;
+  --room-text: #1c2d45;
+  --room-secondary: #4e627d;
+  --room-muted: #61758e;
+  --room-accent: #287db5;
+  --room-accent-strong: #3769ba;
+  --room-button-text: #ffffff;
+  --room-option-hover: rgba(55,105,186,.09);
+  --room-grid: rgba(40,125,181,.055);
+  --room-pet-accent: #1687bd;
+  color-scheme: light;
+}
