@@ -120,7 +120,7 @@
     const phone = layout === 'phone' && !standalone;
     if (phone) files.push('studylab-phone.css?v=29-equation-assembly-scroll-handoff');
     if (phone && home) files.push('studylab-phone-learn.css?v=2');
-    if (layout === 'tablet') files.push('studylab-tablet.css?v=5');
+    if (layout === 'tablet') files.push('studylab-tablet.css?v=6');
     if (home && (phone || layout === 'tablet')) files.push('studylab-phone-social.css?v=5');
     return files.map(file => loadStyle(file, initial));
   }
