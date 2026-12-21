@@ -74,10 +74,11 @@
     const flake = document.createElement('i');
     flake.className = 'sl-snowflake';
     flake.textContent = '❄️';
+    const isLargeFlake = i % 8 === 0;
     flake.style.setProperty('--snow-left', (Math.random() * 100).toFixed(2) + '%');
-    flake.style.setProperty('--snow-size', (11 + Math.random() * 7).toFixed(1) + 'px');
-    flake.style.setProperty('--snow-opacity', (.48 + Math.random() * .42).toFixed(2));
-    flake.style.setProperty('--snow-duration', (10 + Math.random() * 13).toFixed(1) + 's');
+    flake.style.setProperty('--snow-size', (isLargeFlake ? 25 + Math.random() * 9 : 11 + Math.random() * 7).toFixed(1) + 'px');
+    flake.style.setProperty('--snow-opacity', (isLargeFlake ? .78 + Math.random() * .2 : .48 + Math.random() * .42).toFixed(2));
+    flake.style.setProperty('--snow-duration', (isLargeFlake ? 15 + Math.random() * 10 : 10 + Math.random() * 13).toFixed(1) + 's');
     flake.style.setProperty('--snow-delay', (-Math.random() * 22).toFixed(1) + 's');
     const drift = (Math.random() - .5) * 54;
     flake.style.setProperty('--snow-drift', drift.toFixed(1) + 'px');
