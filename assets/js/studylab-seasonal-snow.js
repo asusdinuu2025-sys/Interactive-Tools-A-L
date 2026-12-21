@@ -43,6 +43,7 @@
       color: rgba(255,255,255,.96);
       font-family: system-ui, sans-serif;
       font-size: var(--snow-size);
+      font-style: normal;
       line-height: 1;
       text-shadow: 0 0 7px rgba(210,235,255,.75);
       opacity: var(--snow-opacity);
@@ -74,7 +75,7 @@
     const flake = document.createElement('i');
     flake.className = 'sl-snowflake';
     flake.textContent = '❄️';
-    const isLargeFlake = i % 8 === 0;
+    const isLargeFlake = i % 6 === 0;
     flake.style.setProperty('--snow-left', (Math.random() * 100).toFixed(2) + '%');
     flake.style.setProperty('--snow-size', (isLargeFlake ? 25 + Math.random() * 9 : 11 + Math.random() * 7).toFixed(1) + 'px');
     flake.style.setProperty('--snow-opacity', (isLargeFlake ? .78 + Math.random() * .2 : .48 + Math.random() * .42).toFixed(2));
