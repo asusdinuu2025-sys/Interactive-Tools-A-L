@@ -40,9 +40,11 @@
       left: var(--snow-left);
       width: var(--snow-size);
       height: var(--snow-size);
-      border-radius: 50%;
-      background: rgba(255,255,255,.9);
-      box-shadow: 0 0 5px rgba(210,235,255,.35);
+      color: rgba(255,255,255,.96);
+      font-family: system-ui, sans-serif;
+      font-size: var(--snow-size);
+      line-height: 1;
+      text-shadow: 0 0 7px rgba(210,235,255,.75);
       opacity: var(--snow-opacity);
       transform: translate3d(0,0,0);
       animation: sl-snow-fall var(--snow-duration) linear var(--snow-delay) infinite;
@@ -66,14 +68,15 @@
   layer.id = 'sl-seasonal-snow';
   layer.setAttribute('aria-hidden', 'true');
 
-  const count = window.matchMedia?.('(max-width: 600px)').matches ? 16 : 26;
+  const count = window.matchMedia?.('(max-width: 600px)').matches ? 20 : 32;
   const fragment = document.createDocumentFragment();
   for (let i = 0; i < count; i += 1) {
     const flake = document.createElement('i');
     flake.className = 'sl-snowflake';
+    flake.textContent = '❄️';
     flake.style.setProperty('--snow-left', (Math.random() * 100).toFixed(2) + '%');
-    flake.style.setProperty('--snow-size', (2 + Math.random() * 3).toFixed(1) + 'px');
-    flake.style.setProperty('--snow-opacity', (.28 + Math.random() * .5).toFixed(2));
+    flake.style.setProperty('--snow-size', (11 + Math.random() * 7).toFixed(1) + 'px');
+    flake.style.setProperty('--snow-opacity', (.48 + Math.random() * .42).toFixed(2));
     flake.style.setProperty('--snow-duration', (10 + Math.random() * 13).toFixed(1) + 's');
     flake.style.setProperty('--snow-delay', (-Math.random() * 22).toFixed(1) + 's');
     const drift = (Math.random() - .5) * 54;
