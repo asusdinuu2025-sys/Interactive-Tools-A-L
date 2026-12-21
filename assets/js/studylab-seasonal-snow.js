@@ -14,7 +14,8 @@
     return part('year') + '-' + part('month') + '-' + part('day');
   }
 
-  if (sriLankaDate() < START || sriLankaDate() > END) return;
+  const today = sriLankaDate();
+  if (today < START || today > END) return;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
   const root = document.documentElement;
@@ -50,7 +51,7 @@
     @keyframes sl-snow-fall {
       0% { transform: translate3d(0,-12px,0); }
       50% { transform: translate3d(var(--snow-drift),50vh,0); }
-      100% { transform: translate3d(calc(var(--snow-drift) * -.45),110vh,0); }
+      100% { transform: translate3d(var(--snow-drift-end),110vh,0); }
     }
     @media (max-width: 600px) {
       #sl-seasonal-snow { opacity: .62; }
@@ -75,7 +76,9 @@
     flake.style.setProperty('--snow-opacity', (.28 + Math.random() * .5).toFixed(2));
     flake.style.setProperty('--snow-duration', (10 + Math.random() * 13).toFixed(1) + 's');
     flake.style.setProperty('--snow-delay', (-Math.random() * 22).toFixed(1) + 's');
-    flake.style.setProperty('--snow-drift', ((Math.random() - .5) * 54).toFixed(1) + 'px');
+    const drift = (Math.random() - .5) * 54;
+    flake.style.setProperty('--snow-drift', drift.toFixed(1) + 'px');
+    flake.style.setProperty('--snow-drift-end', (drift * -.45).toFixed(1) + 'px');
     fragment.appendChild(flake);
   }
   layer.appendChild(fragment);
