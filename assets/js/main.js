@@ -159,7 +159,10 @@
   applyPerformanceMode(performanceEnabled);
   window.StudyLabPerformanceMode = {
     isEnabled: () => performanceEnabled,
-    setEnabled: value => applyPerformanceMode(value, true)
+    setEnabled: value => applyPerformanceMode(value, true),
+    // Legacy aliases remain safe for older page scripts; Lite mode no longer exists.
+    isLite: () => false,
+    setLite: value => applyPerformanceMode(value, true)
   };
   window.addEventListener("studylab:layout-change", () => {
     applyPerformanceMode(compactLayout() && performancePreference !== "off");
