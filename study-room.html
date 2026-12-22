@@ -349,10 +349,9 @@ html:not(.sl-booting) #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment
   }
   function showRetry(){
     if(done)return;
-    // Fail open: a missing optional stylesheet or delayed layout script must
-    // never leave the entire Study Room hidden and all controls untappable.
-    // The original room markup remains available as a usable fallback.
-    console.warn('StudyLab Study Room layout readiness failed; revealing the existing page.');
+    // Fail open: a missing stylesheet or delayed layout script must never
+    // leave the page hidden behind an interaction-blocking retry state.
+    console.warn('StudyLab layout readiness failed; revealing the existing page.');
     finish();
   }
   async function afterLayout(){
