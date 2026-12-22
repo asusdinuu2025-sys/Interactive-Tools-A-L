@@ -92,7 +92,7 @@ test("Study Room mode and palette transition without overwriting Home preference
   assert.equal(h.root.dataset.theme,"dark","Study Room mode must not overwrite the site's global theme");assert.equal(h.body.dataset.roomMode,"light");
   assert.equal(h.w.localStorage.getItem(roomKey),"light");assert.equal(h.w.localStorage.getItem(themeKey),"dark");
   h.w.dispatchEvent(new h.w.StorageEvent("storage",{key:themeKey,newValue:"dark"}));
-  assert.equal(h.root.dataset.theme,"light","independent wide room mode");
+  assert.equal(h.root.dataset.theme,"dark","global theme remains isolated from the independent wide room mode");
  }finally{h.dom.window.close();}
 });
 test("System changes use fallback and retain saved choice",()=>{
