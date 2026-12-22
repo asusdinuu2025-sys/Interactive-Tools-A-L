@@ -349,6 +349,14 @@ html:not(.sl-booting) #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment
   }
   function showRetry(){
     if(done)return;
+    // Study Room must fail open: its existing controls remain usable even if
+    // layout readiness or a stylesheet fails. Other pages retain the recovery
+    // prompt so their older shell stays covered until assets are ready.
+    if(root.hasAttribute('data-studylab-room')){
+      console.warn('StudyLab Study Room layout readiness failed; revealing the existing room.');
+      finish();
+      return;
+    }
     if(root.hasAttribute('data-sl-phone')){finish();return;}
     root.setAttribute('data-sl-first-paint-delayed','');
     root.classList.remove('sl-first-intro');

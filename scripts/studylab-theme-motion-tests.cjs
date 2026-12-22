@@ -138,6 +138,15 @@ test("System changes use fallback and retain saved choice",()=>{
   assert.equal(h.w.localStorage.getItem(themeKey),"system");assert.ok(h.root.classList.contains("sl-theme-colors"));
  }finally{h.dom.window.close();}
 });
+test("Study Room first-paint failure reveals the room instead of disabling every control",()=>{
+ const html=read("study-room.html");
+ const match=html.match(/function showRetry\(\)\{([\s\S]*?)\n  \}\n  async function afterLayout/);
+ assert.ok(match,"Study Room first-paint fallback handler must exist");
+ const roomFallback=match[1].match(/if\(root\.hasAttribute\('data-studylab-room'\)\)\{([\s\S]*?)\n    \}/);
+ assert.ok(roomFallback,"Study Room must have its own fail-open branch");
+ assert.match(roomFallback[1],/finish\(\)/,"fallback must release the first-paint interaction gate");
+ assert.doesNotMatch(roomFallback[1],/data-sl-first-paint-delayed|sl-first-paint-retry/,"Study Room fallback must not leave an interaction-blocking retry overlay");
+});
 test("Transitions target paint properties, not page navigation or layout",()=>{
  const css=read("assets/css/main.css"),nav=read("assets/css/page-transitions.css");
  assert.match(css,/sl-theme-old-fade 220ms/);
