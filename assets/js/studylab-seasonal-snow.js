@@ -33,7 +33,7 @@
       inset: 0;
       z-index: 9998;
       overflow: hidden;
-      pointer-events: none;
+      pointer-events: none !important;
       user-select: none;
       opacity: .78;
       isolation: isolate;
@@ -45,6 +45,7 @@
       height: 100dvh;
       contain: layout style paint;
     }
+    #sl-seasonal-snow, #sl-seasonal-snow * { pointer-events: none !important; }
     #sl-seasonal-snow .sl-snowflake {
       position: absolute;
       top: -32px;
@@ -62,7 +63,7 @@
       opacity: var(--snow-opacity);
       transform: translate3d(0,-32px,0);
       animation: sl-snow-fall var(--snow-duration) linear var(--snow-delay) infinite;
-      pointer-events: none;
+      pointer-events: none !important;
       will-change: transform;
     }
     #sl-seasonal-snow .sl-snowflake--tiny,
@@ -81,6 +82,8 @@
   const layer = document.createElement('div');
   layer.id = 'sl-seasonal-snow';
   layer.setAttribute('aria-hidden', 'true');
+  layer.inert = true;
+  layer.style.setProperty('pointer-events', 'none', 'important');
 
   const count = phone ? 30 : tablet ? 42 : 64;
   const tinyCount = Math.round(count * 0.7);
@@ -112,6 +115,7 @@
       flake.style.setProperty('--snow-size', (23 + Math.random() * 7).toFixed(1) + 'px');
       flake.style.setProperty('--snow-opacity', (0.72 + Math.random() * 0.2).toFixed(2));
     }
+    flake.style.setProperty('pointer-events', 'none', 'important');
     flake.style.setProperty('--snow-left', (Math.random() * 100).toFixed(2) + '%');
     flake.style.setProperty('--snow-duration', (type === 'large' ? 16 + Math.random() * 9 : 10 + Math.random() * 13).toFixed(1) + 's');
     flake.style.setProperty('--snow-delay', (-Math.random() * 22).toFixed(1) + 's');
@@ -135,6 +139,12 @@
     }, { once: true });
     updateViewportHeight();
   } else {
-    (document.body || root).appendChild(layer);
+    // Never mount the full-screen visual layer beside the document's controls.
+    // Wait for <body> so the layer remains a passive decoration in the page tree.
+    const mountDesktopLayer = () => {
+      if (document.body && !layer.isConnected) document.body.appendChild(layer);
+    };
+    if (document.body) mountDesktopLayer();
+    else document.addEventListener('DOMContentLoaded', mountDesktopLayer, { once: true });
   }
 })();
