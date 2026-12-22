@@ -6,12 +6,14 @@ const read=p=>fs.readFileSync(p,"utf8");
 const main=read("assets/js/main.js"),room=read("assets/js/study-room-enhancements.js");
 const themeKey="studylab-room-mode-v1",roomKey="studylab-study-room-mode-choice-v2",paletteKey="studylab-room-appearance-v1";
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function setup({phone=false,roomPage=false,reduce=false,lite=false,normal=false,boot=false,native=false,systemDark=true}={}){
+function setup({phone=false,tablet=false,roomPage=false,reduce=false,lite=false,normal=false,boot=false,native=false,systemDark=true}={}){
  const options=["midnight-blue","charcoal","mint","pinky","forest-green","lavender","warm-sand","ocean"];
  const appearance=roomPage?'<div id="roomAppearance"><button id="roomAppearanceTrigger">Appearance</button><span id="roomAppearanceCurrent"></span><div id="roomAppearanceMenu" hidden>'+["dark","light","system"].map(m=>'<button data-room-mode-choice="'+m+'">'+m+'</button>').join("")+options.map(p=>'<button data-room-theme-choice="'+p+'">'+p+'</button>').join("")+'</div></div>':"";
  const dom=new JSDOM('<!doctype html><html><head></head><body><button data-theme-toggle>Theme</button>'+appearance+'</body></html>',{url:"https://studylab.invalid/"+(roomPage?"study-room.html":"index.html"),runScripts:"outside-only",pretendToBeVisual:true});
  const w=dom.window,d=w.document,root=d.documentElement,body=d.body;
  if(phone)root.dataset.slPhone="true";
+ if(tablet)root.dataset.slTablet="true";
+ if(roomPage)body.classList.add("study-room-page");
  if(boot)root.classList.add("sl-booting");
  if(lite)w.localStorage.setItem("studylab-performance-mode","lite");
  else if(normal)w.localStorage.setItem("studylab-performance-mode","normal");
@@ -74,6 +76,24 @@ test("Phone performance optimization preserves motion and removes Lite mode",()=
   assert.match(button.textContent,/Performance off/);
  }finally{h.dom.window.close();}
 });
+test("Tablet Performance toggle preserves Normal preference and applies reversible optimization",()=>{
+ const h=setup({tablet:true,normal:true});try{
+  const button=h.d.querySelector("[data-performance-toggle]");
+  assert.ok(button);
+  assert.equal(h.root.dataset.slPerformance,undefined);
+  assert.match(button.textContent,/Performance off/);
+  assert.equal(h.w.localStorage.getItem("studylab-performance-optimization-v2"),"off");
+  button.click();
+  assert.equal(h.root.dataset.slPerformance,"optimized");
+  assert.ok(h.d.getElementById("sl-performance-optimization-rules"));
+  assert.match(button.textContent,/Performance on/);
+  assert.match(button.querySelector("svg").innerHTML,/M20 4/,"restore the original leaf icon when enabled");
+  button.click();
+  assert.equal(h.root.dataset.slPerformance,undefined);
+  assert.equal(h.d.getElementById("sl-performance-optimization-rules"),null);
+  assert.equal(h.w.localStorage.getItem("studylab-performance-optimization-v2"),"off");
+ }finally{h.dom.window.close();}
+});
 test("Midnight Blue Light mode has desktop and tablet palette rules",()=>{
  const roomCss=read("assets/css/study-room-themes.css");
  const tabletCss=read("assets/css/studylab-tablet.css");
@@ -93,6 +113,21 @@ test("Study Room mode and palette transition without overwriting Home preference
   assert.equal(h.w.localStorage.getItem(roomKey),"light");assert.equal(h.w.localStorage.getItem(themeKey),"dark");
   h.w.dispatchEvent(new h.w.StorageEvent("storage",{key:themeKey,newValue:"dark"}));
   assert.equal(h.root.dataset.theme,"dark","global theme remains isolated from the independent wide room mode");
+ }finally{h.dom.window.close();}
+});
+test("Tablet Study Room mode controls do not swallow other click handlers",()=>{
+ const h=setup({tablet:true,roomPage:true});try{
+  const mode=h.d.querySelector('[data-room-mode-choice="light"]');
+  let bubbled=0;
+  h.d.addEventListener("click",event=>{if(event.target.closest("[data-room-mode-choice]"))bubbled++;});
+  mode.click();
+  assert.equal(h.body.dataset.roomMode,"light");
+  assert.equal(h.w.localStorage.getItem(roomKey),"light");
+  assert.equal(bubbled,1,"the mode click must remain available to normal delegated handlers");
+  const unrelated=h.d.createElement("button");unrelated.id="roomAction";h.body.append(unrelated);
+  let actionClicks=0;h.d.addEventListener("click",event=>{if(event.target.id==="roomAction")actionClicks++;});
+  unrelated.click();
+  assert.equal(actionClicks,1,"unrelated Study Room buttons must keep their click path");
  }finally{h.dom.window.close();}
 });
 test("System changes use fallback and retain saved choice",()=>{

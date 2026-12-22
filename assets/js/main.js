@@ -82,9 +82,9 @@
     else {
       const legacy = localStorage.getItem(LEGACY_PERF_KEY);
       if (legacy === "lite" || legacy === "normal") {
-        // The new optimization preserves all motion, so both legacy choices
-        // can safely migrate to the optimized default.
-        performancePreference = "on";
+        // Preserve the user's previous choice when migrating to the new,
+        // motion-safe optimization: Lite becomes on, Normal becomes off.
+        performancePreference = legacy === "lite" ? "on" : "off";
         localStorage.setItem(PERF_KEY, performancePreference);
       }
     }
@@ -92,16 +92,20 @@
   let performanceEnabled = compactLayout() && performancePreference !== "off";
   let performanceStyle = null;
   let feedbackTimer = 0;
-  const performanceIcon = '<svg class="sl-performance-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-9 12h7l-1 8 10-13h-7l0-7Z"/></svg>';
+  const performanceIcons = {
+    on: '<svg class="sl-performance-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-9 0-16 3.5-16 10a6 6 0 0 0 6 6c6.5 0 10-7 10-16Z"/><path d="M5 19c3-4 7-7 12-10"/><path d="m8.5 14.5 3 .5M12 11.5l3 .4M15.2 8.8l2 .2"/></svg>',
+    off: '<svg class="sl-performance-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15 9 12a22 22 0 0 1 2-4 13 13 0 0 1 11-6c0 3-1 7.5-6 11a22 22 0 0 1-4 2Z"/><path d="M9 12H4s.5-3 2-4c1.5-1 5 0 5 0M12 15v5s3-.5 4-2c1-1.5 0-5 0-5"/><path d="M6 16c-1.5 1-2 4-2 4s3-.5 4-2a2 2 0 0 0-2-2Z"/><circle cx="15.5" cy="8.5" r="1.4"/></svg>'
+  };
 
   function updatePerformanceToggle() {
     const button = document.querySelector("[data-performance-toggle]");
     if (!button) return;
     const label = performanceEnabled ? "Performance on" : "Performance off";
+    const icon = performanceEnabled ? performanceIcons.on : performanceIcons.off;
     button.setAttribute("aria-pressed", String(performanceEnabled));
     button.setAttribute("aria-label", label + ". Click to " + (performanceEnabled ? "pause" : "enable") + " performance optimizations.");
     button.title = performanceEnabled ? "Performance optimizations enabled" : "Performance optimizations paused";
-    button.innerHTML = '<span class="sl-performance-icon" aria-hidden="true">' + performanceIcon + '</span><span class="theme-toggle-label">' + label + '</span>';
+    button.innerHTML = '<span class="sl-performance-icon" aria-hidden="true">' + icon + '</span><span class="theme-toggle-label">' + label + '</span>';
   }
 
   function showPerformanceFeedback() {
