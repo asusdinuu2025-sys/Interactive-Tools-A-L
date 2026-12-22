@@ -3,6 +3,52 @@
 'use strict';
 function init(){
 
+  // Desktop mode controller is deliberately independent of the Room Theme menu.
+  // A missing/late theme-menu node must never disable the Light/Dark/System buttons.
+  const initDesktopRoomMode=()=>{
+   const root=document.body;
+   if(!root||!root.classList.contains('study-room-page')||document.documentElement.hasAttribute('data-sl-phone'))return;
+   if(root.dataset.roomModeController==='ready')return;
+   root.dataset.roomModeController='ready';
+   const key='studylab-study-room-mode-choice-v2';
+   const buttons=[...document.querySelectorAll('[data-room-mode-choice]')];
+   let media=null;
+   try{media=window.matchMedia('(prefers-color-scheme: dark)');}catch(_){}
+   const valid=value=>['light','dark','system'].includes(value);
+   const apply=(choice,save=false)=>{
+    const selected=valid(choice)?choice:'system';
+    const effective=selected==='system'?(media&&media.matches?'dark':'light'):selected;
+    root.dataset.roomMode=effective;
+    root.dataset.roomModeChoice=selected;
+    buttons.forEach(button=>{
+     const active=button.dataset.roomModeChoice===selected;
+     button.setAttribute('aria-pressed',String(active));
+     button.classList.toggle('is-selected',active);
+    });
+    if(save){try{localStorage.setItem(key,selected);}catch(_){}}
+    document.dispatchEvent(new CustomEvent('studylab:room-mode-change',{detail:{mode:selected,effective}}));
+   };
+   let initial='system';
+   try{const stored=localStorage.getItem(key);if(valid(stored))initial=stored;}catch(_){}
+   apply(initial,false);
+   // Capture the click before any legacy per-button handlers. This keeps the
+   // desktop control reliable even if the appearance menu fails to initialize.
+   document.addEventListener('click',event=>{
+    const button=event.target instanceof Element?event.target.closest('[data-room-mode-choice]'):null;
+    if(!button||!buttons.includes(button))return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    apply(button.dataset.roomModeChoice,true);
+   },true);
+   if(media){
+    const onChange=()=>{if(root.dataset.roomModeChoice==='system')apply('system',false);};
+    if(typeof media.addEventListener==='function')media.addEventListener('change',onChange);
+    else if(typeof media.addListener==='function')media.addListener(onChange);
+   }
+   window.addEventListener('storage',event=>{if(event.key===key&&valid(event.newValue))apply(event.newValue,false);});
+  };
+  initDesktopRoomMode();
+
   // Room appearance is local to this page and does not change the site's global theme.
   const initRoomAppearance=()=>{
    const root=document.body,wrap=document.getElementById('roomAppearance'),trigger=document.getElementById('roomAppearanceTrigger'),menu=document.getElementById('roomAppearanceMenu'),current=document.getElementById('roomAppearanceCurrent');
