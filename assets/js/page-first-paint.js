@@ -24,10 +24,30 @@
   }
   function showRetry(){
     if(done)return;
-    // Fail open: a missing stylesheet or delayed layout script must never
-    // leave the page hidden behind an interaction-blocking retry state.
-    console.warn('StudyLab layout readiness failed; revealing the existing page.');
-    finish();
+    // Study Room must fail open: its existing controls remain usable even if
+    // layout readiness or a stylesheet fails. Other pages retain the recovery
+    // prompt so their older shell stays covered until assets are ready.
+    if(root.hasAttribute('data-studylab-room')){
+      console.warn('StudyLab Study Room layout readiness failed; revealing the existing room.');
+      finish();
+      return;
+    }
+    if(root.hasAttribute('data-sl-phone')){finish();return;}
+    root.setAttribute('data-sl-first-paint-delayed','');
+    root.classList.remove('sl-first-intro');
+    document.getElementById('studylabLoader')?.remove();
+    if(!document.body||document.getElementById('sl-first-paint-retry'))return;
+    const notice=document.createElement('section');
+    notice.id='sl-first-paint-retry';
+    const message=document.createElement('p');
+    message.setAttribute('role','status');
+    message.textContent='StudyLab LK is taking longer to load.';
+    const retry=document.createElement('button');
+    retry.type='button';
+    retry.textContent='Reload';
+    retry.addEventListener('click',()=>window.location.reload());
+    notice.append(message,retry);
+    document.body.append(notice);
   }
   async function afterLayout(){
     if(root.hasAttribute('data-sl-first-paint-delayed'))showRetry();
