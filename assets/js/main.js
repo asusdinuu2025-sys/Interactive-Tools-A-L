@@ -70,93 +70,123 @@
     updateToggle();
   }
 
-  // Touch layouts default to lighter motion; an explicit saved choice or
-  // performance query overrides that default and persists in this browser.
-  const PERF_KEY = "studylab-performance-mode";
-  const requestedPerf = new URLSearchParams(window.location.search).get("performance");
-  try {
-    if (requestedPerf === "lite" || requestedPerf === "normal") localStorage.setItem(PERF_KEY, requestedPerf);
-  } catch (_) {}
+  // Phone/tablet performance optimizations reduce expensive surface sampling only.
+  // Animations, transitions, scrolling and visual motion remain enabled.
+  const PERF_KEY = "studylab-performance-optimization-v2";
+  const LEGACY_PERF_KEY = "studylab-performance-mode";
+  const compactLayout = () => root.hasAttribute("data-sl-phone") || root.hasAttribute("data-sl-tablet");
   let performancePreference = null;
   try {
     const saved = localStorage.getItem(PERF_KEY);
-    if (saved === "lite" || saved === "normal") performancePreference = saved;
+    if (saved === "on" || saved === "off") performancePreference = saved;
+    else {
+      const legacy = localStorage.getItem(LEGACY_PERF_KEY);
+      if (legacy === "lite" || legacy === "normal") {
+        // The new optimization preserves all motion, so both legacy choices
+        // can safely migrate to the optimized default.
+        performancePreference = "on";
+        localStorage.setItem(PERF_KEY, performancePreference);
+      }
+    }
   } catch (_) {}
-  const compactLayout = () => root.hasAttribute("data-sl-phone") || root.hasAttribute("data-sl-tablet");
-  const defaultLiteForLayout = () => compactLayout() && (performancePreference ? performancePreference === "lite" : true);
-  let lite = defaultLiteForLayout();
-  let lightStyle = null;
+  let performanceEnabled = compactLayout() && performancePreference !== "off";
+  let performanceStyle = null;
   let feedbackTimer = 0;
-  function updatePerformanceToggle(){
-    const button=document.querySelector("[data-performance-toggle]");
-    if(!button)return;
-    const label=lite?"Lite mode on":"Lite mode off";
-    button.setAttribute("aria-pressed",String(lite));
-    button.setAttribute("aria-label",label+". Click to "+(lite?"use full effects":"reduce animation effects")+".");
-    button.title=label+" · reduce visual effects on touch layouts";
-    const icon=lite
-      ? '<svg class="sl-performance-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-9 0-16 3.5-16 10a6 6 0 0 0 6 6c6.5 0 10-7 10-16Z"/><path d="M5 19c3-4 7-7 12-10"/><path d="m8.5 14.5 3 .5M12 11.5l3 .4M15.2 8.8l2 .2"/></svg>'
-      : '<svg class="sl-performance-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15 9 12a22 22 0 0 1 2-4 13 13 0 0 1 11-6c0 3-1 7.5-6 11a22 22 0 0 1-4 2Z"/><path d="M9 12H4s.5-3 2-4c1.5-1 5 0 5 0M12 15v5s3-.5 4-2c1-1.5 0-5 0-5"/><path d="M6 16c-1.5 1-2 4-2 4s3-.5 4-2a2 2 0 0 0-2-2Z"/><circle cx="15.5" cy="8.5" r="1.4"/></svg>';
-    button.innerHTML='<span class="sl-performance-icon" aria-hidden="true">'+icon+'</span><span class="theme-toggle-label">'+label+"</span>";
+  const performanceIcon = '<svg class="sl-performance-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m13 2-9 12h7l-1 8 10-13h-7l0-7Z"/></svg>';
+
+  function updatePerformanceToggle() {
+    const button = document.querySelector("[data-performance-toggle]");
+    if (!button) return;
+    const label = performanceEnabled ? "Performance on" : "Performance off";
+    button.setAttribute("aria-pressed", String(performanceEnabled));
+    button.setAttribute("aria-label", label + ". Click to " + (performanceEnabled ? "pause" : "enable") + " performance optimizations.");
+    button.title = performanceEnabled ? "Performance optimizations enabled" : "Performance optimizations paused";
+    button.innerHTML = '<span class="sl-performance-icon" aria-hidden="true">' + performanceIcon + '</span><span class="theme-toggle-label">' + label + '</span>';
   }
-  function showPerformanceFeedback(){
+
+  function showPerformanceFeedback() {
     document.getElementById("slPerformanceModeMessage")?.remove();
     window.clearTimeout(feedbackTimer);
-    const bubble=document.createElement("div");
-    bubble.id="slPerformanceModeMessage";
-    bubble.className="sl-performance-feedback";
-    bubble.setAttribute("role","status");
-    bubble.setAttribute("aria-live","polite");
-    bubble.setAttribute("aria-atomic","true");
-    bubble.textContent=lite?"Lite mode on":"Lite mode off";
-    const button=document.querySelector("[data-performance-toggle]");
-    if(button){
-      const rect=button.getBoundingClientRect();
-      const bubbleWidth=Math.min(190,Math.max(0,window.innerWidth-24));
-      const minCenter=12+bubbleWidth/2;
-      const maxCenter=window.innerWidth-12-bubbleWidth/2;
-      const center=Math.max(minCenter,Math.min(maxCenter,rect.left+rect.width/2));
-      bubble.style.left=Math.round(center)+"px";
-      bubble.style.top=Math.round(Math.min(rect.bottom+8,window.innerHeight-42))+"px";
+    const bubble = document.createElement("div");
+    bubble.id = "slPerformanceModeMessage";
+    bubble.className = "sl-performance-feedback";
+    bubble.setAttribute("role", "status");
+    bubble.setAttribute("aria-live", "polite");
+    bubble.setAttribute("aria-atomic", "true");
+    bubble.textContent = performanceEnabled ? "Performance optimizations enabled" : "Performance optimizations paused";
+    const button = document.querySelector("[data-performance-toggle]");
+    if (button) {
+      const rect = button.getBoundingClientRect();
+      const bubbleWidth = Math.min(220, Math.max(0, window.innerWidth - 24));
+      const minCenter = 12 + bubbleWidth / 2;
+      const maxCenter = window.innerWidth - 12 - bubbleWidth / 2;
+      const center = Math.max(minCenter, Math.min(maxCenter, rect.left + rect.width / 2));
+      bubble.style.left = Math.round(center) + "px";
+      bubble.style.top = Math.round(Math.min(rect.bottom + 8, window.innerHeight - 42)) + "px";
     }
     document.body.appendChild(bubble);
-    feedbackTimer=window.setTimeout(()=>bubble.remove(),1500);
+    feedbackTimer = window.setTimeout(() => bubble.remove(), 1700);
   }
-  function applyPerformanceMode(enabled,persist=false){
-    const compact=compactLayout();
-    lite=compact&&Boolean(enabled);
-    if(persist&&compact){
-      performancePreference=lite?"lite":"normal";
-      try{localStorage.setItem(PERF_KEY,performancePreference);}catch(_){}
+
+  function applyPerformanceMode(enabled, persist = false) {
+    const compact = compactLayout();
+    performanceEnabled = compact && Boolean(enabled);
+    if (persist && compact) {
+      performancePreference = performanceEnabled ? "on" : "off";
+      try { localStorage.setItem(PERF_KEY, performancePreference); } catch (_) {}
     }
-    if(lite){
-      root.dataset.slPerformance="lite";
-      if(!lightStyle){
-        lightStyle=document.createElement("style");
-        lightStyle.id="sl-lite-performance-rules";
-        lightStyle.textContent='html[data-sl-performance="lite"] :not(#sl-lite-motion-never-match),html[data-sl-performance="lite"] :not(#sl-lite-motion-never-match)::before,html[data-sl-performance="lite"] :not(#sl-lite-motion-never-match)::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}html[data-sl-performance="lite"] .sl-home-sidebar,html[data-sl-performance="lite"] .sl-home-section,html[data-sl-performance="lite"] .room-panel,html[data-sl-performance="lite"] .slr-theme-illustrations{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}';
-        document.head.appendChild(lightStyle);
+    if (performanceEnabled) {
+      root.dataset.slPerformance = "optimized";
+      if (!performanceStyle) {
+        performanceStyle = document.createElement("style");
+        performanceStyle.id = "sl-performance-optimization-rules";
+        performanceStyle.textContent =
+          'html[data-sl-performance="optimized"] .sl-home-sidebar,' +
+          'html[data-sl-performance="optimized"] .sl-home-section,' +
+          'html[data-sl-performance="optimized"] .room-panel,' +
+          'html[data-sl-performance="optimized"] .slr-theme-illustrations{' +
+          '-webkit-backdrop-filter:none!important;backdrop-filter:none!important}';
+        document.head.appendChild(performanceStyle);
       }
-    }else{
+    } else {
       delete root.dataset.slPerformance;
-      lightStyle?.remove();lightStyle=null;
+      performanceStyle?.remove();
+      performanceStyle = null;
     }
     updatePerformanceToggle();
   }
-  applyPerformanceMode(lite);
-  window.StudyLabPerformanceMode={isLite:()=>lite,setLite:value=>applyPerformanceMode(value,true)};
-  window.addEventListener("studylab:layout-change",()=>{
-    applyPerformanceMode(defaultLiteForLayout());
+
+  applyPerformanceMode(performanceEnabled);
+  window.StudyLabPerformanceMode = {
+    isEnabled: () => performanceEnabled,
+    setEnabled: value => applyPerformanceMode(value, true),
+    // Legacy aliases remain safe for older page scripts; Lite mode no longer exists.
+    isLite: () => false,
+    setLite: value => applyPerformanceMode(value, true)
+  };
+  window.addEventListener("studylab:layout-change", () => {
+    applyPerformanceMode(compactLayout() && performancePreference !== "off");
   });
-  const themeButton=document.querySelector("[data-theme-toggle]");
-  if(themeButton&&!document.querySelector("[data-performance-toggle]")){
-    const performanceButton=document.createElement("button");
-    performanceButton.type="button";
-    performanceButton.className=themeButton.className+" sl-performance-toggle";
-    performanceButton.dataset.performanceToggle="";
-    themeButton.insertAdjacentElement("afterend",performanceButton);
-    performanceButton.addEventListener("click",()=>{
-      applyPerformanceMode(!lite,true);
+
+  const themeButton = document.querySelector("[data-theme-toggle]");
+  const roomControls = document.querySelector(".room-dashboard-controls");
+  const buttonHost = themeButton || roomControls;
+  if (buttonHost && !document.querySelector("[data-performance-toggle]")) {
+    const performanceButton = document.createElement("button");
+    performanceButton.type = "button";
+    performanceButton.className = themeButton
+      ? themeButton.className + " sl-performance-toggle"
+      : "room-mode-option sl-performance-toggle sl-room-performance-toggle";
+    performanceButton.dataset.performanceToggle = "";
+    if (themeButton) {
+      themeButton.insertAdjacentElement("afterend", performanceButton);
+    } else {
+      const modeControl = roomControls.querySelector(".room-mode-control");
+      if (modeControl) modeControl.insertAdjacentElement("afterend", performanceButton);
+      else roomControls.appendChild(performanceButton);
+    }
+    performanceButton.addEventListener("click", () => {
+      applyPerformanceMode(!performanceEnabled, true);
       showPerformanceFeedback();
     });
     updatePerformanceToggle();
@@ -253,12 +283,8 @@
     media.addListener(handleSystemThemeChange);
   }
 
-  // The Live Study Room keeps its own controller; this event bridges its selected mode.
-  document.addEventListener("studylab:room-mode-change", function (event) {
-    const mode = event.detail && event.detail.mode;
-    // Study Room's theme choice is page-local; do not overwrite Home preferences.
-    if (validModes.includes(mode)) applyTheme(mode, false);
-  });
+  // Live Study Room appearance is controlled locally on body[data-room-mode].
+  // Do not mirror its mode into html[data-theme], which owns the site-wide theme.
 
   // Keep theme changes made in another StudyLab tab in sync.
   window.addEventListener("storage", function (event) {

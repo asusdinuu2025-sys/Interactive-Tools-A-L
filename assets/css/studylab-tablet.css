@@ -74,6 +74,25 @@
     filter: none !important;
   }
 
+  /* Follow the Study Room's local Light control without changing the site theme. */
+  html[data-sl-tablet]:not([data-sl-phone]):has(body.study-room-page[data-room-mode="light"]),
+  html[data-sl-tablet]:not([data-sl-phone]):has(body.study-room-page[data-room-mode="light"]) body {
+    --tab-bg: #f3f6fb;
+    --tab-card: #ffffff;
+    --tab-secondary: #eaf0f9;
+    --tab-line: #d8e1ef;
+    --tab-text: #17243c;
+    --tab-muted: #60718a;
+    --tab-accent: #455fc2;
+    --tab-primary: #425fc4;
+    --tab-edge: inset 0 1px 0 rgb(255 255 255 / 75%);
+    --tab-doodle: url("../images/studylab-edu-doodles-light.svg");
+    --tab-scheme: light;
+    background: var(--tab-bg) !important;
+    color: var(--tab-text) !important;
+    color-scheme: light !important;
+  }
+
   html[data-sl-tablet]:not([data-sl-phone]) .sl-home-sidebar .sl-home-quick-actions {
     display: grid !important;
     grid-template-columns: minmax(0, 1fr);
