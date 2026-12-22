@@ -140,7 +140,7 @@ test("System changes use fallback and retain saved choice",()=>{
 });
 test("Study Room first-paint failure reveals the room instead of disabling every control",()=>{
  const html=read("study-room.html");
- const match=html.match(/function showRetry\(\)\{([\\s\\S]*?)\\n  \\}\\n  async function afterLayout/);
+ const match=html.match(/function showRetry\(\)\{([\s\S]*?)\n  \}\n  async function afterLayout/);
  assert.ok(match,"Study Room first-paint fallback handler must exist");
  assert.match(match[1],/finish\(\)/,"fallback must release the first-paint interaction gate");
  assert.doesNotMatch(match[1],/data-sl-first-paint-delayed|sl-first-paint-retry/,"fallback must not leave an interaction-blocking retry overlay");
