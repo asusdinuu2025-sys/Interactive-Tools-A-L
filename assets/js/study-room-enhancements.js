@@ -12,6 +12,7 @@ function init(){
    root.dataset.roomModeController='ready';
    const key='studylab-study-room-mode-choice-v2';
    const buttons=[...document.querySelectorAll('[data-room-mode-choice]')];
+   if(!buttons.length)return;
    let media=null;
    try{media=window.matchMedia('(prefers-color-scheme: dark)');}catch(_){}
    const valid=value=>['light','dark','system'].includes(value);
@@ -31,15 +32,9 @@ function init(){
    let initial='system';
    try{const stored=localStorage.getItem(key);if(valid(stored))initial=stored;}catch(_){}
    apply(initial,false);
-   // Capture the click before any legacy per-button handlers. This keeps the
-   // desktop control reliable even if the appearance menu fails to initialize.
-   document.addEventListener('click',event=>{
-    const button=event.target instanceof Element?event.target.closest('[data-room-mode-choice]'):null;
-    if(!button||!buttons.includes(button))return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    apply(button.dataset.roomModeChoice,true);
-   },true);
+   // Bind only the actual mode buttons. A document-level capture handler
+   // would suppress unrelated delegated/touch click handlers in the Study Room.
+   buttons.forEach(button=>button.addEventListener('click',()=>apply(button.dataset.roomModeChoice,true)));
    if(media){
     const onChange=()=>{if(root.dataset.roomModeChoice==='system')apply('system',false);};
     if(typeof media.addEventListener==='function')media.addEventListener('change',onChange);
@@ -123,9 +118,12 @@ function init(){
    window.addEventListener('storage',event=>{
     if(event.key===doodlesKey)applyDoodles(event.newValue!=='off',false);
    });
-   modeButtons.forEach(button=>button.addEventListener('click',()=>selectMode(button.dataset.roomModeChoice)));
-   window.addEventListener('storage',event=>{if(!mobileRoom&&event.key===modeKey&&['light','dark','system'].includes(event.newValue))selectMode(event.newValue,false);});
-   if(systemQuery&&typeof systemQuery.addEventListener==='function')systemQuery.addEventListener('change',()=>{if(root.dataset.roomModeChoice==='system')selectMode('system',false);});
+   const desktopModeManaged=root.dataset.roomModeController==='ready';
+   if(!desktopModeManaged){
+    modeButtons.forEach(button=>button.addEventListener('click',()=>selectMode(button.dataset.roomModeChoice)));
+    window.addEventListener('storage',event=>{if(!mobileRoom&&event.key===modeKey&&['light','dark','system'].includes(event.newValue))selectMode(event.newValue,false);});
+    if(systemQuery&&typeof systemQuery.addEventListener==='function')systemQuery.addEventListener('change',()=>{if(root.dataset.roomModeChoice==='system')selectMode('system',false);});
+   }
    trigger.addEventListener('click',()=>{const opening=menu.hidden;menu.hidden=!opening;trigger.setAttribute('aria-expanded',String(opening));});
    menu.querySelectorAll('[data-room-theme-choice]').forEach(option=>option.addEventListener('click',()=>selectTheme(option.dataset.roomThemeChoice)));
    document.addEventListener('click',event=>{if(!wrap.contains(event.target))close();});
