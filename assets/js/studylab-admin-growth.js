@@ -777,52 +777,91 @@
         element("h3", "Home banner source"),
         element("p", "The StudyLab announcement carousel and the Monetag placement share one Home banner area. Select which source is active; they cannot run in that space simultaneously.")
       );
-      if (!api.homeBannerMode || !api.setHomeBannerMode) {
-        bannerSource.append(element("p", "Home banner source controls are unavailable. Reload the dashboard."));
-        return;
-      }
-      let current;
-      try {
-        current = await api.homeBannerMode();
-      } catch (_) {
-        bannerSource.append(element("p", "Install the exclusive Home banner database migration before using this control."));
-        return;
-      }
-      if (!["announcements", "monetag"].includes(current)) {
-        bannerSource.append(element("p", "The saved Home banner source is not recognized. No changes were made."));
-        return;
-      }
-      const row = element("div", null, "slgrowth-control");
-      const select = element("select");
-      select.setAttribute("aria-label", "Home banner content source");
+      const enabledRow = element("div", null, "slgrowth-control");
+      const enabledCopy = element("div");
+      enabledCopy.append(
+        element("h4", "Enable Monetag banner ads"),
+        element("p", "Turn the Monetag Home banner placement on or off. This does not disable official StudyLab announcements.")
+      );
+      const enabledToggle = element("button", "Unavailable", "slgrowth-ad-toggle");
+      enabledToggle.type = "button";
+      enabledToggle.setAttribute("role", "switch");
+      enabledToggle.setAttribute("aria-checked", "false");
+      enabledToggle.setAttribute("aria-label", "Enable Monetag banner ads");
+      enabledToggle.disabled = true;
+      enabledRow.append(enabledCopy, enabledToggle);
+      bannerSource.append(enabledRow);
+
+      const sourceRow = element("div", null, "slgrowth-control");
+      const sourceSelect = element("select");
+      sourceSelect.setAttribute("aria-label", "Home banner content source");
       for (const [value, label] of [
         ["announcements", "StudyLab announcements"],
         ["monetag", "Advertisement slot (Monetag planned)"],
       ]) {
         const option = element("option", label);
         option.value = value;
-        select.append(option);
+        sourceSelect.append(option);
       }
-      select.value = current;
-      const save = element("button", "Save banner source");
-      save.type = "button";
-      save.disabled = readOnly;
-      save.onclick = async () => {
-        save.disabled = true;
+      const sourceSave = element("button", "Save banner source");
+      sourceSave.type = "button";
+      sourceSave.disabled = true;
+      sourceRow.append(sourceSelect, sourceSave);
+      bannerSource.append(sourceRow);
+
+      if (!api.homeBannerMode || !api.setHomeBannerMode ||
+          !api.homeBannerEnabled || !api.setHomeBannerEnabled) {
+        bannerSource.append(element("p", "Home banner controls are unavailable. Reload the dashboard."));
+        return;
+      }
+      let currentMode, enabled;
+      try {
+        [currentMode, enabled] = await Promise.all([
+          api.homeBannerMode(), api.homeBannerEnabled()
+        ]);
+      } catch (_) {
+        bannerSource.append(element("p", "Install the exclusive Home banner database migration before using these controls."));
+        return;
+      }
+      if (!["announcements", "monetag"].includes(currentMode) || typeof enabled !== "boolean") {
+        bannerSource.append(element("p", "The saved Home banner settings are not recognized. No changes were made."));
+        return;
+      }
+      sourceSelect.value = currentMode;
+      const renderEnabled = () => {
+        enabledToggle.textContent = enabled ? "On" : "Off";
+        enabledToggle.setAttribute("aria-checked", String(enabled));
+        enabledToggle.disabled = readOnly;
+      };
+      renderEnabled();
+      sourceSave.disabled = readOnly;
+      sourceSave.onclick = async () => {
+        sourceSave.disabled = true;
         try {
-          await api.setHomeBannerMode(select.value);
-          current = select.value;
+          await api.setHomeBannerMode(sourceSelect.value);
+          currentMode = sourceSelect.value;
           feedback.textContent = "Home banner source updated. Reload the Home page to see the selected mode.";
         } catch (error) {
           feedback.textContent = error.message || "Could not update the Home banner source.";
-          select.value = current;
+          sourceSelect.value = currentMode;
         } finally {
-          save.disabled = readOnly;
+          sourceSave.disabled = readOnly;
         }
       };
-      row.append(select, save);
-      bannerSource.append(row);
-      if (readOnly) bannerSource.append(element("p", "Read-only preview. Change this setting in the live Admin Dashboard."));
+      enabledToggle.onclick = async () => {
+        enabledToggle.disabled = true;
+        try {
+          enabled = await api.setHomeBannerEnabled(!enabled);
+          renderEnabled();
+          feedback.textContent = "Monetag banner ads " + (enabled ? "enabled." : "disabled.") +
+            " Monetag delivery will work after its ad integration is installed.";
+        } catch (error) {
+          feedback.textContent = error.message || "Could not update the banner ad setting.";
+          renderEnabled();
+        }
+      };
+      if (readOnly) bannerSource.append(element("p", "Read-only preview. Change these settings in the live Admin Dashboard."));
+      else bannerSource.append(element("p", "The Monetag switch saves the intended ad state. Monetag delivery is not integrated yet."));
     }
     void loadBannerSource();
 
