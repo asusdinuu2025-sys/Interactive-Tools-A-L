@@ -564,6 +564,38 @@
       if(!api.adSettings||api.preview){adRows.append(element("p","Advertising settings unavailable in this preview."));return;}
       try{
         const settings=await api.adSettings();
+        // The Home banner is one shared slot: select exactly one content source.
+        let bannerMode=null;
+        try{bannerMode=await api.homeBannerMode();}
+        catch(error){adRows.append(element("p","Home banner source control needs the exclusive-banner database migration."));}
+        if(["announcements","monetag"].includes(bannerMode)){
+          const modeRow=element("section",null,"slgrowth-control");
+          const modeInfo=element("div");
+          modeInfo.append(element("h4","Home banner content"),element("p","The StudyLab announcement carousel and the future Monetag placement share the same space. Only one source can be active at a time."));
+          const modeControls=element("div");
+          const modeSelect=element("select");
+          modeSelect.setAttribute("aria-label","Home banner content source");
+          for(const [value,label] of [["announcements","StudyLab announcements"],["monetag","Advertisement slot (Monetag planned)"]]){
+            const option=element("option",label);option.value=value;modeSelect.append(option);
+          }
+          modeSelect.value=bannerMode;
+          const modeSave=element("button","Save banner source");
+          modeSave.type="button";modeSave.disabled=!!api.connectedPreview;
+          modeSave.onclick=async()=>{
+            modeSave.disabled=true;
+            try{
+              await api.setHomeBannerMode(modeSelect.value);
+              bannerMode=modeSelect.value;
+              feedback.textContent="Home banner source updated. Reload the Home page to see the selected mode.";
+            }catch(error){
+              feedback.textContent=error.message||"Could not update the Home banner source.";
+              modeSelect.value=bannerMode;
+            }finally{modeSave.disabled=!!api.connectedPreview;}
+          };
+          modeControls.append(modeSelect,modeSave);
+          modeRow.append(modeInfo,modeControls);
+          adRows.append(modeRow);
+        }
         const controls=[
           ["publication_enabled","All paid advertising","Master sales switch"],
           ["popup_publication_enabled","Publish pop-up ads","Master switch for all three placements"],
