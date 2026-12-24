@@ -683,6 +683,16 @@
       if(preview||connectedPreview)throw Error("Advertising settings require the live dashboard.");
       return rpc("studylab_admin_ad_settings",{p_settings:settings});
     },
+    homeBannerMode: async () => {
+      requireAccess();
+      return rpc("studylab_home_banner_mode",{});
+    },
+    setHomeBannerMode: async (mode) => {
+      requireAccess();
+      if(preview||connectedPreview)throw Error("Home banner settings require the live dashboard.");
+      if(!["announcements","monetag"].includes(mode))throw Error("Choose a supported Home banner source.");
+      return rpc("studylab_admin_set_home_banner_mode",{p_mode:mode});
+    },
     adStats: async () => {
       requireAccess();
       return rpc("studylab_admin_ad_stats",{});
