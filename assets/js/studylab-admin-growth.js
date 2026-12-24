@@ -564,38 +564,6 @@
       if(!api.adSettings||api.preview){adRows.append(element("p","Advertising settings unavailable in this preview."));return;}
       try{
         const settings=await api.adSettings();
-        // The Home banner is one shared slot: select exactly one content source.
-        let bannerMode=null;
-        try{bannerMode=await api.homeBannerMode();}
-        catch(error){adRows.append(element("p","Home banner source control needs the exclusive-banner database migration."));}
-        if(["announcements","monetag"].includes(bannerMode)){
-          const modeRow=element("section",null,"slgrowth-control");
-          const modeInfo=element("div");
-          modeInfo.append(element("h4","Home banner content"),element("p","The StudyLab announcement carousel and the future Monetag placement share the same space. Only one source can be active at a time."));
-          const modeControls=element("div");
-          const modeSelect=element("select");
-          modeSelect.setAttribute("aria-label","Home banner content source");
-          for(const [value,label] of [["announcements","StudyLab announcements"],["monetag","Advertisement slot (Monetag planned)"]]){
-            const option=element("option",label);option.value=value;modeSelect.append(option);
-          }
-          modeSelect.value=bannerMode;
-          const modeSave=element("button","Save banner source");
-          modeSave.type="button";modeSave.disabled=!!api.connectedPreview;
-          modeSave.onclick=async()=>{
-            modeSave.disabled=true;
-            try{
-              await api.setHomeBannerMode(modeSelect.value);
-              bannerMode=modeSelect.value;
-              feedback.textContent="Home banner source updated. Reload the Home page to see the selected mode.";
-            }catch(error){
-              feedback.textContent=error.message||"Could not update the Home banner source.";
-              modeSelect.value=bannerMode;
-            }finally{modeSave.disabled=!!api.connectedPreview;}
-          };
-          modeControls.append(modeSelect,modeSave);
-          modeRow.append(modeInfo,modeControls);
-          adRows.append(modeRow);
-        }
         const controls=[
           ["publication_enabled","All paid advertising","Master sales switch"],
           ["popup_publication_enabled","Publish pop-up ads","Master switch for all three placements"],
@@ -779,6 +747,7 @@
   async function campaigns(host, api) {
     const readOnly = api.preview || api.connectedPreview;
     const panel = element("article", null, "sladmin-card slgrowth slgrowth-ads");
+    const bannerSource = element("section", null, "slgrowth-ads-section");
     const launchers = element("div", null, "slgrowth-ad-launchers");
     const feedback = element("p", "", "slgrowth-ad-feedback");
     feedback.setAttribute("role", "status");
@@ -800,8 +769,62 @@
 
     const settings = element("details", null, "slgrowth-ads-section slgrowth-ad-settings");
     settings.append(element("summary", "Advertising settings"));
-    panel.append(launchers, feedback, list, analytics, settings);
+    panel.append(bannerSource, launchers, feedback, list, analytics, settings);
     host.append(panel);
+
+    async function loadBannerSource() {
+      bannerSource.replaceChildren(
+        element("h3", "Home banner source"),
+        element("p", "The StudyLab announcement carousel and the Monetag placement share one Home banner area. Select which source is active; they cannot run in that space simultaneously.")
+      );
+      if (!api.homeBannerMode || !api.setHomeBannerMode) {
+        bannerSource.append(element("p", "Home banner source controls are unavailable. Reload the dashboard."));
+        return;
+      }
+      let current;
+      try {
+        current = await api.homeBannerMode();
+      } catch (_) {
+        bannerSource.append(element("p", "Install the exclusive Home banner database migration before using this control."));
+        return;
+      }
+      if (!["announcements", "monetag"].includes(current)) {
+        bannerSource.append(element("p", "The saved Home banner source is not recognized. No changes were made."));
+        return;
+      }
+      const row = element("div", null, "slgrowth-control");
+      const select = element("select");
+      select.setAttribute("aria-label", "Home banner content source");
+      for (const [value, label] of [
+        ["announcements", "StudyLab announcements"],
+        ["monetag", "Advertisement slot (Monetag planned)"],
+      ]) {
+        const option = element("option", label);
+        option.value = value;
+        select.append(option);
+      }
+      select.value = current;
+      const save = element("button", "Save banner source");
+      save.type = "button";
+      save.disabled = readOnly;
+      save.onclick = async () => {
+        save.disabled = true;
+        try {
+          await api.setHomeBannerMode(select.value);
+          current = select.value;
+          feedback.textContent = "Home banner source updated. Reload the Home page to see the selected mode.";
+        } catch (error) {
+          feedback.textContent = error.message || "Could not update the Home banner source.";
+          select.value = current;
+        } finally {
+          save.disabled = readOnly;
+        }
+      };
+      row.append(select, save);
+      bannerSource.append(row);
+      if (readOnly) bannerSource.append(element("p", "Read-only preview. Change this setting in the live Admin Dashboard."));
+    }
+    void loadBannerSource();
 
     function action(label, target, callback, className) {
       const button = element("button", label, className);
