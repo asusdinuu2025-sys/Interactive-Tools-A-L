@@ -78,7 +78,7 @@ begin
   if auth.uid() is null or not coalesce(public.studylab_social_is_admin(),false) then
     raise exception 'Admin access required' using errcode='42501';
   end if;
-  if p_mode not in ('announcements','monetag') then
+  if p_mode is null or p_mode not in ('announcements','monetag') then
     raise exception 'Unsupported Home banner source';
   end if;
 
