@@ -792,21 +792,26 @@
       enabledRow.append(enabledCopy, enabledToggle);
       bannerSource.append(enabledRow);
 
-      const sourceRow = element("div", null, "slgrowth-control");
-      const sourceSelect = element("select");
-      sourceSelect.setAttribute("aria-label", "Home banner content source");
+      const sourceRow = element("div", null, "slgrowth-control slgrowth-banner-source");
+      const sourceCopy = element("div");
+      sourceCopy.append(element("h4", "Home banner content"));
+      const sourceOptions = element("div", null, "slgrowth-banner-source-options");
+      sourceOptions.setAttribute("role", "group");
+      sourceOptions.setAttribute("aria-label", "Choose Home banner source");
+      const sourceButtons = new Map();
       for (const [value, label] of [
         ["announcements", "StudyLab announcements"],
-        ["monetag", "Advertisement slot (Monetag planned)"],
+        ["monetag", "Monetag ad slot"],
       ]) {
-        const option = element("option", label);
-        option.value = value;
-        sourceSelect.append(option);
+        const button = element("button", label, "slgrowth-ad-toggle slgrowth-banner-source-option");
+        button.type = "button";
+        button.setAttribute("aria-pressed", "false");
+        button.disabled = true;
+        sourceButtons.set(value, button);
+        sourceOptions.append(button);
       }
-      const sourceSave = element("button", "Save banner source");
-      sourceSave.type = "button";
-      sourceSave.disabled = true;
-      sourceRow.append(sourceSelect, sourceSave);
+      sourceCopy.append(sourceOptions);
+      sourceRow.append(sourceCopy);
       bannerSource.append(sourceRow);
 
       if (!api.homeBannerMode || !api.setHomeBannerMode ||
@@ -827,27 +832,36 @@
         bannerSource.append(element("p", "The saved Home banner settings are not recognized. No changes were made."));
         return;
       }
-      sourceSelect.value = currentMode;
+      const renderSource = () => {
+        for (const [value, button] of sourceButtons) {
+          button.setAttribute("aria-pressed", String(currentMode === value));
+          button.disabled = readOnly || currentMode === value;
+        }
+      };
       const renderEnabled = () => {
         enabledToggle.textContent = enabled ? "On" : "Off";
         enabledToggle.setAttribute("aria-checked", String(enabled));
         enabledToggle.disabled = readOnly;
       };
+      renderSource();
       renderEnabled();
-      sourceSave.disabled = readOnly;
-      sourceSave.onclick = async () => {
-        sourceSave.disabled = true;
-        try {
-          await api.setHomeBannerMode(sourceSelect.value);
-          currentMode = sourceSelect.value;
-          feedback.textContent = "Home banner source updated. Reload the Home page to see the selected mode.";
-        } catch (error) {
-          feedback.textContent = error.message || "Could not update the Home banner source.";
-          sourceSelect.value = currentMode;
-        } finally {
-          sourceSave.disabled = readOnly;
-        }
-      };
+      for (const [value, button] of sourceButtons) {
+        button.onclick = async () => {
+          if (value === currentMode) return;
+          for (const item of sourceButtons.values()) item.disabled = true;
+          try {
+            await api.setHomeBannerMode(value);
+            currentMode = value;
+            renderSource();
+            feedback.textContent = "Home banner source changed to " +
+              (value === "announcements" ? "StudyLab announcements." : "Monetag ad slot.") +
+              " Reload the Home page to see the selected mode.";
+          } catch (error) {
+            feedback.textContent = error.message || "Could not update the Home banner source.";
+            renderSource();
+          }
+        };
+      }
       enabledToggle.onclick = async () => {
         enabledToggle.disabled = true;
         try {
