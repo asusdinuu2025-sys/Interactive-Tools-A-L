@@ -40,18 +40,18 @@ language sql
 stable
 security definer
 set search_path=''
-as $
+as $$
   select coalesce(
     (select enabled from studylab_private.home_banner_settings where singleton),
     false
   );
-$;
+$$;
 create or replace function public.studylab_admin_set_home_banner_enabled(p_enabled boolean)
 returns boolean
 language plpgsql
 security definer
 set search_path=''
-as $
+as $$
 begin
   if auth.uid() is null or not coalesce(public.studylab_social_is_admin(),false) then
     raise exception 'Admin access required' using errcode='42501';
@@ -67,7 +67,7 @@ begin
 
   return coalesce(p_enabled,false);
 end;
-$;
+$$;
 create or replace function public.studylab_admin_set_home_banner_mode(p_mode text)
 returns text
 language plpgsql
