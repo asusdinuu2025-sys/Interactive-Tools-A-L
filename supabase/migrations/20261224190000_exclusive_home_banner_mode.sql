@@ -11,6 +11,9 @@ create table if not exists studylab_private.home_banner_settings (
   updated_by uuid references auth.users(id)
 );
 
+alter table studylab_private.home_banner_settings
+  add column if not exists enabled boolean not null default false;
+
 insert into studylab_private.home_banner_settings(singleton,mode)
 values (true,'announcements')
 on conflict (singleton) do nothing;
@@ -43,7 +46,6 @@ as $
     false
   );
 $;
-
 create or replace function public.studylab_admin_set_home_banner_enabled(p_enabled boolean)
 returns boolean
 language plpgsql
@@ -66,7 +68,6 @@ begin
   return coalesce(p_enabled,false);
 end;
 $;
-
 create or replace function public.studylab_admin_set_home_banner_mode(p_mode text)
 returns text
 language plpgsql
@@ -95,7 +96,11 @@ $$;
 
 revoke all on function public.studylab_home_banner_mode() from public;
 grant execute on function public.studylab_home_banner_mode() to anon,authenticated;
-revoke all on function public.studylab_home_banner_enabled() from public;\ngrant execute on function public.studylab_home_banner_enabled() to anon,authenticated;\nrevoke all on function public.studylab_admin_set_home_banner_enabled(boolean) from public,anon;\ngrant execute on function public.studylab_admin_set_home_banner_enabled(boolean) to authenticated;\nrevoke all on function public.studylab_admin_set_home_banner_mode(text) from public,anon;
+revoke all on function public.studylab_home_banner_enabled() from public;
+grant execute on function public.studylab_home_banner_enabled() to anon,authenticated;
+revoke all on function public.studylab_admin_set_home_banner_enabled(boolean) from public,anon;
+grant execute on function public.studylab_admin_set_home_banner_enabled(boolean) to authenticated;
+revoke all on function public.studylab_admin_set_home_banner_mode(text) from public,anon;
 grant execute on function public.studylab_admin_set_home_banner_mode(text) to authenticated;
 
 notify pgrst,'reload schema';
