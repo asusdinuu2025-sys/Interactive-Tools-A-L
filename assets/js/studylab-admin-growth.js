@@ -747,6 +747,7 @@
   async function campaigns(host, api) {
     const readOnly = api.preview || api.connectedPreview;
     const panel = element("article", null, "sladmin-card slgrowth slgrowth-ads");
+    const bannerSource = element("section", null, "slgrowth-ads-section");
     const launchers = element("div", null, "slgrowth-ad-launchers");
     const feedback = element("p", "", "slgrowth-ad-feedback");
     feedback.setAttribute("role", "status");
@@ -768,8 +769,115 @@
 
     const settings = element("details", null, "slgrowth-ads-section slgrowth-ad-settings");
     settings.append(element("summary", "Advertising settings"));
-    panel.append(launchers, feedback, list, analytics, settings);
+    panel.append(bannerSource, launchers, feedback, list, analytics, settings);
     host.append(panel);
+
+    async function loadBannerSource() {
+      bannerSource.replaceChildren(
+        element("h3", "Home banner source"),
+        element("p", "The StudyLab announcement carousel and the Monetag placement share one Home banner area. Select which source is active; they cannot run in that space simultaneously.")
+      );
+      const enabledRow = element("div", null, "slgrowth-control");
+      const enabledCopy = element("div");
+      enabledCopy.append(
+        element("h4", "Enable Monetag banner ads"),
+        element("p", "Turn the Monetag Home banner placement on or off. This does not disable official StudyLab announcements.")
+      );
+      const enabledToggle = element("button", "Unavailable", "slgrowth-ad-toggle");
+      enabledToggle.type = "button";
+      enabledToggle.setAttribute("role", "switch");
+      enabledToggle.setAttribute("aria-checked", "false");
+      enabledToggle.setAttribute("aria-label", "Enable Monetag banner ads");
+      enabledToggle.disabled = true;
+      enabledRow.append(enabledCopy, enabledToggle);
+      bannerSource.append(enabledRow);
+
+      const sourceRow = element("div", null, "slgrowth-control slgrowth-banner-source");
+      const sourceCopy = element("div");
+      sourceCopy.append(element("h4", "Home banner content"));
+      const sourceOptions = element("div", null, "slgrowth-banner-source-options");
+      sourceOptions.setAttribute("role", "group");
+      sourceOptions.setAttribute("aria-label", "Choose Home banner source");
+      const sourceButtons = new Map();
+      for (const [value, label] of [
+        ["announcements", "StudyLab announcements"],
+        ["monetag", "Monetag ad slot"],
+      ]) {
+        const button = element("button", label, "slgrowth-ad-toggle slgrowth-banner-source-option");
+        button.type = "button";
+        button.setAttribute("aria-pressed", "false");
+        button.disabled = true;
+        sourceButtons.set(value, button);
+        sourceOptions.append(button);
+      }
+      sourceCopy.append(sourceOptions);
+      sourceRow.append(sourceCopy);
+      bannerSource.append(sourceRow);
+
+      if (!api.homeBannerMode || !api.setHomeBannerMode ||
+          !api.homeBannerEnabled || !api.setHomeBannerEnabled) {
+        bannerSource.append(element("p", "Home banner controls are unavailable. Reload the dashboard."));
+        return;
+      }
+      let currentMode, enabled;
+      try {
+        [currentMode, enabled] = await Promise.all([
+          api.homeBannerMode(), api.homeBannerEnabled()
+        ]);
+      } catch (_) {
+        bannerSource.append(element("p", "Install the exclusive Home banner database migration before using these controls."));
+        return;
+      }
+      if (!["announcements", "monetag"].includes(currentMode) || typeof enabled !== "boolean") {
+        bannerSource.append(element("p", "The saved Home banner settings are not recognized. No changes were made."));
+        return;
+      }
+      const renderSource = () => {
+        for (const [value, button] of sourceButtons) {
+          button.setAttribute("aria-pressed", String(currentMode === value));
+          button.disabled = readOnly || currentMode === value;
+        }
+      };
+      const renderEnabled = () => {
+        enabledToggle.textContent = enabled ? "On" : "Off";
+        enabledToggle.setAttribute("aria-checked", String(enabled));
+        enabledToggle.disabled = readOnly;
+      };
+      renderSource();
+      renderEnabled();
+      for (const [value, button] of sourceButtons) {
+        button.onclick = async () => {
+          if (value === currentMode) return;
+          for (const item of sourceButtons.values()) item.disabled = true;
+          try {
+            await api.setHomeBannerMode(value);
+            currentMode = value;
+            renderSource();
+            feedback.textContent = "Home banner source changed to " +
+              (value === "announcements" ? "StudyLab announcements." : "Monetag ad slot.") +
+              " Reload the Home page to see the selected mode.";
+          } catch (error) {
+            feedback.textContent = error.message || "Could not update the Home banner source.";
+            renderSource();
+          }
+        };
+      }
+      enabledToggle.onclick = async () => {
+        enabledToggle.disabled = true;
+        try {
+          enabled = await api.setHomeBannerEnabled(!enabled);
+          renderEnabled();
+          feedback.textContent = "Monetag banner ads " + (enabled ? "enabled." : "disabled.") +
+            " Monetag delivery will work after its ad integration is installed.";
+        } catch (error) {
+          feedback.textContent = error.message || "Could not update the banner ad setting.";
+          renderEnabled();
+        }
+      };
+      if (readOnly) bannerSource.append(element("p", "Read-only preview. Change these settings in the live Admin Dashboard."));
+      else bannerSource.append(element("p", "The Monetag switch saves the intended ad state. Monetag delivery is not integrated yet."));
+    }
+    void loadBannerSource();
 
     function action(label, target, callback, className) {
       const button = element("button", label, className);
