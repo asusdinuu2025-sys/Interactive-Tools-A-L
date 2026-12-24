@@ -303,9 +303,16 @@
     if(!card||!client)return;
     const generation=++loadGeneration;
     // Fail safely to the current announcement carousel until the setting migration is installed.
-    const {data:bannerMode,error:modeError}=await client.rpc("studylab_home_banner_mode",{});
+    // Some isolated preview/test clients expose only the data APIs and no RPC method.
+    let bannerMode=null;
+    if(typeof client.rpc==="function"){
+      try{
+        const {data,error}=await client.rpc("studylab_home_banner_mode",{});
+        if(!error)bannerMode=data;
+      }catch(_){}
+    }
     if(generation!==loadGeneration)return;
-    if(!modeError&&bannerMode==="monetag"){
+    if(bannerMode==="monetag"){
       stopTransition();
       items=[];historyItems=[];card.hidden=true;
       card.dataset.homeBannerMode="monetag";
