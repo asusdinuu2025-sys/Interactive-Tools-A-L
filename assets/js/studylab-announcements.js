@@ -302,6 +302,18 @@
   async function loadAnnouncements(){
     if(!card||!client)return;
     const generation=++loadGeneration;
+    // Fail safely to the current announcement carousel until the setting migration is installed.
+    const {data:bannerMode,error:modeError}=await client.rpc("studylab_home_banner_mode",{});
+    if(generation!==loadGeneration)return;
+    if(!modeError&&bannerMode==="monetag"){
+      stopTransition();
+      items=[];historyItems=[];card.hidden=true;
+      card.dataset.homeBannerMode="monetag";
+      card.closest(".sl-home-intro-row")?.classList.add("sl-discovery-no-posts");
+      document.dispatchEvent(new Event("studylab:announcements-ready"));
+      return;
+    }
+    card.dataset.homeBannerMode="announcements";
     const [{data,error}, sponsors] = await Promise.all([
       readBanners(true), window.StudyLabSponsored?.banners(client) || [],
     ]);
