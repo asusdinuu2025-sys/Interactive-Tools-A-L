@@ -1251,7 +1251,7 @@
     setTab('study');
     const header = find('.room-site-header');
     header?.classList.add('sl-phone-header');
-    const backLabel = find('.room-back span:last-child', header);
+    const backLabel = header ? find('.room-back span:last-child', header) : null;
     if (backLabel) backLabel.textContent = 'Study Room';
     for (const selector of ['.room-science-bg', '.slr-theme-illustrations', '.slr-room-name-watermark']) find(selector)?.remove();
     const rail = find('.sl-room-nav');
