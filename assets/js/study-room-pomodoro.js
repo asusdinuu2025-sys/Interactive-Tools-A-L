@@ -361,9 +361,15 @@
             remainingMs = Number(saved.remainingMs) || FOCUS_MS;
             completedFocus = Math.max(0, Number(saved.completedFocus) || 0);
             if (phase === "focus" && !state.isStudying) {
-              remainingMs = Math.max(0, phaseEndsAt ? phaseEndsAt - Date.now() : remainingMs);
-              phase = "focus-paused";
-              phaseEndsAt = 0;
+              if (phaseEndsAt && phaseEndsAt <= Date.now()) {
+                completedFocus += 1;
+                beginBreak();
+                playChime();
+              } else {
+                remainingMs = Math.max(0, phaseEndsAt ? phaseEndsAt - Date.now() : remainingMs);
+                phase = "focus-paused";
+                phaseEndsAt = 0;
+              }
             } else if (phase === "focus-paused" && state.isStudying) {
               phaseEndsAt = Date.now() + remainingMs;
               phase = "focus";
