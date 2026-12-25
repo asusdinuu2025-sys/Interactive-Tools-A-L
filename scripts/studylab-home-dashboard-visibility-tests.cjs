@@ -14,7 +14,7 @@ function openHome() {
     url: "https://studylab.example/", runScripts: "outside-only", pretendToBeVisual: true
   });
   const intervals = [];
-  window.setInterval = callback => intervals.push(callback);
+  window.setInterval = (callback, delay) => intervals.push({ callback, delay });
   const calls = [];
   window.StudyLabAccount = {
     client: { rpc: async name => {
@@ -60,7 +60,9 @@ async function main() {
   }
 
   remote = [{ feature: "home_study_room", enabled: false }, { feature: "home_live_now", enabled: "false" }];
-  home.intervals.at(-1)();
+  const cardVisibilityInterval = home.intervals.filter(interval => interval.delay === 60000)[1];
+  assert.ok(cardVisibilityInterval, "card visibility refresh interval is registered");
+  cardVisibilityInterval.callback();
   await wait();
   assertLayout(home, [true, true, true, false]);
   unavailable = true;

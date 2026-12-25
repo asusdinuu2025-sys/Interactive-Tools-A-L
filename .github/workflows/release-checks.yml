@@ -62,6 +62,8 @@ jobs:
         run: node --test scripts/studylab-pet-momentum-tests.cjs
       - name: Verify admin permissions and preview behavior
         run: npm run test:admin
+      - name: Verify Target Time selector persistence and mobile controls
+        run: node --test scripts/studylab-target-time-selector-tests.cjs
       - name: Verify loading recovery and stylesheet preservation
         run: node scripts/loading-performance-tests.cjs
       - name: Verify phone presentation and device isolation

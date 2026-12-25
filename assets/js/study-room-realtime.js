@@ -26,6 +26,7 @@
   const dailyTab = $('dailyBoardTab');
   const weeklyTab = $('weeklyBoardTab');
   let client, userId = null, member = null, rows = [], heartbeatInterval = null, uiInterval = null, rankRefreshInterval = null;
+  let pomodoroState = null, pomodoroRefreshInterval = null, pomodoroRefreshPromise = null;
   let heartbeatRetryTimer = null, heartbeatPromise = null, presenceController = null, hadActiveSession = false, sessionAction = null;
   let lastFullSyncAt = 0, fullSyncTimer = null;
 
@@ -825,11 +826,14 @@
       return;
     }
 
+    const isPomodoro = window.StudyRoomPomodoro?.getMode?.() === 'pomodoro';
     const hasExistingSession = Boolean(member?.session_active);
-    const target = hasExistingSession
+    // Pomodoro uses its own 25-minute server cycle and must not depend on the
+    // hidden Target Time hour/minute selectors.
+    const target = isPomodoro ? null : (hasExistingSession
       ? Number(member.session_target_seconds) || selectedTargetSeconds()
-      : selectedTargetSeconds();
-    if (!target || target < 60 || (!hasExistingSession && target > 39540)) {
+      : selectedTargetSeconds());
+    if (!isPomodoro && (!target || target < 60 || (!hasExistingSession && target > 39540))) {
       showTargetError();
       return;
     }
@@ -845,12 +849,20 @@
     updateSessionUI(member);
     try {
       await callRpc("study_room_set_subject", { p_subject: subject.value });
-      // The server preserves an existing session's original target on resume.
-      // Pass a valid new-target value so legacy 12-hour sessions remain resumable.
-      await callRpc("study_room_start", { p_target_seconds: hasExistingSession ? Math.min(target, 39540) : target });
-      await loadRows();
-      await heartbeat();
-      say("Your study session has started. If you leave the Study Room, it continues until your target and then pauses.");
+      if (isPomodoro) {
+        const cycles = Math.max(1, Math.min(10, Number(window.StudyRoomPomodoro.getCycleCount?.()) || 1));
+        await callRpc('study_room_pomodoro_start', { p_cycle_count: cycles });
+        await loadRows();
+        await refreshPomodoroState();
+        await heartbeat();
+        say("Your Pomodoro schedule is running on the server. Focus and break transitions continue when this device is offline.");
+      } else {
+        // The Target Time RPC and its existing target/credit behaviour remain unchanged.
+        await callRpc("study_room_start", { p_target_seconds: hasExistingSession ? Math.min(target, 39540) : target });
+        await loadRows();
+        await heartbeat();
+        say("Your study session has started. If you leave the Study Room, it continues until your target and then pauses.");
+      }
     } catch (e) {
       say("Could not start the study session: " + e.message, true);
     } finally {
@@ -867,7 +879,12 @@
       // Let an already-running heartbeat finish before the explicit pause RPC.
       // The database pause function then settles the final interval atomically.
       if (heartbeatPromise) await heartbeatPromise;
-      await callRpc('study_room_pause');
+      if (window.StudyRoomPomodoro?.getMode?.() === 'pomodoro') {
+        await callRpc('study_room_pomodoro_pause');
+        await refreshPomodoroState();
+      } else {
+        await callRpc('study_room_pause');
+      }
       await loadRows();
       refreshPersonalHistory(); // server credits are committed by the pause RPC
       say('Your study session is paused. Press Continue to resume it.');
@@ -882,7 +899,12 @@
   async function endStudy() {
     if (sessionAction) return;
     try {
-      await callRpc('study_room_end');
+      if (window.StudyRoomPomodoro?.getMode?.() === 'pomodoro') {
+        await callRpc('study_room_pomodoro_end');
+        await refreshPomodoroState();
+      } else {
+        await callRpc('study_room_end');
+      }
       await loadRows();
       refreshPersonalHistory(); // immediate personal-history refresh, not the 60s fallback
       targetHours.value = '';
@@ -915,13 +937,61 @@
       targetReachedAt: member?.session_target_reached_at || null,
       updatedAt: member?.updated_at || null,
       sessionExpiredAt: member?.session_expired_at || null,
+      pomodoro: pomodoroState,
       dailyRank
     };
   }
   function emitTimerState() {
     window.dispatchEvent(new CustomEvent('studylab:study-room-timer', {detail: timerSnapshot()}));
   }
-  window.StudyRoomTimer = {getState:timerSnapshot,start:startStudy,pause:pauseStudy,end:endStudy};
+  async function refreshPomodoroState() {
+    if (!client || !userId) return null;
+    if (pomodoroRefreshPromise) return pomodoroRefreshPromise;
+    pomodoroRefreshPromise = (async () => {
+      try {
+        const {data,error} = await client.rpc('study_room_pomodoro_state');
+        if (error) throw error;
+        pomodoroState = data && typeof data === 'object' ? data : null;
+        window.dispatchEvent(new CustomEvent('studylab:study-room-pomodoro-state', {detail:pomodoroState}));
+        emitTimerState();
+
+        // A server break can start the next focus while this page was asleep.
+        // Reconcile the existing member row so the original presence/heartbeat
+        // controls and the Pomodoro buttons see the same server state.
+        const phase = pomodoroState?.phase;
+        const needsMemberRefresh = phase === 'focus'
+          ? (!member?.is_studying || member?.session_presence_state === 'away')
+          : Boolean(member?.is_studying);
+        if (needsMemberRefresh) {
+          await refreshOwnRow();
+          if (phase === 'focus' && !document.hidden && document.hasFocus() &&
+              member?.is_studying && member?.session_presence_state === 'away') {
+            await callRpc('study_room_presence_at', {
+              p_is_present: true,
+              p_transition_at: new Date().toISOString()
+            });
+            await refreshOwnRow();
+          }
+        }
+        return pomodoroState;
+      } catch (error) {
+        // The migration may not yet be applied in a deploy preview. Keep the
+        // existing Target Time timer working and retry without breaking the room.
+        console.warn('Server Pomodoro state is not available yet', error);
+        return null;
+      } finally {
+        pomodoroRefreshPromise = null;
+      }
+    })();
+    return pomodoroRefreshPromise;
+  }
+  window.StudyRoomTimer = {
+    getState:timerSnapshot,start:startStudy,pause:pauseStudy,end:endStudy,
+    getPomodoroState:()=>pomodoroState,refreshPomodoroState
+  };
+  window.addEventListener('studylab:study-room-pomodoro-mode', event => {
+    if (event.detail?.mode === 'pomodoro') refreshPomodoroState();
+  });
   async function init() {
     if (!cfg || !window.supabase || !window.StudyLabAccount) {
       say('Real-time sync is not configured yet. Add your Supabase Project URL and anon/public key in assets/js/study-room-config.js, then run the SQL in supabase/study-room.sql.', true);
@@ -980,6 +1050,14 @@
         }
       });
       await loadRows();
+      if (window.StudyRoomPomodoro?.getMode?.() === 'pomodoro') await refreshPomodoroState();
+      if (pomodoroRefreshInterval) clearInterval(pomodoroRefreshInterval);
+      pomodoroRefreshInterval = setInterval(() => {
+        if (!document.hidden && window.StudyRoomPomodoro?.getMode?.() === 'pomodoro') refreshPomodoroState();
+      }, 10000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshPomodoroState();
+      });
       let pullRefreshing=false;
       window.StudyLabPullRefresh?.register('room',async()=>{
         if(pullRefreshing)return;

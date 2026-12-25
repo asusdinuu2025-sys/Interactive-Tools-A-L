@@ -720,10 +720,15 @@
       const elapsed = valid ? Math.max(0,Number(state.elapsedSeconds)||0) : 0;
       const target = valid ? Number(state.targetSeconds) : 0;
       const percent = target ? Math.min(100,Math.floor(elapsed/target*100)) : 0;
-      const fmt = seconds => { const minutes = Math.floor(seconds/60); return (minutes>=60 ? Math.floor(minutes/60)+'h ' : '') + (minutes%60)+'m'; };
+      const fmt = seconds => {
+        const total = Math.max(0, Math.floor(Number(seconds) || 0));
+        if (total > 0 && total < 60) return '<1m';
+        const hours = Math.floor(total / 3600), minutes = Math.floor((total % 3600) / 60);
+        return hours ? hours + 'h' + (minutes ? ' ' + minutes + 'm' : '') : minutes + 'm';
+      };
       goalFill.style.width = percent+'%';
       goalTrack.setAttribute('aria-valuenow',String(percent));
-      goalText.textContent = target ? fmt(elapsed)+' / '+fmt(target)+' target · '+percent+'%' : 'Set a study target';
+      goalText.textContent = target ? fmt(elapsed)+' / '+fmt(target)+' · '+percent+'%' : 'Set a study target';
     }
     start.addEventListener('studylab:phone-goal-reset', () => paintGoal(null));
     addEventListener('studylab:phone-home-progress', event => {
@@ -1246,7 +1251,7 @@
     setTab('study');
     const header = find('.room-site-header');
     header?.classList.add('sl-phone-header');
-    const backLabel = find('.room-back span:last-child', header);
+    const backLabel = header ? find('.room-back span:last-child', header) : null;
     if (backLabel) backLabel.textContent = 'Study Room';
     for (const selector of ['.room-science-bg', '.slr-theme-illustrations', '.slr-room-name-watermark']) find(selector)?.remove();
     const rail = find('.sl-room-nav');
@@ -1322,26 +1327,39 @@
     const miniIcon = find('#slMiniTimerLauncher img', tools);
     if (miniIcon) miniIcon.replaceWith(icon('study'));
     const timerPanel = byId('timerSection');
-    const column = find('.sl-session-column', timerPanel);
+    const column = timerPanel ? find('.sl-session-column', timerPanel) : null;
     const session = byId('sessionPanel');
     const ownDailyRank = make('span', {class:'sl-phone-own-daily-rank'}, 'Your rank today —');
     if (column && session) {
       const installNote = find('.room-timer-install-note', column);
       column.prepend(session);
-      const timerHeading = make('div', {class:'sl-phone-timer-heading'});
+
+      // Older cached room markup can briefly differ during deploy propagation.
+      // Treat optional decorations as optional; never abort the whole phone shell.
       const timerKicker = find('.room-session-kicker', session);
-      timerKicker.textContent = 'Study timer';
-      timerKicker.before(timerHeading);
-      timerHeading.append(timerKicker, ownDailyRank);
-      byId('joinStudy').textContent = 'Start studying';
-      const label = find('label[for="studySubject"],label[for="studySubjectCombo"]', column);
-      if (label) {
-        label.textContent = 'Subject';
-        const subjectRow = make('div', {class:'sl-phone-room-subject'});
-        label.before(subjectRow);
-        subjectRow.append(label, byId('roomSubjectCombobox'), byId('studySubject'));
+      if (timerKicker) {
+        const timerHeading = make('div', {class:'sl-phone-timer-heading'});
+        timerKicker.textContent = 'Study timer';
+        timerKicker.before(timerHeading);
+        timerHeading.append(timerKicker, ownDailyRank);
+      } else {
+        session.prepend(make('div', {class:'sl-phone-timer-heading'}, 'Study timer'));
       }
-      if (installNote) timerPanel.append(installNote);
+
+      const joinButton = byId('joinStudy');
+      if (joinButton) joinButton.textContent = 'Start studying';
+      const subjectLabel = find('label[for="studySubject"],label[for="studySubjectCombo"]', column);
+      if (subjectLabel) {
+        subjectLabel.textContent = 'Subject';
+        const subjectRow = make('div', {class:'sl-phone-room-subject'});
+        subjectLabel.before(subjectRow);
+        subjectRow.append(subjectLabel);
+        const combo = byId('roomSubjectCombobox');
+        const select = byId('studySubject');
+        if (combo) subjectRow.append(combo);
+        if (select) subjectRow.append(select);
+      }
+      if (installNote && timerPanel) timerPanel.append(installNote);
     }
     const shortcuts = make('section', {class:'sl-phone-room-shortcuts', 'aria-label':'Study Room shortcuts'});
     const manual = byId('slManualOpen'), manualNote = byId('slManualMaintenanceNote');
@@ -1351,9 +1369,15 @@
       shortcuts.append(manual);
     }
     if (manualNote) shortcuts.append(manualNote);
-    appBody.before(sectionNav);
-    if (column) column.after(shortcuts, tools);
-    else appBody.after(shortcuts, tools);
+    // The shell should still mount if an optional layout wrapper is absent.
+    // Falling back to the existing content node prevents a null.before/after crash.
+    if (appBody?.parentElement) appBody.before(sectionNav);
+    else if (content) content.prepend(sectionNav);
+    else root.append(sectionNav);
+
+    if (column?.parentElement) column.after(shortcuts, tools);
+    else if (appBody?.parentElement) appBody.after(shortcuts, tools);
+    else if (timerPanel) timerPanel.append(shortcuts, tools);
     // One attendance grid and one renderer: move the original nodes to the
     // selected tab, preserving avatar decorations, callbacks and live state.
     const liveHeading=attendance?.querySelector('.room-panel-head');

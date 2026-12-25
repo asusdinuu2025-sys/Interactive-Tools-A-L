@@ -78,6 +78,53 @@
   const weekTime = rankRoot.querySelector("[data-home-rank-week-time]");
   const fallbackName = "No ranking recorded yet";
 
+  // Keep Home progress aligned with the server-authoritative Study Room phase.
+  // The database remains the source of truth even if this browser was offline.
+  let latestHomeRow = null;
+  let latestPomodoroState = null;
+  let latestDesktopSnapshot = null;
+  function homeProgressState() {
+    const row = latestHomeRow;
+    if (!row?.session_active) return null;
+    const user = window.StudyLabAccount?.getUser?.();
+    if (!user?.id || user.is_anonymous) return null;
+    let targetSeconds = Math.max(0, Number(row.session_target_seconds) || 0);
+    let elapsedSeconds = Math.max(0, Number(row.session_elapsed_seconds) || 0) + pendingSeconds(row, 0);
+    try {
+      if (localStorage.getItem("studylab:study-room-timer-mode:v1") === "pomodoro" && latestPomodoroState && latestPomodoroState.status !== "stopped") {
+        const phase = latestPomodoroState.phase;
+        const duration = phase === "break" ? 300 : 1500;
+        let remaining = duration;
+        if (phase === "focus" || phase === "break") {
+          const deadline = Date.parse(latestPomodoroState.phase_ends_at || "");
+          if (Number.isFinite(deadline)) remaining = Math.max(0, (deadline - Date.now()) / 1000);
+        } else if (phase === "focus_paused") {
+          remaining = Math.max(0, Number(latestPomodoroState.paused_remaining_seconds) || 0);
+        } else if (phase === "complete") {
+          remaining = 0;
+        }
+        targetSeconds = duration;
+        elapsedSeconds = Math.max(0, Math.min(duration, duration - remaining));
+      }
+    } catch (_) {
+      // If server phase data is temporarily unavailable, retain normal progress.
+    }
+    return { userId: user.id, targetSeconds, elapsedSeconds };
+  }
+  function publishHomeProgress() {
+    const progress = homeProgressState();
+    if (phoneOverview) {
+      window.dispatchEvent(new CustomEvent("studylab:phone-home-progress", { detail: progress }));
+    } else if (latestDesktopSnapshot) {
+      window.dispatchEvent(new CustomEvent("studylab:desktop-home-snapshot", {
+        detail: { ...latestDesktopSnapshot,
+          targetSeconds: progress?.targetSeconds || 0,
+          elapsedSeconds: progress?.elapsedSeconds || 0 }
+      }));
+    }
+  }
+  window.setInterval(publishHomeProgress, 1000);
+
   const dayKey = date => new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Colombo", year: "numeric", month: "2-digit", day: "2-digit"
   }).format(date);
@@ -179,13 +226,16 @@
         String(a.row.display_name||"").localeCompare(String(b.row.display_name||""),"en",{sensitivity:"base"})||
         String(a.row.user_id||"").localeCompare(String(b.row.user_id||""))).findIndex(item=>item.row.user_id===userId)+1:0;
       const count=new Set(rows.filter(r=>r?.user_id&&((r.is_studying&&r.last_heartbeat_at)||(r.session_active&&r.session_presence_state==="away"))).map(r=>r.user_id)).size;
-      window.dispatchEvent(new CustomEvent("studylab:desktop-home-snapshot",{detail:{
+      latestDesktopSnapshot = {
         available:true,userId,occupancy:count+(count===1?" student studying now":" students studying now"),
         todaySeconds:own?((own.today_date===day?Number(own.today_seconds)||0:0)+pendingSeconds(own,startOfDay(day))):0,
         dailyRank:ranked(daily),weeklyRank:ranked(weekly),active:Boolean(own?.session_active||own?.is_studying),
         targetSeconds:Number(own?.session_target_seconds)||0,
         elapsedSeconds:Math.max(0,Number(own?.session_elapsed_seconds)||0)+pendingSeconds(own,0)
-      }}));
+      };
+      latestHomeRow = own || null;
+      publishHomeProgress();
+      window.dispatchEvent(new CustomEvent("studylab:desktop-home-snapshot",{detail:latestDesktopSnapshot}));
     }
     if (personalTime) {
       const user = window.StudyLabAccount?.getUser?.();
@@ -193,9 +243,8 @@
       const day = dayKey(new Date());
       const tracked = own ? (own.today_date === day ? Number(own.today_seconds) || 0 : 0) + pendingSeconds(own, startOfDay(day)) : 0;
       personalTime.textContent = user && !user.is_anonymous ? duration(tracked) : "—";
-      const target = Number(own?.session_target_seconds)||0;
-      const elapsed = Math.max(0,Number(own?.session_elapsed_seconds)||0)+pendingSeconds(own,0);
-      window.dispatchEvent(new CustomEvent("studylab:phone-home-progress",{detail:own && own.session_active && target>0 ? {userId:user.id,targetSeconds:target,elapsedSeconds:elapsed} : null}));
+      latestHomeRow = own || null;
+      publishHomeProgress();
       const start = document.querySelector("[data-sl-phone-start]");
       if (start) {
         const running = Boolean(own?.session_active || own?.is_studying);
@@ -243,6 +292,24 @@
       if (!client) throw new Error("Study Room data client is unavailable");
       const columns = "user_id,display_name,gender,subject,is_studying,session_active,session_started_at,session_elapsed_seconds,session_date,last_heartbeat_at,today_seconds,today_date,week_seconds,week_start,updated_at,session_expired_at,session_presence_state,session_target_seconds,session_target_reached_at,session_away_since_at,session_away_pending_seconds";
       let refreshing = false;
+      let pomodoroRefreshing = false;
+      const refreshPomodoro = async () => {
+        let selectedMode = "target";
+        try { selectedMode = localStorage.getItem("studylab:study-room-timer-mode:v1") || "target"; } catch (_) {}
+        if (pomodoroRefreshing || selectedMode !== "pomodoro") return;
+        pomodoroRefreshing = true;
+        try {
+          const {data,error} = await client.rpc("study_room_pomodoro_state");
+          if (!error && data && typeof data === "object") {
+            latestPomodoroState = data;
+            publishHomeProgress();
+          }
+        } catch (error) {
+          console.warn("Could not refresh Home Pomodoro phase", error);
+        } finally {
+          pomodoroRefreshing = false;
+        }
+      };
       const refresh = async () => {
         if (refreshing) return;
         refreshing = true;
@@ -250,6 +317,7 @@
           const { data, error } = await client.from("study_room_live").select(columns);
           if (error) throw error;
           render(data || []);
+          await refreshPomodoro();
         } catch (error) {
           console.warn("Could not refresh Home Study Room rankings", error);
           showUnavailable("Live ranking unavailable right now");
@@ -267,6 +335,13 @@
         console.warn("Home leaderboard realtime subscription unavailable", error);
       }
       window.setInterval(refresh, 60000);
+      window.setInterval(() => {
+        if (!document.hidden) void refreshPomodoro();
+      }, 10000);
+      window.addEventListener("focus", refreshPomodoro);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshPomodoro();
+      });
     } catch (error) {
       console.warn("Home Study Room rankings could not start", error);
       showUnavailable("Live ranking unavailable right now");

@@ -1,0 +1,213 @@
+/* Study Room responsive refinement for phones and tablets.
+   Scoped to the Study Room timer and attendance panel; desktop layout and timer logic stay untouched. */
+#timerSection,
+#timerSection .sl-session-column,
+#timerSection .sl-attendance-column,
+#timerSection .room-goal,
+#timerSection .sl-study-mode {
+  min-width: 0;
+}
+#timerSection .sl-study-mode { width: 100%; box-sizing: border-box; }
+#timerSection .sl-study-mode-pills button {
+  min-width: 0; min-height: 42px; line-height: 1.25; overflow-wrap: normal;
+}
+#timerSection .sl-study-sound { min-height: 36px; white-space: nowrap; }
+#timerSection #sessionTimer {
+  display: block; max-width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+#timerSection #sessionLabel { display: block; max-width: 100%; overflow-wrap: anywhere; }
+#timerSection .room-session-actions { min-width: 0; }
+#timerSection .room-session-actions .room-action { min-width: 0; min-height: 46px; touch-action: manipulation; }
+#timerSection .room-target-part,
+#timerSection .room-target-part select { min-width: 0; }
+
+/* Tablet portrait: give the timer the full readable width instead of squeezing
+   it into the old one-third desktop column. */
+@media (min-width: 761px) and (max-width: 900px) {
+  #timerSection { grid-template-columns: minmax(0, 1fr) !important; column-gap: 0; row-gap: 18px; }
+  #timerSection > .room-panel-head,
+  #timerSection > .sl-session-column,
+  #timerSection > .sl-attendance-column { grid-column: 1; grid-row: auto; min-width: 0; }
+  #timerSection > .sl-session-column { width: min(100%, 760px); justify-self: center; }
+  #timerSection > .sl-attendance-column { width: 100%; }
+  #timerSection .sl-study-mode-pills button { min-height: 46px; font-size: .82rem; }
+}
+
+/* Tablet landscape and compact laptop widths: protect the timer's minimum usable width. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  #timerSection { grid-template-columns: minmax(300px, .95fr) minmax(0, 1.25fr); column-gap: 16px; }
+  #timerSection .sl-study-mode-pills button { min-height: 44px; padding-inline: 8px; }
+}
+
+/* Phones and narrow portrait layouts. */
+@media (max-width: 760px) {
+  #timerSection { grid-template-columns: minmax(0, 1fr) !important; row-gap: 16px; }
+  #timerSection > .room-panel-head,
+  #timerSection > .sl-session-column,
+  #timerSection > .sl-attendance-column {
+    grid-column: 1; grid-row: auto; width: 100%; min-width: 0;
+  }
+  #timerSection .sl-session-column { max-width: 100%; }
+  #timerSection .room-goal { padding: 12px; margin-bottom: 13px; }
+  #timerSection .sl-study-mode { gap: 9px; margin-bottom: 11px; padding: 11px; border-radius: 13px; }
+  #timerSection .sl-study-mode-top { min-width: 0; gap: 8px; }
+  #timerSection .sl-study-mode-pills { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  #timerSection .sl-study-mode-pills button {
+    min-height: 46px; padding: 9px 7px; font-size: .78rem; white-space: nowrap;
+  }
+  #timerSection .sl-study-sound { min-height: 40px; padding-inline: 11px; }
+  #timerSection .sl-study-mode-note,
+  #timerSection .sl-pomodoro-info { font-size: .72rem; line-height: 1.5; }
+  #timerSection .room-session { padding: 17px 12px; }
+  #timerSection #sessionTimer { font-size: clamp(1.9rem, 8.5vw, 2.55rem); letter-spacing: -.035em; }
+  #timerSection #sessionLabel { font-size: .78rem; line-height: 1.45; }
+  #timerSection .room-session-actions {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px;
+  }
+  #timerSection .room-session-actions #joinStudy { grid-column: 1 / -1; }
+  #timerSection .room-session-actions .room-action {
+    width: 100%; min-height: 48px; padding: 11px 12px; font-size: .86rem;
+  }
+  #timerSection .room-target-controls {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px;
+  }
+  #timerSection .room-target-part select { min-height: 46px; padding-inline: 8px; }
+  #timerSection .room-goal-meta { gap: 6px; }
+  #timerSection .sl-attendance-column .room-panel-head { gap: 8px; }
+}
+
+/* Very narrow phones: keep labels legible and prevent control overflow. */
+@media (max-width: 380px) {
+  #timerSection .sl-study-mode { padding: 9px; }
+  #timerSection .sl-study-mode-pills { gap: 4px; padding: 3px; }
+  #timerSection .sl-study-mode-pills button { padding-inline: 4px; font-size: .72rem; letter-spacing: -.01em; }
+  #timerSection .sl-study-sound { padding-inline: 8px; font-size: .65rem; }
+  #timerSection .room-session-actions { gap: 7px; }
+}
+
+/* Coarse pointers need comfortable targets even when the viewport is wide. */
+@media (hover: none) and (pointer: coarse) {
+  #timerSection .sl-study-mode-pills button,
+  #timerSection .sl-study-sound,
+  #timerSection .room-session-actions .room-action { min-height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #timerSection .sl-study-mode-pills button { transition: none !important; }
+}
+
+
+/* Keep the mode selector centered inside the goal card on narrow screens.
+   Explicitly reset positional offsets so inherited layout rules cannot push it off-canvas. */
+@media (max-width: 760px) {
+  #timerSection .room-goal > .sl-study-mode {
+    position: static;
+    inset: auto;
+    transform: none;
+    float: none;
+    display: grid;
+    width: 100%;
+    max-width: 420px;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0 auto 11px;
+    justify-self: center;
+    align-self: center;
+  }
+  #timerSection .room-goal > .sl-study-mode .sl-study-mode-top,
+  #timerSection .room-goal > .sl-study-mode .sl-study-mode-pills,
+  #timerSection .room-goal > .sl-study-mode .sl-study-mode-note {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
+
+
+/* Final phone alignment guard: the mode panel may be reparented by the
+   phone shell, so do not rely on it remaining a direct child of .room-goal. */
+@media (max-width: 760px) {
+  #timerSection .sl-session-column .sl-study-mode,
+  #timerSection .sl-study-mode {
+    position: relative !important;
+    inset: auto !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    float: none !important;
+    display: grid !important;
+    grid-column: 1 / -1;
+    justify-self: center !important;
+    align-self: stretch !important;
+    width: min(100%, 420px) !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 auto 11px !important;
+    box-sizing: border-box !important;
+  }
+
+  #timerSection .sl-session-column .sl-study-mode-top,
+  #timerSection .sl-session-column .sl-study-mode-pills,
+  #timerSection .sl-session-column .sl-study-mode-note,
+  #timerSection .sl-study-mode-top,
+  #timerSection .sl-study-mode-pills,
+  #timerSection .sl-study-mode-note {
+    width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+}
+
+
+/* Target Time selectors: protect clickability and provide larger touch controls.
+   The mode panel is visually above these fields but must never intercept them. */
+#timerSection .room-target-controls {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+#timerSection .room-target-controls .room-target-part,
+#timerSection .room-target-controls select {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#timerSection .room-target-controls select:focus-visible {
+  outline: 2px solid var(--accent-cyan, #42c7f5);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  #timerSection .room-target-controls {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 10px;
+  }
+  #timerSection .room-target-part {
+    gap: 8px;
+  }
+  #timerSection .room-target-part > span {
+    font-size: .8rem;
+    font-weight: 800;
+  }
+  #timerSection .room-target-part select {
+    width: 100%;
+    min-height: 58px;
+    padding: 12px 14px;
+    font-size: 1rem;
+    line-height: 1.2;
+    border-radius: 13px;
+  }
+  #timerSection .room-target-separator {
+    padding-bottom: 17px;
+    font-size: 1.25rem;
+  }
+}
+@media (max-width: 380px) {
+  #timerSection .room-target-controls { gap: 7px; }
+  #timerSection .room-target-part select {
+    min-height: 56px;
+    padding-inline: 10px;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  #timerSection .room-target-part select { min-height: 52px; }
+}
