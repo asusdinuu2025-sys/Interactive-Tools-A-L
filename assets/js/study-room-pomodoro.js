@@ -409,6 +409,9 @@
   }, true);
   end?.addEventListener("click", unlockAudio, true);
   join.addEventListener("click", unlockAudio, true);
+  document.addEventListener("click", event => {
+    if (event.target?.closest?.("#joinStudy,#pauseStudy,#leaveStudy,#slMiniTimerLauncher,.sl-mini-timer-panel [data-action]")) unlockAudio();
+  }, true);
 
   window.addEventListener("studylab:study-room-timer", onTimerState);
   window.addEventListener("studylab:study-room-goal-celebration", () => {
