@@ -236,7 +236,10 @@ begin
   update public.study_room_members
   set is_studying=true,session_active=true,session_presence_state='present',
       session_id=gen_random_uuid(),session_started_at=local_now,session_target_seconds=1500,
-      session_elapsed_seconds=0,session_target_reached_at=null,session_away_since_at=null,
+      session_elapsed_seconds=0,session_date=timezone('Asia/Colombo',local_now)::date,
+      session_today_seconds=0,session_today_date=timezone('Asia/Colombo',local_now)::date,
+      session_week_seconds=0,session_week_start=public.study_room_local_week_start(timezone('Asia/Colombo',local_now)::date),
+      session_target_reached_at=null,session_away_since_at=null,
       session_away_pending_seconds=0,
       session_away_pending_date=timezone('Asia/Colombo',local_now)::date,
       session_away_pending_week_start=public.study_room_local_week_start(timezone('Asia/Colombo',local_now)::date),
