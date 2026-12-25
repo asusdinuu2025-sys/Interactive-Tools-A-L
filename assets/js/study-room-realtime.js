@@ -951,6 +951,25 @@
         pomodoroState = data && typeof data === 'object' ? data : null;
         window.dispatchEvent(new CustomEvent('studylab:study-room-pomodoro-state', {detail:pomodoroState}));
         emitTimerState();
+
+        // A server break can start the next focus while this page was asleep.
+        // Reconcile the existing member row so the original presence/heartbeat
+        // controls and the Pomodoro buttons see the same server state.
+        const phase = pomodoroState?.phase;
+        const needsMemberRefresh = phase === 'focus'
+          ? (!member?.is_studying || member?.session_presence_state === 'away')
+          : Boolean(member?.is_studying);
+        if (needsMemberRefresh) {
+          await refreshOwnRow();
+          if (phase === 'focus' && !document.hidden && document.hasFocus() &&
+              member?.is_studying && member?.session_presence_state === 'away') {
+            await callRpc('study_room_presence_at', {
+              p_is_present: true,
+              p_transition_at: new Date().toISOString()
+            });
+            await refreshOwnRow();
+          }
+        }
         return pomodoroState;
       } catch (error) {
         // The migration may not yet be applied in a deploy preview. Keep the
