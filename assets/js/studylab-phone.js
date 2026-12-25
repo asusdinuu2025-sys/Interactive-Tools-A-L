@@ -720,10 +720,15 @@
       const elapsed = valid ? Math.max(0,Number(state.elapsedSeconds)||0) : 0;
       const target = valid ? Number(state.targetSeconds) : 0;
       const percent = target ? Math.min(100,Math.floor(elapsed/target*100)) : 0;
-      const fmt = seconds => { const minutes = Math.floor(seconds/60); return (minutes>=60 ? Math.floor(minutes/60)+'h ' : '') + (minutes%60)+'m'; };
+      const fmt = seconds => {
+        const total = Math.max(0, Math.floor(Number(seconds) || 0));
+        if (total > 0 && total < 60) return '<1m';
+        const hours = Math.floor(total / 3600), minutes = Math.floor((total % 3600) / 60);
+        return hours ? hours + 'h' + (minutes ? ' ' + minutes + 'm' : '') : minutes + 'm';
+      };
       goalFill.style.width = percent+'%';
       goalTrack.setAttribute('aria-valuenow',String(percent));
-      goalText.textContent = target ? fmt(elapsed)+' / '+fmt(target)+' target · '+percent+'%' : 'Set a study target';
+      goalText.textContent = target ? fmt(elapsed)+' / '+fmt(target)+' · '+percent+'%' : 'Set a study target';
     }
     start.addEventListener('studylab:phone-goal-reset', () => paintGoal(null));
     addEventListener('studylab:phone-home-progress', event => {
