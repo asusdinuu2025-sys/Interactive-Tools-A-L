@@ -28,6 +28,13 @@
   }
   function bind(root,close){root.querySelector(".sl-mini-close")?.addEventListener("click",close);root.querySelector(".sl-mini-detach")?.addEventListener("click",()=>openIndependentWindow());root.querySelectorAll("[data-action]").forEach(button=>button.addEventListener("click",()=>run(button.dataset.action)));paint(root,api.getState());}
   bind(panel,()=>{panel.hidden=true;launcher.setAttribute("aria-expanded","false");});
+  function syncPomodoroMode(){
+    const active=window.StudyRoomPomodoro?.getMode?.()==="pomodoro";
+    const detach=panel.querySelector(".sl-mini-detach");
+    if(detach){detach.disabled=active;detach.title=active?"Use the main Study Room for Pomodoro sessions":"Keep the timer running in a separate window";}
+  }
+  window.addEventListener("studylab:study-room-pomodoro-mode",syncPomodoroMode);
+  syncPomodoroMode();
   let pipWindow=null,plusMode="standard",plusActive=false,modeGeneration=0;
   const plus=window.StudyLabPlus;
   const modes={standard:[340,262],compact:[290,200],micro:[250,155]};
