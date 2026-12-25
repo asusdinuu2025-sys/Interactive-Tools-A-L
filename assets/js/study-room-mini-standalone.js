@@ -67,8 +67,31 @@
     }
     return elapsed;
   }
+  function pomodoroDisplay() {
+    try {
+      if (localStorage.getItem("studylab:study-room-timer-mode:v1") !== "pomodoro") return null;
+      const saved = JSON.parse(localStorage.getItem("studylab:study-room-pomodoro:v1") || "null");
+      if (!saved || !["focus","focus-paused","short-break","long-break"].includes(saved.phase)) return null;
+      const remaining = saved.phase === "focus-paused"
+        ? Math.max(0, Number(saved.remainingMs) || 0)
+        : Math.max(0, (Number(saved.phaseEndsAt) || Date.now()) - Date.now());
+      const phaseLabel = saved.phase === "focus" || saved.phase === "focus-paused"
+        ? (saved.phase === "focus-paused" ? "Pomodoro focus paused" : "Pomodoro focus")
+        : saved.phase === "long-break" ? "Pomodoro long break" : "Pomodoro short break";
+      return {seconds: Math.ceil(remaining / 1000), label: phaseLabel};
+    } catch (_) { return null; }
+  }
   function render() {
     const active = Boolean(row?.is_studying && row?.session_presence_state === "present");
+    const pomodoro = pomodoroDisplay();
+    if (pomodoro) {
+      clock.textContent = fmt(pomodoro.seconds);
+      status.textContent = pomodoro.label + (row?.subject ? " · " + row.subject : "") + " · use the main Study Room for controls";
+      startButton.disabled = true;
+      pauseButton.disabled = true;
+      endButton.disabled = !row?.session_active;
+      return;
+    }
     const away = Boolean(row?.session_active && row?.session_presence_state === "away");
     const hasSession = Boolean(row?.session_active);
     const base = row && (row.session_active || row.is_studying)
