@@ -1,0 +1,17 @@
+/* Study Room timer mode selector and Pomodoro presentation. */
+.sl-study-mode{display:grid;gap:8px;margin:0 0 13px;padding:11px 12px;border:1px solid rgba(126,220,255,.16);border-radius:14px;background:rgba(126,220,255,.045)}
+.sl-study-mode-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sl-study-mode-label{font-size:.67rem;font-weight:850;letter-spacing:.12em;color:var(--muted,#91a0b7)}
+.sl-study-mode-pills{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;border-radius:12px;background:rgba(120,135,160,.12)}
+.sl-study-mode-pills button{min-width:0;min-height:38px;padding:8px 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--text-secondary,var(--text-primary));font:inherit;font-size:.78rem;font-weight:800;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease}
+.sl-study-mode-pills button.active{background:var(--card-bg,rgba(255,255,255,.1));border-color:rgba(126,220,255,.28);color:var(--text-primary);box-shadow:0 3px 10px rgba(0,0,0,.1)}
+.sl-study-mode-pills button:disabled{opacity:.55;cursor:not-allowed}
+.sl-study-mode-pills button:focus-visible,.sl-study-sound:focus-visible{outline:2px solid var(--accent-cyan,#42c7f5);outline-offset:2px}
+.sl-study-mode-note{margin:0;color:var(--text-muted,#91a0b7);font-size:.7rem;line-height:1.45}
+.sl-study-sound{min-height:28px;padding:4px 9px;border:1px solid rgba(126,220,255,.2);border-radius:999px;background:rgba(126,220,255,.07);color:var(--text-secondary,var(--text-primary));font:inherit;font-size:.68rem;font-weight:750;cursor:pointer}
+.sl-pomodoro-info{margin:0 0 11px;color:var(--text-muted,#91a0b7);font-size:.68rem;line-height:1.45}
+.sl-pomodoro-info[hidden]{display:none!important}
+#timerSection[data-sl-timer-mode="pomodoro"] .room-target-controls{display:none!important}
+#timerSection[data-sl-timer-mode="pomodoro"] #sessionTimer{font-variant-numeric:tabular-nums;letter-spacing:.025em}
+@media(max-width:420px){.sl-study-mode{padding:9px}.sl-study-mode-pills button{font-size:.72rem;padding:8px 5px}}
+@media(prefers-reduced-motion:reduce){.sl-study-mode-pills button{transition:none}}

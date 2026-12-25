@@ -11,7 +11,7 @@
   panel.setAttribute("aria-label","Floating study timer");
   panel.innerHTML='<div class="sl-mini-timer-head"><strong><img class="sl-brand-icon" src="assets/icon/studylab-study-timer.svg?v=sl-infinity-20261127" width="21" height="21" alt=""> StudyLab timer</strong><div class="sl-mini-head-actions"><button type="button" class="sl-mini-detach" aria-label="Open independent timer window" title="Keep timer running in a separate window">↗</button><button type="button" class="sl-mini-close" aria-label="Close mini timer">×</button></div></div><div class="sl-mini-clock-glass"><div class="sl-mini-timer-clock" role="timer">00:00:00</div></div><div class="sl-mini-timer-status">Connecting…</div><div class="sl-mini-timer-actions"><button type="button" data-action="start">Start</button><button type="button" data-action="pause">Pause</button><button type="button" data-action="end">End</button></div><div class="sl-mini-timer-hint">Drag this panel by its title bar</div>';document.body.append(panel);
   const fmt=s=>{s=Math.max(0,Math.floor(Number(s)||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),sec=s%60;return [h,m,sec].map(v=>String(v).padStart(2,"0")).join(":");};
-  function paint(root,state){if(!root||!state)return;const clock=root.querySelector(".sl-mini-timer-clock,.clock"),status=root.querySelector(".sl-mini-timer-status,.status");if(clock)clock.textContent=fmt(state.elapsedSeconds);if(status)status.textContent=state.ready?state.status+(state.subject?" · "+state.subject:""):"Connecting to your Study Room…";root.querySelectorAll("[data-action]").forEach(button=>{const action=button.dataset.action;button.disabled=!state.ready||(action==="start"?state.isStudying:action==="pause"?!state.isStudying:!state.sessionActive);});}
+  function paint(root,state){if(!root||!state)return;const shown=window.StudyRoomPomodoro?.getDisplayState?.(state)||state;const clock=root.querySelector(".sl-mini-timer-clock,.clock"),status=root.querySelector(".sl-mini-timer-status,.status");if(clock)clock.textContent=fmt(shown.displaySeconds??shown.elapsedSeconds);if(status)status.textContent=state.ready?(shown.displayStatus||state.status)+(state.subject?" · "+state.subject:""):"Connecting to your Study Room…";root.querySelectorAll("[data-action]").forEach(button=>{const action=button.dataset.action;button.disabled=!state.ready||(action==="start"?state.isStudying:action==="pause"?!state.isStudying:!state.sessionActive);});}
   async function run(action){try{await api[action]();}catch(error){console.error("StudyLab mini timer action failed",error);}}
   let standaloneWindow=null;
   function openIndependentWindow(opener=window){
@@ -28,6 +28,13 @@
   }
   function bind(root,close){root.querySelector(".sl-mini-close")?.addEventListener("click",close);root.querySelector(".sl-mini-detach")?.addEventListener("click",()=>openIndependentWindow());root.querySelectorAll("[data-action]").forEach(button=>button.addEventListener("click",()=>run(button.dataset.action)));paint(root,api.getState());}
   bind(panel,()=>{panel.hidden=true;launcher.setAttribute("aria-expanded","false");});
+  function syncPomodoroMode(){
+    const active=window.StudyRoomPomodoro?.getMode?.()==="pomodoro";
+    const detach=panel.querySelector(".sl-mini-detach");
+    if(detach){detach.disabled=active;detach.title=active?"Use the main Study Room for Pomodoro sessions":"Keep the timer running in a separate window";}
+  }
+  window.addEventListener("studylab:study-room-pomodoro-mode",syncPomodoroMode);
+  syncPomodoroMode();
   let pipWindow=null,plusMode="standard",plusActive=false,modeGeneration=0;
   const plus=window.StudyLabPlus;
   const modes={standard:[340,262],compact:[290,200],micro:[250,155]};

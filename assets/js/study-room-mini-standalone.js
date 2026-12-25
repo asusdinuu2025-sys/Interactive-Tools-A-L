@@ -67,8 +67,114 @@
     }
     return elapsed;
   }
+  function pomodoroDisplay() {
+    try {
+      if (localStorage.getItem("studylab:study-room-timer-mode:v1") !== "pomodoro") return null;
+      const saved = JSON.parse(localStorage.getItem("studylab:study-room-pomodoro:v1") || "null");
+      if (!saved || !["focus","focus-paused","short-break","long-break"].includes(saved.phase)) return null;
+      const remaining = saved.phase === "focus-paused"
+        ? Math.max(0, Number(saved.remainingMs) || 0)
+        : Math.max(0, (Number(saved.phaseEndsAt) || Date.now()) - Date.now());
+      const phaseLabel = saved.phase === "focus" || saved.phase === "focus-paused"
+        ? (saved.phase === "focus-paused" ? "Pomodoro focus paused" : "Pomodoro focus")
+        : saved.phase === "long-break" ? "Pomodoro long break" : "Pomodoro short break";
+      return {seconds: Math.ceil(remaining / 1000), label: phaseLabel};
+    } catch (_) { return null; }
+  }
+  let pomodoroFallbackBusy = false;
+  function savePomodoroFallback(saved) {
+    try {
+      saved.controllerOwner = "standalone";
+      saved.controllerAt = Date.now();
+      saved.updatedAt = Date.now();
+      localStorage.setItem("studylab:study-room-pomodoro:v1", JSON.stringify(saved));
+    } catch (_) {}
+  }
+  async function tickPomodoroFallback() {
+    if (pomodoroFallbackBusy || !row?.session_active) return;
+    let saved;
+    try {
+      if (localStorage.getItem("studylab:study-room-timer-mode:v1") !== "pomodoro") return;
+      saved = JSON.parse(localStorage.getItem("studylab:study-room-pomodoro:v1") || "null");
+    } catch (_) { return; }
+    if (!saved || !["focus","focus-paused","short-break","long-break"].includes(saved.phase)) return;
+    const now = Date.now();
+    if (saved.controllerOwner === "main" && now - Number(saved.controllerAt || 0) < 3500) return;
+    savePomodoroFallback(saved);
+    const phase = saved.phase;
+    const deadline = Number(saved.phaseEndsAt) || 0;
+    if (phase === "focus" && !row.is_studying && deadline > now) {
+      saved.phase = "focus-paused";
+      saved.remainingMs = deadline - now;
+      saved.phaseEndsAt = 0;
+      savePomodoroFallback(saved);
+      return;
+    }
+    if (phase === "focus-paused" && row.is_studying) {
+      saved.phase = "focus";
+      saved.phaseEndsAt = now + Math.max(0, Number(saved.remainingMs) || 0);
+      savePomodoroFallback(saved);
+      return;
+    }
+    if ((phase === "short-break" || phase === "long-break") && row.is_studying) {
+      saved.phase = "focus";
+      saved.remainingMs = 25 * 60 * 1000;
+      saved.phaseEndsAt = now + saved.remainingMs;
+      savePomodoroFallback(saved);
+      return;
+    }
+    if (phase === "focus" && deadline && deadline <= now) {
+      pomodoroFallbackBusy = true;
+      try {
+        if (row.is_studying) {
+          await rpc("study_room_pause");
+          await loadRow();
+        }
+        saved.completedFocus = Math.max(0, Number(saved.completedFocus) || 0) + 1;
+        const longBreak = saved.completedFocus % 4 === 0;
+        saved.phase = longBreak ? "long-break" : "short-break";
+        saved.remainingMs = longBreak ? 15 * 60 * 1000 : 5 * 60 * 1000;
+        saved.phaseEndsAt = Date.now() + saved.remainingMs;
+        savePomodoroFallback(saved);
+      } catch (error) {
+        console.warn("Detached Pomodoro pause failed", error);
+      } finally {
+        pomodoroFallbackBusy = false;
+      }
+      return;
+    }
+    if ((phase === "short-break" || phase === "long-break") && deadline && deadline <= now && !row.is_studying) {
+      pomodoroFallbackBusy = true;
+      try {
+        await rpc("study_room_start", {p_target_seconds:Number(row.session_target_seconds)||39540});
+        await loadRow();
+        saved.phase = "focus";
+        saved.remainingMs = 25 * 60 * 1000;
+        saved.phaseEndsAt = Date.now() + saved.remainingMs;
+        savePomodoroFallback(saved);
+      } catch (error) {
+        console.warn("Detached Pomodoro resume failed", error);
+        saved.phaseEndsAt = Date.now() + 5000;
+        savePomodoroFallback(saved);
+      } finally {
+        pomodoroFallbackBusy = false;
+      }
+    }
+  }
   function render() {
     const active = Boolean(row?.is_studying && row?.session_presence_state === "present");
+    if (row && !row.session_active) {
+      try { localStorage.removeItem("studylab:study-room-pomodoro:v1"); } catch (_) {}
+    }
+    const pomodoro = pomodoroDisplay();
+    if (pomodoro && row?.session_active) {
+      clock.textContent = fmt(pomodoro.seconds);
+      status.textContent = pomodoro.label + (row?.subject ? " · " + row.subject : "") + " · use the main Study Room for controls";
+      startButton.disabled = true;
+      pauseButton.disabled = true;
+      endButton.disabled = !row?.session_active;
+      return;
+    }
     const away = Boolean(row?.session_active && row?.session_presence_state === "away");
     const hasSession = Boolean(row?.session_active);
     const base = row && (row.session_active || row.is_studying)
@@ -184,7 +290,7 @@
         loadRow().catch(error => console.error("Mini timer reconnect refresh failed", error));
       });
       if (!window.StudyRoomPresence) setInterval(heartbeat, HEARTBEAT_MS);
-      setInterval(render, 1000);
+      setInterval(() => { render(); void tickPomodoroFallback(); }, 1000);
       await heartbeat();
     } catch (error) {
       status.textContent = error.message || "Could not connect to StudyLab.";
