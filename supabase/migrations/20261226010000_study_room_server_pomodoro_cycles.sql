@@ -1,6 +1,7 @@
 -- Server-authoritative Pomodoro cycles. Target Time credit and ranking logic remain unchanged.
 create table if not exists study_room_private.pomodoro_runs (
   user_id uuid primary key references auth.users(id) on delete cascade,
+  session_id uuid,
   cycle_count integer not null check (cycle_count between 1 and 10),
   completed_cycles integer not null default 0 check (completed_cycles between 0 and 10),
   phase text not null check (phase in ('focus','break','focus_paused','complete','stopped')),
@@ -39,7 +40,7 @@ begin
     select * into member_row from public.study_room_members
     where user_id = run_row.user_id for update;
 
-    if not found or not member_row.session_active then
+    if not found or not member_row.session_active or run_row.session_id is distinct from member_row.session_id then
       update study_room_private.pomodoro_runs
       set phase='stopped',status='stopped',phase_started_at=null,phase_ends_at=null,
           paused_remaining_seconds=0,updated_at=reference_now
@@ -178,6 +179,7 @@ declare
   member_row public.study_room_members%rowtype;
   remaining integer;
   inserted_rows integer;
+  new_session_id uuid;
 begin
   if uid is null then raise exception 'Sign-in required'; end if;
   if p_cycle_count is null or p_cycle_count<1 or p_cycle_count>10 then
@@ -196,7 +198,8 @@ begin
   select * into member_row from public.study_room_members where user_id=uid for update;
   if not found then raise exception 'Study Room profile is not ready'; end if;
 
-  if run_row.status='running' and not member_row.session_active then
+  if run_row.status='running'
+     and (not member_row.session_active or run_row.session_id is distinct from member_row.session_id) then
     update study_room_private.pomodoro_runs
     set phase='stopped',status='stopped',phase_started_at=null,phase_ends_at=null,
         paused_remaining_seconds=0,updated_at=local_now
@@ -225,7 +228,7 @@ begin
     return public.study_room_pomodoro_state();
   end if;
 
-  if member_row.session_active and (inserted_rows=1 or run_row.status not in ('complete','stopped')) then
+  if member_row.session_active and (inserted_rows=1 or run_row.status not in ('complete','stopped') or run_row.session_id is distinct from member_row.session_id) then
     raise exception 'End the current Target Time session before starting Pomodoro.';
   end if;
 
@@ -246,9 +249,11 @@ begin
       last_heartbeat_at=local_now,session_expired_at=null,updated_at=local_now
   where user_id=uid;
 
+  select session_id into new_session_id from public.study_room_members where user_id=uid;
   update study_room_private.pomodoro_runs
-  set cycle_count=p_cycle_count,completed_cycles=0,phase='focus',status='running',
-      phase_started_at=local_now,phase_ends_at=local_now+interval '25 minutes',
+  set session_id=new_session_id,cycle_count=p_cycle_count,completed_cycles=0,
+      phase='focus',status='running',phase_started_at=local_now,
+      phase_ends_at=local_now+interval '25 minutes',
       paused_remaining_seconds=0,updated_at=local_now
   where user_id=uid;
 
@@ -259,12 +264,21 @@ $function$;
 create or replace function public.study_room_pomodoro_pause()
 returns jsonb language plpgsql security definer set search_path to ''
 as $function$
-declare uid uuid:=auth.uid(); run_row study_room_private.pomodoro_runs%rowtype; remaining integer;
+declare
+  uid uuid:=auth.uid();
+  run_row study_room_private.pomodoro_runs%rowtype;
+  member_row public.study_room_members%rowtype;
+  remaining integer;
 begin
   if uid is null then raise exception 'Sign-in required'; end if;
   perform public.study_room_process_away_sessions(uid);
   select * into run_row from study_room_private.pomodoro_runs where user_id=uid for update;
-  if not found or run_row.status<>'running' or run_row.phase<>'focus' then
+  select * into member_row from public.study_room_members where user_id=uid for update;
+  if not found or not member_row.session_active
+     or run_row.session_id is distinct from member_row.session_id then
+    raise exception 'No active Pomodoro session is available to pause.';
+  end if;
+  if run_row.status<>'running' or run_row.phase<>'focus' then
     return public.study_room_pomodoro_state();
   end if;
   remaining:=greatest(0,least(1500,ceil(extract(epoch from (run_row.phase_ends_at-now())))::integer));
@@ -284,10 +298,18 @@ $function$;
 create or replace function public.study_room_pomodoro_end()
 returns jsonb language plpgsql security definer set search_path to ''
 as $function$
-declare uid uuid:=auth.uid();
+declare
+  uid uuid:=auth.uid();
+  run_row study_room_private.pomodoro_runs%rowtype;
+  member_row public.study_room_members%rowtype;
 begin
   if uid is null then raise exception 'Sign-in required'; end if;
-  perform 1 from study_room_private.pomodoro_runs where user_id=uid for update;
+  select * into run_row from study_room_private.pomodoro_runs where user_id=uid for update;
+  if not found or run_row.status='stopped' then return public.study_room_pomodoro_state(); end if;
+  select * into member_row from public.study_room_members where user_id=uid for update;
+  if member_row.session_active and run_row.session_id is distinct from member_row.session_id then
+    raise exception 'The active Study Room session is not a Pomodoro session.';
+  end if;
   perform public.study_room_end();
   update study_room_private.pomodoro_runs
   set phase='stopped',status='stopped',phase_started_at=null,phase_ends_at=null,
