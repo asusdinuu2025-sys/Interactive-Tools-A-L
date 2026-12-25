@@ -14,7 +14,6 @@
   const FOCUS_MS = 25 * 60 * 1000;
   const SHORT_BREAK_MS = 5 * 60 * 1000;
   const LONG_BREAK_MS = 15 * 60 * 1000;
-  const MAX_SESSION_SECONDS = 10 * 3600 + 59 * 60;
 
   const timer = $("sessionTimer");
   const label = $("sessionLabel");
@@ -177,9 +176,9 @@
     if (mode === "pomodoro" && !stateNow().sessionActive) {
       targetHours.value = "10";
       targetMinutes.value = "59";
-    } else if (mode === "target" && savedTarget) {
-      targetHours.value = savedTarget.hours;
-      targetMinutes.value = savedTarget.minutes;
+    } else if (mode === "target" && !stateNow().sessionActive) {
+      targetHours.value = savedTarget ? savedTarget.hours : "";
+      targetMinutes.value = savedTarget ? savedTarget.minutes : "";
     }
   }
   function setMode(next) {
@@ -326,7 +325,6 @@
       return;
     }
     render();
-    persist();
   }
 
   function onTimerState(event) {
@@ -362,6 +360,8 @@
         }
       } else if (!state.sessionActive) {
         resetPomodoro();
+      } else if (state.isStudying && phase === "idle" && !autoStarting) {
+        beginFocus();
       } else if (state.isStudying && phase === "focus-paused" && !autoStarting) {
         phase = "focus";
         phaseEndsAt = Date.now() + Math.max(0, remainingMs);
