@@ -1327,7 +1327,7 @@
     const miniIcon = find('#slMiniTimerLauncher img', tools);
     if (miniIcon) miniIcon.replaceWith(icon('study'));
     const timerPanel = byId('timerSection');
-    const column = find('.sl-session-column', timerPanel);
+    const column = timerPanel ? find('.sl-session-column', timerPanel) : null;
     const session = byId('sessionPanel');
     const ownDailyRank = make('span', {class:'sl-phone-own-daily-rank'}, 'Your rank today —');
     if (column && session) {
