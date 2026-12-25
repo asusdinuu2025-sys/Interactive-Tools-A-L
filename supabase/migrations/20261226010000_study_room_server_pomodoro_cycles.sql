@@ -15,6 +15,7 @@ create table if not exists study_room_private.pomodoro_runs (
   )
 );
 revoke all on table study_room_private.pomodoro_runs from public, anon, authenticated;
+alter table study_room_private.pomodoro_runs enable row level security;
 
 create or replace function study_room_private.process_pomodoro_cycles(p_user_id uuid default null)
 returns void language plpgsql security definer set search_path to ''
@@ -116,6 +117,7 @@ begin
   end loop;
 end;
 $function$;
+revoke all on function study_room_private.process_pomodoro_cycles(uuid) from public, anon, authenticated;
 
 -- Keep the established presence and away logic intact, but run Pomodoro
 -- deadline transitions before it can credit a heartbeat beyond a focus deadline.
@@ -193,6 +195,15 @@ begin
   select * into run_row from study_room_private.pomodoro_runs where user_id=uid for update;
   select * into member_row from public.study_room_members where user_id=uid for update;
   if not found then raise exception 'Study Room profile is not ready'; end if;
+
+  if run_row.status='running' and not member_row.session_active then
+    update study_room_private.pomodoro_runs
+    set phase='stopped',status='stopped',phase_started_at=null,phase_ends_at=null,
+        paused_remaining_seconds=0,updated_at=local_now
+    where user_id=uid;
+    run_row.status := 'stopped';
+    run_row.phase := 'stopped';
+  end if;
 
   if run_row.status='running' and run_row.phase in ('focus','break') then
     return public.study_room_pomodoro_state();
