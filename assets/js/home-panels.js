@@ -91,7 +91,7 @@
     let targetSeconds = Math.max(0, Number(row.session_target_seconds) || 0);
     let elapsedSeconds = Math.max(0, Number(row.session_elapsed_seconds) || 0) + pendingSeconds(row, 0);
     try {
-      if (localStorage.getItem("studylab:study-room-timer-mode:v1") === "pomodoro" && latestPomodoroState) {
+      if (localStorage.getItem("studylab:study-room-timer-mode:v1") === "pomodoro" && latestPomodoroState && latestPomodoroState.status !== "stopped") {
         const phase = latestPomodoroState.phase;
         const duration = phase === "break" ? 300 : 1500;
         let remaining = duration;
