@@ -40,7 +40,6 @@
   let soundEnabled = read(SOUND_KEY, "on") !== "off";
   let audioContext = null;
   let serverState = api?.getPomodoroState?.() || null;
-  let savedTarget = null;
   let lastSignature = "";
   let pollHandle = null;
 
@@ -192,17 +191,12 @@
         ? "The server controls the schedule, including while your device is offline."
         : "Choose a target and study as usual.";
     cycleSelect.disabled = active;
-    if (mode === "pomodoro" && !active) {
-      targetHours.value = "10";
-      targetMinutes.value = "59";
-    } else if (mode === "target" && !active) {
-      targetHours.value = savedTarget ? savedTarget.hours : "";
-      targetMinutes.value = savedTarget ? savedTarget.minutes : "";
-    }
+    // Do not rewrite Target Time selects during periodic renders. They are
+    // user-owned form state; resetting them here erased every selection on the
+    // next one-second paint before Start could read it.
   }
   function setMode(next) {
     if (stateNow().sessionActive || !["target","pomodoro"].includes(next) || next === mode) return;
-    if (mode === "target") savedTarget = {hours:targetHours.value,minutes:targetMinutes.value};
     mode = next;
     write(MODE_KEY, mode);
     window.dispatchEvent(new CustomEvent("studylab:study-room-pomodoro-mode", {detail:{mode}}));
