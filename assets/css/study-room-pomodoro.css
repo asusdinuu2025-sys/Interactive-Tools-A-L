@@ -15,3 +15,12 @@
 #timerSection[data-sl-timer-mode="pomodoro"] #sessionTimer{font-variant-numeric:tabular-nums;letter-spacing:.025em}
 @media(max-width:420px){.sl-study-mode{padding:9px}.sl-study-mode-pills button{font-size:.72rem;padding:8px 5px}}
 @media(prefers-reduced-motion:reduce){.sl-study-mode-pills button{transition:none}}
+
+/* Cycle selector stays compact and touch-friendly on narrow screens. */
+.sl-pomodoro-info{display:grid;gap:8px;margin:0 0 11px}
+.sl-pomodoro-description{margin:0}
+.sl-pomodoro-cycle-control{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.72rem;font-weight:750;color:var(--text-secondary,var(--text-primary))}
+.sl-pomodoro-cycle-select{min-width:112px;min-height:40px;padding:7px 10px;border:1px solid rgba(126,220,255,.22);border-radius:9px;background:var(--card-bg,rgba(120,135,160,.12));color:var(--text-primary);font:inherit}
+.sl-pomodoro-cycle-select:focus-visible{outline:2px solid var(--accent-cyan,#42c7f5);outline-offset:2px}
+.sl-pomodoro-cycle-select:disabled{opacity:.6}
+@media(max-width:380px){.sl-pomodoro-cycle-control{align-items:flex-start;flex-direction:column}.sl-pomodoro-cycle-select{width:100%}}
