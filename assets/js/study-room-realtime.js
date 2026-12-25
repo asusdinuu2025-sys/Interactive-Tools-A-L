@@ -826,11 +826,14 @@
       return;
     }
 
+    const isPomodoro = window.StudyRoomPomodoro?.getMode?.() === 'pomodoro';
     const hasExistingSession = Boolean(member?.session_active);
-    const target = hasExistingSession
+    // Pomodoro uses its own 25-minute server cycle and must not depend on the
+    // hidden Target Time hour/minute selectors.
+    const target = isPomodoro ? null : (hasExistingSession
       ? Number(member.session_target_seconds) || selectedTargetSeconds()
-      : selectedTargetSeconds();
-    if (!target || target < 60 || (!hasExistingSession && target > 39540)) {
+      : selectedTargetSeconds());
+    if (!isPomodoro && (!target || target < 60 || (!hasExistingSession && target > 39540))) {
       showTargetError();
       return;
     }
@@ -846,7 +849,7 @@
     updateSessionUI(member);
     try {
       await callRpc("study_room_set_subject", { p_subject: subject.value });
-      if (window.StudyRoomPomodoro?.getMode?.() === 'pomodoro') {
+      if (isPomodoro) {
         const cycles = Math.max(1, Math.min(10, Number(window.StudyRoomPomodoro.getCycleCount?.()) || 1));
         await callRpc('study_room_pomodoro_start', { p_cycle_count: cycles });
         await loadRows();
