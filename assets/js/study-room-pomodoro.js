@@ -71,6 +71,10 @@
   function setModePreference() {
     try { localStorage.setItem(MODE_KEY, mode); } catch (_) {}
   }
+
+  // MODE_KEY is a durable per-browser preference, not a per-session setting.
+  // Restore it on every visit (including later days) and keep the last choice.
+  setModePreference();
   function setNotice(message) {
     if (notice) {
       notice.textContent = message;
@@ -465,6 +469,7 @@
   onTimerState({detail:stateNow()});
   tickHandle = setInterval(tick, 250);
   window.addEventListener("pagehide", event => {
+    setModePreference();
     if (!event.persisted && tickHandle) clearInterval(tickHandle);
   }, {once:true});
 })();

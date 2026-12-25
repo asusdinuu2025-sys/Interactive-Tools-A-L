@@ -94,3 +94,30 @@
 @media (prefers-reduced-motion: reduce) {
   #timerSection .sl-study-mode-pills button { transition: none !important; }
 }
+
+
+/* Keep the mode selector centered inside the goal card on narrow screens.
+   Explicitly reset positional offsets so inherited layout rules cannot push it off-canvas. */
+@media (max-width: 760px) {
+  #timerSection .room-goal > .sl-study-mode {
+    position: static;
+    inset: auto;
+    transform: none;
+    float: none;
+    display: grid;
+    width: 100%;
+    max-width: 420px;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 0 auto 11px;
+    justify-self: center;
+    align-self: center;
+  }
+  #timerSection .room-goal > .sl-study-mode .sl-study-mode-top,
+  #timerSection .room-goal > .sl-study-mode .sl-study-mode-pills,
+  #timerSection .room-goal > .sl-study-mode .sl-study-mode-note {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
