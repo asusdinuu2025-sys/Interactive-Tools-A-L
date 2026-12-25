@@ -319,6 +319,13 @@
   }
   function tick() {
     if (mode !== "pomodoro") return;
+    const saved = readSavedState();
+    if (saved?.controllerOwner === "standalone") {
+      phase = saved.phase || phase;
+      phaseEndsAt = Number(saved.phaseEndsAt) || 0;
+      remainingMs = Number(saved.remainingMs) || remainingMs;
+      completedFocus = Math.max(0, Number(saved.completedFocus) || 0);
+    }
     if (anotherPomodoroControllerIsActive()) { render(); return; }
     if (Date.now() - lastControllerTouch >= 1000) {
       lastControllerTouch = Date.now();
