@@ -464,7 +464,7 @@
   renderMode();
   onTimerState({detail:stateNow()});
   tickHandle = setInterval(tick, 250);
-  window.addEventListener("pagehide", () => {
-    if (tickHandle) clearInterval(tickHandle);
+  window.addEventListener("pagehide", event => {
+    if (!event.persisted && tickHandle) clearInterval(tickHandle);
   }, {once:true});
 })();
