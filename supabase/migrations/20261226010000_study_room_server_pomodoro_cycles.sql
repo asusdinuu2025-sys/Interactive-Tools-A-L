@@ -161,7 +161,9 @@ begin
     'phase_started_at',phase_started_at,'phase_ends_at',phase_ends_at,
     'paused_remaining_seconds',paused_remaining_seconds,'updated_at',updated_at
   ) into result
-  from study_room_private.pomodoro_runs where user_id=uid;
+  from study_room_private.pomodoro_runs r
+  join public.study_room_members m on m.user_id=r.user_id and m.session_id=r.session_id
+  where r.user_id=uid;
   return coalesce(result,jsonb_build_object(
     'cycle_count',1,'completed_cycles',0,'phase','idle','status','stopped',
     'phase_started_at',null,'phase_ends_at',null,'paused_remaining_seconds',1500,'updated_at',null
