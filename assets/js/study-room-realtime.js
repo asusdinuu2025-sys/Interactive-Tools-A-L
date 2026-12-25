@@ -967,6 +967,9 @@
     getState:timerSnapshot,start:startStudy,pause:pauseStudy,end:endStudy,
     getPomodoroState:()=>pomodoroState,refreshPomodoroState
   };
+  window.addEventListener('studylab:study-room-pomodoro-mode', event => {
+    if (event.detail?.mode === 'pomodoro') refreshPomodoroState();
+  });
   async function init() {
     if (!cfg || !window.supabase || !window.StudyLabAccount) {
       say('Real-time sync is not configured yet. Add your Supabase Project URL and anon/public key in assets/js/study-room-config.js, then run the SQL in supabase/study-room.sql.', true);
@@ -1025,10 +1028,10 @@
         }
       });
       await loadRows();
-      await refreshPomodoroState();
+      if (window.StudyRoomPomodoro?.getMode?.() === 'pomodoro') await refreshPomodoroState();
       if (pomodoroRefreshInterval) clearInterval(pomodoroRefreshInterval);
       pomodoroRefreshInterval = setInterval(() => {
-        if (!document.hidden) refreshPomodoroState();
+        if (!document.hidden && window.StudyRoomPomodoro?.getMode?.() === 'pomodoro') refreshPomodoroState();
       }, 10000);
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) refreshPomodoroState();
