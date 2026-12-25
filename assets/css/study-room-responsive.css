@@ -158,3 +158,56 @@
     box-sizing: border-box !important;
   }
 }
+
+
+/* Target Time selectors: protect clickability and provide larger touch controls.
+   The mode panel is visually above these fields but must never intercept them. */
+#timerSection .room-target-controls {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+#timerSection .room-target-controls .room-target-part,
+#timerSection .room-target-controls select {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#timerSection .room-target-controls select:focus-visible {
+  outline: 2px solid var(--accent-cyan, #42c7f5);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  #timerSection .room-target-controls {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 10px;
+  }
+  #timerSection .room-target-part {
+    gap: 8px;
+  }
+  #timerSection .room-target-part > span {
+    font-size: .8rem;
+    font-weight: 800;
+  }
+  #timerSection .room-target-part select {
+    width: 100%;
+    min-height: 58px;
+    padding: 12px 14px;
+    font-size: 1rem;
+    line-height: 1.2;
+    border-radius: 13px;
+  }
+  #timerSection .room-target-separator {
+    padding-bottom: 17px;
+    font-size: 1.25rem;
+  }
+}
+@media (max-width: 380px) {
+  #timerSection .room-target-controls { gap: 7px; }
+  #timerSection .room-target-part select {
+    min-height: 56px;
+    padding-inline: 10px;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  #timerSection .room-target-part select { min-height: 52px; }
+}
