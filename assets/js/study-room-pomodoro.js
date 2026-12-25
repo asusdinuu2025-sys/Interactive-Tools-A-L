@@ -61,8 +61,10 @@
   }
   function persist() {
     try {
+      const now = Date.now();
       localStorage.setItem(STATE_KEY, JSON.stringify({
-        phase, phaseEndsAt, remainingMs, completedFocus, updatedAt: Date.now()
+        phase, phaseEndsAt, remainingMs, completedFocus,
+        controllerOwner: "main", controllerAt: now, updatedAt: now
       }));
     } catch (_) {}
   }
@@ -309,8 +311,19 @@
     persist();
     render();
   }
+  let lastControllerTouch = 0;
+  function anotherPomodoroControllerIsActive() {
+    const saved = readSavedState();
+    return Boolean(saved?.controllerOwner && saved.controllerOwner !== "main" &&
+      Date.now() - Number(saved.controllerAt || 0) < 3500);
+  }
   function tick() {
     if (mode !== "pomodoro") return;
+    if (anotherPomodoroControllerIsActive()) { render(); return; }
+    if (Date.now() - lastControllerTouch >= 1000) {
+      lastControllerTouch = Date.now();
+      persist();
+    }
     const state = stateNow();
     if (!state.sessionActive) {
       if (phase !== "idle") resetPomodoro();
