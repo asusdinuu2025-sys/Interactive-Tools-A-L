@@ -258,6 +258,8 @@
     }
 
     const state = stateNow();
+    modeButtons.forEach(button => { button.disabled = Boolean(state.sessionActive); });
+    cycleSelect.disabled = Boolean(state.sessionActive);
     const isRunning = phase === "focus" && Boolean(state.isStudying);
     if (phase === "break") {
       join.disabled = true;
@@ -281,9 +283,7 @@
       pause.disabled = true;
     }
     if (end) end.disabled = !state.sessionActive;
-    if (!isRunning && phase === "focus" && remaining === 0 && api?.refreshPomodoroState) {
-      void api.refreshPomodoroState();
-    }
+
   }
   async function refresh() {
     if (mode !== "pomodoro" || !api?.refreshPomodoroState) return;
@@ -309,10 +309,7 @@
   if (api?.getPomodoroState?.()) applyServerState(api.getPomodoroState(), true);
   else render();
   if (pollHandle) clearInterval(pollHandle);
-  pollHandle = setInterval(() => {
-    render();
-    if (!document.hidden && mode === "pomodoro") void refresh();
-  }, 1000);
+  pollHandle = setInterval(render, 1000);
   window.addEventListener("pagehide", () => {
     write(MODE_KEY, mode);
     write(CYCLE_KEY, cycles);
