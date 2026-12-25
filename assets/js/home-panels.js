@@ -78,10 +78,10 @@
   const weekTime = rankRoot.querySelector("[data-home-rank-week-time]");
   const fallbackName = "No ranking recorded yet";
 
-  // Keep the Home progress bar aligned with the selected Study Room timer mode.
-  // Pomodoro state is local to this browser; study credit still comes from the
-  // existing Study Room session row and is not changed by this display layer.
+  // Keep Home progress aligned with the server-authoritative Study Room phase.
+  // The database remains the source of truth even if this browser was offline.
   let latestHomeRow = null;
+  let latestPomodoroState = null;
   let latestDesktopSnapshot = null;
   function homeProgressState() {
     const row = latestHomeRow;
@@ -91,22 +91,23 @@
     let targetSeconds = Math.max(0, Number(row.session_target_seconds) || 0);
     let elapsedSeconds = Math.max(0, Number(row.session_elapsed_seconds) || 0) + pendingSeconds(row, 0);
     try {
-      if (localStorage.getItem("studylab:study-room-timer-mode:v1") === "pomodoro") {
-        const saved = JSON.parse(localStorage.getItem("studylab:study-room-pomodoro:v1") || "null");
-        const phase = saved?.phase;
-        const durations = { focus: 1500, "focus-paused": 1500, "short-break": 300, "long-break": 900 };
-        const duration = durations[phase] || 1500;
-        let remaining = phase === "focus-paused"
-          ? Math.max(0, Number(saved?.remainingMs) || 0) / 1000
-          : phase && phase !== "idle"
-            ? Math.max(0, (Number(saved?.phaseEndsAt) || Date.now()) - Date.now()) / 1000
-            : duration;
-        if (phase === "idle") remaining = 1500;
+      if (localStorage.getItem("studylab:study-room-timer-mode:v1") === "pomodoro" && latestPomodoroState) {
+        const phase = latestPomodoroState.phase;
+        const duration = phase === "break" ? 300 : 1500;
+        let remaining = duration;
+        if (phase === "focus" || phase === "break") {
+          const deadline = Date.parse(latestPomodoroState.phase_ends_at || "");
+          if (Number.isFinite(deadline)) remaining = Math.max(0, (deadline - Date.now()) / 1000);
+        } else if (phase === "focus_paused") {
+          remaining = Math.max(0, Number(latestPomodoroState.paused_remaining_seconds) || 0);
+        } else if (phase === "complete") {
+          remaining = 0;
+        }
         targetSeconds = duration;
         elapsedSeconds = Math.max(0, Math.min(duration, duration - remaining));
       }
     } catch (_) {
-      // If local timer state is unavailable, retain the normal session target.
+      // If server phase data is temporarily unavailable, retain normal progress.
     }
     return { userId: user.id, targetSeconds, elapsedSeconds };
   }
@@ -291,6 +292,22 @@
       if (!client) throw new Error("Study Room data client is unavailable");
       const columns = "user_id,display_name,gender,subject,is_studying,session_active,session_started_at,session_elapsed_seconds,session_date,last_heartbeat_at,today_seconds,today_date,week_seconds,week_start,updated_at,session_expired_at,session_presence_state,session_target_seconds,session_target_reached_at,session_away_since_at,session_away_pending_seconds";
       let refreshing = false;
+      let pomodoroRefreshing = false;
+      const refreshPomodoro = async () => {
+        if (pomodoroRefreshing || localStorage.getItem("studylab:study-room-timer-mode:v1") !== "pomodoro") return;
+        pomodoroRefreshing = true;
+        try {
+          const {data,error} = await client.rpc("study_room_pomodoro_state");
+          if (!error && data && typeof data === "object") {
+            latestPomodoroState = data;
+            publishHomeProgress();
+          }
+        } catch (error) {
+          console.warn("Could not refresh Home Pomodoro phase", error);
+        } finally {
+          pomodoroRefreshing = false;
+        }
+      };
       const refresh = async () => {
         if (refreshing) return;
         refreshing = true;
@@ -298,6 +315,7 @@
           const { data, error } = await client.from("study_room_live").select(columns);
           if (error) throw error;
           render(data || []);
+          await refreshPomodoro();
         } catch (error) {
           console.warn("Could not refresh Home Study Room rankings", error);
           showUnavailable("Live ranking unavailable right now");
@@ -315,6 +333,13 @@
         console.warn("Home leaderboard realtime subscription unavailable", error);
       }
       window.setInterval(refresh, 60000);
+      window.setInterval(() => {
+        if (!document.hidden) void refreshPomodoro();
+      }, 10000);
+      window.addEventListener("focus", refreshPomodoro);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshPomodoro();
+      });
     } catch (error) {
       console.warn("Home Study Room rankings could not start", error);
       showUnavailable("Live ranking unavailable right now");
