@@ -187,6 +187,7 @@
     if (mode === "target") savedTarget = { hours: targetHours.value, minutes: targetMinutes.value };
     mode = next;
     setModePreference();
+    window.dispatchEvent(new CustomEvent("studylab:study-room-pomodoro-mode", {detail:{mode}}));
     if (mode === "pomodoro") {
       targetHours.value = "10";
       targetMinutes.value = "59";
@@ -425,10 +426,11 @@
     return {
       ...state,
       displaySeconds: seconds,
-      displayStatus: description + (state.subject ? " · " + state.subject : "")
+      displayStatus: description
     };
   }
   window.StudyRoomPomodoro = Object.freeze({ getDisplayState, getMode: () => mode });
+  window.dispatchEvent(new CustomEvent("studylab:study-room-pomodoro-mode", {detail:{mode}}));
 
   renderMode();
   onTimerState({detail:stateNow()});
