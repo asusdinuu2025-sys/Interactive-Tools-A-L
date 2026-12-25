@@ -294,7 +294,9 @@
       let refreshing = false;
       let pomodoroRefreshing = false;
       const refreshPomodoro = async () => {
-        if (pomodoroRefreshing || localStorage.getItem("studylab:study-room-timer-mode:v1") !== "pomodoro") return;
+        let selectedMode = "target";
+        try { selectedMode = localStorage.getItem("studylab:study-room-timer-mode:v1") || "target"; } catch (_) {}
+        if (pomodoroRefreshing || selectedMode !== "pomodoro") return;
         pomodoroRefreshing = true;
         try {
           const {data,error} = await client.rpc("study_room_pomodoro_state");
