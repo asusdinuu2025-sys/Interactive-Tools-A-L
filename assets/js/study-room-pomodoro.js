@@ -3,11 +3,12 @@
    original StudyRoomTimer API and Supabase RPCs. Breaks are server-paused. */
 (() => {
   "use strict";
-  const api = window.StudyRoomTimer;
+  // Build the mode UI even if the realtime timer API is delayed or unavailable.
+  // This keeps the selector present on mobile instead of silently removing the whole control.
+  const api = window.StudyRoomTimer || null;
   const $ = id => document.getElementById(id);
   const root = document.querySelector("#timerSection");
-  if (!api || !root || root.dataset.slPomodoroReady === "true") return;
-  root.dataset.slPomodoroReady = "true";
+  if (!root || root.dataset.slPomodoroReady === "true") return;
 
   const MODE_KEY = "studylab:study-room-timer-mode:v1";
   const STATE_KEY = "studylab:study-room-pomodoro:v1";
@@ -30,6 +31,7 @@
   const notice = $("roomNotice");
 
   if (!timer || !label || !join || !pause || !targetControls || !targetHours || !targetMinutes) return;
+  root.dataset.slPomodoroReady = "true";
 
   let mode = readMode();
   let phase = "idle";
@@ -112,22 +114,30 @@
     } catch (_) {}
   }
 
-  const modeWrap = document.createElement("div");
-  modeWrap.className = "sl-study-mode";
-  modeWrap.innerHTML =
-    '<div class="sl-study-mode-top"><span class="sl-study-mode-label">STUDY MODE</span><button type="button" class="sl-study-sound" aria-pressed="true"></button></div>' +
-    '<div class="sl-study-mode-pills" role="group" aria-label="Study timer mode">' +
-      '<button type="button" data-study-mode="target" aria-pressed="true">🎯 Target Time</button>' +
-      '<button type="button" data-study-mode="pomodoro" aria-pressed="false">🍅 Pomodoro</button>' +
-    '</div>' +
-    '<p class="sl-study-mode-note" aria-live="polite"></p>';
-  const pomodoroInfo = document.createElement("p");
+  // Prefer server-rendered markup so the selector exists before JavaScript runs.
+  // Keep the dynamic fallback for older cached HTML during deployment propagation.
+  let modeWrap = root.querySelector(".sl-study-mode");
+  if (!modeWrap) {
+    modeWrap = document.createElement("div");
+    modeWrap.className = "sl-study-mode";
+    modeWrap.innerHTML =
+      '<div class="sl-study-mode-top"><span class="sl-study-mode-label">STUDY MODE</span><button type="button" class="sl-study-sound" aria-pressed="true"></button></div>' +
+      '<div class="sl-study-mode-pills" role="group" aria-label="Study timer mode">' +
+        '<button type="button" data-study-mode="target" aria-pressed="true">🎯 Target Time</button>' +
+        '<button type="button" data-study-mode="pomodoro" aria-pressed="false">🍅 Pomodoro</button>' +
+      '</div>' +
+      '<p class="sl-study-mode-note" aria-live="polite"></p>';
+    const goalHead = root.querySelector(".room-goal-head");
+    if (goalHead) goalHead.insertAdjacentElement("afterend", modeWrap);
+  }
+  const pomodoroInfo = root.querySelector(".sl-pomodoro-info") || document.createElement("p");
   pomodoroInfo.className = "sl-pomodoro-info";
   pomodoroInfo.textContent = "25 min focus · 5 min break · 15 min long break after 4 focus sessions";
-  modeWrap.querySelector(".sl-study-mode-note").textContent = "Choose how you want to track this study session.";
-  const goalHead = root.querySelector(".room-goal-head");
-  if (goalHead) goalHead.insertAdjacentElement("afterend", modeWrap);
-  targetControls.insertAdjacentElement("afterend", pomodoroInfo);
+  if (!pomodoroInfo.isConnected) targetControls.insertAdjacentElement("afterend", pomodoroInfo);
+  const modeNoteElement = modeWrap.querySelector(".sl-study-mode-note");
+  if (modeNoteElement && !modeNoteElement.textContent.trim()) {
+    modeNoteElement.textContent = "Choose how you want to track this study session.";
+  }
 
   const modeButtons = [...modeWrap.querySelectorAll("[data-study-mode]")];
   const soundButton = modeWrap.querySelector(".sl-study-sound");
