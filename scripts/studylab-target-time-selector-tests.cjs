@@ -64,3 +64,14 @@ test("mobile Target Time selectors have usable touch dimensions", () => {
   assert.match(css, /\.room-target-part select\s*\{[^}]*min-height:\s*58px/s);
   assert.match(css, /\.room-target-controls\s*\{[^}]*pointer-events:\s*auto/s);
 });
+
+test("Pomodoro start does not require hidden Target Time selections", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../assets/js/study-room-realtime.js"), "utf8");
+  const modeCheck = source.indexOf("const isPomodoro = window.StudyRoomPomodoro?.getMode?.() === 'pomodoro';");
+  const targetGuard = source.indexOf("if (!isPomodoro && (!target || target < 60", modeCheck);
+  const pomodoroStart = source.indexOf("if (isPomodoro) {", targetGuard);
+  assert.notEqual(modeCheck, -1, "start handler detects Pomodoro mode before target validation");
+  assert.ok(targetGuard > modeCheck, "Target Time validation is conditional on Target Time mode");
+  assert.ok(pomodoroStart > targetGuard, "Pomodoro mode reaches its own server start RPC branch");
+  assert.match(source.slice(pomodoroStart, pomodoroStart + 500), /study_room_pomodoro_start/);
+});
