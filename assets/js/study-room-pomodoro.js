@@ -1,20 +1,18 @@
-/* Additive Pomodoro mode for the existing Study Room session.
-   All study credit, attendance, history and rankings continue through the
-   original StudyRoomTimer API and Supabase RPCs. Breaks are server-paused. */
+/* Server-authoritative Pomodoro UI.
+   The database owns deadlines and transitions; this file only renders state,
+   requests explicit user actions, and plays sounds when a device is available. */
 (() => {
   "use strict";
-  // Build the mode UI even if the realtime timer API is delayed or unavailable.
-  // This keeps the selector present on mobile instead of silently removing the whole control.
   const api = window.StudyRoomTimer || null;
   const $ = id => document.getElementById(id);
   const root = document.querySelector("#timerSection");
   if (!root || root.dataset.slPomodoroReady === "true") return;
 
   const MODE_KEY = "studylab:study-room-timer-mode:v1";
-  const STATE_KEY = "studylab:study-room-pomodoro:v1";
-  const FOCUS_MS = 25 * 60 * 1000;
-  const SHORT_BREAK_MS = 5 * 60 * 1000;
-  const LONG_BREAK_MS = 15 * 60 * 1000;
+  const CYCLE_KEY = "studylab:study-room-pomodoro-cycles:v1";
+  const SOUND_KEY = "studylab:study-room-timer-sound:v1";
+  const FOCUS_SECONDS = 1500;
+  const BREAK_SECONDS = 300;
 
   const timer = $("sessionTimer");
   const label = $("sessionLabel");
@@ -29,60 +27,28 @@
   const goalBar = $("goalProgressBar");
   const goalText = $("goalProgressText");
   const notice = $("roomNotice");
-
   if (!timer || !label || !join || !pause || !targetControls || !targetHours || !targetMinutes) return;
   root.dataset.slPomodoroReady = "true";
 
-  let mode = readMode();
-  let phase = "idle";
-  let phaseEndsAt = 0;
-  let remainingMs = FOCUS_MS;
-  let completedFocus = 0;
-  let transitionBusy = false;
-  let autoPausing = false;
-  let autoStarting = false;
-  let initialized = false;
+  const read = (key, fallback) => {
+    try { const value = localStorage.getItem(key); return value == null ? fallback : value; }
+    catch (_) { return fallback; }
+  };
+  const write = (key, value) => { try { localStorage.setItem(key, String(value)); } catch (_) {} };
+  let mode = read(MODE_KEY, "target") === "pomodoro" ? "pomodoro" : "target";
+  let cycles = Math.max(1, Math.min(10, Number(read(CYCLE_KEY, "1")) || 1));
+  let soundEnabled = read(SOUND_KEY, "on") !== "off";
   let audioContext = null;
-  let soundEnabled = readSoundPreference();
+  let serverState = api?.getPomodoroState?.() || null;
   let savedTarget = null;
-  let tickHandle = null;
+  let lastSignature = "";
+  let pollHandle = null;
 
-  function readMode() {
-    try { return localStorage.getItem(MODE_KEY) === "pomodoro" ? "pomodoro" : "target"; }
-    catch (_) { return "target"; }
-  }
-  function readSoundPreference() {
-    try { return localStorage.getItem("studylab:study-room-timer-sound:v1") !== "off"; }
-    catch (_) { return true; }
-  }
-  function readSavedState() {
-    try {
-      const value = JSON.parse(localStorage.getItem(STATE_KEY) || "null");
-      return value && typeof value === "object" ? value : null;
-    } catch (_) { return null; }
-  }
-  function persist() {
-    try {
-      const now = Date.now();
-      localStorage.setItem(STATE_KEY, JSON.stringify({
-        phase, phaseEndsAt, remainingMs, completedFocus,
-        controllerOwner: "main", controllerAt: now, updatedAt: now
-      }));
-    } catch (_) {}
-  }
-  function setModePreference() {
-    try { localStorage.setItem(MODE_KEY, mode); } catch (_) {}
-  }
-
-  // MODE_KEY is a durable per-browser preference, not a per-session setting.
-  // Restore it on every visit (including later days) and keep the last choice.
-  setModePreference();
   function setNotice(message) {
-    if (notice) {
-      notice.textContent = message;
-      notice.style.removeProperty("color");
-      notice.style.removeProperty("border-color");
-    }
+    if (!notice) return;
+    notice.textContent = message;
+    notice.style.removeProperty("color");
+    notice.style.removeProperty("border-color");
   }
   function unlockAudio() {
     if (!soundEnabled) return;
@@ -113,373 +79,248 @@
       });
     } catch (_) {}
   }
-
-  // Prefer server-rendered markup so the selector exists before JavaScript runs.
-  // Keep the dynamic fallback for older cached HTML during deployment propagation.
-  let modeWrap = root.querySelector(".sl-study-mode");
-  if (!modeWrap) {
-    modeWrap = document.createElement("div");
-    modeWrap.className = "sl-study-mode";
-    modeWrap.innerHTML =
-      '<div class="sl-study-mode-top"><span class="sl-study-mode-label">STUDY MODE</span><button type="button" class="sl-study-sound" aria-pressed="true"></button></div>' +
-      '<div class="sl-study-mode-pills" role="group" aria-label="Study timer mode">' +
+  function modeMarkup() {
+    let wrap = root.querySelector(".sl-study-mode");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.className = "sl-study-mode";
+      wrap.innerHTML =
+        '<div class="sl-study-mode-top"><span class="sl-study-mode-label">STUDY MODE</span><button type="button" class="sl-study-sound" aria-pressed="true"></button></div>' +
+        '<div class="sl-study-mode-pills" role="group" aria-label="Study timer mode">' +
         '<button type="button" data-study-mode="target" aria-pressed="true">🎯 Target Time</button>' +
-        '<button type="button" data-study-mode="pomodoro" aria-pressed="false">🍅 Pomodoro</button>' +
-      '</div>' +
-      '<p class="sl-study-mode-note" aria-live="polite"></p>';
-    const goalHead = root.querySelector(".room-goal-head");
-    if (goalHead) goalHead.insertAdjacentElement("afterend", modeWrap);
+        '<button type="button" data-study-mode="pomodoro" aria-pressed="false">🍅 Pomodoro</button></div>' +
+        '<p class="sl-study-mode-note" aria-live="polite"></p>';
+      const head = root.querySelector(".room-goal-head");
+      if (head) head.insertAdjacentElement("afterend", wrap);
+    }
+    return wrap;
   }
-  const pomodoroInfo = root.querySelector(".sl-pomodoro-info") || document.createElement("p");
-  pomodoroInfo.className = "sl-pomodoro-info";
-  pomodoroInfo.textContent = "25 min focus · 5 min break · 15 min long break after 4 focus sessions";
-  if (!pomodoroInfo.isConnected) targetControls.insertAdjacentElement("afterend", pomodoroInfo);
-  const modeNoteElement = modeWrap.querySelector(".sl-study-mode-note");
-  if (modeNoteElement && !modeNoteElement.textContent.trim()) {
-    modeNoteElement.textContent = "Choose how you want to track this study session.";
-  }
-
+  const modeWrap = modeMarkup();
   const modeButtons = [...modeWrap.querySelectorAll("[data-study-mode]")];
   const soundButton = modeWrap.querySelector(".sl-study-sound");
   const modeNote = modeWrap.querySelector(".sl-study-mode-note");
+  if (modeNote && !modeNote.textContent.trim()) modeNote.textContent = "Choose how you want to track this study session.";
+
+  let info = root.querySelector(".sl-pomodoro-info");
+  if (!info) {
+    info = document.createElement("div");
+    info.className = "sl-pomodoro-info";
+    targetControls.insertAdjacentElement("afterend", info);
+  }
+  info.replaceChildren();
+  const infoText = document.createElement("p");
+  infoText.className = "sl-pomodoro-description";
+  infoText.textContent = "25 min focus · 5 min break · automatic server-controlled cycles";
+  const cycleLabel = document.createElement("label");
+  cycleLabel.className = "sl-pomodoro-cycle-control";
+  cycleLabel.append(document.createTextNode("Focus cycles"));
+  const cycleSelect = document.createElement("select");
+  cycleSelect.className = "sl-pomodoro-cycle-select";
+  cycleSelect.setAttribute("aria-label", "Number of Pomodoro focus cycles");
+  for (let i = 1; i <= 10; i++) {
+    const option = document.createElement("option");
+    option.value = String(i);
+    option.textContent = String(i) + (i === 1 ? " cycle" : " cycles");
+    cycleSelect.append(option);
+  }
+  cycleSelect.value = String(cycles);
+  cycleSelect.addEventListener("change", () => {
+    cycles = Math.max(1, Math.min(10, Number(cycleSelect.value) || 1));
+    write(CYCLE_KEY, cycles);
+    render();
+  });
+  cycleLabel.append(cycleSelect);
+  info.append(infoText, cycleLabel);
+
   const originalTargetHeading = targetHeading?.textContent || "Target time";
   const originalTargetHint = targetHint?.textContent || "Choose a target from 1 minute up to 10 hours 59 minutes.";
-
-  function stateNow() {
-    try { return api.getState() || {}; } catch (_) { return {}; }
+  function stateNow() { try { return api?.getState?.() || {}; } catch (_) { return {}; } }
+  function getPhase() {
+    const p = serverState?.phase;
+    return ["focus","break","focus_paused","complete"].includes(p) ? p : "idle";
   }
-  function isPomodoroBreak() {
-    return phase === "short-break" || phase === "long-break";
+  function secondsLeft() {
+    const phase = getPhase();
+    if (phase === "focus_paused") return Math.max(0, Number(serverState?.paused_remaining_seconds) || 0);
+    if (phase === "focus" || phase === "break") {
+      const endAt = Date.parse(serverState?.phase_ends_at || "");
+      if (Number.isFinite(endAt)) return Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+      return phase === "focus" ? FOCUS_SECONDS : BREAK_SECONDS;
+    }
+    return FOCUS_SECONDS;
   }
-  function phaseDuration() {
-    return phase === "long-break" ? LONG_BREAK_MS :
-      phase === "short-break" ? SHORT_BREAK_MS : FOCUS_MS;
-  }
-  function remainingSeconds() {
-    if (phase === "focus-paused") return Math.ceil(Math.max(0, remainingMs) / 1000);
-    if (!phaseEndsAt) return Math.ceil(Math.max(0, remainingMs) / 1000);
-    return Math.ceil(Math.max(0, phaseEndsAt - Date.now()) / 1000);
-  }
-  function fmtCountdown(seconds) {
+  function format(seconds) {
     const total = Math.max(0, Math.floor(Number(seconds) || 0));
-    const minutes = Math.floor(total / 60);
-    const rest = total % 60;
-    return String(minutes).padStart(2, "0") + ":" + String(rest).padStart(2, "0");
+    return String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+  }
+  function applyServerState(next, initial = false) {
+    if (!next || typeof next !== "object") return;
+    const previous = serverState;
+    serverState = next;
+    const oldPhase = previous?.phase;
+    const newPhase = getPhase();
+    if (!initial && oldPhase && oldPhase !== newPhase) {
+      if ((oldPhase === "focus" && (newPhase === "break" || newPhase === "complete")) ||
+          (oldPhase === "break" && newPhase === "focus")) playChime();
+    }
+    render();
   }
   function renderMode() {
     root.dataset.slTimerMode = mode;
+    const active = Boolean(stateNow().sessionActive);
     modeButtons.forEach(button => {
-      const active = button.dataset.studyMode === mode;
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-pressed", String(active));
-      button.disabled = Boolean(stateNow().sessionActive);
+      const selected = button.dataset.studyMode === mode;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+      button.disabled = active;
     });
-    soundButton.textContent = soundEnabled ? "♪ Sound on" : "♪ Sound off";
-    soundButton.setAttribute("aria-pressed", String(soundEnabled));
-    soundButton.title = "Toggle timer completion sound";
+    if (soundButton) {
+      soundButton.textContent = soundEnabled ? "♪ Sound on" : "♪ Sound off";
+      soundButton.setAttribute("aria-pressed", String(soundEnabled));
+      soundButton.title = "Toggle timer completion sound";
+    }
     targetControls.hidden = mode === "pomodoro";
     targetControls.setAttribute("aria-hidden", String(mode === "pomodoro"));
-    pomodoroInfo.hidden = mode !== "pomodoro";
+    info.hidden = mode !== "pomodoro";
     if (targetHeading) targetHeading.textContent = mode === "pomodoro" ? "Pomodoro session" : originalTargetHeading;
     if (targetHint) targetHint.textContent = mode === "pomodoro"
-      ? "25-minute focus sessions with automatic breaks. Break time is not counted as study time."
+      ? "Each focus cycle lasts 25 minutes. Breaks are 5 minutes and are not counted as study time."
       : originalTargetHint;
-    modeNote.textContent = stateNow().sessionActive
+    if (modeNote) modeNote.textContent = active
       ? "End the current session before switching timer modes."
       : mode === "pomodoro"
-        ? "Your study time, progress, attendance and rankings still use the same Study Room."
+        ? "The server controls the schedule, including while your device is offline."
         : "Choose a target and study as usual.";
-    if (mode === "pomodoro" && !stateNow().sessionActive) {
+    cycleSelect.disabled = active;
+    if (mode === "pomodoro" && !active) {
       targetHours.value = "10";
       targetMinutes.value = "59";
-    } else if (mode === "target" && !stateNow().sessionActive) {
+    } else if (mode === "target" && !active) {
       targetHours.value = savedTarget ? savedTarget.hours : "";
       targetMinutes.value = savedTarget ? savedTarget.minutes : "";
     }
   }
   function setMode(next) {
-    const state = stateNow();
-    if (state.sessionActive || (next !== "target" && next !== "pomodoro") || next === mode) return;
-    if (mode === "target") savedTarget = { hours: targetHours.value, minutes: targetMinutes.value };
+    if (stateNow().sessionActive || !["target","pomodoro"].includes(next) || next === mode) return;
+    if (mode === "target") savedTarget = {hours:targetHours.value,minutes:targetMinutes.value};
     mode = next;
-    setModePreference();
+    write(MODE_KEY, mode);
     window.dispatchEvent(new CustomEvent("studylab:study-room-pomodoro-mode", {detail:{mode}}));
-    if (mode === "pomodoro") {
-      targetHours.value = "10";
-      targetMinutes.value = "59";
-      phase = "idle";
-      phaseEndsAt = 0;
-      remainingMs = FOCUS_MS;
-      completedFocus = 0;
-      persist();
-    } else {
-      phase = "idle";
-      phaseEndsAt = 0;
-      remainingMs = FOCUS_MS;
-    }
     renderMode();
     render();
   }
   modeButtons.forEach(button => button.addEventListener("click", () => setMode(button.dataset.studyMode)));
-  soundButton.addEventListener("click", () => {
+  soundButton?.addEventListener("click", () => {
     soundEnabled = !soundEnabled;
-    try { localStorage.setItem("studylab:study-room-timer-sound:v1", soundEnabled ? "on" : "off"); } catch (_) {}
+    write(SOUND_KEY, soundEnabled ? "on" : "off");
     if (soundEnabled) unlockAudio();
     renderMode();
   });
+  join.addEventListener("click", unlockAudio, true);
+  pause.addEventListener("click", unlockAudio, true);
+  end?.addEventListener("click", unlockAudio, true);
 
-  function beginFocus(duration = FOCUS_MS) {
-    phase = "focus";
-    remainingMs = duration;
-    phaseEndsAt = Date.now() + duration;
-    persist();
-    render();
-  }
-  function beginBreak() {
-    const duration = completedFocus > 0 && completedFocus % 4 === 0 ? LONG_BREAK_MS : SHORT_BREAK_MS;
-    phase = duration === LONG_BREAK_MS ? "long-break" : "short-break";
-    remainingMs = duration;
-    phaseEndsAt = Date.now() + duration;
-    persist();
-    render();
-  }
-  async function completeFocus() {
-    if (transitionBusy || phase !== "focus") return;
-    transitionBusy = true;
-    autoPausing = true;
-    try {
-      await api.pause();
-      const latest = stateNow();
-      if (latest.isStudying) {
-        phaseEndsAt = Date.now() + 5000;
-        persist();
-        setNotice("Pomodoro is waiting for the Study Room to pause. Retrying shortly…");
-        return;
-      }
-      completedFocus += 1;
-      beginBreak();
-      playChime();
-      setNotice(completedFocus % 4 === 0
-        ? "Focus session complete. Time for a 15-minute long break."
-        : "Focus session complete. Time for a 5-minute break.");
-    } finally {
-      autoPausing = false;
-      transitionBusy = false;
-    }
-  }
-  async function completeBreak() {
-    if (transitionBusy || !isPomodoroBreak()) return;
-    transitionBusy = true;
-    autoStarting = true;
-    try {
-      await api.start();
-      const latest = stateNow();
-      if (!latest.isStudying) {
-        phaseEndsAt = Date.now() + 5000;
-        persist();
-        setNotice("Pomodoro is waiting for the Study Room to resume. Retrying shortly…");
-        return;
-      }
-      beginFocus();
-      playChime();
-      setNotice("Break complete. Your next focus session has started.");
-    } finally {
-      autoStarting = false;
-      transitionBusy = false;
-    }
-  }
   function render() {
-    if (mode !== "pomodoro") return;
-    const state = stateNow();
-    const remaining = remainingSeconds();
-    const duration = phaseDuration();
-    const progress = phase === "idle" ? 0 :
-      phase === "focus-paused" ? Math.max(0, 1 - remaining / 1500) :
-      Math.max(0, Math.min(1, 1 - remaining / Math.max(1, duration / 1000)));
-    if (goalBar) goalBar.style.width = Math.round(progress * 100) + "%";
-    if (goalText) {
-      if (phase === "idle") goalText.textContent = "Ready for focus · 25 minutes";
-      else if (phase === "focus" || phase === "focus-paused") goalText.textContent = "Focus cycle " + (completedFocus + 1) + " · " + (completedFocus % 4 + 1) + "/4";
-      else goalText.textContent = (phase === "long-break" ? "Long break" : "Short break") + " · Next focus " + (completedFocus + 1);
+    if (mode !== "pomodoro") {
+      renderMode();
+      return;
     }
+    const phase = getPhase();
+    const remaining = secondsLeft();
+    const completed = Math.max(0, Number(serverState?.completed_cycles) || 0);
+    const total = Math.max(1, Math.min(10, Number(serverState?.cycle_count) || cycles));
+    const duration = phase === "break" ? BREAK_SECONDS : FOCUS_SECONDS;
+    const elapsed = phase === "complete" ? FOCUS_SECONDS :
+      phase === "idle" ? 0 : Math.max(0, Math.min(duration, duration - remaining));
+    const progress = phase === "complete" ? 100 : Math.round(elapsed / duration * 100);
+    if (goalBar) goalBar.style.width = progress + "%";
+    if (goalText) {
+      const unit = phase === "break" ? "5m" : "25m";
+      const done = phase === "complete" ? "25m" : Math.floor(elapsed / 60) + "m";
+      goalText.textContent = done + " / " + unit + " · " + progress + "%";
+    }
+
     if (phase === "idle") {
       timer.textContent = "25:00";
       label.textContent = "Ready · Start to begin your focus session";
-    } else if (phase === "focus-paused") {
-      timer.textContent = fmtCountdown(remaining);
-      label.textContent = "Focus paused · press Continue to resume";
+    } else if (phase === "focus_paused") {
+      timer.textContent = format(remaining);
+      label.textContent = "Focus paused · Cycle " + Math.min(total, completed + 1) + " of " + total;
     } else if (phase === "focus") {
-      timer.textContent = fmtCountdown(remaining);
-      label.textContent = "Focus session · Cycle " + (completedFocus + 1);
+      timer.textContent = format(remaining);
+      label.textContent = "Focus cycle " + Math.min(total, completed + 1) + " of " + total;
+    } else if (phase === "break") {
+      timer.textContent = format(remaining);
+      label.textContent = "5-minute break · " + completed + " of " + total + " focus cycles completed";
     } else {
-      timer.textContent = fmtCountdown(remaining);
-      label.textContent = (phase === "long-break" ? "Long break" : "Short break") + " · Relax before your next focus session";
+      timer.textContent = "25:00";
+      label.textContent = total + " focus cycle" + (total === 1 ? "" : "s") + " complete · Press Start for another run";
     }
-    if (!state.sessionActive && phase !== "idle") resetPomodoro();
-  }
-  function resetPomodoro() {
-    phase = "idle";
-    phaseEndsAt = 0;
-    remainingMs = FOCUS_MS;
-    completedFocus = 0;
-    persist();
-    render();
-  }
-  let lastControllerTouch = 0;
-  function anotherPomodoroControllerIsActive() {
-    const saved = readSavedState();
-    return Boolean(saved?.controllerOwner && saved.controllerOwner !== "main" &&
-      Date.now() - Number(saved.controllerAt || 0) < 3500);
-  }
-  function tick() {
-    if (mode !== "pomodoro") return;
-    const saved = readSavedState();
-    if (saved?.controllerOwner === "standalone") {
-      phase = saved.phase || phase;
-      phaseEndsAt = Number(saved.phaseEndsAt) || 0;
-      remainingMs = Number(saved.remainingMs) || remainingMs;
-      completedFocus = Math.max(0, Number(saved.completedFocus) || 0);
-    }
-    if (anotherPomodoroControllerIsActive()) { render(); return; }
-    if (Date.now() - lastControllerTouch >= 1000) {
-      lastControllerTouch = Date.now();
-      persist();
-    }
-    const state = stateNow();
-    if (!state.sessionActive) {
-      if (phase !== "idle") resetPomodoro();
-      else render();
-      return;
-    }
-    if (phase === "focus" && phaseEndsAt && Date.now() >= phaseEndsAt) {
-      void completeFocus();
-      return;
-    }
-    if (isPomodoroBreak() && phaseEndsAt && Date.now() >= phaseEndsAt) {
-      void completeBreak();
-      return;
-    }
-    render();
-  }
 
+    const state = stateNow();
+    const isRunning = phase === "focus" && Boolean(state.isStudying);
+    if (phase === "break") {
+      join.disabled = true;
+      pause.disabled = true;
+      pause.textContent = "Break";
+    } else if (phase === "focus") {
+      join.disabled = true;
+      pause.disabled = !state.sessionActive;
+      pause.textContent = "Pause";
+    } else if (phase === "focus_paused") {
+      join.disabled = false;
+      join.textContent = "Continue focus";
+      pause.disabled = true;
+    } else if (phase === "complete") {
+      join.disabled = false;
+      join.textContent = "Start";
+      pause.disabled = true;
+    } else {
+      join.disabled = Boolean(state.sessionActive);
+      join.textContent = "Start";
+      pause.disabled = true;
+    }
+    if (end) end.disabled = !state.sessionActive;
+    if (!isRunning && phase === "focus" && remaining === 0 && api?.refreshPomodoroState) {
+      void api.refreshPomodoroState();
+    }
+  }
+  async function refresh() {
+    if (mode !== "pomodoro" || !api?.refreshPomodoroState) return;
+    const next = await api.refreshPomodoroState();
+    if (next) applyServerState(next);
+  }
   function onTimerState(event) {
-    const state = event.detail || stateNow();
-    if (mode === "pomodoro") {
-      if (!initialized) {
-        initialized = true;
-        if (state.sessionActive) {
-          const saved = readSavedState();
-          if (saved && ["focus","focus-paused","short-break","long-break"].includes(saved.phase)) {
-            phase = saved.phase;
-            phaseEndsAt = Number(saved.phaseEndsAt) || 0;
-            remainingMs = Number(saved.remainingMs) || FOCUS_MS;
-            completedFocus = Math.max(0, Number(saved.completedFocus) || 0);
-            if (phase === "focus" && !state.isStudying) {
-              if (phaseEndsAt && phaseEndsAt <= Date.now()) {
-                completedFocus += 1;
-                beginBreak();
-                playChime();
-              } else {
-                remainingMs = Math.max(0, phaseEndsAt ? phaseEndsAt - Date.now() : remainingMs);
-                phase = "focus-paused";
-                phaseEndsAt = 0;
-              }
-            } else if (phase === "focus-paused" && state.isStudying) {
-              phaseEndsAt = Date.now() + remainingMs;
-              phase = "focus";
-            } else if (isPomodoroBreak() && state.isStudying) {
-              beginFocus();
-            }
-          } else if (state.isStudying) {
-            beginFocus();
-          } else {
-            phase = "focus-paused";
-            remainingMs = FOCUS_MS;
-            phaseEndsAt = 0;
-            persist();
-          }
-        }
-      } else if (!state.sessionActive) {
-        resetPomodoro();
-      } else if (state.isStudying && phase === "idle" && !autoStarting) {
-        beginFocus();
-      } else if (state.isStudying && phase === "focus-paused" && !autoStarting) {
-        phase = "focus";
-        phaseEndsAt = Date.now() + Math.max(0, remainingMs);
-        persist();
-      } else if (state.isStudying && isPomodoroBreak() && !autoStarting) {
-        // A manual Continue during a break skips the remaining break.
-        beginFocus();
-      } else if (!state.isStudying && phase === "focus" && !autoPausing) {
-        remainingMs = Math.max(0, phaseEndsAt - Date.now());
-        phaseEndsAt = 0;
-        phase = "focus-paused";
-        persist();
-      }
-      renderMode();
-      render();
-    } else {
-      renderMode();
-    }
+    const next = event.detail?.pomodoro || api?.getPomodoroState?.();
+    if (next) applyServerState(next);
+    else render();
   }
-
-  // Capture the user's manual Pause/Continue before the original Study Room
-  // handler runs, preserving the remaining focus time without touching its RPCs.
-  pause.addEventListener("click", () => {
-    unlockAudio();
-    if (mode !== "pomodoro" || transitionBusy) return;
-    const state = stateNow();
-    if (state.isStudying && phase === "focus") {
-      remainingMs = Math.max(0, phaseEndsAt - Date.now());
-      phase = "focus-paused";
-      phaseEndsAt = 0;
-      persist();
-      render();
-    }
-  }, true);
-  join.addEventListener("click", () => {
-    unlockAudio();
-    if (mode === "pomodoro" && !stateNow().sessionActive) {
-      targetHours.value = "10";
-      targetMinutes.value = "59";
-      phase = "idle";
-      remainingMs = FOCUS_MS;
-      persist();
-    }
-  }, true);
-  end?.addEventListener("click", unlockAudio, true);
-  join.addEventListener("click", unlockAudio, true);
-  document.addEventListener("click", event => {
-    if (event.target?.closest?.("#joinStudy,#pauseStudy,#leaveStudy,#slMiniTimerLauncher,.sl-mini-timer-panel [data-action]")) unlockAudio();
-  }, true);
-
+  window.addEventListener("studylab:study-room-pomodoro-state", event => applyServerState(event.detail));
   window.addEventListener("studylab:study-room-timer", onTimerState);
-  window.addEventListener("studylab:study-room-goal-celebration", () => {
-    if (mode === "target") playChime();
+  window.addEventListener("studylab:study-room-pomodoro-mode", event => {
+    if (event.detail?.mode) mode = event.detail.mode;
+    renderMode();
+    render();
   });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) tick();
+    if (!document.hidden) void refresh();
   });
-
-  function getDisplayState(state) {
-    if (mode !== "pomodoro") return state;
-    const seconds = phase === "idle" ? 25 * 60 : remainingSeconds();
-    const description = phase === "focus" || phase === "focus-paused"
-      ? "Pomodoro focus" : isPomodoroBreak() ? "Pomodoro break" : "Pomodoro ready";
-    return {
-      ...state,
-      displaySeconds: seconds,
-      displayStatus: description
-    };
-  }
-  window.StudyRoomPomodoro = Object.freeze({ getDisplayState, getMode: () => mode });
-  window.dispatchEvent(new CustomEvent("studylab:study-room-pomodoro-mode", {detail:{mode}}));
-
   renderMode();
-  onTimerState({detail:stateNow()});
-  tickHandle = setInterval(tick, 250);
-  window.addEventListener("pagehide", event => {
-    setModePreference();
-    if (!event.persisted && tickHandle) clearInterval(tickHandle);
+  if (api?.getPomodoroState?.()) applyServerState(api.getPomodoroState(), true);
+  else render();
+  if (pollHandle) clearInterval(pollHandle);
+  pollHandle = setInterval(() => {
+    render();
+    if (!document.hidden && mode === "pomodoro") void refresh();
+  }, 1000);
+  window.addEventListener("pagehide", () => {
+    write(MODE_KEY, mode);
+    write(CYCLE_KEY, cycles);
+    if (pollHandle) clearInterval(pollHandle);
   }, {once:true});
+  window.StudyRoomPomodoro = Object.freeze({
+    getMode: () => mode,
+    getCycleCount: () => cycles,
+    getServerState: () => serverState
+  });
 })();
