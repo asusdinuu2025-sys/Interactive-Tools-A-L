@@ -2000,7 +2000,7 @@ html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page > .room-page
   min-height: 100dvh !important;
   max-height: none !important;
   margin: 0 auto !important;
-  padding-bottom: calc(var(--ph-nav) + 24px + env(safe-area-inset-bottom)) !important;
+  padding-bottom: calc(var(--ph-nav) + 24px) !important;
   overflow: visible !important;
   background: transparent !important;
 }
