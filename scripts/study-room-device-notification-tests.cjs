@@ -23,6 +23,8 @@ assert.match(migration, /study_room_claim_notification_events/);
 assert.match(migration, /study_room_finish_notification_event/);
 assert.match(migration, /enqueue_study_target_notification/);
 assert.match(migration, /enqueue_pomodoro_notification/);
+assert.match(migration, /after insert or update of phase on study_room_private\\.pomodoro_runs/i);
+assert.match(migration, /tg_op = 'INSERT' or old\\.phase in \\('idle','complete','stopped','focus_paused'\\)/i);
 assert.match(dispatcher, /webpush\.sendNotification/);
 assert.match(dispatcher, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.match(config, /STUDY_ROOM_PUSH_PUBLIC_KEY/);
