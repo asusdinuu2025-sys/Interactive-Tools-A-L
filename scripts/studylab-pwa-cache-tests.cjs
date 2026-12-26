@@ -49,3 +49,11 @@ assert.match(phoneCss, /touch-action: pan-y/);
 assert.match(phoneCss, /background: transparent !important/);
 
 console.log("PASS: static-only PWA caching, cache bounds, update versioning and single floating phone dock.");
+
+
+// The dock's surface remains visible, but its empty outer hit-area must not
+// block page interaction. Only the tab controls receive pointer events.
+assert.match(phoneCss, /html\\[data-sl-phone\\] \.sl-phone-nav \\{[\\s\\S]*?pointer-events: none !important/);
+assert.match(phoneCss, /html\\[data-sl-phone\\] \.sl-phone-nav > \\* \\{[\\s\\S]*?pointer-events: auto !important/);
+assert.match(phoneCss, /data-sl-phone-page=\\\"room\\\"\\] body\\.study-room-page \\.room-page \\{[\\s\\S]*?background: transparent !important/);
+assert.match(phoneCss, /padding-bottom: calc\\(var\\(--ph-nav\\) \\+ 68px\\) !important/);
