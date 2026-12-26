@@ -1,12 +1,50 @@
-/* StudyLab PWA service worker v7.6.
-   Network-only page handling plus user-visible Web Push delivery. */
-self.addEventListener("install", event => {
-  self.skipWaiting();
+/* StudyLab PWA service worker v7.7.
+   Safe static-asset caching plus user-visible Web Push delivery.
+   Documents, authentication, APIs and realtime traffic remain network-only. */
+const STATIC_CACHE_PREFIX = "studylab-static-";
+const STATIC_CACHE_NAME = "studylab-static-v1";
+const STATIC_CACHE_LIMIT = 180;
+const STATIC_ASSET_PATH = /^\/assets\//;
+const STATIC_ASSET_EXTENSION = /\.(?:css|js|mjs|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf)$/i;
+
+self.addEventListener("install", event => self.skipWaiting());
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names
+      .filter(name => name.startsWith(STATIC_CACHE_PREFIX) && name !== STATIC_CACHE_NAME)
+      .map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener("activate", event => {
-  self.clients.claim();
-});
+function isStaticAssetRequest(request, url) {
+  if (request.method !== "GET" || request.mode === "navigate" || request.headers.has("range")) return false;
+  if (url.origin !== self.location.origin || !STATIC_ASSET_PATH.test(url.pathname)) return false;
+  if (!STATIC_ASSET_EXTENSION.test(url.pathname)) return false;
+  if (request.destination && !["script", "style", "image", "font"].includes(request.destination)) return false;
+  return true;
+}
+function isCacheableResponse(response) {
+  if (!response || !response.ok || response.type !== "basic") return false;
+  const policy = response.headers.get("cache-control") || "";
+  return !/\b(?:no-store|private)\b/i.test(policy);
+}
+async function trimStaticCache(cache) {
+  const keys = await cache.keys();
+  const excess = keys.length - STATIC_CACHE_LIMIT;
+  if (excess > 0) await Promise.all(keys.slice(0, excess).map(key => cache.delete(key)));
+}
+async function fetchAndStore(request, cache) {
+  try {
+    const response = await fetch(request);
+    if (isCacheableResponse(response)) {
+      await cache.put(request, response.clone());
+      await trimStaticCache(cache);
+    }
+    return response;
+  } catch (_) { return null; }
+}
 
 self.addEventListener("push", event => {
   event.waitUntil((async () => {
@@ -32,7 +70,6 @@ self.addEventListener("push", event => {
     await self.registration.showNotification(title, options);
   })());
 });
-
 self.addEventListener("notificationclick", event => {
   event.notification.close();
   const target = event.notification.data?.url || "/study-room.html";
@@ -53,15 +90,32 @@ self.addEventListener("notificationclick", event => {
 
 self.addEventListener("fetch", event => {
   const request = event.request;
-  if (request.method !== "GET") return;
-
-  // Do not proxy third-party API, auth, CDN or realtime traffic through this worker.
   const requestUrl = new URL(request.url);
-  if (requestUrl.origin !== self.location.origin) return;
+  if (!isStaticAssetRequest(request, requestUrl)) return;
+  const immutable = requestUrl.searchParams.has("rev") ||
+    /\/sl-bundle-[a-f0-9]+\.css$/i.test(requestUrl.pathname);
+  const cachePromise = caches.open(STATIC_CACHE_NAME);
 
-  // Revalidate documents and legacy unversioned scripts/styles; versioned
-  // assets keep normal HTTP caching. Never clear storage or reload clients.
-  const validate=request.mode==="navigate"||
-    (["script","style"].includes(request.destination)&&!requestUrl.searchParams.has("rev")&&!/\/sl-bundle-[a-f0-9]+\.css$/.test(requestUrl.pathname));
-  event.respondWith(validate?fetch(request,{cache:"no-cache"}):fetch(request));
+  if (!immutable) {
+    // Start refresh and extend the event synchronously before async work.
+    const updatePromise = cachePromise.then(cache => fetchAndStore(request, cache));
+    event.waitUntil(updatePromise.then(() => cachePromise).then(trimStaticCache).catch(() => {}));
+    event.respondWith((async () => {
+      const cache = await cachePromise;
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const fresh = await updatePromise;
+      return fresh || Response.error();
+    })());
+    return;
+  }
+
+  // Fingerprinted assets never change at the same URL.
+  event.respondWith((async () => {
+    const cache = await cachePromise;
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const fresh = await fetchAndStore(request, cache);
+    return fresh || Response.error();
+  })());
 });

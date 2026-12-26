@@ -74,13 +74,24 @@ html[data-sl-phone] :is(.sl-phone-nav svg,.sl-phone-tile svg,.sl-phone-icon svg)
 html[data-sl-phone] .sl-phone-nav {
   position: fixed;
   z-index: 1100;
-  inset: auto 0 0;
+  inset: auto auto calc(10px + env(safe-area-inset-bottom)) 50%;
+  transform: translateX(-50%);
   display: grid;
-  grid-template-columns: repeat(5,minmax(0,1fr));
-  height: var(--ph-nav);
-  padding: 3px max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
-  background: var(--ph-bg);
-  border-top: 1px solid var(--ph-border);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(440px, calc(100vw - 24px));
+  max-width: 440px;
+  height: 62px;
+  margin: 0;
+  padding: 5px 7px;
+  gap: 3px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--ph-border) 78%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ph-card) 94%, transparent);
+  background-clip: padding-box;
+  box-shadow: 0 10px 30px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.10);
+  overflow: visible;
+  isolation: isolate;
 }
 html[data-sl-phone] .sl-phone-tab {
   display: flex;
@@ -1847,22 +1858,7 @@ html[data-theme="light"][data-sl-phone][data-sl-scroll-edge]:not([data-sl-reduce
 html[data-sl-phone] {
   --ph-nav: calc(86px + env(safe-area-inset-bottom));
 }
-html[data-sl-phone] .sl-phone-nav {
-  box-sizing: border-box;
-  inset: auto auto calc(10px + env(safe-area-inset-bottom)) 50%;
-  transform: translateX(-50%);
-  width: min(440px, calc(100vw - 24px));
-  height: 62px;
-  padding: 5px 7px;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 3px;
-  border: 1px solid color-mix(in srgb, var(--ph-border) 78%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ph-card) 94%, transparent);
-  box-shadow: 0 10px 30px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.10);
-  overflow: visible;
-  isolation: isolate;
-}
+
 html[data-sl-phone][data-theme="light"] .sl-phone-nav {
   background: color-mix(in srgb, #fff 94%, transparent);
   border-color: rgba(76,103,145,.18);
@@ -1910,4 +1906,116 @@ html[data-sl-phone] .sl-phone-tab svg {
 @media (prefers-reduced-motion: reduce) {
   html[data-sl-phone] .sl-phone-nav,
   html[data-sl-phone] .sl-phone-tab { transition: none !important; }
+}
+
+
+/* Live Study Room: let the phone page own vertical scrolling for attendance.
+   The People tab and the compact attendance preview under Timer must not create
+   nested, height-capped scroll panes or retain an extra panel shell. */
+html[data-sl-phone] body.study-room-page :is(#phone-attendance,.sl-phone-timer-people) {
+  min-width: 0;
+  padding: 0 !important;
+  margin-inline: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-sl-phone] body.study-room-page :is(#phone-attendance,.sl-phone-timer-people) .room-panel-head {
+  margin: 0 0 12px;
+}
+html[data-sl-phone] body.study-room-page :is(#phone-attendance,.sl-phone-timer-people) .room-people-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  overscroll-behavior-y: auto !important;
+  touch-action: pan-y;
+  scrollbar-gutter: auto;
+  padding: 0 !important;
+  align-content: start;
+}
+html[data-sl-phone] body.study-room-page :is(#phone-attendance,.sl-phone-timer-people) .room-people-grid > .room-person-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+
+/* The dock already draws its own floating surface. Fluid UI's generic
+   selected-item pseudo-element must not create a second full-width rail
+   behind it on phone pages. */
+html[data-sl-phone] .sl-phone-nav[data-sl-fluid-pill]::before {
+  content: none !important;
+  display: none !important;
+}
+
+
+/* Match the Home dock behavior on the standalone Live Study Room and all
+   other phone pages: no page-width footer/backdrop catches the page scroll.
+   The nav surface stays visible, while only its actual tabs receive clicks. */
+html[data-sl-phone] .sl-phone-nav {
+  pointer-events: none !important;
+}
+html[data-sl-phone] .sl-phone-nav > * {
+  pointer-events: auto !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page {
+  min-height: 100dvh !important;
+  background: var(--ph-bg) !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page .room-page {
+  min-height: 100dvh;
+  background: transparent !important;
+  padding-bottom: calc(var(--ph-nav) + 68px) !important;
+}
+
+
+/* The standalone Study Room has a different root from Home:
+   body > header + main.room-page > .room-layout > .sl-room-content.
+   Its original main margin retained a 60px bottom gap, exposing the body
+   background as a solid strip above/behind the fixed dock. Keep the document
+   as the scroll container and let the page content continue beneath the dock. */
+html[data-sl-phone][data-sl-phone-page="room"] {
+  min-height: 100%;
+  overflow-y: auto !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page {
+  display: block !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
+  margin: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page > .room-page {
+  box-sizing: border-box !important;
+  width: min(1100px, calc(100% - 28px)) !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
+  margin: 0 auto !important;
+  padding-bottom: calc(var(--ph-nav) + 24px) !important;
+  overflow: visible !important;
+  background: transparent !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] .room-layout.sl-room-shell,
+html[data-sl-phone][data-sl-phone-page="room"] .sl-room-content {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin-bottom: 0 !important;
+  overflow: visible !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] .room-page .room-people-grid {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
 }
