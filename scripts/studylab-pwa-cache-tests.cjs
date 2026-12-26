@@ -35,6 +35,7 @@ assert.match(phoneCss, /inset: auto auto calc\(10px \+ env\(safe-area-inset-bott
 assert.match(phoneCss, /width: min\(440px, calc\(100vw - 24px\)\)/);
 assert.match(phoneCss, /border-radius: 999px/);
 assert.match(phoneCss, /background-clip: padding-box/);
+assert.match(phoneCss, /\.sl-phone-nav\\[data-sl-fluid-pill\\]::before \{[\\s\\S]*?content: none !important/);
 assert.doesNotMatch(phoneCss, /inset:\s*auto 0 0/);
 assert.match(phoneCss, /--ph-nav:\s*calc\(86px \+ env\(safe-area-inset-bottom\)\)/);
 
