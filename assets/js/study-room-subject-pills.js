@@ -1,7 +1,6 @@
-/* Desktop-only profile-backed subject pills. Tablet and mobile retain the existing searchable selector. */
+/* Profile-backed subject buttons for desktop, tablet and mobile. */
 (() => {
   "use strict";
-  if (!window.matchMedia("(min-width: 1024px)").matches) return;
   const select=document.getElementById("studySubject");
   const root=document.getElementById("roomSubjectPills");
   if(!select||!root)return;
