@@ -31,24 +31,29 @@
   function playSound() {
     if (!soundEnabled()) return;
     const context = ensureAudio();
-    if (!context || context.state !== "running") return;
-    try {
-      const now = context.currentTime;
-      [784, 988].forEach((frequency, index) => {
-        const oscillator = context.createOscillator();
-        const gain = context.createGain();
-        const start = now + index * 0.12;
-        oscillator.type = "sine";
-        oscillator.frequency.value = frequency;
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.035, start + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
-        oscillator.connect(gain);
-        gain.connect(context.destination);
-        oscillator.start(start);
-        oscillator.stop(start + 0.18);
-      });
-    } catch (_) {}
+    if (!context) return;
+    const schedule = () => {
+      if (!soundEnabled() || context.state !== "running") return;
+      try {
+        const now = context.currentTime;
+        [784, 988].forEach((frequency, index) => {
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          const start = now + index * 0.12;
+          oscillator.type = "sine";
+          oscillator.frequency.value = frequency;
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.035, start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.16);
+          oscillator.connect(gain);
+          gain.connect(context.destination);
+          oscillator.start(start);
+          oscillator.stop(start + 0.18);
+        });
+      } catch (_) {}
+    };
+    if (context.state === "running") schedule();
+    else context.resume().then(schedule).catch(() => {});
   }
 
   function showToast(title, body) {
@@ -214,11 +219,11 @@
     if (enabled()) return; // The server push path handles subscribed devices.
     const { from, to } = event.detail || {};
     if (from === "focus" && to === "break") {
-      announce("Focus complete. Break started", "Take a 5-minute break.");
+      showToast("Focus complete. Break started", "Take a 5-minute break.");
     } else if (from === "break" && to === "focus") {
-      announce("Break finished. Back to focus", "Your next 25-minute focus session has started.");
+      showToast("Break finished. Back to focus", "Your next 25-minute focus session has started.");
     } else if (from === "focus" && to === "complete") {
-      announce("Pomodoro complete", "You finished all your selected focus cycles.");
+      showToast("Pomodoro complete", "You finished all your selected focus cycles.");
     } else if ((from === "idle" || from === "complete" || from === "stopped") && to === "focus") {
       announce("Focus session started", "Your 25-minute focus session has begun.");
     }
