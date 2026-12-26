@@ -62,6 +62,8 @@ jobs:
         run: node --test scripts/studylab-pet-momentum-tests.cjs
       - name: Verify admin permissions and preview behavior
         run: npm run test:admin
+      - name: Verify Study Room device notifications and Web Push
+        run: node scripts/study-room-device-notification-tests.cjs
       - name: Verify Target Time selector persistence and mobile controls
         run: node --test scripts/studylab-target-time-selector-tests.cjs
       - name: Verify profile-based A/L subject selection and desktop pills
