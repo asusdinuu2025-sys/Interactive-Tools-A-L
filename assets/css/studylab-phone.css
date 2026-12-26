@@ -1944,3 +1944,12 @@ html[data-sl-phone] body.study-room-page :is(#phone-attendance,.sl-phone-timer-p
   min-width: 0;
   box-sizing: border-box;
 }
+
+
+/* The dock already draws its own floating surface. Fluid UI's generic
+   selected-item pseudo-element must not create a second full-width rail
+   behind it on phone pages. */
+html[data-sl-phone] .sl-phone-nav[data-sl-fluid-pill]::before {
+  content: none !important;
+  display: none !important;
+}
