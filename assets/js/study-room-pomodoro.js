@@ -59,24 +59,8 @@
     } catch (_) {}
   }
   function playChime() {
-    if (!soundEnabled || !audioContext || audioContext.state !== "running") return;
-    try {
-      const now = audioContext.currentTime;
-      [659.25, 880].forEach((frequency, index) => {
-        const oscillator = audioContext.createOscillator();
-        const gain = audioContext.createGain();
-        const start = now + index * 0.16;
-        oscillator.type = "sine";
-        oscillator.frequency.value = frequency;
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.045, start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.19);
-        oscillator.connect(gain);
-        gain.connect(audioContext.destination);
-        oscillator.start(start);
-        oscillator.stop(start + 0.21);
-      });
-    } catch (_) {}
+    if (!soundEnabled) return;
+    window.dispatchEvent(new CustomEvent('studylab:study-room-notification-sound'));
   }
   function modeMarkup() {
     let wrap = root.querySelector(".sl-study-mode");
@@ -159,6 +143,9 @@
     const oldPhase = previous?.phase;
     const newPhase = getPhase();
     if (!initial && oldPhase && oldPhase !== newPhase) {
+      window.dispatchEvent(new CustomEvent('studylab:study-room-pomodoro-transition', {
+        detail: { from: oldPhase, to: newPhase, completedCycles: Number(next.completed_cycles) || 0 }
+      }));
       if ((oldPhase === "focus" && (newPhase === "break" || newPhase === "complete")) ||
           (oldPhase === "break" && newPhase === "focus")) playChime();
     }

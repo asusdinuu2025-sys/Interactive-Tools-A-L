@@ -740,6 +740,7 @@
     rows = rows.filter(row => row.user_id !== userId);
     if (data) rows.push(data);
     member = data || null;
+    window.dispatchEvent(new CustomEvent('studylab:study-room-member-state', {detail: member}));
     updateSessionUI(member);
     renderPeople();
     renderBoard();
@@ -762,6 +763,7 @@
     lastFullSyncAt = Date.now();
     if(rankScope==='batch')void refreshBatchMembers();
     member = rows.find(r => r.user_id === userId) || null;
+    window.dispatchEvent(new CustomEvent('studylab:study-room-member-state', {detail: member}));
     updateSessionUI(member);
     renderPeople();
     renderBoard();
@@ -987,7 +989,8 @@
   }
   window.StudyRoomTimer = {
     getState:timerSnapshot,start:startStudy,pause:pauseStudy,end:endStudy,
-    getPomodoroState:()=>pomodoroState,refreshPomodoroState
+    getPomodoroState:()=>pomodoroState,refreshPomodoroState,
+    getClient:()=>client,getUserId:()=>userId,getMember:()=>member
   };
   window.addEventListener('studylab:study-room-pomodoro-mode', event => {
     if (event.detail?.mode === 'pomodoro') refreshPomodoroState();
