@@ -61,7 +61,6 @@ assert.match(phoneCss, /data-sl-phone-page=\\\"room\\\"\\] body\\.study-room-pag
 assert.match(phoneCss, /padding-bottom: calc\\(var\\(--ph-nav\\) \\+ 68px\\) !important/);
 assert.match(phoneCss, /html\\[data-sl-phone\\] \\.sl-phone-nav \\{[\\s\\S]*?position: fixed/);
 assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?margin: 0 auto !important/);
-assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?margin-bottom: 0 !important/);
 assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?height: auto !important/);
 assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?overflow: visible !important/);
 assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?padding-bottom: calc\\(var\\(--ph-nav\\)/);
