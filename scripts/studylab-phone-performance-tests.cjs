@@ -6,6 +6,7 @@ const read = path => fs.readFileSync(path, 'utf8');
 const boot = read('assets/js/page-boot.js');
 const layout = read('assets/js/studylab-layout.js');
 const css = read('assets/css/studylab-phone-performance.css');
+const phoneCss = read('assets/css/studylab-phone.css');
 
 // The mobile shell has its own stylesheet/mount readiness gate. The global
 // boot script must not add a second wait for account/CMS network hydration.
@@ -51,4 +52,7 @@ assert.match(css, /contain-intrinsic-size:\s*auto\s+88px/);
 assert.match(css, /prefers-reduced-transparency:\s*reduce/);
 assert.match(css, /prefers-reduced-motion:\s*reduce/);
 assert.doesNotMatch(css, /html:not\(\[data-sl-phone\]\)/);
-console.log('PASS: phone-only first-paint handoff and off-screen row rendering optimizations.');
+assert.match(phoneCss, /--ph-nav:\\s*calc\\(86px \\+ env\\(safe-area-inset-bottom\\)\\)/);
+assert.match(phoneCss, /width: min\\(440px, calc\\(100vw - 24px\\)\\)/);
+assert.match(phoneCss, /border-radius: 999px/);
+console.log('PASS: phone-only first-paint handoff, floating dock clearance and off-screen row rendering optimizations.');
