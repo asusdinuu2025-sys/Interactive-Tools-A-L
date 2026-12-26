@@ -38,4 +38,13 @@ assert.match(phoneCss, /background-clip: padding-box/);
 assert.doesNotMatch(phoneCss, /inset:\s*auto 0 0/);
 assert.match(phoneCss, /--ph-nav:\s*calc\(86px \+ env\(safe-area-inset-bottom\)\)/);
 
+// Attendance cards on phone use the document's natural vertical scroll,
+// not a nested max-height scroll box or a decorative outer panel.
+assert.match(phoneCss, /html\\[data-sl-phone\\] body\\.study-room-page :is\\(#phone-attendance,\\.sl-phone-timer-people\\)/);
+assert.match(phoneCss, /max-height: none !important/);
+assert.match(phoneCss, /height: auto !important/);
+assert.match(phoneCss, /overflow: visible !important/);
+assert.match(phoneCss, /touch-action: pan-y/);
+assert.match(phoneCss, /background: transparent !important/);
+
 console.log("PASS: static-only PWA caching, cache bounds, update versioning and single floating phone dock.");
