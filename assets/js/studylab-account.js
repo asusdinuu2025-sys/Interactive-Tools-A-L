@@ -137,7 +137,7 @@
 
     const { data, error } = await client
       .from("studylab_profiles")
-      .select("id,display_name,username,bio,school,phone,exam_year,study_stream,gender,profile_completed_at,created_at,updated_at")
+      .select("id,display_name,username,bio,school,phone,exam_year,study_stream,study_subjects,gender,profile_completed_at,created_at,updated_at")
       .eq("id", user.id)
       .maybeSingle();
 
@@ -182,7 +182,7 @@
         },
         { onConflict: "id" }
       )
-      .select("id,display_name,username,bio,school,phone,exam_year,study_stream,gender,profile_completed_at,created_at,updated_at")
+      .select("id,display_name,username,bio,school,phone,exam_year,study_stream,study_subjects,gender,profile_completed_at,created_at,updated_at")
       .single();
 
     if (error) throw error;
@@ -214,6 +214,11 @@
     const phone = cleanOptional(details.phone);
     const examYear = String(details.exam_year || "").trim();
     const studyStream = String(details.study_stream || "").trim();
+    const allowedSubjects = new Set(["Combined Mathematics","Physics","Chemistry","Biology","Agricultural Science","Information & Communication Technology (ICT)","Accounting","Business Studies","Economics","Geography","Political Science","History","Logic & Scientific Method","Engineering Technology","Bio Systems Technology","Science for Technology","Art","Dancing","Music","Drama & Theatre","Sinhala","Tamil","English","Japanese","French","German","Buddhist Civilization","Christian Civilization","Hindu Civilization","Islam","Other"]);
+    const studySubjects = Array.isArray(details.study_subjects)
+      ? [...new Set(details.study_subjects.map(value => String(value || "").trim()).filter(value => allowedSubjects.has(value)))]
+      : (Array.isArray(profile?.study_subjects) ? profile.study_subjects : []);
+    if (Array.isArray(details.study_subjects) && studySubjects.length !== 3) throw new Error("Please choose exactly three A/L subjects.");
     const gender = String(details.gender || "").trim();
 
     if (school && school.length < 2) throw new Error("Please enter a valid school name.");
@@ -257,11 +262,12 @@
         phone,
         exam_year: examYear,
         study_stream: studyStream,
+        study_subjects: studySubjects,
         gender: gender || null,
         profile_completed_at: fullDetailsComplete ? (profile?.profile_completed_at || now) : null,
         updated_at: now
       }, { onConflict: "id" })
-      .select("id,display_name,username,bio,school,phone,exam_year,study_stream,gender,profile_completed_at,created_at,updated_at")
+      .select("id,display_name,username,bio,school,phone,exam_year,study_stream,study_subjects,gender,profile_completed_at,created_at,updated_at")
       .single();
 
     if (error) {
@@ -288,7 +294,7 @@
       .from("studylab_profiles")
       .update({bio: cleanBio || null, updated_at: new Date().toISOString()})
       .eq("id", user.id)
-      .select("id,display_name,username,bio,school,phone,exam_year,study_stream,gender,profile_completed_at,created_at,updated_at")
+      .select("id,display_name,username,bio,school,phone,exam_year,study_stream,study_subjects,gender,profile_completed_at,created_at,updated_at")
       .single();
     if (error) throw error;
     profile = data;
@@ -367,7 +373,7 @@
             if (legacyName.length >= 2 && legacyName.length <= 60) {
               const { data: migrated, error: saveError } = await client.from("studylab_profiles")
                 .upsert({ id: user.id, display_name: legacyName, updated_at: new Date().toISOString() }, { onConflict: "id" })
-                .select("id,display_name,username,bio,school,phone,exam_year,study_stream,gender,profile_completed_at,created_at,updated_at").single();
+                .select("id,display_name,username,bio,school,phone,exam_year,study_stream,study_subjects,gender,profile_completed_at,created_at,updated_at").single();
               if (saveError) throw saveError;
               profile = migrated;
               localStorage.removeItem("studyLabProfile");

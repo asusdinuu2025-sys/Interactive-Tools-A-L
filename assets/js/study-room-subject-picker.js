@@ -8,9 +8,40 @@
   const list = document.getElementById("studySubjectOptions");
   if (!select || !root || !input || !list) return;
 
-  const subjects = Array.from(select.options)
+  let subjects = Array.from(select.options)
     .filter(option => option.value && !option.dataset.legacySubject)
     .map(option => ({value: option.value, label: option.textContent.trim()}));
+  async function loadProfileSubjects() {
+    try {
+      const account = window.StudyLabAccount;
+      if (!account?.ready) return;
+      await account.ready;
+      const profile = await account.getProfile();
+      let values = Array.isArray(profile?.study_subjects) ? profile.study_subjects.slice(0, 3) : [];
+      if (values.length !== 3) {
+        const defaults = {
+          "Physical Science": ["Combined Mathematics", "Physics", "Chemistry"],
+          "Biological Science": ["Biology", "Chemistry", "Physics"]
+        };
+        values = defaults[profile?.study_stream] || [];
+      }
+      if (values.length !== 3) return;
+      const previous = select.value;
+      select.replaceChildren(new Option("Select subject to study", ""));
+      values.forEach(value => {
+        const option = new Option(value === "Information & Communication Technology (ICT)" ? "ICT" : value, value);
+        select.add(option);
+      });
+      subjects = values.map(value => ({
+        value,
+        label: value === "Information & Communication Technology (ICT)" ? "ICT" : value
+      }));
+      if (values.includes(previous)) select.value = previous;
+      sync();
+    } catch (error) {
+      console.warn("Study Room subject options:", error);
+    }
+  }
   const selectedLabel = value => subjects.find(item => item.value === value)?.label ||
     [...select.options].find(option => option.value === value && option.dataset.legacySubject)?.textContent || "";
   let visible = [];
@@ -122,4 +153,5 @@
     getSelected() {return select.value;}
   };
   sync();
+  loadProfileSubjects();
 })();

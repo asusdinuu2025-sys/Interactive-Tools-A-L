@@ -1,0 +1,12 @@
+/* Profile A/L subject selection pills */
+.sl-profile-subject-field{grid-column:1/-1;min-width:0}
+.sl-profile-subject-field>.profile-field-label{display:block;margin-bottom:7px;font-weight:700}
+.sl-profile-subject-pills{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.sl-profile-subject-pill{min-height:38px;padding:8px 13px;border:1px solid rgba(130,177,213,.28);border-radius:12px;background:rgba(115,158,198,.075);color:inherit;font:600 12px/1.3 "Nirmala UI","Segoe UI",sans-serif;cursor:pointer;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease}
+.sl-profile-subject-pill:hover{border-color:rgba(70,190,239,.65);background:rgba(70,190,239,.10)}
+.sl-profile-subject-pill.is-selected,.sl-profile-subject-pill[aria-pressed="true"]{border-color:#45c5f2;background:rgba(40,169,220,.17);box-shadow:inset 0 0 0 1px rgba(69,197,242,.22),0 0 13px rgba(69,197,242,.10);color:inherit}
+.sl-profile-subject-pill:focus-visible{outline:2px solid #45c5f2;outline-offset:2px}
+#profileSubjectsStatus{margin:8px 0 0}
+html[data-theme="light"] .sl-profile-subject-pill{border-color:rgba(72,117,158,.23);background:rgba(96,150,202,.055);color:#294760}
+html[data-theme="light"] .sl-profile-subject-pill.is-selected{background:rgba(37,157,210,.13);color:#174e70}
+@media(prefers-reduced-motion:reduce){.sl-profile-subject-pill{transition:none}}

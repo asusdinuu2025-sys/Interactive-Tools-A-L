@@ -15,6 +15,35 @@
   const profilePhone = document.getElementById("profilePhone");
   const profileExamYear = document.getElementById("profileExamYear");
   const profileStream = document.getElementById("profileStream");
+  const profileSubjectsRoot = document.getElementById("profileSubjects");
+  const profileSubjectsStatus = document.getElementById("profileSubjectsStatus");
+  const AL_SUBJECTS = ["Combined Mathematics","Physics","Chemistry","Biology","Agricultural Science","Information & Communication Technology (ICT)","Accounting","Business Studies","Economics","Geography","Political Science","History","Logic & Scientific Method","Engineering Technology","Bio Systems Technology","Science for Technology","Art","Dancing","Music","Drama & Theatre","Sinhala","Tamil","English","Japanese","French","German","Buddhist Civilization","Christian Civilization","Hindu Civilization","Islam","Other"];
+  const STREAM_SUBJECT_DEFAULTS = {"Physical Science":["Combined Mathematics","Physics","Chemistry"],"Biological Science":["Biology","Chemistry","Physics"]};
+  let selectedSubjects = [];
+  function renderProfileSubjects() {
+    if (!profileSubjectsRoot) return;
+    profileSubjectsRoot.replaceChildren();
+    AL_SUBJECTS.forEach(subject => {
+      const button = document.createElement("button");
+      const active = selectedSubjects.includes(subject);
+      button.type = "button";
+      button.className = "sl-profile-subject-pill" + (active ? " is-selected" : "");
+      button.textContent = subject === "Information & Communication Technology (ICT)" ? "ICT" : subject;
+      button.setAttribute("aria-pressed", String(active));
+      button.addEventListener("click", () => {
+        if (selectedSubjects.includes(subject)) selectedSubjects = selectedSubjects.filter(item => item !== subject);
+        else if (selectedSubjects.length < 3) selectedSubjects = [...selectedSubjects, subject];
+        else { if (profileSubjectsStatus) profileSubjectsStatus.textContent = "Choose only three subjects. Remove one before adding another."; return; }
+        renderProfileSubjects();
+      });
+      profileSubjectsRoot.append(button);
+    });
+    if (profileSubjectsStatus) profileSubjectsStatus.textContent = selectedSubjects.length + " of 3 subjects selected";
+  }
+  function suggestedSubjects(stream) { return [...(STREAM_SUBJECT_DEFAULTS[stream] || [])]; }
+  profileStream?.addEventListener("change", () => {
+    if (!selectedSubjects.length) { selectedSubjects = suggestedSubjects(profileStream.value); renderProfileSubjects(); }
+  });
   const genderButtons = [...document.querySelectorAll("[data-profile-gender]")];
   for (const button of genderButtons) {
     button.innerHTML = window.StudyLabAvatarIcon.markup(button.dataset.profileGender);
@@ -461,6 +490,10 @@
     // Show legacy streams as Other; do not write until the user saves the profile.
     const savedStream = p?.study_stream || "";
     profileStream.value = !savedStream || ["Physical Science", "Biological Science", "Other"].includes(savedStream) ? savedStream : "Other";
+    selectedSubjects = Array.isArray(p?.study_subjects) && p.study_subjects.length
+      ? p.study_subjects.filter(subject => AL_SUBJECTS.includes(subject)).slice(0, 3)
+      : suggestedSubjects(profileStream.value);
+    renderProfileSubjects();
     selectedGender = ["male", "female"].includes(p?.gender) ? p.gender : "";
     genderButtons.forEach(button => {
       const active = button.dataset.profileGender === selectedGender;
@@ -878,6 +911,12 @@
       return;
     }
 
+    if (profileSubjectsRoot && selectedSubjects.length !== 3) {
+      showStatus("Please choose exactly three A/L subjects.", true);
+      profileSubjectsRoot?.scrollIntoView({behavior:"smooth",block:"center"});
+      return;
+    }
+
     if (mandatoryProfile && !["male", "female"].includes(selectedGender)) {
       showStatus("Please choose a profile icon.", true);
       genderButtons[0]?.focus();
@@ -896,6 +935,7 @@
         phone,
         exam_year: profileExamYear.value,
         study_stream: profileStream.value,
+        ...(profileSubjectsRoot ? {study_subjects: selectedSubjects} : {}),
         gender: selectedGender,
         require_full_profile: mandatoryProfile
       });

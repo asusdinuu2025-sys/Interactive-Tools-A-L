@@ -67,3 +67,18 @@ body.study-room-page[data-room-theme] .room-subject-empty {
 @media (max-width:520px) {
   .room-subject-options {max-height:min(215px,38vh);}
 }
+
+/* Desktop replaces the dropdown with the three profile-selected subject pills.
+   Tablet and mobile keep the original searchable dropdown unchanged. */
+.room-subject-pills{display:none}
+@media(min-width:1024px){
+  .room-subject-combobox{display:none!important}
+  .room-subject-pills{display:flex;flex-wrap:wrap;align-items:center;gap:9px;width:100%;min-width:0;margin:2px 0 12px}
+  .room-subject-pill{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 17px;border:1px solid var(--room-border);border-radius:13px;background:var(--room-menu-bg);color:var(--room-text);font:650 .82rem/1.25 "Nirmala UI","Segoe UI",sans-serif;cursor:pointer;transition:background .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+  .room-subject-pill:hover{border-color:var(--room-accent);transform:translateY(-1px)}
+  .room-subject-pill.is-selected,.room-subject-pill[aria-pressed="true"]{border-color:var(--room-accent);background:color-mix(in srgb,var(--room-accent) 17%,var(--room-menu-bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--room-accent) 35%,transparent),0 0 16px color-mix(in srgb,var(--room-accent) 13%,transparent);color:var(--room-text)}
+  .room-subject-pill:focus-visible,.room-subject-edit:focus-visible{outline:2px solid var(--room-accent);outline-offset:3px}
+  .room-subject-loading,.room-subject-empty-state{margin:0;color:var(--room-muted);font-size:.8rem;line-height:1.5}
+  .room-subject-edit{min-height:38px;padding:8px 13px;border:1px solid var(--room-accent);border-radius:11px;background:var(--room-option-hover);color:var(--room-text);font:650 .8rem "Nirmala UI","Segoe UI",sans-serif;cursor:pointer}
+}
+@media(prefers-reduced-motion:reduce){.room-subject-pill{transition:none}}
