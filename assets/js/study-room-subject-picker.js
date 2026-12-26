@@ -1,125 +1,58 @@
-/* StudyLab Study Room: single searchable subject dropdown.
-   Keeps the existing #studySubject select as the sole value used by the RPCs. */
+/* Study Room subject pills backed by the student's saved profile. */
 (() => {
   "use strict";
-  const select = document.getElementById("studySubject");
-  const root = document.getElementById("roomSubjectCombobox");
-  const input = document.getElementById("studySubjectCombo");
-  const list = document.getElementById("studySubjectOptions");
-  if (!select || !root || !input || !list) return;
-
-  const subjects = Array.from(select.options)
-    .filter(option => option.value && !option.dataset.legacySubject)
-    .map(option => ({value: option.value, label: option.textContent.trim()}));
-  const selectedLabel = value => subjects.find(item => item.value === value)?.label ||
-    [...select.options].find(option => option.value === value && option.dataset.legacySubject)?.textContent || "";
-  let visible = [];
-  let active = -1;
-  let expanded = false;
-
-  function sync() {
-    if (expanded && document.activeElement === input) return;
-    input.value = selectedLabel(select.value);
-    input.setAttribute("aria-invalid", select.getAttribute("aria-invalid") || "false");
-    input.removeAttribute("aria-activedescendant");
+  const select=document.getElementById("studySubject");
+  const root=document.getElementById("roomSubjectPills");
+  if(!select||!root)return;
+  const labelFor=value=>value==="Information & Communication Technology (ICT)"?"ICT":value;
+  function addOption(value){
+    let option=[...select.options].find(item=>item.value===value);
+    if(!option){option=document.createElement("option");option.value=value;option.textContent=labelFor(value);select.append(option);}
   }
-  function close(restore = true) {
-    expanded = false;
-    list.hidden = true;
-    input.setAttribute("aria-expanded", "false");
-    active = -1;
-    if (restore) sync();
-  }
-  function highlight(index) {
-    if (!visible.length) return;
-    active = (index + visible.length) % visible.length;
-    list.querySelectorAll('[role="option"]').forEach((node, i) => {
-      node.classList.toggle("is-active", i === active);
-      node.setAttribute("aria-selected", String(i === active));
-    });
-    const current = list.querySelectorAll('[role="option"]')[active];
-    if (!current) return;
-    input.setAttribute("aria-activedescendant", current.id);
-    current.scrollIntoView({block:"nearest"});
-  }
-  function choose(value) {
-    if (!subjects.some(item => item.value === value)) return;
-    select.value = value;
-    close(false);
+  function choose(value){
+    select.value=value;
+    select.dispatchEvent(new Event("change",{bubbles:true}));
     sync();
-    input.focus();
-    select.dispatchEvent(new Event("change", {bubbles:true}));
   }
-  function draw(filter = "") {
-    const query = filter.trim().toLocaleLowerCase();
-    visible = subjects.filter(item => item.label.toLocaleLowerCase().includes(query));
-    active = -1;
-    list.replaceChildren();
-    input.removeAttribute("aria-activedescendant");
-    if (!visible.length) {
-      const empty = document.createElement("div");
-      empty.className = "room-subject-empty";
-      empty.textContent = "No matching subjects";
-      list.append(empty);
-      return;
-    }
-    visible.forEach((item, i) => {
-      const option = document.createElement("button");
-      option.type = "button";
-      option.id = "room-subject-option-" + i;
-      option.className = "room-subject-option";
-      option.setAttribute("role", "option");
-      option.setAttribute("aria-selected", String(item.value === select.value));
-      option.textContent = item.label;
-      option.addEventListener("pointerdown", event => event.preventDefault());
-      option.addEventListener("click", () => choose(item.value));
-      list.append(option);
+  function sync(){
+    root.querySelectorAll("button[data-subject]").forEach(button=>{
+      const active=button.dataset.subject===select.value;
+      button.classList.toggle("is-selected",active);
+      button.setAttribute("aria-pressed",String(active));
     });
   }
-  function open(query = "") {
-    draw(query);
-    list.hidden = false;
-    expanded = true;
-    input.setAttribute("aria-expanded", "true");
-  }
-
-  root.hidden = false;
-  document.body.classList.add("room-subject-picker-ready");
-  const label = document.querySelector('label[for="studySubject"]');
-  label?.setAttribute("for", "studySubjectCombo");
-  input.addEventListener("focus", () => open(""));
-  input.addEventListener("click", () => {if (!expanded) open("");});
-  input.addEventListener("input", () => {
-    // Typing a search is not choosing a subject. A new session still requires
-    // an explicit click or Enter, and existing server sessions are unchanged.
-    if (!window.StudyRoomTimer?.getState?.()?.sessionActive) select.value = "";
-    open(input.value);
-  });
-  input.addEventListener("keydown", event => {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      if (!expanded) open(input.value);
-      highlight(active + (event.key === "ArrowDown" ? 1 : -1));
-    } else if (event.key === "Enter") {
-      if (!expanded) return;
-      event.preventDefault();
-      if (active >= 0) choose(visible[active].value);
-      else if (visible.length === 1) choose(visible[0].value);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      close();
-    } else if (event.key === "Tab") {
-      close();
+  function render(subjects){
+    root.replaceChildren();
+    if(subjects.length!==3){
+      const note=document.createElement("p");note.className="room-subject-empty-state";
+      note.textContent="Choose your three A/L subjects in Edit Profile to personalise this selector.";
+      const edit=document.createElement("button");edit.type="button";edit.className="room-subject-edit";edit.textContent="Edit subjects";
+      edit.addEventListener("click",()=>document.getElementById("profileButton")?.click());
+      root.append(note,edit);select.required=false;return;
     }
-  });
-  document.addEventListener("pointerdown", event => {
-    if (!root.contains(event.target)) close();
-  });
-  select.addEventListener("change", sync);
-  window.StudyRoomSubjectPicker = {
-    focus() { input.focus(); open(""); },
-    sync() {if (!expanded) sync();},
-    getSelected() {return select.value;}
-  };
-  sync();
+    select.required=true;
+    subjects.forEach(value=>{
+      addOption(value);
+      const button=document.createElement("button");button.type="button";
+      button.className="room-subject-pill";button.dataset.subject=value;
+      button.textContent=labelFor(value);button.setAttribute("aria-pressed","false");
+      button.addEventListener("click",()=>choose(value));root.append(button);
+    });
+    if(subjects.includes(select.value))sync();
+  }
+  document.body.classList.add("room-subject-picker-ready");
+  window.StudyRoomSubjectPicker={sync,getSelected(){return select.value;}};
+  (async()=>{
+    try{
+      const account=window.StudyLabAccount;if(!account?.ready)throw new Error("Account unavailable");
+      await account.ready;const profile=await account.getProfile();
+      let subjects=Array.isArray(profile?.study_subjects)?profile.study_subjects.slice(0,3):[];
+      if(subjects.length!==3){
+        const defaults={"Physical Science":["Combined Mathematics","Physics","Chemistry"],"Biological Science":["Biology","Chemistry","Physics"]};
+        subjects=defaults[profile?.study_stream]||[];
+      }
+      render(subjects);
+    }catch(error){console.warn("Study Room subjects:",error);root.textContent="Your subjects could not be loaded. Refresh the page or edit your profile.";}
+  })();
+  select.addEventListener("change",sync);
 })();
