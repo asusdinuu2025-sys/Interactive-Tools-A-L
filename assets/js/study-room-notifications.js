@@ -8,10 +8,9 @@
   const api = window.StudyRoomTimer;
   const ENABLE_KEY = "studylab:study-room-device-notifications:v1";
   const SOUND_KEY = "studylab:study-room-timer-sound:v1";
-  const SUPABASE_URL = window.STUDYLAB_SUPABASE_URL || "https://zpvatyxdbshjuqgtexzw.supabase.co";
   let audioContext = null;
   let lastTargetReachedAt = null;
-  let lastPomodoroPhase = null;
+  let memberStateInitialized = false;
   let toastHost = null;
   let pushEnabled = localStorage.getItem(ENABLE_KEY) === "on";
 
@@ -231,11 +230,16 @@
 
   function onMemberState(event) {
     const reachedAt = event.detail?.session_target_reached_at || null;
-    if (!reachedAt || reachedAt === lastTargetReachedAt) return;
-    if (lastTargetReachedAt === null) {
+    if (!memberStateInitialized) {
+      memberStateInitialized = true;
       lastTargetReachedAt = reachedAt;
       return;
     }
+    if (!reachedAt) {
+      lastTargetReachedAt = null;
+      return;
+    }
+    if (reachedAt === lastTargetReachedAt) return;
     lastTargetReachedAt = reachedAt;
     if (!enabled()) announce("Daily study target reached", "You completed your selected Study Room target.");
   }
@@ -269,11 +273,8 @@
   `;
   document.head.append(style);
   mountControls();
-  if (api?.getMember?.()?.session_target_reached_at) {
-    lastTargetReachedAt = api.getMember().session_target_reached_at;
-  }
-  if (api?.getPomodoroState) {
-    const state = api.getPomodoroState();
-    lastPomodoroPhase = state?.phase || null;
+  if (api?.getMember?.()) {
+    memberStateInitialized = true;
+    lastTargetReachedAt = api.getMember().session_target_reached_at || null;
   }
 })();
