@@ -85,6 +85,30 @@
   let user = null;
   let profile = null;
 
+  // The subject-selection migration may not yet be installed on every
+  // Supabase environment (notably Netlify deploy previews). Keep account
+  // access working against the older profile schema, and automatically use
+  // the new column once the migration is available.
+  const PROFILE_COLUMNS = "id,display_name,username,bio,school,phone,exam_year,study_stream,gender,profile_completed_at,created_at,updated_at";
+  const PROFILE_COLUMNS_WITH_SUBJECTS = PROFILE_COLUMNS.replace(",gender", ",study_subjects,gender");
+  let supportsStudySubjects = true;
+
+  function isMissingStudySubjectsColumn(error) {
+    const detail = [error?.code, error?.message, error?.details, error?.hint].join(" ");
+    return /(?:42703|PGRST204|PGRST200)/i.test(detail) &&
+      /study_subjects|column.*does not exist|schema cache/i.test(detail);
+  }
+
+  async function runProfileQuery(buildQuery) {
+    let result = await buildQuery(supportsStudySubjects);
+    if (result?.error && supportsStudySubjects && isMissingStudySubjectsColumn(result.error)) {
+      supportsStudySubjects = false;
+      result = await buildQuery(false);
+    }
+    if (result?.error) throw result.error;
+    return result;
+  }
+
   // Coarse account/device analytics only. Do not count preview layouts,
   // screen widths, page refreshes or embedded Study Room frames as devices.
   const deviceTrackingHost = ["studylablk.com","www.studylablk.com","studylablk.netlify.app"].includes(location.hostname);
@@ -135,13 +159,11 @@
   async function loadProfile() {
     if (!user) return null;
 
-    const { data, error } = await client
+    const { data } = await runProfileQuery(includeSubjects => client
       .from("studylab_profiles")
-      .select("id,display_name,username,bio,school,phone,exam_year,study_stream,study_subjects,gender,profile_completed_at,created_at,updated_at")
+      .select(includeSubjects ? PROFILE_COLUMNS_WITH_SUBJECTS : PROFILE_COLUMNS)
       .eq("id", user.id)
-      .maybeSingle();
-
-    if (error) throw error;
+      .maybeSingle());
 
     profile = data || null;
     return profile;
@@ -172,7 +194,7 @@
     if (!user) return null;
     if (profile) return profile;
 
-    const { data, error } = await client
+    const { data } = await runProfileQuery(includeSubjects => client
       .from("studylab_profiles")
       .upsert(
         {
@@ -182,10 +204,8 @@
         },
         { onConflict: "id" }
       )
-      .select("id,display_name,username,bio,school,phone,exam_year,study_stream,study_subjects,gender,profile_completed_at,created_at,updated_at")
-      .single();
-
-    if (error) throw error;
+      .select(includeSubjects ? PROFILE_COLUMNS_WITH_SUBJECTS : PROFILE_COLUMNS)
+      .single());
 
     profile = data;
     return profile;
@@ -252,25 +272,26 @@
       ["male", "female"].includes(gender)
     );
     const now = new Date().toISOString();
-    const { data, error } = await client
-      .from("studylab_profiles")
-      .upsert({
-        id: user.id,
-        display_name: cleanName,
-        username: cleanUsername,
-        school,
-        phone,
-        exam_year: examYear,
-        study_stream: studyStream,
-        study_subjects: studySubjects,
-        gender: gender || null,
-        profile_completed_at: fullDetailsComplete ? (profile?.profile_completed_at || now) : null,
-        updated_at: now
-      }, { onConflict: "id" })
-      .select("id,display_name,username,bio,school,phone,exam_year,study_stream,study_subjects,gender,profile_completed_at,created_at,updated_at")
-      .single();
-
-    if (error) {
+    let data;
+    try {
+      ({ data } = await runProfileQuery(includeSubjects => client
+        .from("studylab_profiles")
+        .upsert({
+          id: user.id,
+          display_name: cleanName,
+          username: cleanUsername,
+          school,
+          phone,
+          exam_year: examYear,
+          study_stream: studyStream,
+          ...(includeSubjects ? { study_subjects: studySubjects } : {}),
+          gender: gender || null,
+          profile_completed_at: fullDetailsComplete ? (profile?.profile_completed_at || now) : null,
+          updated_at: now
+        }, { onConflict: "id" })
+        .select(includeSubjects ? PROFILE_COLUMNS_WITH_SUBJECTS : PROFILE_COLUMNS)
+        .single()));
+    } catch (error) {
       if (error.code === "23505" && String(error.message || "").includes("studylab_profiles_username_unique")) {
         throw new Error("That username is already taken. Please choose another.");
       }
@@ -290,13 +311,12 @@
     if (Array.from(cleanBio).length > 35) {
       throw new Error("Bio must be 35 characters or fewer.");
     }
-    const { data, error } = await client
+    const { data } = await runProfileQuery(includeSubjects => client
       .from("studylab_profiles")
       .update({bio: cleanBio || null, updated_at: new Date().toISOString()})
       .eq("id", user.id)
-      .select("id,display_name,username,bio,school,phone,exam_year,study_stream,study_subjects,gender,profile_completed_at,created_at,updated_at")
-      .single();
-    if (error) throw error;
+      .select(includeSubjects ? PROFILE_COLUMNS_WITH_SUBJECTS : PROFILE_COLUMNS)
+      .single());
     profile = data;
     return data;
   }
@@ -371,10 +391,9 @@
           if (local?.name) {
             const legacyName = String(local.name).trim().replace(/\s+/g, " ");
             if (legacyName.length >= 2 && legacyName.length <= 60) {
-              const { data: migrated, error: saveError } = await client.from("studylab_profiles")
+              const { data: migrated } = await runProfileQuery(includeSubjects => client.from("studylab_profiles")
                 .upsert({ id: user.id, display_name: legacyName, updated_at: new Date().toISOString() }, { onConflict: "id" })
-                .select("id,display_name,username,bio,school,phone,exam_year,study_stream,study_subjects,gender,profile_completed_at,created_at,updated_at").single();
-              if (saveError) throw saveError;
+                .select(includeSubjects ? PROFILE_COLUMNS_WITH_SUBJECTS : PROFILE_COLUMNS).single());
               profile = migrated;
               localStorage.removeItem("studyLabProfile");
             }
