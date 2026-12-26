@@ -15,7 +15,9 @@ assert.ok(profile.includes("profileSubjectsRoot ? {study_subjects: selectedSubje
 assert.ok(profile.includes("profileSubjectsRoot && selectedSubjects.length !== 3"));
 assert.ok(account.includes("study_subjects: studySubjects"));
 assert.ok(account.includes("Array.isArray(details.study_subjects) && studySubjects.length !== 3"));
-assert.ok(account.includes("study_stream,study_subjects,gender"));
+assert.ok(account.includes("study_stream,gender"));
+assert.ok(account.includes('PROFILE_COLUMNS.replace(",gender", ",study_subjects,gender")'),
+  "the subject-aware profile column list is derived from the legacy column list");
 assert.ok(room.includes('id="roomSubjectPills"'));
 assert.ok(room.includes("study-room-subject-pills.js?v=all-device-subject-buttons-v1"));
 assert.ok(!desktopPills.includes("matchMedia"), "Subject buttons must render on mobile, tablet and desktop");
