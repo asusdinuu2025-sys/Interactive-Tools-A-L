@@ -1907,3 +1907,40 @@ html[data-sl-phone] .sl-phone-tab svg {
   html[data-sl-phone] .sl-phone-nav,
   html[data-sl-phone] .sl-phone-tab { transition: none !important; }
 }
+
+
+/* Live Study Room: let the phone page own vertical scrolling for attendance.
+   The People tab and the compact attendance preview under Timer must not create
+   nested, height-capped scroll panes or retain an extra panel shell. */
+html[data-sl-phone] body.study-room-page :is(#phone-attendance,.sl-phone-timer-people) {
+  min-width: 0;
+  padding: 0 !important;
+  margin-inline: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-sl-phone] body.study-room-page :is(#phone-attendance,.sl-phone-timer-people) .room-panel-head {
+  margin: 0 0 12px;
+}
+html[data-sl-phone] body.study-room-page :is(#phone-attendance,.sl-phone-timer-people) .room-people-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  overscroll-behavior-y: auto !important;
+  touch-action: pan-y;
+  scrollbar-gutter: auto;
+  padding: 0 !important;
+  align-content: start;
+}
+html[data-sl-phone] body.study-room-page :is(#phone-attendance,.sl-phone-timer-people) .room-people-grid > .room-person-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
