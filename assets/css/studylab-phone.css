@@ -1973,3 +1973,49 @@ html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page .room-page {
   background: transparent !important;
   padding-bottom: calc(var(--ph-nav) + 68px) !important;
 }
+
+
+/* The standalone Study Room has a different root from Home:
+   body > header + main.room-page > .room-layout > .sl-room-content.
+   Its original main margin retained a 60px bottom gap, exposing the body
+   background as a solid strip above/behind the fixed dock. Keep the document
+   as the scroll container and let the page content continue beneath the dock. */
+html[data-sl-phone][data-sl-phone-page="room"] {
+  min-height: 100%;
+  overflow-y: auto !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page {
+  display: block !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
+  margin: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page > .room-page {
+  box-sizing: border-box !important;
+  width: min(1100px, calc(100% - 28px)) !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
+  margin: 0 auto !important;
+  padding-bottom: calc(var(--ph-nav) + 24px + env(safe-area-inset-bottom)) !important;
+  overflow: visible !important;
+  background: transparent !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] .room-layout.sl-room-shell,
+html[data-sl-phone][data-sl-phone-page="room"] .sl-room-content {
+  display: block !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin-bottom: 0 !important;
+  overflow: visible !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] .room-page .room-people-grid {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
