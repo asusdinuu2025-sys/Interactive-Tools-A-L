@@ -1845,7 +1845,7 @@ html[data-theme="light"][data-sl-phone][data-sl-scroll-edge]:not([data-sl-reduce
 
 /* Floating five-tab dock: phone layout only. Desktop and tablet never load this sheet. */
 html[data-sl-phone] {
-  --ph-nav: calc(76px + env(safe-area-inset-bottom));
+  --ph-nav: calc(86px + env(safe-area-inset-bottom));
 }
 html[data-sl-phone] .sl-phone-nav {
   box-sizing: border-box;
