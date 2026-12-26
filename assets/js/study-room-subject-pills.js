@@ -31,9 +31,11 @@
     subjects.forEach(value=>{
       addOption(value);
       const button=document.createElement("button");button.type="button";button.className="room-subject-pill";
-      button.dataset.subject=value;button.textContent=labelFor(value);button.setAttribute("aria-pressed","false");
+      button.dataset.subject=value;button.id="room-subject-pill-"+subjects.indexOf(value);button.textContent=labelFor(value);button.setAttribute("aria-pressed","false");
       button.addEventListener("click",()=>choose(value));root.append(button);
     });
+    const label=document.querySelector("label[for='studySubject']");
+    if(label&&subjects.length)label.setAttribute("for","room-subject-pill-0");
     if(subjects.includes(select.value))sync();
   }
   document.body.classList.add("room-subject-picker-ready");
