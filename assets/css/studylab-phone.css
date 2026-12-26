@@ -74,13 +74,24 @@ html[data-sl-phone] :is(.sl-phone-nav svg,.sl-phone-tile svg,.sl-phone-icon svg)
 html[data-sl-phone] .sl-phone-nav {
   position: fixed;
   z-index: 1100;
-  inset: auto 0 0;
+  inset: auto auto calc(10px + env(safe-area-inset-bottom)) 50%;
+  transform: translateX(-50%);
   display: grid;
-  grid-template-columns: repeat(5,minmax(0,1fr));
-  height: var(--ph-nav);
-  padding: 3px max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
-  background: var(--ph-bg);
-  border-top: 1px solid var(--ph-border);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(440px, calc(100vw - 24px));
+  max-width: 440px;
+  height: 62px;
+  margin: 0;
+  padding: 5px 7px;
+  gap: 3px;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--ph-border) 78%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ph-card) 94%, transparent);
+  background-clip: padding-box;
+  box-shadow: 0 10px 30px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.10);
+  overflow: visible;
+  isolation: isolate;
 }
 html[data-sl-phone] .sl-phone-tab {
   display: flex;
@@ -1847,22 +1858,7 @@ html[data-theme="light"][data-sl-phone][data-sl-scroll-edge]:not([data-sl-reduce
 html[data-sl-phone] {
   --ph-nav: calc(86px + env(safe-area-inset-bottom));
 }
-html[data-sl-phone] .sl-phone-nav {
-  box-sizing: border-box;
-  inset: auto auto calc(10px + env(safe-area-inset-bottom)) 50%;
-  transform: translateX(-50%);
-  width: min(440px, calc(100vw - 24px));
-  height: 62px;
-  padding: 5px 7px;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 3px;
-  border: 1px solid color-mix(in srgb, var(--ph-border) 78%, transparent);
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ph-card) 94%, transparent);
-  box-shadow: 0 10px 30px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.10);
-  overflow: visible;
-  isolation: isolate;
-}
+
 html[data-sl-phone][data-theme="light"] .sl-phone-nav {
   background: color-mix(in srgb, #fff 94%, transparent);
   border-color: rgba(76,103,145,.18);
