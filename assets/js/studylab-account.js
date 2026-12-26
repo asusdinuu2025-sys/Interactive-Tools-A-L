@@ -261,7 +261,8 @@
         school,
         phone,
         exam_year: examYear,
-        study_stream: studyStream,\n        study_subjects: studySubjects,
+        study_stream: studyStream,
+        study_subjects: studySubjects,
         gender: gender || null,
         profile_completed_at: fullDetailsComplete ? (profile?.profile_completed_at || now) : null,
         updated_at: now

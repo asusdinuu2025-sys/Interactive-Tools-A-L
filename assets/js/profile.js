@@ -934,7 +934,8 @@
         school,
         phone,
         exam_year: profileExamYear.value,
-        study_stream: profileStream.value,\n        ...(profileSubjectsRoot ? {study_subjects: selectedSubjects} : {}),
+        study_stream: profileStream.value,
+        ...(profileSubjectsRoot ? {study_subjects: selectedSubjects} : {}),
         gender: selectedGender,
         require_full_profile: mandatoryProfile
       });
