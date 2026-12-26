@@ -1,0 +1,41 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const read = path => fs.readFileSync(path, "utf8");
+const worker = read("service-worker.js");
+const phoneCss = read("assets/css/studylab-phone.css");
+const pwa = read("assets/js/pwa.js");
+const headers = read("netlify.toml");
+
+assert.match(worker, /request\.method !== "GET"/);
+assert.match(worker, /request\.mode === "navigate"/);
+assert.match(worker, /url\.origin !== self\.location\.origin/);
+assert.match(worker, /STATIC_ASSET_PATH/);
+assert.match(worker, /STATIC_ASSET_EXTENSION/);
+assert.match(worker, /request\.destination && !\["script", "style", "image", "font"\]/);
+assert.match(worker, /request\.headers\.has\("range"\)/);
+assert.match(worker, /STATIC_CACHE_LIMIT = 180/);
+assert.match(worker, /searchParams\.has\("rev"\)/);
+assert.match(worker, /event\.waitUntil\(updatePromise\.then\(\(\) => cachePromise\)\.then\(trimStaticCache\)/);
+assert.match(worker, /startsWith\(STATIC_CACHE_PREFIX\)/);
+assert.match(worker, /self\.clients\.claim\(\)/);
+assert.match(worker, /STUDYLAB_PUSH_NOTIFICATION/);
+assert.match(worker, /notificationclick/);
+
+assert.match(pwa, /service-worker\.js\?v=1\.1\.0/);
+assert.doesNotMatch(pwa, /service-worker\.js\?v=1\.0\.2/);
+
+assert.match(headers, /for = "\/assets\/js\/\*"\s+\[headers\.values\]\s+Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"/);
+assert.match(headers, /for = "\/assets\/css\/\*"\s+\[headers\.values\]\s+Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"/);
+assert.match(headers, /for = "\/service-worker\.js"\s+\[headers\.values\]\s+Cache-Control = "no-cache, no-store, must-revalidate"/);
+assert.match(headers, /for = "\/manifest\.json"\s+\[headers\.values\]\s+Cache-Control = "no-cache, must-revalidate"/);
+assert.match(headers, /for = "\/admin\.html"\s+\[headers\.values\]\s+Cache-Control = "no-store, max-age=0, must-revalidate"/);
+
+assert.equal(phoneCss.split("html[data-sl-phone] .sl-phone-nav {").length - 1, 2);
+assert.match(phoneCss, /inset: auto auto calc\(10px \+ env\(safe-area-inset-bottom\)\) 50%/);
+assert.match(phoneCss, /width: min\(440px, calc\(100vw - 24px\)\)/);
+assert.match(phoneCss, /border-radius: 999px/);
+assert.match(phoneCss, /background-clip: padding-box/);
+assert.doesNotMatch(phoneCss, /inset:\s*auto 0 0/);
+assert.match(phoneCss, /--ph-nav:\s*calc\(86px \+ env\(safe-area-inset-bottom\)\)/);
+
+console.log("PASS: static-only PWA caching, cache bounds, update versioning and single floating phone dock.");
