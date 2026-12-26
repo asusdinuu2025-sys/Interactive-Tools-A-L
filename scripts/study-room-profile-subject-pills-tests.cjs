@@ -19,7 +19,7 @@ assert.match(room,/id="profileSubjects"/,"Study Room profile editor must expose 
 assert.match(desktopPills,/min-width: 1024px/,"Pills are desktop-only");
 assert.ok(selectorCss.includes("@media(min-width:1024px)"),"Pill styles are desktop-only");
 assert.ok(selectorCss.includes(".room-subject-pills{display:none}"),"Pills stay hidden below desktop width");
-assert.match(picker,/profile\?\.study_subjects/);
+assert.match(desktopPills,/profile\\?\\.study_subjects/);
 assert.match(picker,/aria-pressed/);
 assert.match(picker,/roomSubjectCombobox/);
 assert.match(migration,/study_subjects text\[\] not null default '\{\}'/);
