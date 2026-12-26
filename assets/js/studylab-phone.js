@@ -1161,6 +1161,9 @@
       }
       if(previousRoute!==undefined&&previousRoute!==current)homeScroll?.save(previousRoute||'home-overview',window.scrollY);
       const social = current === 'study-social' || current === 'social';
+      // Social is a focused, full-page feed. Do not leave the floating dock
+      // occupying its bottom edge; restore it automatically on other views.
+      nav.hidden = social;
       const pane = social ? 'social' : current.startsWith('phone-room:') ? 'room' : current === 'phone-more' ? 'more'
         : current === 'learn' || learnView?.matches(current) || learnIds.has(current) || byId(current)?.dataset.slPhonePane === 'library'
           ? 'learn' : current === 'study-chat' ? 'more' : 'home';
