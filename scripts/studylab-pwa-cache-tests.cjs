@@ -3,6 +3,8 @@ const fs = require("node:fs");
 const read = path => fs.readFileSync(path, "utf8");
 const worker = read("service-worker.js");
 const phoneCss = read("assets/css/studylab-phone.css");
+const phoneJs = read("assets/js/studylab-phone.js");
+const roomHtml = read("study-room.html");
 const pwa = read("assets/js/pwa.js");
 const headers = read("netlify.toml");
 
@@ -57,3 +59,9 @@ assert.match(phoneCss, /html\\[data-sl-phone\\] \.sl-phone-nav \\{[\\s\\S]*?poin
 assert.match(phoneCss, /html\\[data-sl-phone\\] \.sl-phone-nav > \\* \\{[\\s\\S]*?pointer-events: auto !important/);
 assert.match(phoneCss, /data-sl-phone-page=\\\"room\\\"\\] body\\.study-room-page \\.room-page \\{[\\s\\S]*?background: transparent !important/);
 assert.match(phoneCss, /padding-bottom: calc\\(var\\(--ph-nav\\) \\+ 68px\\) !important/);
+assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?margin: 0 auto !important/);
+assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?height: auto !important/);
+assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?overflow: visible !important/);
+assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?padding-bottom: calc\\(var\\(--ph-nav\\)/);
+assert.match(phoneJs, /nav\\.hidden = social/);
+assert.match(roomHtml, /<main class="room-page">[\\s\\S]*?<div class="room-layout sl-room-shell">[\\s\\S]*?<div class="sl-room-content">/);
