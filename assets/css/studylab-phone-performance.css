@@ -1,0 +1,36 @@
+/* Phone-only rendering optimizations. Loaded only after the phone layout is selected. */
+
+/* Skip painting repeated off-screen navigation/resource rows until they enter
+   the viewport. The intrinsic size prevents the browser reserving zero space. */
+html[data-sl-phone] :is(.sl-phone-learn-list:not(.sl-phone-learn-pack-grid),.sl-phone-learn-subjects,.sl-phone-rows) > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 88px;
+}
+
+/* Keep scroll work inside the active mobile surfaces instead of propagating
+   overscroll through nested lists into the page. */
+html[data-sl-phone] :is(.sl-phone-page,.sl-phone-learn,.sl-feed-stream) {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Shorten only small phone-control feedback transitions. The main page and
+   Study Room timing/animation systems are intentionally left untouched. */
+html[data-sl-phone] :is(.sl-phone-study-card,.sl-phone-tile,.sl-phone-row,.sl-phone-notice,.sl-phone-segment) {
+  transition-duration: 160ms;
+}
+
+/* On slow-update devices, use a solid surface rather than asking the GPU to
+   blur several layers while the page is scrolling. */
+@media (update: slow), (prefers-reduced-transparency: reduce) {
+  html[data-sl-phone] :is(.sl-phone-nav,.sl-phone-header,.sl-phone-segments) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-sl-phone] :is(.sl-phone-page,.sl-phone-learn,.sl-feed-stream) {
+    scroll-behavior: auto !important;
+  }
+}

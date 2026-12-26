@@ -264,6 +264,14 @@ html[data-sl-first-paint-pending][data-sl-first-paint-delayed] #sl-boot-loader {
   failsafe = setTimeout(reveal, 12000);
   document.addEventListener('DOMContentLoaded', function () {
     setTimeout(function () {
+      // On phones, the dedicated first-paint gate already waits for the
+      // selected mobile stylesheet and mounted phone shell. Do not make it
+      // wait a second time for optional account/CMS hydration; those services
+      // continue updating their own placeholders after the shell is usable.
+      if (root.hasAttribute('data-sl-phone')) {
+        requestAnimationFrame(() => requestAnimationFrame(reveal));
+        return;
+      }
       const tasks = [window.StudyLabAccount?.startup, window.StudyLabContentReady].filter(Boolean);
       let deadline;
       Promise.race([

@@ -1841,3 +1841,73 @@ html[data-sl-phone][data-sl-scroll-edge]:not([data-sl-reduce-transparency]) body
 html[data-theme="light"][data-sl-phone][data-sl-scroll-edge]:not([data-sl-reduce-transparency]) body .sl-phone-header{
   box-shadow:0 10px 16px -10px rgba(53,78,117,.28)!important;
 }
+
+
+/* Floating five-tab dock: phone layout only. Desktop and tablet never load this sheet. */
+html[data-sl-phone] {
+  --ph-nav: calc(86px + env(safe-area-inset-bottom));
+}
+html[data-sl-phone] .sl-phone-nav {
+  box-sizing: border-box;
+  inset: auto auto calc(10px + env(safe-area-inset-bottom)) 50%;
+  transform: translateX(-50%);
+  width: min(440px, calc(100vw - 24px));
+  height: 62px;
+  padding: 5px 7px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  border: 1px solid color-mix(in srgb, var(--ph-border) 78%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ph-card) 94%, transparent);
+  box-shadow: 0 10px 30px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.10);
+  overflow: visible;
+  isolation: isolate;
+}
+html[data-sl-phone][data-theme="light"] .sl-phone-nav {
+  background: color-mix(in srgb, #fff 94%, transparent);
+  border-color: rgba(76,103,145,.18);
+  box-shadow: 0 10px 28px rgba(38,62,99,.16), inset 0 1px 0 rgba(255,255,255,.9);
+}
+html[data-sl-phone] .sl-phone-tab {
+  min-width: 0;
+  min-height: 50px;
+  padding: 3px 1px;
+  gap: 2px;
+  border-radius: 999px;
+  font-size: .66rem;
+  line-height: 1.05;
+  transition: color 150ms ease, background-color 150ms ease, transform 150ms ease;
+}
+html[data-sl-phone] .sl-phone-tab[aria-current] {
+  color: var(--ph-text);
+  background: color-mix(in srgb, var(--ph-primary) 24%, var(--ph-card));
+}
+html[data-sl-phone][data-theme="light"] .sl-phone-tab[aria-current] {
+  color: #263f83;
+  background: #e7edff;
+}
+html[data-sl-phone] .sl-phone-tab svg {
+  width: 20px;
+  height: 20px;
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  html[data-sl-phone]:not([data-sl-lite="on"],[data-sl-performance="lite"],[data-sl-reduce-transparency]) .sl-phone-nav {
+    background: color-mix(in srgb, var(--ph-card) 86%, transparent);
+    -webkit-backdrop-filter: blur(10px) saturate(118%);
+    backdrop-filter: blur(10px) saturate(118%);
+  }
+  html[data-sl-phone][data-theme="light"]:not([data-sl-lite="on"],[data-sl-performance="lite"],[data-sl-reduce-transparency]) .sl-phone-nav {
+    background: color-mix(in srgb, #fff 84%, transparent);
+  }
+}
+@media (update: slow), (prefers-reduced-transparency: reduce) {
+  html[data-sl-phone] .sl-phone-nav {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--ph-card);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-sl-phone] .sl-phone-nav,
+  html[data-sl-phone] .sl-phone-tab { transition: none !important; }
+}
