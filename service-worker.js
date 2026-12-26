@@ -23,7 +23,8 @@ self.addEventListener("push", event => {
       data: payload.data || { url: "/study-room.html" }
     };
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    const visibleClient = windows.find(client => client.visibilityState === "visible");
+    const visibleClient = windows.find(client => client.visibilityState === "visible" &&
+      new URL(client.url).pathname.endsWith("/study-room.html"));
     if (visibleClient) {
       visibleClient.postMessage({ type: "STUDYLAB_PUSH_NOTIFICATION", payload });
       return;
@@ -41,7 +42,7 @@ self.addEventListener("notificationclick", event => {
       if ("focus" in client) {
         await client.focus();
         if ("navigate" in client && new URL(client.url).pathname !== target) {
-          await client.navigate(target);
+          await client.navigate(new URL(target, self.location.origin).href);
         }
         return;
       }
