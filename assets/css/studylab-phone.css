@@ -1953,3 +1953,23 @@ html[data-sl-phone] .sl-phone-nav[data-sl-fluid-pill]::before {
   content: none !important;
   display: none !important;
 }
+
+
+/* Match the Home dock behavior on the standalone Live Study Room and all
+   other phone pages: no page-width footer/backdrop catches the page scroll.
+   The nav surface stays visible, while only its actual tabs receive clicks. */
+html[data-sl-phone] .sl-phone-nav {
+  pointer-events: none !important;
+}
+html[data-sl-phone] .sl-phone-nav > * {
+  pointer-events: auto !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page {
+  min-height: 100dvh !important;
+  background: var(--ph-bg) !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page .room-page {
+  min-height: 100dvh;
+  background: transparent !important;
+  padding-bottom: calc(var(--ph-nav) + 68px) !important;
+}
