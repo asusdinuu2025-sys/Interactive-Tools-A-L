@@ -159,7 +159,7 @@ $function$;
 
 drop trigger if exists study_room_pomodoro_notification_enqueue on study_room_private.pomodoro_runs;
 create trigger study_room_pomodoro_notification_enqueue
-after update of phase on study_room_private.pomodoro_runs
+after insert or update of phase on study_room_private.pomodoro_runs
 for each row execute function study_room_private.enqueue_pomodoro_notification();
 
 create or replace function public.study_room_claim_notification_events(p_limit integer default 25)
