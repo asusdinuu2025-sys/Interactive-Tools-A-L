@@ -109,13 +109,21 @@ declare
   event_body text;
   event_time timestamptz;
 begin
-  if old.phase is not distinct from new.phase then return new; end if;
+  -- INSERT creates the first Pomodoro row, so handle it as well as updates.
+  if tg_op = 'UPDATE' and old.phase is not distinct from new.phase then return new; end if;
   if new.status <> 'running' and new.phase not in ('complete') then return new; end if;
 
-  if old.phase in ('complete','stopped') and new.phase = 'focus' and new.status = 'running' then
-    event_kind := 'pomodoro_focus_started';
-    event_title := 'Focus session started';
-    event_body := 'Your 25-minute focus session has begun.';
+  if new.phase = 'focus' and new.status = 'running'
+     and (tg_op = 'INSERT' or old.phase in ('idle','complete','stopped','focus_paused')) then
+    if tg_op = 'INSERT' or old.phase in ('idle','complete','stopped') then
+      event_kind := 'pomodoro_focus_started';
+      event_title := 'Focus session started';
+      event_body := 'Your 25-minute focus session has begun.';
+    else
+      event_kind := 'pomodoro_focus_resumed';
+      event_title := 'Focus session resumed';
+      event_body := 'Your paused focus session has resumed.';
+    end if;
     event_time := coalesce(new.phase_started_at,new.updated_at);
   elsif old.phase = 'focus' and new.phase = 'break' then
     event_kind := 'pomodoro_break_started';
