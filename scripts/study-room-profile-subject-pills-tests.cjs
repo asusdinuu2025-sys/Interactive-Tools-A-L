@@ -12,8 +12,10 @@ const migration = read("supabase/migrations/20261227010000_profile_study_subject
 assert.ok(index.includes('id="profileSubjects"'));
 assert.ok(room.includes('id="profileSubjects"'));
 assert.ok(profile.includes("selectedSubjects.length !== 3"));
-assert.ok(profile.includes("profileSubjectsRoot ? {study_subjects: selectedSubjects} : {}"));\nassert.ok(profile.includes("profileSubjectsRoot && selectedSubjects.length !== 3"));
-assert.ok(account.includes("study_subjects: studySubjects"));\nassert.ok(account.includes("Array.isArray(details.study_subjects) && studySubjects.length !== 3"));
+assert.ok(profile.includes("profileSubjectsRoot ? {study_subjects: selectedSubjects} : {}"));
+assert.ok(profile.includes("profileSubjectsRoot && selectedSubjects.length !== 3"));
+assert.ok(account.includes("study_subjects: studySubjects"));
+assert.ok(account.includes("Array.isArray(details.study_subjects) && studySubjects.length !== 3"));
 assert.ok(account.includes("study_stream,study_subjects,gender"));
 assert.ok(room.includes('id="roomSubjectPills"'));
 assert.ok(room.includes("roomSubjectCombobox"), "Tablet/mobile dropdown must remain available");
@@ -21,7 +23,8 @@ assert.ok(desktopPills.includes('if (!window.matchMedia("(min-width: 1024px)").m
 assert.ok(desktopPills.includes("profile?.study_subjects"));
 assert.ok(selectorCss.includes("@media(min-width:1024px)"));
 assert.ok(selectorCss.includes(".room-subject-pills{display:none}"));
-assert.ok(picker.includes("roomSubjectCombobox"));\nassert.ok(picker.includes("loadProfileSubjects"));
+assert.ok(picker.includes("roomSubjectCombobox"));
+assert.ok(picker.includes("loadProfileSubjects"));
 assert.ok(migration.includes("add column if not exists study_subjects text[] not null default '{}'"));
 assert.ok(migration.includes("cardinality(study_subjects) in (0, 3)"));
 console.log("Profile subject selection, persistence, desktop pills and mobile fallback checks passed.");
