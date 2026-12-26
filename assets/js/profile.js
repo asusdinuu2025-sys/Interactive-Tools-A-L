@@ -911,7 +911,7 @@
       return;
     }
 
-    if (selectedSubjects.length !== 3) {
+    if (profileSubjectsRoot && selectedSubjects.length !== 3) {
       showStatus("Please choose exactly three A/L subjects.", true);
       profileSubjectsRoot?.scrollIntoView({behavior:"smooth",block:"center"});
       return;
@@ -934,7 +934,7 @@
         school,
         phone,
         exam_year: profileExamYear.value,
-        study_stream: profileStream.value,\n        study_subjects: selectedSubjects,
+        study_stream: profileStream.value,\n        ...(profileSubjectsRoot ? {study_subjects: selectedSubjects} : {}),
         gender: selectedGender,
         require_full_profile: mandatoryProfile
       });

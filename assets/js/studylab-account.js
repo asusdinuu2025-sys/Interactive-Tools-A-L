@@ -218,7 +218,7 @@
     const studySubjects = Array.isArray(details.study_subjects)
       ? [...new Set(details.study_subjects.map(value => String(value || "").trim()).filter(value => allowedSubjects.has(value)))]
       : (Array.isArray(profile?.study_subjects) ? profile.study_subjects : []);
-    if (studySubjects.length !== 3) throw new Error("Please choose exactly three A/L subjects.");
+    if (Array.isArray(details.study_subjects) && studySubjects.length !== 3) throw new Error("Please choose exactly three A/L subjects.");
     const gender = String(details.gender || "").trim();
 
     if (school && school.length < 2) throw new Error("Please enter a valid school name.");

@@ -12,8 +12,8 @@ const migration = read("supabase/migrations/20261227010000_profile_study_subject
 assert.ok(index.includes('id="profileSubjects"'));
 assert.ok(room.includes('id="profileSubjects"'));
 assert.ok(profile.includes("selectedSubjects.length !== 3"));
-assert.ok(profile.includes("study_subjects: selectedSubjects"));
-assert.ok(account.includes("study_subjects: studySubjects"));
+assert.ok(profile.includes("profileSubjectsRoot ? {study_subjects: selectedSubjects} : {}"));\nassert.ok(profile.includes("profileSubjectsRoot && selectedSubjects.length !== 3"));
+assert.ok(account.includes("study_subjects: studySubjects"));\nassert.ok(account.includes("Array.isArray(details.study_subjects) && studySubjects.length !== 3"));
 assert.ok(account.includes("study_stream,study_subjects,gender"));
 assert.ok(room.includes('id="roomSubjectPills"'));
 assert.ok(room.includes("roomSubjectCombobox"), "Tablet/mobile dropdown must remain available");
