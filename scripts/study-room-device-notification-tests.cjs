@@ -27,7 +27,7 @@ assert.match(dispatcher, /webpush\.sendNotification/);
 assert.match(dispatcher, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.match(config, /STUDY_ROOM_PUSH_PUBLIC_KEY/);
 assert.match(room, /study-room-notifications\.js/);
-assert.match(realtime, /getClient: \(\) => client/);
+assert.match(realtime, /getClient:\s*\(\)\s*=>\s*client/);
 assert.match(realtime, /studylab:study-room-member-state/);
 assert.doesNotMatch(client, /SUPABASE_SERVICE_ROLE_KEY|STUDY_ROOM_PUSH_PRIVATE_KEY/);
 
