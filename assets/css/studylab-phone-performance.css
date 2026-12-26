@@ -1,36 +1,27 @@
 /* Phone-only rendering optimizations. Loaded only after the phone layout is selected. */
-html[data-sl-phone] {
-  text-rendering: optimizeLegibility;
-  -webkit-tap-highlight-color: transparent;
-}
 
-/* Keep repeated off-screen rows from competing with the visible viewport.
-   The intrinsic size reserves a stable estimate until each row is painted. */
-html[data-sl-phone] :is(.sl-phone-learn-list,.sl-phone-learn-subjects,.sl-phone-rows) > * {
+/* Skip painting repeated off-screen navigation/resource rows until they enter
+   the viewport. The intrinsic size prevents the browser reserving zero space. */
+html[data-sl-phone] :is(.sl-phone-learn-list:not(.sl-phone-learn-pack-grid),.sl-phone-learn-subjects,.sl-phone-rows) > * {
   content-visibility: auto;
   contain-intrinsic-size: auto 88px;
 }
 
-/* Feed posts can contain large media and rich text. Isolate each post's layout
-   work without changing the feed's scroll container or its content order. */
-html[data-sl-phone] .sl-feed-stream > .sl-feed-post {
-  contain: layout style;
-}
-
-/* Avoid expensive transitions on large content surfaces; keep short feedback
-   transitions on actual controls and the floating navigation pill. */
-html[data-sl-phone] :is(.sl-phone-study-card,.sl-phone-tile,.sl-phone-row,.sl-phone-notice,.sl-phone-segment) {
-  transition-duration: 160ms;
-}
-html[data-sl-phone] :is(.sl-phone-page,.sl-phone-learn,.sl-feed-stream,.sl-phone-rows) {
-  overscroll-behavior-y: contain;
-}
+/* Keep scroll work inside the active mobile surfaces instead of propagating
+   overscroll through nested lists into the page. */
 html[data-sl-phone] :is(.sl-phone-page,.sl-phone-learn,.sl-feed-stream) {
+  overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
 
-/* Low-memory / slow-update devices avoid blur-heavy surfaces and nonessential
-   animation work while retaining the same layout and interaction behavior. */
+/* Shorten only small phone-control feedback transitions. The main page and
+   Study Room timing/animation systems are intentionally left untouched. */
+html[data-sl-phone] :is(.sl-phone-study-card,.sl-phone-tile,.sl-phone-row,.sl-phone-notice,.sl-phone-segment) {
+  transition-duration: 160ms;
+}
+
+/* On slow-update devices, use a solid surface rather than asking the GPU to
+   blur several layers while the page is scrolling. */
 @media (update: slow), (prefers-reduced-transparency: reduce) {
   html[data-sl-phone] :is(.sl-phone-nav,.sl-phone-header,.sl-phone-segments) {
     -webkit-backdrop-filter: none !important;
