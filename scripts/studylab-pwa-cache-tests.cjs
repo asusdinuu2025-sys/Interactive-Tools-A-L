@@ -66,3 +66,5 @@ assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?overf
 assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?padding-bottom: calc\\(var\\(--ph-nav\\)/);
 assert.match(phoneJs, /nav\\.hidden = social/);
 assert.match(roomHtml, /<main class="room-page">[\\s\\S]*?<div class="room-layout sl-room-shell">[\\s\\S]*?<div class="sl-room-content">/);
+
+\n// The phone dock keeps its width while becoming shorter and more translucent.\nassert.match(phoneCss, /\.sl-phone-nav:is\\(\\*\\) \\{[\\s\\S]*?height: 52px/);\nassert.match(phoneCss, /\.sl-phone-nav:is\\(\\*\\) \\{[\\s\\S]*?padding: 4px 7px/);\nassert.match(phoneCss, /backdrop-filter: blur\\(20px\\) saturate\\(150%\\)/);\nassert.match(phoneCss, /min-height: 42px/);\n
