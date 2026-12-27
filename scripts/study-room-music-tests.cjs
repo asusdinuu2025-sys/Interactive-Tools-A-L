@@ -58,7 +58,60 @@ async function createDom() {
   const w = dom.window;
   w.HTMLElement.prototype.scrollTo = function () {};
   w.HTMLMediaElement.prototype.load = function () {};
-  w.URL.createObjectURL = () => "blob:https://studylablk.com/local-track";
+  w.URL.createObjectURL = () => "blob:https://studylablk.com/local-track";\n  w.indexedDB = (() => {
+    const databases = new Map();
+    return {
+      open(name) {
+        const request = {};
+        setTimeout(() => {
+          let db = databases.get(name);
+          const isNew = !db;
+          if (!db) {
+            const stores = new Map();
+            db = {
+              objectStoreNames: { contains: storeName => stores.has(storeName) },
+              createObjectStore(storeName) { stores.set(storeName, new Map()); },
+              transaction(storeName) {
+                const records = stores.get(storeName);
+                return {
+                  objectStore() {
+                    return {
+                      getAll() {
+                        const result = { result: [] };
+                        setTimeout(() => { result.result = Array.from(records.values()); result.onsuccess?.(); }, 0);
+                        return result;
+                      },
+                      put(value) {
+                        const result = { result: value.id };
+                        setTimeout(() => { records.set(value.id, value); result.onsuccess?.(); }, 0);
+                        return result;
+                      },
+                      delete(key) {
+                        const result = {};
+                        setTimeout(() => { records.delete(key); result.onsuccess?.(); }, 0);
+                        return result;
+                      },
+                      clear() {
+                        const result = {};
+                        setTimeout(() => { records.clear(); result.onsuccess?.(); }, 0);
+                        return result;
+                      }
+                    };
+                  }
+                };
+              }
+            };
+            databases.set(name, db);
+          }
+          request.result = db;
+          if (isNew) request.onupgradeneeded?.();
+          request.onsuccess?.();
+        }, 0);
+        return request;
+      }
+    };
+  })();
+
   w.URL.revokeObjectURL = () => {};
   w.fetch = async url => ({
     ok: true,
@@ -162,10 +215,18 @@ function submitLink(w, provider, url) {
   assert.ok(w.document.getElementById("slRoomMusicFile"), "local file picker is present");
   assert.ok(w.document.querySelector(".sl-room-music-audio[controls]"), "local audio uses native controls");
   const fileInput = w.document.getElementById("slRoomMusicFile");
-  const localFile = new w.File(["audio-data"], "focus-track.mp3", { type: "audio/mpeg" });
+  const localFile = new w.File(["audio-data"], "focus-track.mp3", { type: "audio/mpeg", lastModified: 123 });
   Object.defineProperty(fileInput, "files", { configurable: true, value: [localFile] });
   fileInput.dispatchEvent(new w.Event("change", { bubbles: true }));
-  assert.match(w.document.querySelector(".sl-room-music-audio").src, /^blob:/);
+  await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(w.document.querySelectorAll(".sl-room-music-local-row").length, 1,
+    "uploaded audio is saved into the browser's IndexedDB library");
+  assert.match(w.document.querySelector(".sl-room-music-local-status")?.textContent || 
+    w.document.querySelector('[data-music-section="local"] .sl-room-music-status').textContent, /saved on this device/i);
+  w.document.querySelector(".sl-room-music-local-play").click();
+  assert.match(w.document.querySelector(".sl-room-music-audio").src, /^blob:/,
+    "saved audio can be loaded back from IndexedDB for playback");
+  assert.match(w.document.querySelector(".sl-room-music-storage-info").textContent, /Browser storage|Music is stored locally/i);
 
   w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   assert.equal(panel.hidden, true, "Escape closes the floating panel without destroying its player");
