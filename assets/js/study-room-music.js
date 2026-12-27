@@ -259,6 +259,11 @@
       copy.append(make("strong", "", item.playlist_name));
       const meta = make("small", "", last?.id === item.spotify_playlist_id ? "Last listened" : "Spotify playlist");
       copy.append(meta);
+      const spotifyLink = make("a", "sl-room-music-open-spotify", "Spotify ↗");
+      spotifyLink.href = item.spotify_url;
+      spotifyLink.target = "_blank";
+      spotifyLink.rel = "noopener noreferrer";
+      copy.append(spotifyLink);
       play.append(copy);
       play.addEventListener("click", () => {
         const parsed = parseSpotifyUrl(item.spotify_url, true);
