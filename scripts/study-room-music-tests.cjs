@@ -169,6 +169,8 @@ function submitLink(w, provider, url) {
     "saved Spotify playlists use an icon-only remove action");
   assert.ok(w.document.querySelector(".sl-room-music-card-actions .sl-room-music-open-spotify"),
     "saved Spotify playlists expose a compact external link");
+  assert.ok(w.document.querySelector(".sl-room-music-last-listened"),
+    "last-listened metadata uses its compact badge style");
   assert.match(w.localStorage.getItem("studylab-music-guest-playlists-v1"), /37i9dQZF1DXcBWIGoYBM5M/);
 
   w.document.querySelector(".sl-room-music-saved-play").click();
