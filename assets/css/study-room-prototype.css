@@ -980,6 +980,7 @@ body.study-room-page[data-sl-prototype-layout="on"] .slr-theme-illustrations {
   display: none;
 }
 body.study-room-page[data-sl-prototype-layout="on"] .room-footer-note { display: none; }
+body.study-room-page[data-sl-prototype-layout="on"] .slr-room-name-watermark { display: none !important; }
 body.study-room-page[data-sl-prototype-layout="on"] .sl-preparation-nav[hidden] { display: none !important; }
 body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-shell .sl-brand-icon { flex: 0 0 auto; }
 body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-shell button:focus-visible,
