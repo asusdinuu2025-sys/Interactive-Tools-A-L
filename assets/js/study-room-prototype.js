@@ -141,10 +141,10 @@
 
     const overview = make("section", "sl-tracker-pane");
     overview.dataset.trackerPane = "overview";
-    overview.hidden = false;
+    overview.hidden = true;
     const tasks = make("section", "sl-tracker-pane");
     tasks.dataset.trackerPane = "tasks";
-    tasks.hidden = true;
+    tasks.hidden = false;
     const sessions = make("section", "sl-tracker-pane");
     sessions.dataset.trackerPane = "sessions";
     sessions.hidden = true;
