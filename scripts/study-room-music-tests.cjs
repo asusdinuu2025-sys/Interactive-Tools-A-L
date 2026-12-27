@@ -195,8 +195,6 @@ function submitLink(w, provider, url) {
   assert.equal(w.localStorage.getItem("studylab-youtube-guest-playlists-v1"), null,
     "video links with recommendation lists are not saved as playlists");
 
-  assert.equal(w.document.querySelector('[data-music-section="youtube"] .sl-room-music-open-youtube').textContent, "Open YouTube",
-    "YouTube external action has no arrow glyph");
   const youtubePlaylistUrl = "https://www.youtube.com/playlist?list=PL1234567890123456789";
   submitLink(w, "youtube", youtubePlaylistUrl);
   const youtubePlaylistFrame = w.document.querySelector('[data-music-section="youtube"] iframe');
@@ -209,6 +207,8 @@ function submitLink(w, provider, url) {
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(w.document.querySelectorAll('[data-music-section="youtube"] .sl-room-music-saved-row').length, 1,
     "saving a playlist adds it to the separate YouTube library");
+  assert.equal(w.document.querySelector('[data-music-section="youtube"] .sl-room-music-open-spotify').textContent, "Open YouTube",
+    "YouTube external action has no arrow glyph");
   assert.match(w.localStorage.getItem("studylab-youtube-guest-playlists-v1"), /PL1234567890123456789/);
 
   for (const id of [
