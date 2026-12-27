@@ -3,7 +3,7 @@
   "use strict";
 
   const trigger = document.getElementById("slRoomMusicTrigger");
-  if (!trigger || document.getElementById("slRoomMusicPanel")) return;
+  if (!trigger || document.getElementById("musicModal")) return;
 
   const LIBRARY_TABLE = "studylab_spotify_playlists";
   const GUEST_LIBRARY_KEY = "studylab-music-guest-playlists-v1";
@@ -51,7 +51,7 @@
   };
 
   const panel = make("aside", "sl-room-music-panel");
-  panel.id = "slRoomMusicPanel";
+  panel.id = "musicModal";
   panel.hidden = true;
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "false");
