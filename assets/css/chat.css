@@ -2078,3 +2078,140 @@ html[data-theme=light] .sl-guardian-notice{background:#edf5fc;color:#19334d;bord
 @media (prefers-reduced-motion: reduce) {
   .sl-chat-image-viewer * { scroll-behavior: auto !important; }
 }
+
+/* Study Room motion refinement: transitions only, no panel restyling. */
+.study-chat-panel {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 10px, 0) scale(.988);
+  transform-origin: bottom right;
+  transition:
+    opacity .22s ease,
+    transform .28s cubic-bezier(.2,.8,.2,1),
+    visibility 0s linear .28s,
+    width .30s cubic-bezier(.2,.75,.25,1),
+    height .30s cubic-bezier(.2,.75,.25,1),
+    max-height .30s cubic-bezier(.2,.75,.25,1),
+    left .30s cubic-bezier(.2,.75,.25,1),
+    right .30s cubic-bezier(.2,.75,.25,1),
+    top .30s cubic-bezier(.2,.75,.25,1),
+    bottom .30s cubic-bezier(.2,.75,.25,1),
+    border-radius .28s ease,
+    box-shadow .22s ease !important;
+}
+.study-chat-panel.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0,0,0) scale(1);
+  transition:
+    opacity .22s ease,
+    transform .28s cubic-bezier(.2,.8,.2,1),
+    visibility 0s,
+    width .30s cubic-bezier(.2,.75,.25,1),
+    height .30s cubic-bezier(.2,.75,.25,1),
+    max-height .30s cubic-bezier(.2,.75,.25,1),
+    left .30s cubic-bezier(.2,.75,.25,1),
+    right .30s cubic-bezier(.2,.75,.25,1),
+    top .30s cubic-bezier(.2,.75,.25,1),
+    bottom .30s cubic-bezier(.2,.75,.25,1),
+    border-radius .28s ease,
+    box-shadow .22s ease !important;
+}
+.study-chat-panel[hidden] { display: none !important; }
+
+/* Reply/edit and attachment banners keep their layout space during exit. */
+.study-chat-compose .study-chat-context,
+.study-chat-compose .study-chat-attachment-preview {
+  max-height: 0;
+  min-height: 0;
+  margin-block: 0 !important;
+  padding-block: 0 !important;
+  border-left-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translate3d(0,-5px,0);
+  transition:
+    max-height .24s cubic-bezier(.2,.75,.25,1),
+    min-height .24s ease,
+    opacity .18s ease,
+    transform .22s cubic-bezier(.2,.75,.25,1),
+    padding .22s ease,
+    margin .22s ease,
+    border-width .22s ease !important;
+}
+.study-chat-compose .study-chat-context.is-visible {
+  max-height: 76px;
+  min-height: 35px;
+  margin-block: 0 !important;
+  padding: 8px 10px !important;
+  border-left-width: 3px;
+  opacity: 1;
+  overflow: hidden;
+  pointer-events: auto;
+  transform: translate3d(0,0,0);
+}
+.study-chat-compose .study-chat-attachment-preview.is-visible {
+  max-height: 360px;
+  margin-block: 0 !important;
+  padding: 5px 2px 3px !important;
+  border-left-width: 0;
+  opacity: 1;
+  overflow: hidden;
+  pointer-events: auto;
+  transform: translate3d(0,0,0);
+}
+.study-chat-list { scroll-behavior: smooth; }
+.study-chat-message.is-entering,
+.study-chat-message.own.is-entering {
+  animation-duration: .28s !important;
+  animation-timing-function: cubic-bezier(.2,.72,.25,1) !important;
+}
+.study-chat-expand,
+.study-chat-close,
+.study-chat-send,
+.study-chat-attachments-toggle,
+.study-chat-editorline .study-chat-attach,
+.study-chat-editorline .study-chat-file-attach {
+  transition:
+    transform .18s cubic-bezier(.2,.75,.25,1),
+    background-color .18s ease,
+    border-color .18s ease,
+    color .18s ease,
+    box-shadow .18s ease !important;
+}
+.study-chat-expand:active,
+.study-chat-close:active,
+.study-chat-send:active,
+.study-chat-attachments-toggle:active,
+.study-chat-editorline .study-chat-attach:active:not(:disabled),
+.study-chat-editorline .study-chat-file-attach:active:not(:disabled) {
+  transform: scale(.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-chat-panel,
+  .study-chat-panel.is-visible,
+  .study-chat-compose .study-chat-context,
+  .study-chat-compose .study-chat-attachment-preview,
+  .study-chat-list,
+  .study-chat-expand,
+  .study-chat-close,
+  .study-chat-send,
+  .study-chat-attachments-toggle,
+  .study-chat-editorline .study-chat-attach,
+  .study-chat-editorline .study-chat-file-attach {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+html[data-sl-lite="on"] .study-chat-list { scroll-behavior: auto; }
+html[data-sl-lite="on"] .study-chat-panel,
+html[data-sl-lite="on"] .study-chat-panel.is-visible,
+html[data-sl-lite="on"] .study-chat-compose .study-chat-context,
+html[data-sl-lite="on"] .study-chat-compose .study-chat-attachment-preview {
+  transition: none !important;
+}
