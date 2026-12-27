@@ -64,6 +64,8 @@ jobs:
         run: node --test scripts/studylab-pet-momentum-tests.cjs
       - name: Verify admin permissions and preview behavior
         run: npm run test:admin
+      - name: Verify in-room music link embeds and local playback
+        run: node scripts/study-room-music-tests.cjs
       - name: Verify Study Room device notifications and Web Push
         run: node scripts/study-room-device-notification-tests.cjs
       - name: Verify Target Time selector persistence and mobile controls
