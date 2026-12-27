@@ -22,7 +22,7 @@ assert.match(migration, /create policy "StudyLab music published playback or adm
 assert.match(migration, /array\['audio\/mpeg','audio\/mp4','audio\/aac','audio\/ogg','audio\/wav','audio\/flac'\]/i);
 assert.match(migration, /storage\.objects for insert to authenticated[\s\S]*studylab_social_is_admin/i);
 assert.match(migration, /storage\.objects for delete to authenticated[\s\S]*studylab_social_is_admin/i);
-assert.match(migration, /storage\\.objects for select to anon, authenticated[\\s\\S]*tracks\\.is_published/i);
+assert.match(migration, /storage\.objects for select to anon, authenticated[\s\S]*tracks\.is_published/i);
 assert.match(adminApi, /async function uploadStudyMusic/);
 assert.match(adminApi, /if \(preview \|\| connectedPreview\) throw Error\("Music uploads require the live admin dashboard\."/);
 assert.match(adminApi, /async function setStudyMusicPublished/);
