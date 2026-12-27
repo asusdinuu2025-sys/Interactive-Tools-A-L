@@ -12,6 +12,7 @@ const css = read("assets/css/study-room-music.css");
 const workflow = read(".github/workflows/release-checks.yml");
 const migrationPath = "supabase/migrations/20261227130000_studylab_spotify_playlist_library.sql";
 const migration = read(migrationPath);
+const urlCheckMigration = read("supabase/migrations/20261227140000_fix_studylab_spotify_playlist_url_check.sql");
 
 assert.match(room, /id="slRoomMusicTrigger"/);
 assert.match(room, /assets\/js\/study-room-music\.js\?v=20261227-account-playlists-v3/);
@@ -35,6 +36,8 @@ assert.match(migration, /auth\.uid\(\)/i);
 assert.match(migration, /is_anonymous/i);
 assert.match(migration, /advisory_xact_lock/i);
 assert.match(migration, /at most 10/i);
+assert.match(urlCheckMigration, /open\\[\\]spotify\\[\\]com/);
+assert.match(urlCheckMigration, /drop constraint if exists studylab_spotify_playlists_spotify_url_check/i);
 assert.equal(existsSync("supabase/migrations/20261227110000_studylab_study_music.sql"), false,
   "the obsolete uploader migration must remain absent");
 
