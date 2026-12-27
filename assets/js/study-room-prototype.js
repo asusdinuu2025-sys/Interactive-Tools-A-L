@@ -13,7 +13,7 @@
   const compactDevice = html.hasAttribute("data-sl-phone") ||
     layoutType === "tablet" || layoutType === "phone" ||
     window.matchMedia("(max-width: 900px)").matches;
-  if (compactDevice || body.dataset.slPrototypeLayout === "on") return;
+  if (body.dataset.slPrototypeLayout === "on") return;
 
   const $ = id => d.getElementById(id);
   const make = (tag, className, text) => {
@@ -401,6 +401,16 @@
     }
 
     d.addEventListener("studylab:room-view-request", event => showView(event.detail?.view));
+    if (html.hasAttribute("data-sl-phone")) {
+      navLinks.forEach(link => {
+        link.addEventListener("click", event => {
+          const key = navView[link.dataset.roomNav];
+          if (!key) return;
+          event.preventDefault();
+          showView(key);
+        });
+      });
+    }
     d.addEventListener("click", event => {
       const rankLink = event.target.closest?.('a[href="#leaderboardSection"], .room-rank-link');
       if (rankLink) {
@@ -435,6 +445,7 @@
     shell.append(topbar, metricStrip, roomLayout);
     roomPage.prepend(shell);
     body.dataset.slPrototypeLayout = "on";
+    body.dataset.slPrototypeDevice = compactDevice ? "compact" : "desktop";
     mounted = true;
     showView("timer", false);
     return true;
