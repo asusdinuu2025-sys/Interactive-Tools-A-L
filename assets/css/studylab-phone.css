@@ -2062,3 +2062,52 @@ html[data-sl-phone] .sl-phone-tab:is(*) svg {
       inset 0 -1px 0 rgba(76,103,145,.045);
   }
 }
+
+
+/* Standalone phone Study Room: the document is the only vertical scroll
+   container. Keep dock clearance inside the content column, never on the
+   outer main wrapper, so the page itself can continue beneath the fixed dock. */
+html[data-sl-phone][data-sl-phone-page="room"] {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page {
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  max-height: none !important;
+  margin: 0 !important;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page > .room-page {
+  box-sizing: border-box !important;
+  width: min(1100px, calc(100% - 28px)) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 auto !important;
+  padding-bottom: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] .room-layout.sl-room-shell,
+html[data-sl-phone][data-sl-phone-page="room"] .sl-room-content {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin-bottom: 0 !important;
+  overflow: visible !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] .sl-room-content {
+  padding-bottom: calc(var(--ph-nav) + 24px) !important;
+}
+html[data-sl-phone][data-sl-phone-page="room"] .room-page .room-people-grid {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
