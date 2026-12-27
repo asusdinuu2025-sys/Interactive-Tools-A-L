@@ -678,7 +678,7 @@
     libraryToggle.setAttribute("aria-expanded", String(!localDrawer.hidden));
     localDrawer.classList.toggle("is-open", !localDrawer.hidden);
   });
-  localCard.append(localToolbar, localDrawer);
+  localCard.append(fileInput, localToolbar, localDrawer);
 
   const player = make("div", "sl-room-music-custom-player");
   player.setAttribute("aria-label", "Local music player");
