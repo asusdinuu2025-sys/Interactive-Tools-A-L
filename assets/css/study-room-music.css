@@ -133,6 +133,9 @@ html[data-theme="light"] .sl-room-music-provider-note,html[data-theme="light"] .
 .sl-room-music-saved-copy { display:grid; min-width:0; gap:.15rem; }
 .sl-room-music-saved-copy strong { overflow:hidden; color:inherit; font-size:.74rem; text-overflow:ellipsis; white-space:nowrap; }
 .sl-room-music-saved-copy small { color:#91a7c2; font-size:.63rem; }
+.sl-room-music-open-spotify { color:#8fd4ae; font-size:.62rem; font-weight:800; text-decoration:none; }
+.sl-room-music-open-spotify:hover { text-decoration:underline; }
+html[data-theme="light"] .sl-room-music-open-spotify { color:#18784b; }
 .sl-room-music-remove {
   min-height:34px; padding:.35rem .55rem; border:1px solid rgba(230,125,135,.24);
   border-radius:8px; background:rgba(160,55,70,.08); color:#f0a6ae;
