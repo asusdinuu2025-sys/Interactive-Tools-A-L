@@ -823,7 +823,7 @@
       const library = rowsSection('Resources', learn);
       for (const [label, href] of [['Past Papers', 'exam-hub.html'], ['Lesson Packs', 'lesson-packs.html'],
         ['Practical Simulations', '#practical-simulations'], ['Telegram Channels', 'Telegram_Channels.html'],
-        ['Other A/L Resources', '#other-al-resources'], ['Study Tools', 'study-tools.html']]) library.append(link(label, href));
+        ['Other A/L Resources', '#other-al-resources'], ['Study Tools', 'study-tools.html'], ['Study Music', 'study-music.html']]) library.append(link(label, href));
       library.append(action('Saved and recent resources', () => byId('studyQuickButton')?.click()),
         iconLink('ai', 'AI Tutor', '#study-ai', 'sl-phone-row'));
       return learn;
@@ -838,7 +838,7 @@
     const customization = rowsSection('Customization', more);
     const studyMenu = rowsSection('Study & community', more);
     studyMenu.append(iconLink('study', 'Live Study Room', inShellRoom('timerSection'), 'sl-phone-row'), link('My Reports', roomLink('slLocalStudyAnalytics')),
-      link('My Tasks', roomLink('slStudyWorkspace')), link('StudyLab Chat', '#study-chat'));
+      link('My Tasks', roomLink('slStudyWorkspace')), link('StudyLab Chat', '#study-chat'), link('Study Music', 'study-music.html'));
     const membership = rowsSection('Membership', more);
     const plans = action('Buy Plus Membership', () => openPlus(false));
     plans.prepend(icon('membership'));

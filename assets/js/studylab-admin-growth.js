@@ -492,9 +492,67 @@
         }catch(error){metrics.append(element("p","Analytics unavailable: "+(error.message||"Could not load metrics.")));}
       }catch(error){promotionRows.append(element("p",error.message||"Install promotion settings unavailable. Apply the database migration first."));}
     }
+    const musicRows=element("section",null,"slgrowth-ad-controls slgrowth-music-admin");
+    let musicNotice="";
+    async function refreshMusicLibrary(){
+      musicRows.replaceChildren(
+        element("h3","Study Music Library"),
+        element("p","Upload audio that StudyLab is authorized to distribute. MP3, M4A, AAC, OGG, WAV and FLAC · Maximum 25 MB per track.")
+      );
+      const readonly=Boolean(api.preview||api.connectedPreview);
+      if(readonly)musicRows.append(element("p","Read-only preview. Upload, publish and remove controls are disabled here; use the approved live Admin dashboard."));
+      const form=element("div",null,"slgrowth-music-upload");
+      const titleInput=element("input");titleInput.type="text";titleInput.maxLength=100;titleInput.placeholder="Track title";titleInput.setAttribute("aria-label","Music track title");
+      const artistInput=element("input");artistInput.type="text";artistInput.maxLength=100;artistInput.placeholder="Artist or source (optional)";artistInput.setAttribute("aria-label","Music artist or source");
+      const fileInput=element("input");fileInput.type="file";fileInput.accept=".mp3,.m4a,.aac,.ogg,.wav,.flac,audio/mpeg,audio/mp4,audio/aac,audio/ogg,audio/wav,audio/flac";fileInput.setAttribute("aria-label","Choose music audio file");
+      const upload=element("button","Upload and publish");upload.type="button";upload.disabled=readonly;
+      const status=element("p",musicNotice);status.setAttribute("role","status");musicNotice="";
+      fileInput.addEventListener("change",()=>{if(fileInput.files?.[0]&&!titleInput.value.trim())titleInput.value=fileInput.files[0].name.replace(/\\.[^.]+$/,"").slice(0,100);});
+      upload.addEventListener("click",async()=>{
+        const file=fileInput.files?.[0];
+        if(!file){status.textContent="Choose an audio file first.";return;}
+        upload.disabled=true;status.textContent="Uploading audio and publishing the track…";
+        try{
+          await api.uploadStudyMusic(file,titleInput.value,artistInput.value);
+          titleInput.value="";artistInput.value="";fileInput.value="";
+          musicNotice="Track uploaded and published.";
+          await refreshMusicLibrary();
+        }catch(error){status.textContent=error.message||"The audio track could not be uploaded.";upload.disabled=readonly;}
+      });
+      form.append(titleInput,artistInput,fileInput,upload);
+      musicRows.append(form,status);
+      const list=element("div",null,"slgrowth-music-list");
+      musicRows.append(list);
+      try{
+        const tracks=await api.studyMusicTracks();
+        if(!tracks.length){list.append(element("p","No uploaded StudyLab music yet."));return;}
+        for(const track of tracks){
+          const row=element("div",null,"slgrowth-control slgrowth-music-row");
+          const info=element("div");
+          info.append(element("h4",track.title||"Untitled track"),element("p",(track.artist||"StudyLab audio")+" · "+(track.is_published?"Published":"Hidden")));
+          const actions=element("div",null,"slgrowth-music-actions");
+          const toggle=element("button",track.is_published?"Hide":"Publish");toggle.type="button";toggle.disabled=readonly;
+          toggle.addEventListener("click",async()=>{
+            toggle.disabled=true;status.textContent="Saving publication status…";
+            try{await api.setStudyMusicPublished(track.id,!track.is_published);musicNotice="Track visibility updated.";await refreshMusicLibrary();}
+            catch(error){status.textContent=error.message||"Could not update track visibility.";toggle.disabled=readonly;}
+          });
+          const remove=element("button","Remove","sladmin-danger");remove.type="button";remove.disabled=readonly;
+          remove.addEventListener("click",async()=>{
+            if(!window.confirm("Remove “"+(track.title||"this track")+"” from the StudyLab music library?"))return;
+            remove.disabled=true;status.textContent="Removing track…";
+            try{await api.removeStudyMusic(track.id,track.storage_path);musicNotice="Track removed.";await refreshMusicLibrary();}
+            catch(error){status.textContent=error.message||"Could not remove track.";remove.disabled=readonly;}
+          });
+          actions.append(toggle,remove);row.append(info,actions);list.append(row);
+        }
+      }catch(error){
+        list.append(element("p",error.message||"Study Music library unavailable. Apply the Study Music database migration before using uploads."));
+      }
+    }
     const batchRows=element("section",null,"slgrowth-ad-controls");
     batchRows.dataset.examBatchManagement="";
-    panel.append(title, visibility, feedback, rows, adRows, promotionRows, batchRows, retry);
+    panel.append(title, visibility, feedback, rows, adRows, promotionRows, musicRows, batchRows, retry);
     async function refreshBatches(){
       batchRows.replaceChildren(element("h3","A/L Batch Management"),
         element("p","Automatic: new batch on December 1 (year + 3); archive on August 1 of the examination year. Sri Lanka time. An exam-date override replaces the default archive date; existing profiles and study history are retained."));
@@ -688,7 +746,7 @@
       visibilityRows.replaceChildren();
       visibilityFeedback.textContent = "Loading dashboard card settings…";
       try {
-        await Promise.all([refresh(true),refreshAdvertising(),refreshBatches(),refreshPromotion()]);
+        await Promise.all([refresh(true),refreshAdvertising(),refreshBatches(),refreshPromotion(),refreshMusicLibrary()]);
       } catch (error) {
         rows.replaceChildren();
         visibilityFeedback.textContent = "Dashboard card settings unavailable.";

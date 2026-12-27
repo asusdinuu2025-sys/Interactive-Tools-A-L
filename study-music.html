@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07152c">
+  <meta name="description" content="Study with music on StudyLab. Play Spotify, YouTube and audio tracks from the StudyLab library.">
+  <title>Study Music | StudyLab</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icon/studylab-32.png?v=sl-infinity-20261127">
+  <link rel="icon" type="image/svg+xml" href="assets/icon/studylab-favicon.svg?v=sl-infinity-20261127">
+  <script>
+    (function () {
+      try {
+        var mode = localStorage.getItem('studylab-room-mode-v1') || localStorage.getItem('etools-theme') || 'dark';
+        if (!['dark', 'light', 'system'].includes(mode)) mode = 'dark';
+        var effective = mode === 'system'
+          ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : mode;
+        document.documentElement.dataset.theme = effective;
+        document.documentElement.dataset.themeMode = mode;
+      } catch (_) {
+        document.documentElement.dataset.theme = 'dark';
+        document.documentElement.dataset.themeMode = 'dark';
+      }
+    })();
+  </script>
+  <script src="assets/js/studylab-layout.js?v=2-study-music-v1"></script>
+  <script src="assets/js/studylab-phone.js?v=20261227-study-music-v1" defer></script>
+  <link rel="stylesheet" href="assets/css/main.css?v=20261221-performance-optimization-v1">
+  <link rel="stylesheet" href="assets/css/interior-neon-glass.css?v=20261114-neon-v1">
+  <link rel="stylesheet" href="assets/css/page-transitions.css?v=direct-nav-v1">
+  <link rel="stylesheet" href="assets/css/studylab-study-music.css?v=20261227-v1">
+</head>
+<body class="sl-subject-hub sl-resource-hub sl-study-music-page" data-sl-neon-page="music">
+  <header class="site-header sl-subject-topbar">
+    <a class="sl-subject-back back-button" href="index.html" aria-label="Back to StudyLab">
+      <span aria-hidden="true">←</span>
+      <span class="sl-subject-back-label">Back to StudyLab</span>
+    </a>
+    <a class="sl-subject-topbar-brand" href="index.html" aria-label="StudyLab Home">
+      <span class="sl-subject-topbar-mark" aria-hidden="true"><img class="sl-brand-icon" src="assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="30" height="30" alt=""></span>
+      <span class="sl-subject-topbar-name">StudyLab</span>
+    </a>
+    <button type="button" class="theme-toggle" data-theme-toggle aria-label="Cycle dark, light, and system themes">
+      <span class="theme-toggle-icon" aria-hidden="true"></span>
+      <span class="theme-toggle-label">Dark Mode</span>
+    </button>
+  </header>
+
+  <main class="container sl-study-music-main">
+    <section class="sl-study-music" aria-labelledby="slMusicTitle">
+      <div class="sl-music-intro">
+        <span class="sl-music-kicker">STUDY SPACE · AUDIO</span>
+        <h1 id="slMusicTitle">Study Music</h1>
+        <p>Choose a playlist, video or track and keep your study session moving.</p>
+      </div>
+
+      <nav class="sl-music-tabs" role="tablist" aria-label="Music sources">
+        <button type="button" role="tab" id="slMusicTabSpotify" aria-controls="slMusicPanelSpotify" aria-selected="true" data-music-tab="spotify">Spotify</button>
+        <button type="button" role="tab" id="slMusicTabYouTube" aria-controls="slMusicPanelYouTube" aria-selected="false" data-music-tab="youtube">YouTube</button>
+        <button type="button" role="tab" id="slMusicTabLibrary" aria-controls="slMusicPanelLibrary" aria-selected="false" data-music-tab="library">StudyLab Library</button>
+      </nav>
+
+      <section class="sl-music-panel" id="slMusicPanelSpotify" role="tabpanel" aria-labelledby="slMusicTabSpotify" data-music-panel="spotify">
+        <div class="sl-music-panel-heading">
+          <span class="sl-music-source-mark sl-music-spotify-mark" aria-hidden="true">S</span>
+          <div><h2>Spotify</h2><p>Paste a Spotify track, album, playlist, artist or podcast link.</p></div>
+        </div>
+        <form class="sl-music-link-form" id="slMusicSpotifyForm">
+          <label for="slMusicSpotifyUrl">Spotify link</label>
+          <div class="sl-music-input-row">
+            <input id="slMusicSpotifyUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://open.spotify.com/playlist/…" required>
+            <button type="submit">Load Spotify</button>
+          </div>
+        </form>
+        <p class="sl-music-status" id="slMusicSpotifyStatus" role="status" aria-live="polite">Paste a Spotify link to open its official player here.</p>
+        <div class="sl-music-embed" id="slMusicSpotifyPlayer">
+          <div class="sl-music-placeholder"><span aria-hidden="true">♫</span><strong>Your Spotify player appears here</strong><small>Playback and account limits are controlled by Spotify.</small></div>
+        </div>
+        <div class="sl-music-saved" id="slMusicSpotifySaved" aria-label="Saved Spotify links" hidden></div>
+      </section>
+
+      <section class="sl-music-panel" id="slMusicPanelYouTube" role="tabpanel" aria-labelledby="slMusicTabYouTube" data-music-panel="youtube" hidden>
+        <div class="sl-music-panel-heading">
+          <span class="sl-music-source-mark sl-music-youtube-mark" aria-hidden="true">▶</span>
+          <div><h2>YouTube</h2><p>Paste a YouTube video, Shorts or playlist link.</p></div>
+        </div>
+        <form class="sl-music-link-form" id="slMusicYouTubeForm">
+          <label for="slMusicYouTubeUrl">YouTube link</label>
+          <div class="sl-music-input-row">
+            <input id="slMusicYouTubeUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://www.youtube.com/watch?v=…" required>
+            <button type="submit">Load YouTube</button>
+          </div>
+        </form>
+        <p class="sl-music-status" id="slMusicYouTubeStatus" role="status" aria-live="polite">Paste a YouTube link to open its official player here.</p>
+        <div class="sl-music-embed sl-music-video-embed" id="slMusicYouTubePlayer">
+          <div class="sl-music-placeholder"><span aria-hidden="true">▶</span><strong>Your YouTube player appears here</strong><small>Videos must allow embedding to play here.</small></div>
+        </div>
+        <div class="sl-music-saved" id="slMusicYouTubeSaved" aria-label="Saved YouTube links" hidden></div>
+      </section>
+
+      <section class="sl-music-panel" id="slMusicPanelLibrary" role="tabpanel" aria-labelledby="slMusicTabLibrary" data-music-panel="library" hidden>
+        <div class="sl-music-panel-heading">
+          <span class="sl-music-source-mark sl-music-library-mark" aria-hidden="true">♫</span>
+          <div><h2>StudyLab Library</h2><p>Audio tracks uploaded and published by StudyLab administrators.</p></div>
+        </div>
+        <p class="sl-music-status" id="slMusicLibraryStatus" role="status" aria-live="polite">Loading the StudyLab music library…</p>
+        <div class="sl-music-track-list" id="slMusicTrackList"></div>
+        <div class="sl-music-device">
+          <div><h3>Play a file from this device</h3><p>This file stays on your device. It is not uploaded to StudyLab.</p></div>
+          <label class="sl-music-file-picker" for="slMusicDeviceFile">Choose audio file</label>
+          <input id="slMusicDeviceFile" type="file" accept="audio/*">
+        </div>
+        <audio class="sl-music-audio" id="slMusicAudio" controls preload="none" aria-label="StudyLab audio player"></audio>
+        <p class="sl-music-now-playing" id="slMusicNowPlaying" aria-live="polite">Select a library track or a local file to play.</p>
+      </section>
+
+      <footer class="sl-music-footnote">
+        <span>Use music you have permission to play or share. Spotify and YouTube are embedded through their official players.</span>
+        <a href="index.html">Return to StudyLab</a>
+      </footer>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/studylab-account.js?v=profile-subjects-v1"></script>
+  <script src="assets/js/studylab-study-music.js?v=20261227-v1" defer></script>
+</body>
+</html>
