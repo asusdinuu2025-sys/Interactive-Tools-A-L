@@ -356,6 +356,10 @@
     viewMap.preparation.append(preparation);
     viewMap.progress.append(progress);
 
+    analytics.classList.add("sl-panel");
+    leaderboard.classList.add("sl-panel");
+    preparation.classList.add("sl-panel");
+    progress.classList.add("sl-panel");
     setupTracker(analytics);
     setupProgress(progress);
 
