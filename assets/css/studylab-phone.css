@@ -1,4 +1,29 @@
 /* The device entry point only requests this stylesheet for phones. */
+/* Make the mobile Study Room pane/iframe fill the entire viewport down to
+   y = 0 at the bottom, so nothing peeks out underneath the floating dock. */
+html[data-sl-phone][data-sl-phone-view="room"] [data-sl-phone-pane="room"],
+html[data-sl-phone][data-sl-phone-view="room"] .sl-phone-room-pane {
+  position: fixed !important;
+  inset: var(--ph-header) 0 0 0 !important;
+  width: 100% !important;
+  height: calc(100% - var(--ph-header)) !important;
+  height: calc(100dvh - var(--ph-header)) !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: var(--ph-bg) !important;
+  z-index: 10 !important;
+}
+
+html[data-sl-phone][data-sl-phone-view="room"] .sl-phone-room-frame {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
+  margin: 0 !important;
+  background: var(--ph-bg) !important;
+}
 html[data-sl-phone] {
   --ph-bg: #101625;
   --ph-card: #192235;
