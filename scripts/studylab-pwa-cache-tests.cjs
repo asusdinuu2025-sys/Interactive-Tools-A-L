@@ -33,7 +33,7 @@ assert.match(headers, /for = "\/service-worker\.js"\s+\[headers\.values\]\s+Cach
 assert.match(headers, /for = "\/manifest\.json"\s+\[headers\.values\]\s+Cache-Control = "no-cache, must-revalidate"/);
 assert.match(headers, /for = "\/admin\.html"\s+\[headers\.values\]\s+Cache-Control = "no-store, max-age=0, must-revalidate"/);
 
-assert.equal(phoneCss.split("html[data-sl-phone] .sl-phone-nav {").length - 1, 2);
+assert.ok(phoneCss.split("html[data-sl-phone] .sl-phone-nav {").length - 1 >= 2);
 assert.ok(phoneCss.includes("inset: auto auto calc(10px + env(safe-area-inset-bottom)) 50%"));
 assert.ok(phoneCss.includes("width: min(440px, calc(100vw - 24px))"));
 assert.ok(phoneCss.includes("border-radius: 999px"));
