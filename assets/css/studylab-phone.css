@@ -2111,3 +2111,64 @@ html[data-sl-phone][data-sl-phone-page="room"] .room-page .room-people-grid {
   max-height: none !important;
   overflow: visible !important;
 }
+
+
+/* Phone dock visibility and isolated acrylic surface fix.
+   The Social route sets the native hidden attribute. The explicit display rule
+   below makes that state authoritative even though the dock has display:grid.
+   Earlier @supports selectors used a higher specificity than the compact dock
+   rule, so the final acrylic surface is intentionally more specific. */
+html[data-sl-phone] .sl-phone-nav[hidden] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* The phone dock is a self-contained pill, not a host for the generic
+   full-width fluid-selection backdrop. Keep the selected tab styled locally. */
+html[data-sl-phone] .sl-phone-nav::before,
+html[data-sl-phone] .sl-phone-nav::after {
+  content: none !important;
+  display: none !important;
+}
+html[data-sl-phone] .sl-phone-nav[data-sl-fluid-pill] > .sl-phone-tab[aria-current] {
+  color: var(--ph-text) !important;
+  background: color-mix(in srgb, var(--ph-primary) 24%, var(--ph-card)) !important;
+}
+html[data-sl-phone][data-theme="light"] .sl-phone-nav[data-sl-fluid-pill] > .sl-phone-tab[aria-current] {
+  color: #263f83 !important;
+  background: #e7edff !important;
+}
+
+/* Keep the dock genuinely floating. This selector outranks the earlier
+   @supports background rule, preventing its opaque strip-like surface from
+   replacing the compact translucent pill on browsers with backdrop-filter. */
+html[data-sl-phone]:not([data-sl-lite="on"]):not([data-sl-performance="lite"]):not([data-sl-reduce-transparency]) .sl-phone-nav:not([hidden]) {
+  position: fixed !important;
+  inset: auto auto calc(10px + env(safe-area-inset-bottom)) 50% !important;
+  transform: translateX(-50%) !important;
+  width: min(440px, calc(100vw - 24px)) !important;
+  max-width: 440px !important;
+  height: 52px !important;
+  box-sizing: border-box !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--ph-border) 54%, transparent) !important;
+  background-color: rgba(25, 34, 53, .82) !important;
+  background-color: color-mix(in srgb, var(--ph-card) 58%, transparent) !important;
+  background-clip: padding-box !important;
+  box-shadow:
+    0 8px 26px rgba(0,0,0,.16),
+    inset 0 1px 0 rgba(255,255,255,.20),
+    inset 0 -1px 0 rgba(255,255,255,.035) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+  backdrop-filter: blur(20px) saturate(150%) !important;
+}
+html[data-sl-phone][data-theme="light"]:not([data-sl-lite="on"]):not([data-sl-performance="lite"]):not([data-sl-reduce-transparency]) .sl-phone-nav:not([hidden]) {
+  background-color: rgba(255, 255, 255, .78) !important;
+  background-color: color-mix(in srgb, #fff 62%, transparent) !important;
+  border-color: rgba(76,103,145,.20) !important;
+  box-shadow:
+    0 8px 24px rgba(38,62,99,.13),
+    inset 0 1px 0 rgba(255,255,255,.72),
+    inset 0 -1px 0 rgba(76,103,145,.045) !important;
+}
