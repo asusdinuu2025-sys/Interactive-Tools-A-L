@@ -2,8 +2,10 @@
 :is(html[data-sl-phone], html[data-sl-tablet]) .sl-feed-panel[data-phone-feed="true"] {
   position: fixed !important;
   inset: 0 !important;
+  bottom: 0 !important;
   z-index: 1090 !important;
-  height: auto !important;
+  height: 100% !important;
+  height: 100dvh !important;
   width: 100% !important;
   max-height: none !important;
   max-width: none !important;
