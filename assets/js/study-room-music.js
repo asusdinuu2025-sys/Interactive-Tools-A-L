@@ -175,6 +175,7 @@
   let playlistCache = {spotify:null,youtube:null};
   let callbackProvider = "";
   let callbackWarning = "";
+  let callbackWarning = "";
 
   function setStatus(provider, message, state) {
     const target = provider === "spotify" ? spotify.status :
@@ -219,32 +220,44 @@
     button.disabled = true;
     setStatus(provider,"Opening the official account authorization page…");
     try {
+      const authProvider = provider === "spotify" ? "spotify" : "google";
+      const linked = await getIdentities();
+      const alreadyLinked = linked.some(identity => identity.provider === authProvider);
+      const current = await client.auth.getSession();
+      const session = current.data?.session;
+      if (!session?.user?.id) throw new Error("Your StudyLab session has expired. Sign in again and retry.");
       const options = {
         redirectTo: safeReturnUrl(provider),
         scopes: provider === "spotify"
           ? "playlist-read-private playlist-read-collaborative"
           : "https://www.googleapis.com/auth/youtube.readonly",
         queryParams: provider === "youtube"
-          ? {access_type:"offline",prompt:"consent select_account"}
+          ? {access_type:"offline",prompt:"consent"}
           : {show_dialog:"true"},
         skipBrowserRedirect: true
       };
-      const result = await client.auth.linkIdentity({
-        provider: provider === "spotify" ? "spotify" : "google",
-        options
-      });
+      let result;
+      if (alreadyLinked) {
+        // Supabase can only link a provider identity once. Reauthorize the
+        // existing identity to request the additional playlist permission.
+        sessionStorage.setItem("studylab-room-music-restore-session",JSON.stringify({
+          userId:session.user.id,
+          access_token:session.access_token,
+          refresh_token:session.refresh_token
+        }));
+        result = await client.auth.signInWithOAuth({provider:authProvider,options});
+      } else {
+        result = await client.auth.linkIdentity({provider:authProvider,options});
+      }
       if (result.error) throw result.error;
       if (!result.data?.url) throw new Error("The provider did not return an authorization URL.");
-      try {
-        sessionStorage.setItem("studylab-room-music-pending-user",account.getUser().id);
-        sessionStorage.setItem("studylab-room-music-pending-provider",provider);
-      } catch (_) {}
+      sessionStorage.setItem("studylab-room-music-pending-user",session.user.id);
+      sessionStorage.setItem("studylab-room-music-pending-provider",provider);
       window.location.assign(result.data.url);
     } catch (error) {
+      try { sessionStorage.removeItem("studylab-room-music-restore-session"); } catch (_) {}
       const message = String(error?.message || "");
-      if (provider === "youtube" && /already.*linked|identity.*exists/i.test(message)) {
-        setStatus(provider,"Your Google sign-in is already linked to StudyLab. The YouTube read-only permission still needs to be granted by the Google account provider.","error");
-      } else if (/provider.*not enabled|unsupported provider/i.test(message)) {
+      if (/provider.*not enabled|unsupported provider/i.test(message)) {
         setStatus(provider,"This provider is not configured in StudyLab Auth yet. The admin needs to enable it before account linking can work.","error");
       } else {
         setStatus(provider,error?.message || "Could not connect this account.","error");
@@ -252,7 +265,6 @@
       button.disabled = false;
     }
   }
-
   async function getIdentities() {
     if (!client?.auth?.getUserIdentities) return [];
     const result = await client.auth.getUserIdentities();
@@ -499,22 +511,38 @@
     if (callbackProvider === "spotify" || callbackProvider === "youtube") {
       try {
         await Promise.resolve(window.StudyLabAccount?.startup).catch(() => false);
-        const sessionResult = await window.StudyLabAccount?.client?.auth?.getSession?.();
-        const session = sessionResult?.data?.session;
-        if (session?.provider_token) storeToken(callbackProvider,session.provider_token);
-        else setStatus(callbackProvider,"The provider returned without an access token. Check its OAuth configuration and try again.","error");
+        const auth = window.StudyLabAccount?.client?.auth;
+        const sessionResult = await auth?.getSession?.();
+        let session = sessionResult?.data?.session;
         const expected = sessionStorage.getItem("studylab-room-music-pending-user");
         if (expected && session?.user?.id && expected !== session.user.id) {
+          try {
+            const previous = JSON.parse(sessionStorage.getItem("studylab-room-music-restore-session") || "null");
+            if (previous?.userId === expected && previous.access_token && previous.refresh_token) {
+              const restored = await auth.setSession({
+                access_token:previous.access_token,
+                refresh_token:previous.refresh_token
+              });
+              if (!restored.error) session = restored.data?.session || session;
+            }
+          } catch (_) {}
           removeToken(callbackProvider);
-          setStatus(callbackProvider,"The selected provider account does not match the signed-in StudyLab account. Sign back into the correct StudyLab profile before connecting music.","error");
+          callbackWarning = "That was a different provider account. Your original StudyLab session has been restored; reconnect using the same account that is already linked.";
+        } else if (session?.provider_token) {
+          storeToken(callbackProvider,session.provider_token);
+        } else {
+          callbackWarning = "The provider returned without an access token. Check its OAuth configuration and try again.";
         }
         sessionStorage.removeItem("studylab-room-music-pending-user");
         sessionStorage.removeItem("studylab-room-music-pending-provider");
+        sessionStorage.removeItem("studylab-room-music-restore-session");
       } catch (_) {}
       url.searchParams.delete("roomMusicConnect");
       history.replaceState(history.state,"",url.pathname+url.search+url.hash);
       openPanel();
       selectTab(callbackProvider);
+      await refreshConnections();
+      if (callbackWarning) setStatus(callbackProvider,callbackWarning,"error");
       await refreshConnections();
       if (callbackWarning) setStatus(callbackProvider,callbackWarning,"error");
     }
