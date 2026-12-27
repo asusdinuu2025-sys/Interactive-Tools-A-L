@@ -118,7 +118,7 @@
   function loadLayoutStyles(layout, initial) {
     const files = [];
     const phone = layout === 'phone' && !standalone;
-    if (phone) files.push('studylab-phone.css?v=36-phone-dock-background-social-hide-v1');
+    if (phone) files.push('studylab-phone.css?v=37-phone-away-chip-no-bottom-rail-v1');
     if (phone) files.push('studylab-phone-performance.css?v=phone-perf-v1');
     if (phone && home) files.push('studylab-phone-learn.css?v=2');
     if (layout === 'tablet') files.push('studylab-tablet.css?v=6');
