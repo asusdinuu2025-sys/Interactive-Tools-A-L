@@ -1040,7 +1040,12 @@ html[data-sl-lite="on"] .sl-plus-studio-options > h3,
 html[data-sl-lite="on"] .sl-plus-studio-options > .sl-plus-tile-grid,
 html[data-sl-lite="on"] .sl-plus-studio-options > .sl-plus-custom-palette,
 html[data-sl-lite="on"] .sl-plus-studio-options .sl-plus-studio-tile,
-html[data-sl-lite="on"] .sl-plus-studio-preview .sl-plus-chat-sample:not([hidden]) {
+html[data-sl-lite="on"] .sl-plus-studio-preview .sl-plus-chat-sample:not([hidden]),
+html[data-sl-performance="lite"] .sl-plus-studio-options > h3,
+html[data-sl-performance="lite"] .sl-plus-studio-options > .sl-plus-tile-grid,
+html[data-sl-performance="lite"] .sl-plus-studio-options > .sl-plus-custom-palette,
+html[data-sl-performance="lite"] .sl-plus-studio-options .sl-plus-studio-tile,
+html[data-sl-performance="lite"] .sl-plus-studio-preview .sl-plus-chat-sample:not([hidden]) {
   animation: none !important;
   transition: none !important;
 }
