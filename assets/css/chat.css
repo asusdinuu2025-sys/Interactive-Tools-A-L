@@ -2208,10 +2208,15 @@ html[data-theme=light] .sl-guardian-notice{background:#edf5fc;color:#19334d;bord
     transform: none !important;
   }
 }
-html[data-sl-lite="on"] .study-chat-list { scroll-behavior: auto; }
+html[data-sl-lite="on"] .study-chat-list,
+html[data-sl-performance="lite"] .study-chat-list { scroll-behavior: auto; }
 html[data-sl-lite="on"] .study-chat-panel,
 html[data-sl-lite="on"] .study-chat-panel.is-visible,
 html[data-sl-lite="on"] .study-chat-compose .study-chat-context,
-html[data-sl-lite="on"] .study-chat-compose .study-chat-attachment-preview {
+html[data-sl-lite="on"] .study-chat-compose .study-chat-attachment-preview,
+html[data-sl-performance="lite"] .study-chat-panel,
+html[data-sl-performance="lite"] .study-chat-panel.is-visible,
+html[data-sl-performance="lite"] .study-chat-compose .study-chat-context,
+html[data-sl-performance="lite"] .study-chat-compose .study-chat-attachment-preview {
   transition: none !important;
 }
