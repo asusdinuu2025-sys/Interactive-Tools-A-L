@@ -947,6 +947,7 @@
         if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
         localObjectUrl = "";
         activeLocalTrackId = "";
+        updateProgress();
         const next = localTracks[0];
         if (next) await playLocalTrack(next.id, false);
       }
@@ -1030,6 +1031,7 @@
       activeLocalTrackId = "";
       shuffleBag = [];
       playbackHistory = [];
+      updateProgress();
       renderLocalTracks();
       await refreshLocalStorageInfo();
       setStatus(localStatus, "Your local music library was cleared from this device.", "success");
