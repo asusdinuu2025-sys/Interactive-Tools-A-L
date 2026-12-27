@@ -232,7 +232,7 @@ function submitLink(w, provider, url) {
     /full/i);
 
   w.document.querySelector('[data-music-tab="local"]').click();
-  assert.ok(w.document.getElementById("slRoomMusicFile"), "local file picker is present");
+  assert.ok(w.document.querySelector(".sl-room-music-file"), "local file picker is present");
   assert.ok(w.document.querySelector(".sl-room-music-audio"), "local audio element remains available behind custom controls");
   assert.equal(w.document.querySelector(".sl-room-music-audio").controls, false, "native audio controls are disabled");
   assert.ok(w.document.querySelector(".sl-room-music-add"), "styled upload button replaces the browser file picker");
