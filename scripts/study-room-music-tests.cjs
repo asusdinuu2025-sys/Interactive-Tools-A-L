@@ -171,11 +171,11 @@ function submitLink(w, provider, url) {
     "saved Spotify playlists expose a compact external link");
   assert.equal(w.document.querySelector(".sl-room-music-open-spotify").textContent, "Open Spotify",
     "Spotify external action has no arrow glyph");
-  assert.ok(w.document.querySelector(".sl-room-music-last-listened"),
-    "last-listened metadata uses its compact badge style");
   assert.match(w.localStorage.getItem("studylab-music-guest-playlists-v1"), /37i9dQZF1DXcBWIGoYBM5M/);
 
   w.document.querySelector(".sl-room-music-saved-play").click();
+  assert.ok(w.document.querySelector(".sl-room-music-last-listened"),
+    "the selected playlist receives its compact last-listened badge");
   assert.match(w.document.querySelector('[data-music-section="spotify"] iframe').src,
     /open\.spotify\.com\/embed\/playlist\/37i9dQZF1DXcBWIGoYBM5M/);
   assert.match(w.localStorage.getItem("studylab-music-last-playlist-v1"), /Study Focus Mix/);
