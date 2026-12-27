@@ -72,7 +72,12 @@
     }
     session.classList.add("sl-card", "sl-session-column-card");
     attendance.classList.add("sl-card", "sl-attendance-column-card");
-
+    const liveGrid = attendance.querySelector("#peopleGrid");
+    if (liveGrid && !liveGrid.parentElement?.classList.contains("sl-live-cards-scroll")) {
+      const scroller = make("div", "sl-live-cards-scroll");
+      liveGrid.before(scroller);
+      scroller.append(liveGrid);
+    }
     const grid = make("div", "sl-timer-bento");
     const right = make("div", "sl-timer-right-stack");
     const summary = analytics?.querySelector(":scope > .sl-summary");
@@ -87,7 +92,7 @@
     } else {
       quick.hidden = true;
     }
-    right.append(attendance, quick);
+    right.append(attendance);
     grid.append(session, right);
     timer.append(grid);
 
@@ -128,69 +133,106 @@
       }
       syncRing();
     }
+    return { quick, right };
   }
 
-  function setupTracker(panel) {
+  function setupTracker(panel, quick, workspaceTarget) {
     if (!panel || panel.dataset.slPrototypeTracker === "ready") return;
-    const head = panel.querySelector(":scope > .room-panel-head");
-    const summary = panel.querySelector(":scope > .sl-summary");
-    const taskCard = panel.querySelector("#slTaskForm")?.closest(".sl-card");
-    const taskSummaryCard = panel.querySelector("#slTaskBars")?.closest(".sl-card");
-    const sessionCard = panel.querySelector("#slSessionHistory")?.closest(".sl-card");
-    const plusReport = panel.querySelector(":scope > .sl-plus-study-report");
-
-    const overview = make("section", "sl-tracker-pane");
-    overview.dataset.trackerPane = "overview";
-    overview.hidden = true;
-    const tasks = make("section", "sl-tracker-pane");
-    tasks.dataset.trackerPane = "tasks";
-    tasks.hidden = false;
-    const sessions = make("section", "sl-tracker-pane");
-    sessions.dataset.trackerPane = "sessions";
-    sessions.hidden = true;
-
-    const tabbar = make("div", "sl-workspace-tabs");
-    tabbar.setAttribute("role", "tablist");
-    tabbar.setAttribute("aria-label", "Study Tracker workspace");
-    const tabs = [
-      ["overview", "Overview"],
-      ["tasks", "Tasks"],
-      ["sessions", "Recent sessions"]
-    ];
-    for (const [key, label] of tabs) {
-      const button = make("button", "sl-workspace-tab", label);
-      button.type = "button";
-      button.dataset.trackerTab = key;
-      button.setAttribute("role", "tab");
-      button.setAttribute("aria-selected", String(key === "tasks"));
-      button.addEventListener("click", () => {
-        for (const pane of [overview, tasks, sessions]) pane.hidden = pane.dataset.trackerPane !== key;
-        for (const item of tabbar.querySelectorAll("button")) {
-          const active = item.dataset.trackerTab === key;
-          item.classList.toggle("active", active);
-          item.setAttribute("aria-selected", String(active));
-        }
+    const head=panel.querySelector(":scope > .room-panel-head");
+    const periods=panel.querySelector(":scope > .sl-tabs");
+    const taskCard=panel.querySelector("#slTaskForm")?.closest(".sl-card");
+    const taskSummary=panel.querySelector("#slTaskBars")?.closest(".sl-card");
+    const sessionCard=panel.querySelector("#slSessionHistory")?.closest(".sl-card");
+    const plusReport=panel.querySelector(":scope > .sl-plus-study-report");
+    const overview=make("section","sl-tracker-pane"); overview.dataset.trackerPane="overview";
+    const sessions=make("section","sl-tracker-pane"); sessions.dataset.trackerPane="sessions"; sessions.hidden=true;
+    const tabs=make("div","sl-workspace-tabs"); tabs.setAttribute("role","tablist");
+    for(const [key,label] of [["overview","Overview"],["sessions","Recent sessions"]]){
+      const b=make("button","sl-workspace-tab",label); b.type="button"; b.dataset.trackerTab=key;
+      b.setAttribute("role","tab"); b.setAttribute("aria-selected",String(key==="overview"));
+      b.classList.toggle("active",key==="overview");
+      b.addEventListener("click",()=>{
+        overview.hidden=key!=="overview"; sessions.hidden=key!=="sessions";
+        tabs.querySelectorAll("button").forEach(x=>{
+          const active=x.dataset.trackerTab===key; x.classList.toggle("active",active);
+          x.setAttribute("aria-selected",String(active));
+        });
       });
-      if (key === "tasks") button.classList.add("active");
-      tabbar.append(button);
+      tabs.append(b);
     }
-
-    const originalChildren = [...panel.children];
-    for (const child of originalChildren) {
-      if (child === head || child === summary) continue;
-      if (child === taskCard || child === taskSummaryCard) tasks.append(child);
-      else if (child === sessionCard || child === plusReport) sessions.append(child);
-      else overview.append(child);
+    for(const child of [...panel.children]){
+      if([head,periods,taskCard,taskSummary].includes(child)) continue;
+      if(child===sessionCard||child===plusReport) sessions.append(child); else overview.append(child);
     }
-
-    if (head) {
-      const title = head.querySelector("h2");
-      if (title) title.textContent = "Study Tracker";
+    // Existing task form/list are moved intact, preserving account sync and XP handlers.
+    if(workspaceTarget&&!workspaceTarget.querySelector(".sl-workspace-panel")){
+      const workspace=make("section","sl-panel sl-workspace-panel");
+      const workspaceHead=make("div","sl-workspace-header"), intro=make("div","sl-workspace-intro");
+      const title=make("h2","","My Study Workspace"); title.id="slWorkspaceTitle";
+      intro.append(title,make("p","","Tasks, study resources, recent activity and private notes."));
+      const count=$("slTaskCount"); if(count) count.classList.add("sl-workspace-task-count");
+      workspaceHead.append(intro); if(count) workspaceHead.append(count);
+      const tabbar=make("div","sl-task-workspace-tabs"); tabbar.setAttribute("role","tablist");
+      const paneWrap=make("div","sl-task-workspace-panes"), panes={}, buttons={};
+      for(const [key,label] of [["tasks","Tasks"],["library","Library"],["recent","Recent"],["notes","Notes"]]){
+        const pane=make("section","sl-task-workspace-pane"); pane.dataset.workspacePane=key;
+        pane.hidden=key!=="tasks"; panes[key]=pane; paneWrap.append(pane);
+        const b=make("button","sl-task-workspace-tab",label); b.type="button"; b.dataset.workspaceTab=key;
+        b.setAttribute("role","tab"); b.setAttribute("aria-selected",String(key==="tasks")); b.classList.toggle("active",key==="tasks");
+        b.addEventListener("click",()=>{
+          Object.entries(panes).forEach(([name,target])=>target.hidden=name!==key);
+          Object.entries(buttons).forEach(([name,control])=>{
+            const active=name===key; control.classList.toggle("active",active); control.setAttribute("aria-selected",String(active));
+          });
+        });
+        buttons[key]=b; tabbar.append(b);
+      }
+      if(taskCard){
+        taskCard.classList.remove("sl-wide");
+        const h=taskCard.querySelector(".sl-head h3"); if(h) h.textContent="Tasks";
+        panes.tasks.append(taskCard);
+      } else panes.tasks.append(make("p","sl-empty","Your StudyLab task list is loading."));
+      if(taskSummary){
+        taskSummary.classList.remove("sl-wide");
+        const h=taskSummary.querySelector(".sl-head h3"); if(h) h.textContent="Recent task activity";
+        panes.recent.append(taskSummary);
+      } else panes.recent.append(make("p","sl-empty","Recent task activity will appear here."));
+      const libraryIntro=make("div","sl-workspace-pane-intro");
+      libraryIntro.append(make("h3","","Quick task templates"),make("p","","Choose a subject to place a ready-to-edit task in your Tasks tab."));
+      const templates=make("div","sl-workspace-template-grid");
+      const subject=$("studySubject"), taskSubject=taskCard?.querySelector(".slws-task-meta select"), taskInput=$("slTaskInput");
+      const subjectOptions=[...(subject?.options||[])].filter(o=>o.value&&!o.disabled&&!o.dataset.legacySubject&&o.value!=="Other");
+      subjectOptions.forEach(option=>{
+        const b=make("button","sl-workspace-template"); b.type="button";
+        b.append(make("strong","","Revise key concepts"),make("span","",option.textContent.trim()));
+        b.addEventListener("click",()=>{
+          if(taskInput) taskInput.value="Revise key concepts";
+          if(taskSubject) taskSubject.value=option.value;
+          buttons.tasks.click(); taskInput?.focus();
+        });
+        templates.append(b);
+      });
+      if(!subjectOptions.length) templates.append(make("p","sl-empty","Subject templates will appear when your subjects finish loading."));
+      panes.library.append(libraryIntro,templates);
+      const notesIntro=make("div","sl-workspace-pane-intro");
+      notesIntro.append(make("h3","","Private study notes"),make("p","","Saved on this device only. These notes are not synced to your account."));
+      const notes=make("textarea","sl-workspace-notes"); notes.setAttribute("aria-label","Private Study Room notes");
+      notes.placeholder="Write a reminder, formula to revisit, or next study step…"; notes.rows=6;
+      const status=make("p","sl-workspace-note-status","Saved locally on this device.");
+      let owner="guest"; try{owner=window.StudyLabAccount?.getUser?.()?.id||"guest";}catch(_){}
+      const noteKey="studylab-room-workspace-notes-v1:"+String(owner);
+      try{notes.value=localStorage.getItem(noteKey)||"";}catch(_){}
+      notes.addEventListener("input",()=>{
+        try{localStorage.setItem(noteKey,notes.value);status.textContent="Saved locally on this device.";}
+        catch(_){status.textContent="Browser storage is unavailable; these notes could not be saved.";}
+      });
+      panes.notes.append(notesIntro,notes,status);
+      workspace.append(workspaceHead,tabbar,paneWrap); workspaceTarget.append(workspace);
     }
-    panel.replaceChildren(...(head ? [head] : []), tabbar, overview, tasks, sessions);
-    panel.dataset.slPrototypeTracker = "ready";
+    const h=head?.querySelector("h2"); if(h) h.textContent="My Study Analytics";
+    panel.replaceChildren(...[head,periods,quick,tabs,overview,sessions].filter(Boolean));
+    panel.dataset.slPrototypeTracker="ready";
   }
-
   function setupProgress(panel) {
     if (!panel || panel.dataset.slPrototypeCollections === "ready") return;
     const details = [...panel.querySelectorAll(":scope > details.sl-room-collection")];
@@ -285,41 +327,31 @@
     if (!roomPage || !roomTop || !roomLayout || !nav || !content ||
         !timer || !analytics || !leaderboard || !preparation || !progress || !stats) return false;
 
-    const shell = make("div", "sl-prototype-shell");
-    const topbar = make("header", "sl-prototype-topbar");
-    const topbarActions = make("div", "sl-prototype-actions");
-    const metricStrip = make("section", "sl-prototype-metrics");
-    metricStrip.setAttribute("aria-label", "Live Study Room metrics");
-    const leaveButton = leave || make("a", "room-back", "Leave");
-    if (brand) {
+    const shell=make("div","sl-prototype-shell");
+    const topbar=make("header","sl-prototype-topbar");
+    const left=make("div","sl-prototype-left"), actions=make("div","sl-prototype-actions");
+    const metricStrip=make("section","sl-prototype-metrics"); metricStrip.setAttribute("aria-label","Live Study Room metrics");
+    const leaveButton=leave||make("a","room-back","Leave"), liveStatus=controls?.querySelector("#roomLiveLabel");
+    if(leaveButton){leaveButton.classList.add("sl-prototype-leave");leaveButton.textContent="Leave";leaveButton.setAttribute("aria-label","Leave Study Room and return to StudyLab Home");left.append(leaveButton);}
+    if(brand){
       brand.classList.add("sl-prototype-brand");
-      topbar.append(brand);
+      const mark=make("span","sl-prototype-brand-mark","SL");mark.setAttribute("aria-hidden","true");
+      const copy=make("span","sl-prototype-brand-copy"), title=make("h1","sl-prototype-brand-title","Live Study Room"), subtitle=make("span","sl-prototype-brand-subtitle");
+      if(liveStatus){liveStatus.classList.add("sl-prototype-live-label");liveStatus.textContent="Shared session";subtitle.append(liveStatus);}
+      else subtitle.append(make("span","","Shared session"));
+      copy.append(title,subtitle);brand.replaceChildren(mark,copy);left.append(brand);
     }
-    if (controls) {
-      controls.classList.add("sl-prototype-controls");
-      topbarActions.append(controls);
-    }
-    if (music) {
-      music.classList.add("sl-prototype-music");
-      topbarActions.append(music);
-    }
-    if (leaveButton) {
-      leaveButton.classList.add("sl-prototype-leave");
-      topbarActions.append(leaveButton);
-    }
-    topbar.append(topbarActions);
-
-    const metricLabels = ["Studying now", "This week", "Room status", "Weekly rank"];
-    [...stats.querySelectorAll(":scope > .room-stat")].forEach((item, index) => {
-      item.classList.add("sl-metric-card");
-      const label = item.querySelector("span");
-      if (label && metricLabels[index]) label.textContent = metricLabels[index];
+    topbar.append(left);
+    if(controls){controls.classList.add("sl-prototype-controls");actions.append(controls);}
+    if(music){music.classList.add("sl-prototype-music");music.textContent="Music";music.setAttribute("aria-label","Open StudyLab Music player");actions.append(music);}
+    const metricLabels=["Studying now","This week","Room status","Weekly rank"];
+    [...stats.querySelectorAll(":scope > .room-stat")].forEach((item,index)=>{
+      item.classList.add("sl-metric-card");const label=item.querySelector("span");if(label&&metricLabels[index])label.textContent=metricLabels[index];
     });
-    stats.classList.add("sl-metric-grid");
-    metricStrip.append(stats);
+    stats.classList.add("sl-metric-grid");metricStrip.append(stats);topbar.append(metricStrip,actions);
 
     addDoodles(roomPage);
-    setupTimer(timer, analytics);
+    const timerParts=setupTimer(timer, analytics);
 
     nav.classList.add("sl-rail");
     nav.setAttribute("role", "tablist");
@@ -361,7 +393,7 @@
     leaderboard.classList.add("sl-panel");
     preparation.classList.add("sl-panel");
     progress.classList.add("sl-panel");
-    setupTracker(analytics);
+    setupTracker(analytics, timerParts?.quick, timerParts?.right);
     setupProgress(progress);
 
     const navLinks = [...nav.querySelectorAll("[data-room-nav]")];
@@ -442,7 +474,7 @@
     roomTop.remove();
     hero?.remove();
     siteHeader?.remove();
-    shell.append(topbar, metricStrip, roomLayout);
+    shell.append(topbar, roomLayout);
     roomPage.prepend(shell);
     body.dataset.slPrototypeLayout = "on";
     body.dataset.slPrototypeDevice = compactDevice ? "compact" : "desktop";
