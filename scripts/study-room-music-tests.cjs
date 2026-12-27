@@ -36,7 +36,7 @@ assert.match(migration, /auth\.uid\(\)/i);
 assert.match(migration, /is_anonymous/i);
 assert.match(migration, /advisory_xact_lock/i);
 assert.match(migration, /at most 10/i);
-assert.match(urlCheckMigration, /open\\[\\]spotify\\[\\]com/);
+assert.ok(urlCheckMigration.includes("open[.]spotify[.]com"));
 assert.match(urlCheckMigration, /drop constraint if exists studylab_spotify_playlists_spotify_url_check/i);
 assert.equal(existsSync("supabase/migrations/20261227110000_studylab_study_music.sql"), false,
   "the obsolete uploader migration must remain absent");
