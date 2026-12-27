@@ -407,15 +407,6 @@
       if (taskStudy) showView("timer");
     }, true);
 
-    navLinks.forEach(link => {
-      link.addEventListener("click", event => {
-        const key = navView[link.dataset.roomNav];
-        if (!key) return;
-        event.preventDefault();
-        showView(key);
-      });
-    });
-
     const rankList = $("leaderboardList");
     if (rankList) {
       rankObserver = new MutationObserver(() => refreshRankMeters(rankList));
@@ -458,9 +449,6 @@
   else waitForModules();
 
   window.StudyLabPrototypeLayout = Object.freeze({
-    showView: key => {
-      const link = d.querySelector('[data-room-nav="' + key + '"]');
-      link?.click();
-    }
+    showView: key => d.dispatchEvent(new CustomEvent("studylab:room-view-request", { detail: { view: key } }))
   });
 })();
