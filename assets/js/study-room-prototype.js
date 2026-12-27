@@ -1,6 +1,6 @@
 /* StudyLab Live Study Room — prototype shell adapter.
    Reorganizes the existing production modules into the supplied five-view design.
-   This adapter is desktop-only. It does not create demo study data or replace module logic. */
+   Responsive shell only; existing production modules remain the source of all data and behaviour. */
 (() => {
   "use strict";
 
