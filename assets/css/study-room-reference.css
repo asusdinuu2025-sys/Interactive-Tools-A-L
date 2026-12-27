@@ -569,3 +569,38 @@ body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on
     animation-duration:.01ms!important; animation-iteration-count:1!important; scroll-behavior:auto!important; transition-duration:.01ms!important;
   }
 }
+
+
+/* Reference-style floating tools; the connected production widgets remain intact. */
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .sl-chat-panel,
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .sl-mini-timer,
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] #miniTimerWidget,
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] #musicModal {
+  color:var(--ref-text)!important;
+  background:var(--ref-panel-strong)!important;
+  border:1px solid var(--ref-border-strong)!important;
+  border-radius:16px!important;
+  box-shadow:var(--ref-shadow)!important;
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .sl-chat-panel :is(input,textarea,button),
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] #musicModal :is(input,select,button) {
+  font-family:inherit;
+}
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .sl-prototype-music,
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .sl-prototype-leave,
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .room-appearance-trigger,
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .room-doodles-toggle {
+  transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .room-appearance-menu {
+  border:1px solid var(--ref-border-strong)!important;
+  border-radius:14px!important;
+  background:var(--ref-panel-strong)!important;
+  color:var(--ref-text)!important;
+  box-shadow:var(--ref-shadow)!important;
+}
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .sl-reference-home {
+  opacity:.92;
+}
