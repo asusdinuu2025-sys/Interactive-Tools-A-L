@@ -169,6 +169,8 @@ function submitLink(w, provider, url) {
     "saved Spotify playlists use an icon-only remove action");
   assert.ok(w.document.querySelector(".sl-room-music-card-actions .sl-room-music-open-spotify"),
     "saved Spotify playlists expose a compact external link");
+  assert.equal(w.document.querySelector(".sl-room-music-open-spotify").textContent, "Open Spotify",
+    "Spotify external action has no arrow glyph");
   assert.ok(w.document.querySelector(".sl-room-music-last-listened"),
     "last-listened metadata uses its compact badge style");
   assert.match(w.localStorage.getItem("studylab-music-guest-playlists-v1"), /37i9dQZF1DXcBWIGoYBM5M/);
@@ -193,6 +195,8 @@ function submitLink(w, provider, url) {
   assert.equal(w.localStorage.getItem("studylab-youtube-guest-playlists-v1"), null,
     "video links with recommendation lists are not saved as playlists");
 
+  assert.equal(w.document.querySelector('[data-music-section="youtube"] .sl-room-music-open-spotify').textContent, "Open YouTube",
+    "YouTube external action has no arrow glyph");
   const youtubePlaylistUrl = "https://www.youtube.com/playlist?list=PL1234567890123456789";
   submitLink(w, "youtube", youtubePlaylistUrl);
   const youtubePlaylistFrame = w.document.querySelector('[data-music-section="youtube"] iframe');
@@ -241,6 +245,10 @@ function submitLink(w, provider, url) {
   assert.ok(w.document.querySelector(".sl-room-music-now-title"), "now-playing title is rendered");
   assert.ok(w.document.querySelector(".sl-room-music-play-button"), "custom play/pause control is rendered");
   assert.ok(w.document.querySelector(".sl-room-music-library-toggle"), "local library drawer toggle is rendered");
+  assert.match(w.document.querySelector(".sl-room-music-library-toggle").textContent, /^View list/);
+  assert.match(w.document.querySelector(".sl-room-music-clear-local").textContent, /Clear whole list/);
+  assert.equal(w.document.querySelector(".sl-room-music-local-toolbar").children.length, 3,
+    "local audio actions stay together in a three-button toolbar");
   assert.equal(w.document.querySelector(".sl-room-music-local-drawer").hidden, true,
     "local library drawer starts collapsed");
   assert.ok(w.document.querySelector(".sl-room-music-duplicate-toast").hidden,
