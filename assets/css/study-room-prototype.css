@@ -1661,3 +1661,88 @@ body.study-room-page[data-sl-prototype-layout="on"] .sl-quick-analytics .sl-quic
 body.study-room-page[data-sl-prototype-layout="on"] .sl-room-music-panel{left:88px!important;right:auto!important;bottom:66px!important}
 @media(max-width:900px){body.study-room-page[data-sl-prototype-layout="on"] .sl-room-music-panel{left:12px!important;bottom:calc(82px + env(safe-area-inset-bottom,0px))!important;max-width:calc(100vw - 24px)!important}}
 @media(max-width:560px){body.study-room-page[data-sl-prototype-layout="on"] .sl-workspace-panel .slws-task-meta{grid-template-columns:1fr 1fr}body.study-room-page[data-sl-prototype-layout="on"] .sl-workspace-panel .slws-task-meta label:first-child{grid-column:1/-1}body.study-room-page[data-sl-prototype-layout="on"] .sl-workspace-template-grid{grid-template-columns:1fr 1fr}body.study-room-page[data-sl-prototype-layout="on"] .sl-workspace-panel .sl-task{flex-wrap:wrap}}
+
+/* Reference alignment pass for the compact desktop composition. */
+@media (min-width: 901px) {
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-shell {
+    width: min(1320px, 100%);
+    padding: 12px 16px 52px 96px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-topbar {
+    top: 12px;
+    min-height: 56px;
+    padding: 7px 10px 7px 12px;
+    border-radius: 15px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-metrics {
+    flex-basis: 440px;
+    max-width: 520px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-timer-bento {
+    grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr);
+    gap: 16px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-session-column-card {
+    min-height: 640px;
+    padding: 16px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-timer-right-stack {
+    gap: 16px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-attendance-column-card,
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-workspace-panel {
+    border-radius: 15px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-attendance-column-card {
+    padding: 16px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-live-cards-scroll {
+    max-height: 256px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-workspace-panel {
+    gap: 10px;
+    padding: 14px;
+  }
+}
+
+@media (max-width: 900px) {
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-shell {
+    width: 100% !important;
+    max-width: none;
+    min-width: 0;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-topbar,
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-metrics,
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-actions,
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-room-content,
+  body.study-room-page[data-sl-prototype-layout="on"] #timerSection,
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-timer-bento,
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-session-column-card,
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-timer-right-stack,
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-attendance-column-card,
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-workspace-panel {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-timer-bento,
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-timer-right-stack {
+    grid-column: 1 / -1;
+  }
+}
