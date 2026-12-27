@@ -773,6 +773,7 @@
   const duplicateToast = make("div", "sl-room-music-duplicate-toast");
   duplicateToast.setAttribute("role", "status");
   duplicateToast.setAttribute("aria-live", "polite");
+  duplicateToast.hidden = true;
   const duplicateToastText = make("span", "", "");
   const duplicateToastClose = button("×", "sl-room-music-toast-close");
   duplicateToastClose.setAttribute("aria-label", "Dismiss duplicate file message");
@@ -1023,7 +1024,7 @@
           setStatus(localStatus, "Skipped " + file.name + ": each file must be 100 MB or smaller.", "error");
           continue;
         }
-        const normalizeFilename = value => String(value || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\\s+/g, " ");
+        const normalizeFilename = value => String(value || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
         const normalizedName = normalizeFilename(file.name);
         const duplicate = localTracks.some(track =>
           normalizeFilename(track.name) === normalizedName ||
