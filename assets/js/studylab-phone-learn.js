@@ -34,7 +34,6 @@
     ai: 'm12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z',
     folder: 'M3 7h7l2 2h9v11H3z',
     tools: 'M5 6h14M5 12h14M5 18h14M9 4v4m6 2v4m-6 2v4',
-    music: 'M9 18V5l12-2v13M6 18a3 3 0 1 0 6 0 3 3 0 0 0-6 0Zm12-2a3 3 0 1 0 6 0 3 3 0 0 0-6 0',
     search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 5 5',
     next: 'm9 6 6 6-6 6'
   };
@@ -263,7 +262,7 @@
         library.append(entry);
       }
       for (const [title, href, icon] of [
-        ['Other A/L Resources', '#other-al-resources', 'folder'], ['Study Tools', 'study-tools.html', 'tools'], ['Study Music', 'study-music.html', 'music'],
+        ['Other A/L Resources', '#other-al-resources', 'folder'], ['Study Tools', 'study-tools.html', 'tools'],
         ['AI Tutor', '#study-ai', 'ai']
       ]) {
         const entry = row({title, href, icon});
