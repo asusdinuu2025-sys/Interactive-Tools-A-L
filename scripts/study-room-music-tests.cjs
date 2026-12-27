@@ -45,7 +45,7 @@ assert.match(script, /navigator\.storage\?\.estimate/);
 assert.match(css, /\.sl-room-music-local-row/);
 assert.match(css, /scrollbar-width:\s*none/);
 assert.match(css, /::-webkit-scrollbar\s*\{\s*display:\s*none/);
-assert.match(css, /sl-room-music-panel\\s*\\{[^}]*overflow-y:\\s*auto/s);
+assert.match(css, /sl-room-music-panel\s*\{[^}]*overflow-y:\s*auto/s);
 assert.match(workflow, /scripts\/study-room-music-tests\.cjs/);
 assert.match(migration, /enable row level security/i);
 assert.match(migration, /auth\.uid\(\)/i);
