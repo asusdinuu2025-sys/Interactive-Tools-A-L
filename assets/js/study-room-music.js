@@ -75,6 +75,8 @@
     form.dataset.musicForm = provider;
     const addressLabel = make("label", "sl-room-music-address-label", "PASTE A PUBLIC LINK");
     const address = make("input", "sl-room-music-address");
+    address.id = "slRoomMusicAddress-" + provider;
+    addressLabel.htmlFor = address.id;
     address.type = "url";
     address.name = "musicUrl";
     address.required = true;
@@ -110,11 +112,11 @@
       frame.className = "sl-room-music-embed-frame";
       frame.src = result.embedUrl;
       frame.title = result.title;
+      frame.style.height = result.height + "px";
       frame.loading = "eager";
       frame.referrerPolicy = "strict-origin-when-cross-origin";
       frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share";
       frame.setAttribute("allowfullscreen", "");
-      frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox");
 
       const playerHead = make("div", "sl-room-music-player-head");
       playerHead.append(make("strong", "", result.title));
