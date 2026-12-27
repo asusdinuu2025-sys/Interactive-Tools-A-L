@@ -1718,3 +1718,42 @@ body.study-room-page[data-sl-prototype-layout="on"] .sl-room-music-panel{left:88
     padding: 14px;
   }
 }
+
+@media (min-width: 761px) and (max-width: 1400px) {
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-topbar {
+    gap: 8px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-left {
+    flex: 0 1 210px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-metrics {
+    flex-basis: 280px;
+    min-width: 220px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-actions,
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-controls {
+    flex-shrink: 1;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-controls {
+    flex-wrap: nowrap;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] .room-appearance-trigger {
+    width: 132px;
+    min-width: 132px;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] [data-performance-toggle] .theme-toggle-label {
+    display: none;
+  }
+
+  body.study-room-page[data-sl-prototype-layout="on"] [data-performance-toggle] {
+    min-width: 34px;
+    width: 34px;
+    padding-inline: 7px;
+  }
+}
