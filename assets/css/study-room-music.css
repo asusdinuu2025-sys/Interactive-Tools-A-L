@@ -685,3 +685,13 @@ html[data-theme] .sl-room-music-panel {
 .sl-room-music-panel .sl-room-music-icon-button { color:var(--music-muted); }
 .sl-room-music-panel .sl-room-music-icon-button:hover { color:var(--music-text); background:var(--music-chip); border-color:var(--music-border); }
 .sl-room-music-panel .sl-room-music-saved-row { background:var(--music-chip); }
+
+/* Keep overflow usable while suppressing native scrollbar chrome. */
+.sl-room-music-panel {
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+}
+.sl-room-music-panel::-webkit-scrollbar { display:none; width:0; height:0; }
