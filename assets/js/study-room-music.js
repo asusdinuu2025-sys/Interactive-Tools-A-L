@@ -174,6 +174,7 @@
   let localObjectUrl = "";
   let playlistCache = {spotify:null,youtube:null};
   let callbackProvider = "";
+  let callbackWarning = "";
 
   function setStatus(provider, message, state) {
     const target = provider === "spotify" ? spotify.status :
@@ -199,7 +200,6 @@
   trigger.setAttribute("aria-controls",panel.id);
   trigger.setAttribute("aria-expanded","false");
   trigger.addEventListener("click",() => panel.hidden ? openPanel() : closePanel());
-  close.addEventListener("click",closePanel);
   document.addEventListener("keydown",event => {
     if (event.key === "Escape" && !panel.hidden) closePanel();
   });
@@ -515,13 +515,12 @@
       history.replaceState(history.state,"",url.pathname+url.search+url.hash);
       openPanel();
       selectTab(callbackProvider);
+      await refreshConnections();
+      if (callbackWarning) setStatus(callbackProvider,callbackWarning,"error");
     }
     account = window.StudyLabAccount;
     client = account?.client || client;
-    if (!panel.hidden) await refreshConnections();
   }
-
-  spotify.connect.addEventListener("click",() => {});
   spotify.refresh.addEventListener("click",() => loadPlaylists("spotify"));
   youtube.refresh.addEventListener("click",() => loadPlaylists("youtube"));
   window.addEventListener("studylab:account-ready",() => { if (!panel.hidden) void refreshConnections(); });

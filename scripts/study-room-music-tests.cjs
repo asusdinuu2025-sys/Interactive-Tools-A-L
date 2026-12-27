@@ -48,11 +48,13 @@ async function createDom({spotifyToken="",youtubeToken="",identities=[]}={}) {
   if(youtubeToken)w.sessionStorage.setItem("studylab-room-music-token-v1:youtube",JSON.stringify({token:youtubeToken,expiresAt:Date.now()+300000}));
   let linked = identities;
   const calls=[];
+  const oauthCalls=[];
   const client={
     auth:{
       async getUserIdentities(){return {data:{identities:linked},error:null};},
-      async getSession(){return {data:{session:{provider_token:null,user:{id:"student"}}},error:null};},
-      async linkIdentity(args){calls.push(args);return {data:null,error:{message:"provider not enabled in isolated test"}};}
+      async getSession(){return {data:{session:{provider_token:null,user:{id:"student"},access_token:"study-session-access",refresh_token:"study-session-refresh"}},error:null};},
+      async linkIdentity(args){calls.push(args);return {data:null,error:{message:"provider not enabled in isolated test"}};},
+      async signInWithOAuth(args){oauthCalls.push(args);return {data:null,error:{message:"provider reauthorization mocked in isolated test"}};}
     },
     from(table){
       assert.equal(table,"studylab_music_tracks");
@@ -68,7 +70,7 @@ async function createDom({spotifyToken="",youtubeToken="",identities=[]}={}) {
   };
   w.eval(script);
   await new Promise(resolve=>setTimeout(resolve,0));
-  return {dom,w,calls};
+  return {dom,w,calls,oauthCalls};
 }
 
 (async()=>{
@@ -115,7 +117,21 @@ async function createDom({spotifyToken="",youtubeToken="",identities=[]}={}) {
   assert.match(pending.calls[1].options.scopes,/youtube\.readonly/);
   pending.dom.window.close();
 
-  console.log("PASS: Live Study Room music opens as a floating panel, linked Spotify and YouTube playlists load and embed in-room, and both account-link flows request the expected read scopes.");
+  const reauth=await createDom({identities:[{provider:"spotify"},{provider:"google"}]});
+  reauth.w.document.getElementById("slRoomMusicTrigger").click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  reauth.w.document.querySelector('[data-music-section="spotify"] .sl-room-music-connect').click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(reauth.oauthCalls[0].provider,"spotify","an existing Spotify identity must reauthorize rather than attempt duplicate identity linking");
+  assert.match(reauth.oauthCalls[0].options.scopes,/playlist-read-private/);
+  reauth.w.document.querySelector('[data-music-section="youtube"] .sl-room-music-connect').click();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  assert.equal(reauth.oauthCalls[1].provider,"google","an existing Google identity must reauthorize for YouTube rather than duplicate identity linking");
+  assert.match(reauth.oauthCalls[1].options.scopes,/youtube\.readonly/);
+  assert.equal(reauth.w.sessionStorage.getItem("studylab-room-music-restore-session"),null,"temporary original session is cleared after failed reauthorization");
+  reauth.dom.window.close();
+
+  console.log("PASS: Live Study Room music opens as a floating panel, linked Spotify and YouTube playlists load and embed in-room, and both first-link and reauthorization flows request the required read scopes.");
 })().catch(error=>{
   console.error(error);
   process.exitCode=1;
