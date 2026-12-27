@@ -16,7 +16,7 @@ const urlCheckMigration = read("supabase/migrations/20261227140000_fix_studylab_
 const youtubeMigration = read("supabase/migrations/20261227150000_studylab_youtube_playlist_library.sql");
 
 assert.match(room, /id="slRoomMusicTrigger"/);
-assert.match(room, /assets\/js\/study-room-music\.js\?v=20261227-indexeddb-local-library-v1/);
+assert.match(room, /assets\/js\/study-room-music\\.js\\?v=20261227-custom-local-player-v1/);
 assert.match(room, /assets\/css\/study-room-music\.css/);
 assert.doesNotMatch(index, /study-music\.html|study-music-home-card/);
 assert.doesNotMatch(phone, /study-music\.html/);
@@ -220,7 +220,14 @@ function submitLink(w, provider, url) {
 
   w.document.querySelector('[data-music-tab="local"]').click();
   assert.ok(w.document.getElementById("slRoomMusicFile"), "local file picker is present");
-  assert.ok(w.document.querySelector(".sl-room-music-audio[controls]"), "local audio uses native controls");
+  assert.ok(w.document.querySelector(".sl-room-music-audio"), "local audio element remains available behind custom controls");
+  assert.equal(w.document.querySelector(".sl-room-music-audio").controls, false, "native audio controls are disabled");
+  assert.ok(w.document.querySelector(".sl-room-music-add"), "styled upload button replaces the browser file picker");
+  assert.equal(w.document.querySelector(".sl-room-music-file").style.display, "none", "native file input is visually hidden");
+  assert.ok(w.document.querySelector(".sl-room-music-progress"), "custom seek bar is rendered");
+  assert.ok(w.document.querySelector(".sl-room-music-shuffle"), "shuffle control is rendered");
+  assert.ok(w.document.querySelector(".sl-room-music-repeat"), "repeat control is rendered");
+  assert.ok(w.document.querySelector(".sl-room-music-play-button"), "custom play/pause control is rendered");
   const fileInput = w.document.getElementById("slRoomMusicFile");
   const localFile = new w.File(["audio-data"], "focus-track.mp3", { type: "audio/mpeg", lastModified: 123 });
   Object.defineProperty(fileInput, "files", { configurable: true, value: [localFile] });
