@@ -11,8 +11,7 @@
   if (!body?.classList.contains("study-room-page")) return;
 
   const layout = String(html.dataset.slLayout || "").toLowerCase();
-  const isPhone = html.hasAttribute("data-sl-phone") || layout === "phone" ||
-    window.matchMedia("(max-width: 760px)").matches;
+  const isPhone = layout === "phone" || window.matchMedia("(max-width: 760px)").matches;
   if (isPhone) return;
 
   let activated = false;
