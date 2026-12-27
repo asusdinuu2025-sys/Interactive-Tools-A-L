@@ -170,7 +170,7 @@ async function paintOwnAppearance(cover,avatar,isCurrent){
  await loadWallpaper(state.cover);
  if(isCurrent())paintAppearance(cover,avatar,state);
 }
-async function savePreference(key,value){const s=await ownAppearance();if(!s.active){await open("Premium customization");return false;}const allowed={pet:pets,timer:timerModes,effect:effects,bubble:bubbles};if(!allowed[key]?.includes(value))return false;await saveAppearance(s.cover,s.frame,{[key]:value});return true;}
+async function savePreference(key,value){const s=await ownAppearance();if(!s.active){await open("Premium customization");return false;}const allowed={pet:pets,timer:timerModes,effect:effects,bubble:bubbles,chatFont:chatFonts};if(!allowed[key]?.includes(value))return false;await saveAppearance(s.cover,s.frame,{[key]:value});return true;}
 function paintFrame(avatar,state){
  avatar.dataset.plusActive=String(state.active);
  avatar.dataset.plusFrame=state.active?state.frame:"default";

@@ -357,7 +357,15 @@ fixedNavStyle.textContent='.room-layout.sl-room-shell{display:block}.sl-room-nav
 document.head.append(fixedNavStyle);
 
 if (!document.documentElement.dataset.slPhone) {
-const navLinks=[...document.querySelectorAll("[data-room-nav]")];navLinks.forEach(link=>link.addEventListener("click",event=>{
+const navLinks=[...document.querySelectorAll("[data-room-nav]")];
+const navView={timer:"timer",tracker:"tracker",ranks:"ranks",preparation:"preparation",streaks:"progress"};
+navLinks.forEach(link=>link.addEventListener("click",event=>{
+  if(document.body.dataset.slPrototypeLayout==="on"){
+    event.preventDefault();
+    const view=navView[link.dataset.roomNav];
+    if(view)document.dispatchEvent(new CustomEvent("studylab:room-view-request",{detail:{view}}));
+    return;
+  }
   const href=link.getAttribute("href")||"";
   if(href.startsWith("#")&&href.length>1){
     const target=document.getElementById(href.slice(1));

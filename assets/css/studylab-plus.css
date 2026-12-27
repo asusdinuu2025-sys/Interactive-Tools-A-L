@@ -996,3 +996,56 @@ html[data-sl-phone][data-theme=light] .sl-plus-phone-page .sl-plus-studio-tabs>b
   }
 }
 html[data-sl-reduce-transparency] .sl-plus-dialog{background:var(--sl-fluid-surface,#18243a)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+/* Plus Chat styling polish: animate the existing bubble/font option reveal and preview.
+   The current Plus Studio controls, values and live preview logic are unchanged. */
+.sl-plus-studio-options > h3,
+.sl-plus-studio-options > .sl-plus-tile-grid,
+.sl-plus-studio-options > .sl-plus-custom-palette {
+  animation: sl-plus-chat-options-in .20s cubic-bezier(.2,.75,.25,1) both;
+}
+.sl-plus-studio-options .sl-plus-studio-tile {
+  transition:
+    transform .16s cubic-bezier(.2,.75,.25,1),
+    border-color .18s ease,
+    background-color .18s ease,
+    box-shadow .18s ease;
+}
+.sl-plus-studio-options .sl-plus-studio-tile:active {
+  transform: scale(.975);
+}
+.sl-plus-studio-preview .sl-plus-chat-sample:not([hidden]) {
+  animation: sl-plus-chat-preview-in .22s cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes sl-plus-chat-options-in {
+  from { opacity: 0; transform: translate3d(0,5px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@keyframes sl-plus-chat-preview-in {
+  from { opacity: 0; transform: translate3d(0,6px,0) scale(.99); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sl-plus-studio-options > h3,
+  .sl-plus-studio-options > .sl-plus-tile-grid,
+  .sl-plus-studio-options > .sl-plus-custom-palette,
+  .sl-plus-studio-options .sl-plus-studio-tile,
+  .sl-plus-studio-preview .sl-plus-chat-sample:not([hidden]) {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+html[data-sl-lite="on"] .sl-plus-studio-options > h3,
+html[data-sl-lite="on"] .sl-plus-studio-options > .sl-plus-tile-grid,
+html[data-sl-lite="on"] .sl-plus-studio-options > .sl-plus-custom-palette,
+html[data-sl-lite="on"] .sl-plus-studio-options .sl-plus-studio-tile,
+html[data-sl-lite="on"] .sl-plus-studio-preview .sl-plus-chat-sample:not([hidden]),
+html[data-sl-performance="lite"] .sl-plus-studio-options > h3,
+html[data-sl-performance="lite"] .sl-plus-studio-options > .sl-plus-tile-grid,
+html[data-sl-performance="lite"] .sl-plus-studio-options > .sl-plus-custom-palette,
+html[data-sl-performance="lite"] .sl-plus-studio-options .sl-plus-studio-tile,
+html[data-sl-performance="lite"] .sl-plus-studio-preview .sl-plus-chat-sample:not([hidden]) {
+  animation: none !important;
+  transition: none !important;
+}
