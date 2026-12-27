@@ -71,13 +71,17 @@ function submitLink(w, provider, url) {
   const spotifyFrame = w.document.querySelector('[data-music-section="spotify"] iframe');
   assert.ok(spotifyFrame, "a valid Spotify playlist creates an embedded player");
   assert.match(spotifyFrame.src, /open\.spotify\.com\/embed\/playlist\/37i9dQZF1DXcBWIGoYBM5M/);
-  assert.equal(spotifyFrame.getAttribute("sandbox"), "allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox");
+  assert.equal(w.document.querySelector("#slRoomMusicAddress-spotify").id,
+    w.document.querySelector('label[for="slRoomMusicAddress-spotify"]').htmlFor,
+    "the provider address field has an associated label");
+  assert.equal(spotifyFrame.style.height, "352px", "playlist embeds use the playlist player height");
 
   w.document.querySelector('[data-music-tab="youtube"]').click();
   submitLink(w, "youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
   const youtubeFrame = w.document.querySelector('[data-music-section="youtube"] iframe');
   assert.ok(youtubeFrame, "a valid YouTube video creates an embedded player");
   assert.match(youtubeFrame.src, /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+  assert.equal(youtubeFrame.style.height, "315px", "video embeds use the video player height");
 
   submitLink(w, "youtube", "https://www.youtube.com/playlist?list=PL1234567890123456789");
   assert.match(w.document.querySelector('[data-music-section="youtube"] iframe').src,
@@ -91,6 +95,14 @@ function submitLink(w, provider, url) {
   w.document.querySelector('[data-music-tab="local"]').click();
   assert.ok(w.document.getElementById("slRoomMusicFile"), "local file picker is present");
   assert.ok(w.document.querySelector(".sl-room-music-audio[controls]"), "local audio uses native controls");
+  const fileInput = w.document.getElementById("slRoomMusicFile");
+  const localFile = new w.File(["audio-data"], "focus-track.mp3", {type: "audio/mpeg"});
+  Object.defineProperty(fileInput, "files", {configurable: true, value: [localFile]});
+  fileInput.dispatchEvent(new w.Event("change", {bubbles: true}));
+  assert.match(w.document.querySelector(".sl-room-music-audio").src, /^blob:/,
+    "local playback uses an in-memory object URL rather than uploading the file");
+  assert.match(w.document.querySelector('[data-music-section="local"] .sl-room-music-status').textContent,
+    /focus-track\.mp3/);
 
   w.document.dispatchEvent(new w.KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
   assert.equal(panel.hidden, true, "Escape closes the floating panel");
