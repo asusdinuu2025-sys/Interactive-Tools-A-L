@@ -1095,3 +1095,83 @@ body.study-room-page[data-sl-prototype-layout="on"] .sl-panel {
   -webkit-backdrop-filter: none !important;
 }
 
+/* Remaining room themes reuse their saved theme choice but adopt the prototype's cleaner accents. */
+body.study-room-page[data-sl-palette="pinky"] { --sl-accent: #ee9fc6; --sl-accent-2: #c7a2fb; }
+body.study-room-page[data-sl-palette="lavender"] { --sl-accent: #b7a4fb; --sl-accent-2: #8fc9ee; }
+body.study-room-page[data-sl-palette="warm-sand"] { --sl-accent: #e8bd70; --sl-accent-2: #d9a97a; }
+body.study-room-page[data-sl-palette="ocean"] { --sl-accent: #67d7e8; --sl-accent-2: #83bfff; }
+body.study-room-page[data-sl-palette="mint"] { --sl-accent: #49c9a0; --sl-accent-2: #76bedc; }
+body.study-room-page[data-sl-palette="charcoal"] { --sl-accent: #86c7da; --sl-accent-2: #9eb6db; }
+
+body.study-room-page[data-sl-prototype-layout="on"] .sl-rail {
+  z-index: 30 !important;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-person-card {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+  min-height: 118px;
+  padding: 11px 12px !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-person-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-person-card-top .room-avatar {
+  flex: 0 0 35px;
+  width: 35px;
+  height: 35px;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-person-status-stack {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-person-status {
+  font-size: .57rem;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-person-card-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-person-card-name {
+  font-size: .75rem;
+  line-height: 1.25;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-person-card-rank {
+  min-width: 29px;
+  min-height: 23px;
+  padding: 3px 6px;
+  font-size: .62rem;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-person-card-subject {
+  overflow: hidden;
+  color: var(--sl-muted);
+  font-size: .62rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-person-card-divider {
+  height: 1px;
+  margin: 0;
+  background: var(--sl-border);
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-person-card-time-label {
+  color: var(--sl-muted);
+  font-size: .55rem;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-person-card-time {
+  color: var(--sl-text);
+  font-size: .82rem;
+  font-weight: 820;
+  font-variant-numeric: tabular-nums;
+}
+
