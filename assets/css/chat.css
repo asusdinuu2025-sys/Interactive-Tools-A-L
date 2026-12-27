@@ -2374,3 +2374,31 @@ body.study-room-page[data-room-mode="light"] .study-chat-plus-chip.is-selected {
 }
 html[data-sl-lite="on"] .study-chat-plus-bar,
 html[data-sl-performance="lite"] .study-chat-plus-bar { animation: none !important; transform: none !important; }
+
+/* Compact swatches make the saved Plus colour/font choices legible at a glance. */
+.study-chat-plus-options[data-chat-bubble-options] .study-chat-plus-chip {
+  position: relative;
+  padding-left: 22px;
+}
+.study-chat-plus-options[data-chat-bubble-options] .study-chat-plus-chip::before {
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border: 1px solid rgba(255,255,255,.38);
+  border-radius: 50%;
+  background: #8e9cab;
+  content: "";
+  transform: translateY(-50%);
+}
+.study-chat-plus-options[data-chat-bubble-options] .study-chat-plus-chip[data-style-value="violet"]::before { background: #a78bfa; }
+.study-chat-plus-options[data-chat-bubble-options] .study-chat-plus-chip[data-style-value="cyan"]::before { background: #3fc6e9; }
+.study-chat-plus-options[data-chat-bubble-options] .study-chat-plus-chip[data-style-value="rose"]::before { background: #ec82ad; }
+.study-chat-plus-options[data-chat-bubble-options] .study-chat-plus-chip[data-style-value="mint"]::before { background: #52d6a1; }
+.study-chat-plus-options[data-chat-bubble-options] .study-chat-plus-chip[data-style-value="gold"]::before { background: #e9b95c; }
+.study-chat-plus-options[data-chat-font-options] .study-chat-plus-chip[data-style-value="classic"] { font-family: Georgia,serif; }
+.study-chat-plus-options[data-chat-font-options] .study-chat-plus-chip[data-style-value="mono"] { font-family: Consolas,monospace; }
+.study-chat-plus-options[data-chat-font-options] .study-chat-plus-chip[data-style-value="italic"] { font-family: Georgia,serif; font-style: italic; }
+.study-chat-plus-options[data-chat-font-options] .study-chat-plus-chip[data-style-value="rog"] { font-family: Bahnschrift,"Arial Narrow",sans-serif; font-style: oblique; }
+
