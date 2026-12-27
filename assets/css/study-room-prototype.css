@@ -1055,3 +1055,43 @@ html[data-sl-performance="lite"] body.study-room-page .view-section { animation:
   body.study-room-page[data-sl-prototype-layout="on"] .room-appearance-trigger { min-width: 130px; }
   body.study-room-page[data-sl-prototype-layout="on"] .room-mode-option { padding-inline: 7px; }
 }
+
+/* Manual recovery remains the live StudyLab control, restyled as a session action. */
+body.study-room-page[data-sl-prototype-layout="on"] #slManualOpen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  margin-top: -3px;
+  padding: 9px 12px;
+  border: 1px dashed color-mix(in srgb, var(--sl-accent-2) 35%, var(--sl-border));
+  border-radius: 10px;
+  background: rgba(105, 164, 203, .055);
+  color: var(--sl-text);
+  font: inherit;
+  font-size: .7rem;
+  font-weight: 760;
+  cursor: pointer;
+}
+body.study-room-page[data-sl-prototype-layout="on"] #slManualOpen small {
+  color: var(--sl-muted);
+  font-size: .58rem;
+  font-weight: 800;
+}
+body.study-room-page[data-sl-prototype-layout="on"] #slManualOpen.is-unavailable {
+  opacity: .62;
+}
+body.study-room-page[data-sl-prototype-layout="on"] #slManualMaintenanceNote {
+  padding: 8px 10px;
+  border: 1px solid var(--sl-border);
+  border-radius: 9px;
+  color: var(--sl-muted);
+  font-size: .63rem;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .sl-panel {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
