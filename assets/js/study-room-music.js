@@ -206,8 +206,24 @@
 
   function safeReturnUrl(provider) {
     const url = new URL(location.href);
+    // The phone Home shell hosts Study Room in an iframe. OAuth pages
+    // reject framed sign-in, so return to the standalone room route.
+    if (window.top !== window) {
+      url.searchParams.delete("phoneEmbed");
+      if (url.hash.startsWith("#phone-room:")) url.hash = "#timerSection";
+    }
     url.searchParams.set("roomMusicConnect",provider);
     return url.href;
+  }
+
+  function navigateToProvider(url) {
+    try {
+      if (window.top && window.top !== window) {
+        window.top.location.assign(url);
+        return;
+      }
+    } catch (_) {}
+    window.location.assign(url);
   }
 
   async function connectAccount(provider) {
@@ -252,7 +268,7 @@
       if (!result.data?.url) throw new Error("The provider did not return an authorization URL.");
       sessionStorage.setItem("studylab-room-music-pending-user",session.user.id);
       sessionStorage.setItem("studylab-room-music-pending-provider",provider);
-      window.location.assign(result.data.url);
+      navigateToProvider(result.data.url);
     } catch (error) {
       try { sessionStorage.removeItem("studylab-room-music-restore-session"); } catch (_) {}
       const message = String(error?.message || "");

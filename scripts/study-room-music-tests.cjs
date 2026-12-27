@@ -18,6 +18,8 @@ assert.doesNotMatch(index,/study-music\.html|study-music-home-card/);
 assert.doesNotMatch(phone,/study-music\.html/);
 assert.doesNotMatch(learn,/study-music\.html/);
 assert.match(script,/linkIdentity\(/);
+assert.match(script,/window\.top\.location\.assign/);
+assert.match(script,/searchParams\.delete\("phoneEmbed"\)/);
 assert.match(script,/playlist-read-private playlist-read-collaborative/);
 assert.match(script,/youtube\.readonly/);
 assert.match(script,/api\.spotify\.com\/v1\/me\/playlists/);
