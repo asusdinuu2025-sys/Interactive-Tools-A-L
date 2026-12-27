@@ -175,7 +175,6 @@
   let playlistCache = {spotify:null,youtube:null};
   let callbackProvider = "";
   let callbackWarning = "";
-  let callbackWarning = "";
 
   function setStatus(provider, message, state) {
     const target = provider === "spotify" ? spotify.status :
@@ -541,8 +540,6 @@
       history.replaceState(history.state,"",url.pathname+url.search+url.hash);
       openPanel();
       selectTab(callbackProvider);
-      await refreshConnections();
-      if (callbackWarning) setStatus(callbackProvider,callbackWarning,"error");
       await refreshConnections();
       if (callbackWarning) setStatus(callbackProvider,callbackWarning,"error");
     }
