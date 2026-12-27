@@ -854,7 +854,11 @@ html[data-theme] .sl-room-music-panel {
 html[data-sl-lite="on"] .sl-room-music-panel,
 html[data-sl-lite="on"] .sl-room-music-panel.is-visible,
 html[data-sl-lite="on"] .sl-room-music-section.is-entering,
-html[data-sl-lite="on"] .sl-room-music-panel .sl-room-music-local-drawer {
+html[data-sl-lite="on"] .sl-room-music-panel .sl-room-music-local-drawer,
+html[data-sl-performance="lite"] .sl-room-music-panel,
+html[data-sl-performance="lite"] .sl-room-music-panel.is-visible,
+html[data-sl-performance="lite"] .sl-room-music-section.is-entering,
+html[data-sl-performance="lite"] .sl-room-music-panel .sl-room-music-local-drawer {
   transition: none !important;
   animation: none !important;
 }
