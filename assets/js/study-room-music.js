@@ -7,11 +7,15 @@
 
   const LIBRARY_TABLE = "studylab_spotify_playlists";
   const GUEST_LIBRARY_KEY = "studylab-music-guest-playlists-v1";
+  const YOUTUBE_LIBRARY_TABLE = "studylab_youtube_playlists";
+  const YOUTUBE_GUEST_LIBRARY_KEY = "studylab-youtube-guest-playlists-v1";
   const LAST_PLAYED_KEY = "studylab-music-last-playlist-v1";
   const MAX_PLAYLISTS = 10;
+  const MAX_YOUTUBE_PLAYLISTS = 5;
   const account = window.StudyLabAccount || null;
   let activeUser = null;
   let savedPlaylists = [];
+  let savedYouTubePlaylists = [];
   let libraryMode = "guest";
   let currentPlaylist = null;
 
@@ -133,10 +137,19 @@
     if (videoId && !videoPattern.test(videoId)) return null;
     if (listId && !listPattern.test(listId)) return null;
     if (!videoId && !listId) return null;
-    const embedUrl = videoId
-      ? "https://www.youtube-nocookie.com/embed/" + videoId + (listId ? "?list=" + encodeURIComponent(listId) : "")
-      : "https://www.youtube-nocookie.com/embed/videoseries?list=" + encodeURIComponent(listId);
-    return { embedUrl, openUrl: url.href, title: videoId ? "YouTube video" : "YouTube playlist", height: 315 };
+    const isPlaylist = Boolean(listId);
+    const embedUrl = isPlaylist
+      ? "https://www.youtube-nocookie.com/embed/videoseries?list=" + encodeURIComponent(listId) + "&index=0&rel=0"
+      : "https://www.youtube-nocookie.com/embed/" + videoId + "?rel=0";
+    return {
+      type: isPlaylist ? "playlist" : "video",
+      playlistId: isPlaylist ? listId : "",
+      videoId: isPlaylist ? "" : videoId,
+      embedUrl,
+      openUrl: isPlaylist ? "https://www.youtube.com/playlist?list=" + encodeURIComponent(listId) : url.href,
+      title: isPlaylist ? "YouTube playlist" : "YouTube video",
+      height: 315
+    };
   }
 
   async function getSpotifyMetadata(playlistUrl) {
@@ -378,26 +391,167 @@
 
   const youtubeSection = addTab("youtube", "YouTube");
   youtubeSection.append(make("p", "sl-room-music-description",
-    "Play a YouTube video or playlist using the privacy-enhanced embedded player."));
+    "Save up to 5 YouTube playlists to your StudyLab account. Individual video links play directly and are never saved."));
+  const youtubeLibrary = make("section", "sl-room-music-library");
+  const youtubeLibraryHead = make("div", "sl-room-music-library-head");
+  youtubeLibraryHead.append(
+    make("strong", "", "My YouTube Playlists"),
+    make("span", "sl-room-music-library-count", "0 / " + MAX_YOUTUBE_PLAYLISTS)
+  );
+  const youtubeLibraryCount = youtubeLibraryHead.querySelector(".sl-room-music-library-count");
+  const youtubeLibraryStatus = make("p", "sl-room-music-status", "Loading your YouTube playlists…");
+  youtubeLibraryStatus.setAttribute("role", "status");
+  youtubeLibraryStatus.setAttribute("aria-live", "polite");
+  const youtubeLibraryList = make("div", "sl-room-music-library-list");
+  youtubeLibrary.append(youtubeLibraryHead, youtubeLibraryStatus, youtubeLibraryList);
+
   const youtubeForm = make("form", "sl-room-music-browser");
   youtubeForm.dataset.musicForm = "youtube";
-  const youtubeLabel = make("label", "sl-room-music-address-label", "PASTE A PUBLIC LINK");
+  const youtubeLabel = make("label", "sl-room-music-address-label", "PASTE A VIDEO OR PLAYLIST LINK");
   const youtubeAddress = make("input", "sl-room-music-address");
   youtubeAddress.id = "slRoomMusicAddress-youtube";
   youtubeLabel.htmlFor = youtubeAddress.id;
   youtubeAddress.type = "url";
+  youtubeAddress.name = "musicUrl";
   youtubeAddress.required = true;
   youtubeAddress.placeholder = "https://www.youtube.com/playlist?list=...";
   const youtubeControls = make("div", "sl-room-music-browser-controls");
   const youtubeLoad = button("Load player", "sl-room-music-load");
   youtubeLoad.type = "submit";
-  youtubeControls.append(youtubeLoad);
+  const youtubeSave = button("Save playlist", "sl-room-music-load sl-room-music-save-youtube");
+  youtubeSave.type = "button";
+  youtubeSave.disabled = true;
+  youtubeControls.append(youtubeLoad, youtubeSave);
   youtubeForm.append(youtubeLabel, youtubeAddress, youtubeControls);
-  const youtubeStatus = make("p", "sl-room-music-status", "Paste a link and select Load player.");
+  const youtubeStatus = make("p", "sl-room-music-status", "Paste a video or playlist link. Only playlist links can be saved.");
   youtubeStatus.setAttribute("role", "status");
   const youtubePlayer = make("div", "sl-room-music-player");
   youtubePlayer.hidden = true;
   const providerPlayers = { youtube: youtubePlayer };
+
+  function renderYouTubeLibrary() {
+    youtubeLibraryList.replaceChildren();
+    youtubeLibraryCount.textContent = savedYouTubePlaylists.length + " / " + MAX_YOUTUBE_PLAYLISTS;
+    if (!savedYouTubePlaylists.length) {
+      youtubeLibraryList.append(make("p", "sl-room-music-empty", "Your saved YouTube playlists will appear here."));
+      return;
+    }
+    savedYouTubePlaylists.forEach(item => {
+      const row = make("div", "sl-room-music-saved-row");
+      const play = button("", "sl-room-music-saved-play");
+      play.setAttribute("aria-label", "Play " + item.playlist_name);
+      play.append(make("span", "sl-room-music-saved-art", "▶"));
+      const copy = make("span", "sl-room-music-saved-copy");
+      copy.append(make("strong", "", item.playlist_name));
+      copy.append(make("small", "", "YouTube playlist"));
+      const external = make("a", "sl-room-music-open-spotify", "YouTube ↗");
+      external.href = item.youtube_url;
+      external.target = "_blank";
+      external.rel = "noopener noreferrer";
+      copy.append(external);
+      play.append(copy);
+      play.addEventListener("click", () => {
+        const parsed = parseYouTubeUrl(item.youtube_url);
+        if (!parsed || parsed.type !== "playlist") {
+          setStatus(youtubeLibraryStatus, "This saved YouTube playlist link is no longer valid.", "error");
+          return;
+        }
+        createPlayer("youtube", parsed, item.playlist_name, item.youtube_url);
+        setStatus(youtubeStatus, "Playlist loaded from its first item. YouTube controls the playback order.", "success");
+      });
+      const remove = button("Remove", "sl-room-music-remove");
+      remove.setAttribute("aria-label", "Remove " + item.playlist_name);
+      remove.addEventListener("click", () => void removeYouTubePlaylist(item));
+      row.append(play, remove);
+      youtubeLibraryList.append(row);
+    });
+  }
+
+  async function loadYouTubeLibrary() {
+    const mode = await determineLibraryMode();
+    libraryMode = mode;
+    if (mode === "cloud") {
+      const result = await account.client.from(YOUTUBE_LIBRARY_TABLE)
+        .select("id,youtube_playlist_id,youtube_url,playlist_name,created_at")
+        .order("created_at", { ascending: true });
+      if (result.error) throw result.error;
+      savedYouTubePlaylists = Array.isArray(result.data) ? result.data : [];
+      setStatus(youtubeLibraryStatus, "Synced to your StudyLab account.", "success");
+    } else {
+      savedYouTubePlaylists = readJson(YOUTUBE_GUEST_LIBRARY_KEY, []);
+      if (!Array.isArray(savedYouTubePlaylists)) savedYouTubePlaylists = [];
+      setStatus(youtubeLibraryStatus, "Guest library is saved only on this device. Sign in to sync across devices.", "info");
+    }
+    renderYouTubeLibrary();
+  }
+
+  async function saveYouTubePlaylist(parsed) {
+    if (!parsed || parsed.type !== "playlist" || !parsed.playlistId) {
+      throw new Error("Only YouTube playlist links can be saved. Individual videos are not stored.");
+    }
+    if (savedYouTubePlaylists.some(item => item.youtube_playlist_id === parsed.playlistId)) {
+      setStatus(youtubeStatus, "That YouTube playlist is already in your library.", "success");
+      return;
+    }
+    if (savedYouTubePlaylists.length >= MAX_YOUTUBE_PLAYLISTS) {
+      throw new Error("Your YouTube playlist library is full. Remove a playlist before adding another.");
+    }
+    const record = {
+      youtube_playlist_id: parsed.playlistId,
+      youtube_url: parsed.openUrl,
+      playlist_name: "YouTube playlist · " + parsed.playlistId.slice(-7)
+    };
+    if (libraryMode === "cloud") {
+      const result = await account.client.from(YOUTUBE_LIBRARY_TABLE)
+        .insert({ ...record, user_id: activeUser.id })
+        .select("id,youtube_playlist_id,youtube_url,playlist_name,created_at")
+        .single();
+      if (result.error) {
+        if (result.error.code === "23505") {
+          await loadYouTubeLibrary();
+          setStatus(youtubeStatus, "That YouTube playlist is already in your library.", "success");
+          return;
+        }
+        if (result.error.code === "23514" || /maximum|5 playlists/i.test(result.error.message || "")) {
+          await loadYouTubeLibrary();
+          throw new Error("Your YouTube playlist library is full. Remove a playlist before adding another.");
+        }
+        throw result.error;
+      }
+      savedYouTubePlaylists.push(result.data);
+    } else {
+      savedYouTubePlaylists.push({ ...record, id: parsed.playlistId, created_at: new Date().toISOString() });
+      if (!writeJson(YOUTUBE_GUEST_LIBRARY_KEY, savedYouTubePlaylists)) {
+        savedYouTubePlaylists.pop();
+        throw new Error("This browser could not save your YouTube playlist list.");
+      }
+    }
+    renderYouTubeLibrary();
+    setStatus(youtubeStatus, "YouTube playlist saved to My YouTube Playlists.", "success");
+  }
+
+  async function removeYouTubePlaylist(item) {
+    try {
+      if (libraryMode === "cloud") {
+        const result = await account.client.from(YOUTUBE_LIBRARY_TABLE).delete().eq("id", item.id);
+        if (result.error) throw result.error;
+      } else {
+        savedYouTubePlaylists = savedYouTubePlaylists.filter(entry => entry.youtube_playlist_id !== item.youtube_playlist_id);
+        if (!writeJson(YOUTUBE_GUEST_LIBRARY_KEY, savedYouTubePlaylists)) throw new Error("Could not update this device's YouTube playlist list.");
+      }
+      savedYouTubePlaylists = savedYouTubePlaylists.filter(entry => entry.youtube_playlist_id !== item.youtube_playlist_id);
+      renderYouTubeLibrary();
+      setStatus(youtubeLibraryStatus, "YouTube playlist removed.", "success");
+    } catch (error) {
+      setStatus(youtubeLibraryStatus, error.message || "Could not remove this YouTube playlist.", "error");
+    }
+  }
+
+  function refreshYouTubeSaveButton() {
+    const parsed = parseYouTubeUrl(youtubeAddress.value);
+    youtubeSave.disabled = !parsed || parsed.type !== "playlist";
+  }
+  youtubeAddress.addEventListener("input", refreshYouTubeSaveButton);
   youtubeForm.addEventListener("submit", event => {
     event.preventDefault();
     const parsed = parseYouTubeUrl(youtubeAddress.value);
@@ -408,10 +562,19 @@
       return;
     }
     createPlayer("youtube", parsed, parsed.title, parsed.openUrl);
-    setStatus(youtubeStatus, "Player loaded. Playback is provided by YouTube.", "success");
+    setStatus(youtubeStatus, parsed.type === "playlist"
+      ? "Playlist loaded from its first item. Playback follows YouTube's playlist order."
+      : "Video loaded. This video link is not saved to your playlist library.", "success");
   });
-  youtubeSection.append(youtubeForm, youtubeStatus, youtubePlayer,
-    make("p", "sl-room-music-provider-note", "Some private, age-restricted or unavailable content may not play."));
+  youtubeSave.addEventListener("click", async () => {
+    const parsed = parseYouTubeUrl(youtubeAddress.value);
+    youtubeSave.disabled = true;
+    try { await saveYouTubePlaylist(parsed); }
+    catch (error) { setStatus(youtubeStatus, error.message || "Could not save this YouTube playlist.", "error"); }
+    finally { refreshYouTubeSaveButton(); }
+  });
+  youtubeSection.append(youtubeLibrary, youtubeForm, youtubeStatus, youtubePlayer,
+    make("p", "sl-room-music-provider-note", "Individual video links are temporary and are never saved. Playlist links can be saved separately. Some private, age-restricted or unavailable content may not play."));
 
   const localSection = addTab("local", "Local Audio");
   localSection.append(make("p", "sl-room-music-description",
@@ -485,5 +648,9 @@
   void loadLibrary().catch(error => {
     setStatus(libraryStatus, "Playlist library could not load. " + (error.message || "Check your connection."), "error");
     renderLibrary();
+  });
+  void loadYouTubeLibrary().catch(error => {
+    setStatus(youtubeLibraryStatus, "YouTube playlist library could not load. " + (error.message || "Check your connection."), "error");
+    renderYouTubeLibrary();
   });
 })();
