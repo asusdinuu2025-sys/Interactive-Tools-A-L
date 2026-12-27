@@ -13,6 +13,7 @@ const workflow = read(".github/workflows/release-checks.yml");
 const migrationPath = "supabase/migrations/20261227130000_studylab_spotify_playlist_library.sql";
 const migration = read(migrationPath);
 const urlCheckMigration = read("supabase/migrations/20261227140000_fix_studylab_spotify_playlist_url_check.sql");
+const youtubeMigration = read("supabase/migrations/20261227150000_studylab_youtube_playlist_library.sql");
 
 assert.match(room, /id="slRoomMusicTrigger"/);
 assert.match(room, /assets\/js\/study-room-music\.js\?v=20261227-account-playlists-v3/);
@@ -27,6 +28,12 @@ assert.match(script, /MAX_PLAYLISTS = 10/);
 assert.match(script, /is_anonymous/);
 assert.match(script, /URL\.createObjectURL/);
 assert.match(script, /youtube-nocookie\.com\/embed/);
+assert.match(script, /MAX_YOUTUBE_PLAYLISTS = 5/);
+assert.match(script, /studylab_youtube_playlists/);
+assert.match(youtubeMigration, /enable row level security/i);
+assert.match(youtubeMigration, /auth\.uid\(\)/i);
+assert.match(youtubeMigration, /at most 5/i);
+assert.match(youtubeMigration, /advisory_xact_lock/i);
 assert.match(script, /open\.spotify\.com\/embed/);
 assert.match(css, /\.sl-room-music-library/);
 assert.match(css, /\.sl-room-music-saved-row/);
@@ -104,12 +111,46 @@ function submitLink(w, provider, url) {
 
   w.document.querySelector('[data-music-tab="youtube"]').click();
   submitLink(w, "youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
-  assert.match(w.document.querySelector('[data-music-section="youtube"] iframe').src,
-    /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/);
+  const youtubeVideoFrame = w.document.querySelector('[data-music-section="youtube"] iframe');
+  assert.match(youtubeVideoFrame.src, /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?rel=0/);
+  assert.doesNotMatch(youtubeVideoFrame.src, /videoseries|[?&]list=/,
+    "a direct video URL plays only that video");
+  assert.equal(w.localStorage.getItem("studylab-youtube-guest-playlists-v1"), null,
+    "loading a direct video never saves it");
 
-  submitLink(w, "youtube", "https://www.youtube.com/playlist?list=PL1234567890123456789");
-  assert.match(w.document.querySelector('[data-music-section="youtube"] iframe').src,
-    /youtube-nocookie\.com\/embed\/videoseries\?list=PL1234567890123456789/);
+  const youtubePlaylistUrl = "https://www.youtube.com/playlist?list=PL1234567890123456789";
+  submitLink(w, "youtube", youtubePlaylistUrl);
+  const youtubePlaylistFrame = w.document.querySelector('[data-music-section="youtube"] iframe');
+  assert.match(youtubePlaylistFrame.src,
+    /youtube-nocookie\.com\/embed\/videoseries\?list=PL1234567890123456789&index=0&rel=0/,
+    "playlist embeds start at the first item and use YouTube playlist mode");
+  const youtubeInput = w.document.querySelector('[data-music-form="youtube"] input[type=url]');
+  youtubeInput.dispatchEvent(new w.Event("input", { bubbles: true }));
+  w.document.querySelector(".sl-room-music-save-youtube").click();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(w.document.querySelectorAll('[data-music-section="youtube"] .sl-room-music-saved-row').length, 1,
+    "saving a playlist adds it to the separate YouTube library");
+  assert.match(w.localStorage.getItem("studylab-youtube-guest-playlists-v1"), /PL1234567890123456789/);
+
+  for (const id of [
+    "PL2234567890123456789", "PL3234567890123456789",
+    "PL4234567890123456789", "PL5234567890123456789"
+  ]) {
+    youtubeInput.value = "https://www.youtube.com/playlist?list=" + id;
+    youtubeInput.dispatchEvent(new w.Event("input", { bubbles: true }));
+    w.document.querySelector(".sl-room-music-save-youtube").click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+  }
+  assert.equal(w.document.querySelectorAll('[data-music-section="youtube"] .sl-room-music-saved-row').length, 5,
+    "YouTube library accepts up to five playlists");
+  youtubeInput.value = "https://www.youtube.com/playlist?list=PL6234567890123456789";
+  youtubeInput.dispatchEvent(new w.Event("input", { bubbles: true }));
+  w.document.querySelector(".sl-room-music-save-youtube").click();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(w.document.querySelectorAll('[data-music-section="youtube"] .sl-room-music-saved-row').length, 5,
+    "YouTube library rejects a sixth playlist");
+  assert.match(w.document.querySelector('[data-music-section="youtube"] .sl-room-music-status[data-state="error"]')?.textContent || "",
+    /full/i);
 
   w.document.querySelector('[data-music-tab="local"]').click();
   assert.ok(w.document.getElementById("slRoomMusicFile"), "local file picker is present");
