@@ -86,13 +86,14 @@ assert.ok(phoneJs.includes("pane === 'social' ? 'Social'"));
 // The away-session chip was the remaining full-width bottom rail. It must be
 // a compact floating chip, explicitly honor [hidden], and disappear on Social
 // and Study views where it has no navigational purpose.
-const miniCss = phoneCss.slice(phoneCss.indexOf("html[data-sl-phone] .sl-phone-mini {"));
-assert.ok(miniCss.includes("width: max-content;"));
-assert.ok(miniCss.includes("left: 50%;"));
-assert.ok(miniCss.includes("border-radius: 999px;"));
-assert.ok(miniCss.includes("display: none !important;"));
-assert.ok(!miniCss.includes("left: 0;") && !miniCss.includes("right: 0;"));
-assert.ok(!miniCss.includes("border-top: 1px solid var(--ph-border);"));
+const miniRule = phoneCss.match(/html\\[data-sl-phone\\] \\.sl-phone-mini \\{([\\s\\S]*?)\\n\\}/)?.[1] || "";
+const miniHiddenRule = phoneCss.match(/html\\[data-sl-phone\\] \\.sl-phone-mini\\[hidden\\] \\{([\\s\\S]*?)\\n\\}/)?.[1] || "";
+assert.ok(miniRule.includes("width: max-content;"));
+assert.ok(miniRule.includes("left: 50%;"));
+assert.ok(miniRule.includes("border-radius: 999px;"));
+assert.ok(!miniRule.includes("left: 0;") && !miniRule.includes("right: 0;"));
+assert.ok(!miniRule.includes("border-top: 1px solid var(--ph-border);"));
+assert.ok(miniHiddenRule.includes("display: none !important;"));
 assert.ok(phoneJs.includes("phoneView === 'social' || phoneView === 'room'"));
 assert.ok(phoneJs.includes("addEventListener('hashchange', paint);"));
 assert.ok(indexHtml.includes("away-chip-route-visibility-v2"));
