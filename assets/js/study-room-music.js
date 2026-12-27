@@ -126,18 +126,25 @@
     const videoPattern = /^[A-Za-z0-9_-]{6,32}$/;
     const listPattern = /^[A-Za-z0-9_-]{10,80}$/;
     let videoId = "";
-    if (host === "youtu.be") videoId = url.pathname.split("/").filter(Boolean)[0] || "";
-    else {
+    let playlistEndpoint = false;
+    if (host === "youtu.be") {
+      videoId = url.pathname.split("/").filter(Boolean)[0] || "";
+    } else {
       const parts = url.pathname.split("/").filter(Boolean);
-      if (["watch", "live", "shorts", "embed"].includes(parts[0])) {
-        videoId = parts[0] === "watch" ? url.searchParams.get("v") || "" : parts[1] || "";
-      }
-      if ((parts[0] === "playlist" || (parts[0] === "embed" && parts[1] === "videoseries")) && !listId) return null;
+      if (parts[0] === "watch") videoId = url.searchParams.get("v") || "";
+      else if (parts[0] === "live" || parts[0] === "shorts") videoId = parts[1] || "";
+      else if (parts[0] === "embed") {
+        if (parts[1] === "videoseries") playlistEndpoint = true;
+        else videoId = parts[1] || "";
+      } else if (parts[0] === "playlist") playlistEndpoint = true;
     }
     if (videoId && !videoPattern.test(videoId)) return null;
-    if (listId && !listPattern.test(listId)) return null;
-    if (!videoId && !listId) return null;
-    const isPlaylist = Boolean(listId);
+    if (playlistEndpoint && !listId) return null;
+    if (playlistEndpoint && !listPattern.test(listId)) return null;
+    if (!videoId && !playlistEndpoint) return null;
+    // A watch/shorts/short URL is always a single video, even if YouTube appends
+    // a list parameter for recommendations or playback context.
+    const isPlaylist = playlistEndpoint;
     const embedUrl = isPlaylist
       ? "https://www.youtube-nocookie.com/embed/videoseries?list=" + encodeURIComponent(listId) + "&index=0&rel=0"
       : "https://www.youtube-nocookie.com/embed/" + videoId + "?rel=0";
