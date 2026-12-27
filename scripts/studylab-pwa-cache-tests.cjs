@@ -58,12 +58,12 @@ console.log("PASS: static-only PWA caching, cache bounds, update versioning and 
 assert.match(phoneCss, /html\\[data-sl-phone\\] \.sl-phone-nav \\{[\\s\\S]*?pointer-events: none !important/);
 assert.match(phoneCss, /html\\[data-sl-phone\\] \.sl-phone-nav > \\* \\{[\\s\\S]*?pointer-events: auto !important/);
 assert.match(phoneCss, /data-sl-phone-page=\\\"room\\\"\\] body\\.study-room-page \\.room-page \\{[\\s\\S]*?background: transparent !important/);
-assert.match(phoneCss, /padding-bottom: calc\\(var\\(--ph-nav\\) \\+ 68px\\) !important/);
+assert.ok(phoneCss.includes("padding-bottom: calc(var(--ph-nav) + 24px) !important"));
 assert.match(phoneCss, /html\\[data-sl-phone\\] \\.sl-phone-nav \\{[\\s\\S]*?position: fixed/);
 assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?margin: 0 auto !important/);
 assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?height: auto !important/);
 assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?overflow: visible !important/);
-assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?padding-bottom: calc\\(var\\(--ph-nav\\)/);
+assert.ok(phoneCss.includes("body.study-room-page > .room-page") && phoneCss.includes("padding-bottom: 0 !important"));
 assert.match(phoneJs, /nav\\.hidden = social/);
 assert.match(roomHtml, /<main class="room-page">[\\s\\S]*?<div class="room-layout sl-room-shell">[\\s\\S]*?<div class="sl-room-content">/);
 
@@ -74,3 +74,15 @@ assert.ok(phoneCss.includes("height: 52px"));
 assert.ok(phoneCss.includes("padding: 4px 7px"));
 assert.ok(phoneCss.includes("backdrop-filter: blur(20px) saturate(150%)"));
 assert.ok(phoneCss.includes("min-height: 42px"));
+
+
+// Standalone room uses the document for scrolling and keeps dock clearance
+// inside .sl-room-content rather than on the outer main wrapper.
+const roomScrollFix = phoneCss.slice(phoneCss.lastIndexOf("/* Standalone phone Study Room:"));
+assert.ok(roomScrollFix.includes("overflow-y: auto !important"));
+assert.ok(roomScrollFix.includes("overflow-y: visible !important"));
+assert.ok(roomScrollFix.includes("padding-bottom: 0 !important"));
+assert.ok(roomScrollFix.includes(".sl-room-content") && roomScrollFix.includes("padding-bottom: calc(var(--ph-nav) + 24px) !important"));
+assert.ok(roomScrollFix.includes("max-height: none !important"));
+assert.ok(phoneJs.includes("pane === 'room' || pane === 'social' ? '#home-overview'"));
+assert.ok(phoneJs.includes("pane === 'social' ? 'Social'"));
