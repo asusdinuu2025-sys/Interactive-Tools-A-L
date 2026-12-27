@@ -695,3 +695,17 @@ html[data-theme] .sl-room-music-panel {
   -ms-overflow-style:none;
 }
 .sl-room-music-panel::-webkit-scrollbar { display:none; width:0; height:0; }
+
+.sl-room-music-panel .sl-room-music-last-listened {
+  display:inline-flex;
+  justify-self:start;
+  width:max-content;
+  padding:.18rem .42rem;
+  border:1px solid color-mix(in srgb,var(--music-accent) 28%,transparent);
+  border-radius:999px;
+  color:var(--music-accent);
+  background:color-mix(in srgb,var(--music-accent) 10%,transparent);
+  font-size:.58rem;
+  font-weight:750;
+}
+.sl-room-music-panel .sl-room-music-card-subtitle { color:var(--music-muted); }
