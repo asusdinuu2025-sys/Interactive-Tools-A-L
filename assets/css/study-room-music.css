@@ -709,3 +709,47 @@ html[data-theme] .sl-room-music-panel {
   font-weight:750;
 }
 .sl-room-music-panel .sl-room-music-card-subtitle { color:var(--music-muted); }
+
+
+/* Local Audio layout guard: action row and player occupy separate flow rows. */
+.sl-room-music-panel .sl-room-music-section[data-music-section="local"] {
+  display:flex; flex-direction:column; align-items:stretch; gap:12px;
+  min-width:0; min-height:0; height:auto; overflow:visible;
+}
+.sl-room-music-panel .sl-room-music-local {
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto;
+  align-content:start; align-items:start; gap:12px; min-width:0; min-height:max-content;
+  height:auto; flex:0 0 auto; overflow:visible; padding:12px; margin:0;
+}
+.sl-room-music-panel .sl-room-music-local-toolbar {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:stretch;
+  justify-content:stretch; gap:8px; width:100%; min-width:0; min-height:48px;
+  height:auto; overflow:visible; margin:0;
+}
+.sl-room-music-panel .sl-room-music-local-toolbar > button {
+  display:inline-flex; align-items:center; justify-content:center; min-width:0; width:100%;
+  min-height:46px; height:auto; margin:0; padding:9px 10px; line-height:1.2;
+  white-space:normal; overflow-wrap:anywhere; position:relative; flex:none;
+}
+.sl-room-music-panel .sl-room-music-local-drawer {
+  width:100%; min-width:0; min-height:0; height:auto; max-height:none;
+  overflow:visible; margin:0;
+}
+.sl-room-music-panel .sl-room-music-local-footer { align-items:center; }
+.sl-room-music-panel .sl-room-music-custom-player {
+  position:relative; display:grid; flex:0 0 auto; width:100%; min-width:0;
+  min-height:0; height:auto; margin:0; overflow:visible; align-self:stretch; clear:both;
+}
+.sl-room-music-panel .sl-room-music-duplicate-toast { margin:0; }
+@media(max-width:520px) {
+  .sl-room-music-panel .sl-room-music-local-toolbar { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .sl-room-music-panel .sl-room-music-local-toolbar .sl-room-music-add { grid-column:1/-1; }
+  .sl-room-music-panel .sl-room-music-local-toolbar > button {
+    min-height:48px; padding:10px 8px; font-size:.72rem;
+  }
+  .sl-room-music-panel .sl-room-music-custom-player { margin-top:2px; }
+}
+@media(max-width:360px) {
+  .sl-room-music-panel .sl-room-music-local-toolbar { grid-template-columns:minmax(0,1fr); }
+  .sl-room-music-panel .sl-room-music-local-toolbar .sl-room-music-add { grid-column:auto; }
+}
