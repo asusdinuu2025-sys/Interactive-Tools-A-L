@@ -862,6 +862,7 @@
     try {
       const track = localTracks.find(item => item.id === id);
       if (!track) throw new Error("This track is no longer in your local library.");
+      shuffleBag = shuffleBag.filter(trackId => trackId !== id);
       if (activeLocalTrackId && activeLocalTrackId !== id && autoplay) {
         playbackHistory.push(activeLocalTrackId);
         if (playbackHistory.length > 100) playbackHistory.shift();
