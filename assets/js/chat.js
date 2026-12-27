@@ -239,6 +239,39 @@
   let isOpen = false;
   let chatMaintenance = "";
   let isExpanded = false;
+  let chatPanelMotionTimer = 0;
+  const composerBannerTimers = new WeakMap();
+  const composerBannerRevisions = new WeakMap();
+  const reducedChatMotion = () => Boolean(
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+    document.documentElement.dataset.slLite === "on" ||
+    document.documentElement.dataset.slPerformance === "lite"
+  );
+  function setComposerBannerVisible(node, visible) {
+    if (!node) return;
+    const revision = (composerBannerRevisions.get(node) || 0) + 1;
+    composerBannerRevisions.set(node, revision);
+    const pending = composerBannerTimers.get(node);
+    if (pending) clearTimeout(pending);
+    if (visible) {
+      node.hidden = false;
+      requestAnimationFrame(() => {
+        if (composerBannerRevisions.get(node) === revision && !node.hidden)
+          node.classList.add("is-visible");
+      });
+      return;
+    }
+    node.classList.remove("is-visible");
+    if (reducedChatMotion()) {
+      node.hidden = true;
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      if (composerBannerRevisions.get(node) === revision &&
+          !node.classList.contains("is-visible")) node.hidden = true;
+    }, 240);
+    composerBannerTimers.set(node, timer);
+  }
   let isChatModerator = false;
   let unreadCount = 0;
   const muteButton=root.querySelector("[data-chat-mute]");
@@ -448,7 +481,14 @@
 
     if (force || distance < 120) {
       requestAnimationFrame(() => {
-        list.scrollTop = list.scrollHeight;
+        const top = list.scrollHeight;
+        if (typeof list.scrollTo === "function") {
+          try {
+            list.scrollTo({ top, behavior: reducedChatMotion() ? "auto" : "smooth" });
+            return;
+          } catch (_) { /* Older engines fall back to direct scrolling. */ }
+        }
+        list.scrollTop = top;
       });
     }
   }
@@ -469,7 +509,7 @@
   function showComposerContext() {
     if (!contextBar) return;
     const active=editTarget||replyTarget;
-    contextBar.hidden=!active;
+    setComposerBannerVisible(contextBar, Boolean(active));
     if(contextText){
       const row=messagesById.get(active);
       contextText.textContent=editTarget
@@ -1457,7 +1497,6 @@
   function renderPendingImages() {
     if(!attachPreview)return;
     attachPreview.replaceChildren();
-    attachPreview.hidden=!pendingImages.length && !pendingFiles.length;
     for(const item of pendingImages){
       const tile=document.createElement("span");
       tile.className="study-chat-pending-tile";
@@ -1497,6 +1536,7 @@
       caption.textContent=parts.join(" · ");
       attachPreview.append(caption);
     }
+    setComposerBannerVisible(attachPreview, Boolean(pendingImages.length || pendingFiles.length));
   }
 
   const fileTypes={
@@ -1870,6 +1910,27 @@
     }
   }
 
+  function setChatPanelVisible(visible) {
+    clearTimeout(chatPanelMotionTimer);
+    if (visible) {
+      panel.hidden = false;
+      requestAnimationFrame(() => {
+        if (!isOpen) return;
+        panel.classList.add("is-visible");
+        input?.focus();
+      });
+      return;
+    }
+    panel.classList.remove("is-visible");
+    if (reducedChatMotion()) {
+      panel.hidden = true;
+      return;
+    }
+    chatPanelMotionTimer = window.setTimeout(() => {
+      if (!isOpen) panel.hidden = true;
+    }, 290);
+  }
+
   function setExpanded(expanded){
     isExpanded=Boolean(expanded);
     panel.classList.toggle("is-expanded",isExpanded);
@@ -1884,7 +1945,7 @@
 
   function setOpen(open) {
     isOpen = open;
-    panel.hidden = !open;
+    setChatPanelVisible(open);
     button.setAttribute("aria-expanded", String(open));
     button.classList.toggle("is-open", open);
 
@@ -1903,7 +1964,6 @@
       scrollToBottom(true);
       resizeMessageInput();
       refreshTyping();
-      input?.focus();
     }
   }
 
