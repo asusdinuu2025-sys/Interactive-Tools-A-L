@@ -594,6 +594,10 @@
   let localTracks = [];
   let localObjectUrl = "";
   let activeLocalTrackId = "";
+  let shuffleEnabled = false;
+  let repeatMode = 0; // 0 = off, 1 = all, 2 = one
+  let shuffleBag = [];
+  let playbackHistory = [];
 
   function openLocalMusicDb() {
     if (localDbPromise) return localDbPromise;
@@ -605,9 +609,7 @@
       const request = window.indexedDB.open(LOCAL_DB_NAME, LOCAL_DB_VERSION);
       request.onupgradeneeded = () => {
         const db = request.result;
-        if (!db.objectStoreNames.contains(LOCAL_STORE)) {
-          db.createObjectStore(LOCAL_STORE, { keyPath: "id" });
-        }
+        if (!db.objectStoreNames.contains(LOCAL_STORE)) db.createObjectStore(LOCAL_STORE, { keyPath: "id" });
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error || new Error("Could not open local music storage."));
@@ -635,65 +637,210 @@
     const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
     return (bytes / Math.pow(1024, index)).toFixed(index ? 1 : 0) + " " + units[index];
   };
+  const formatTime = seconds => {
+    if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+    const value = Math.floor(seconds);
+    return Math.floor(value / 60) + ":" + String(value % 60).padStart(2, "0");
+  };
 
   const localCard = make("div", "sl-room-music-local");
-  const fileLabel = make("label", "sl-room-music-file-label", "Add music files");
+  const localToolbar = make("div", "sl-room-music-local-toolbar");
   const fileInput = make("input", "sl-room-music-file");
   fileInput.id = "slRoomMusicFile";
   fileInput.type = "file";
   fileInput.multiple = true;
-  fileInput.accept = "audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac";
+  fileInput.accept = "audio/*";
   fileInput.setAttribute("aria-label", "Choose one or more audio files from this device");
-  fileLabel.htmlFor = fileInput.id;
+  fileInput.tabIndex = -1;
+  fileInput.setAttribute("aria-hidden", "true");
+  fileInput.style.display = "none";
+  const addMusic = button("", "sl-room-music-add");
+  addMusic.setAttribute("aria-label", "Add music files");
+  addMusic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add music files</span>';
+  addMusic.addEventListener("click", () => fileInput.click());
   const localStorageInfo = make("p", "sl-room-music-storage-info", "Checking browser storage…");
-  const localTrackList = make("div", "sl-room-music-local-list");
-  const localClear = button("Clear local library", "sl-room-music-remove sl-room-music-clear-local");
+  const localClear = button("Clear library", "sl-room-music-clear-local");
   localClear.disabled = true;
-  localCard.append(fileLabel, fileInput, localStorageInfo, localTrackList, localClear);
+  localToolbar.append(addMusic, localClear);
+  const localTrackList = make("div", "sl-room-music-local-list");
+  localTrackList.setAttribute("role", "list");
+  localTrackList.setAttribute("aria-label", "Your local music library");
+  localCard.append(localToolbar, localStorageInfo, localTrackList);
+
+  const player = make("div", "sl-room-music-custom-player");
+  player.setAttribute("aria-label", "Local music player");
+  const nowPlaying = make("div", "sl-room-music-now-playing");
+  const nowArt = make("div", "sl-room-music-now-art", "♫");
+  nowArt.setAttribute("aria-hidden", "true");
+  const nowCopy = make("div", "sl-room-music-now-copy");
+  const nowEyebrow = make("span", "sl-room-music-now-eyebrow", "NOW PLAYING");
+  const nowTitle = make("strong", "sl-room-music-now-title", "Choose a track");
+  nowTitle.title = "No track selected";
+  const nowSubtitle = make("small", "sl-room-music-now-subtitle", "Your personal library");
+  nowCopy.append(nowEyebrow, nowTitle, nowSubtitle);
+  nowPlaying.append(nowArt, nowCopy);
+
   const audio = make("audio", "sl-room-music-audio");
-  audio.controls = true;
-  audio.preload = "none";
-  audio.setAttribute("aria-label", "Local audio playback controls");
+  audio.controls = false;
+  audio.preload = "metadata";
+  audio.setAttribute("aria-hidden", "true");
+  audio.tabIndex = -1;
+
+  const progressWrap = make("div", "sl-room-music-progress-wrap");
+  const progress = make("input", "sl-room-music-progress");
+  progress.type = "range";
+  progress.min = "0";
+  progress.max = "1000";
+  progress.step = "1";
+  progress.value = "0";
+  progress.setAttribute("aria-label", "Seek through current track");
+  const timeRow = make("div", "sl-room-music-time-row");
+  const currentTime = make("span", "sl-room-music-current-time", "0:00");
+  const totalTime = make("span", "sl-room-music-total-time", "0:00");
+  timeRow.append(currentTime, totalTime);
+  progressWrap.append(progress, timeRow);
+
+  const controls = make("div", "sl-room-music-controls");
+  const leftControl = make("div", "sl-room-music-control-side");
+  const centerControl = make("div", "sl-room-music-control-center");
+  const rightControl = make("div", "sl-room-music-control-side sl-room-music-volume");
+  const iconPaths = {
+    shuffle: "M16 3h5v5M4 20l5.5-5.5M20 4l-7.5 7.5M15 16l2 2 4-4M4 4l5 5",
+    previous: "M19 20 9 12l10-8v16ZM5 19V5",
+    play: "m7 4 13 8-13 8z",
+    pause: "M8 5v14M16 5v14",
+    next: "m5 4 10 8-10 8V4ZM19 5v14",
+    repeat: "M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3",
+    volume: "M11 5 6 9H3v6h3l5 4V5ZM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13",
+    muted: "M11 5 6 9H3v6h3l5 4V5ZM16 9l5 6M21 9l-5 6",
+    remove: "M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"
+  };
+  function setIcon(node, name) {
+    node.replaceChildren();
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", iconPaths[name] || iconPaths.play);
+    svg.append(path);
+    node.append(svg);
+  }
+  function iconButton(name, label, className) {
+    const node = button("", className || "sl-room-music-icon-button");
+    node.setAttribute("aria-label", label);
+    node.title = label;
+    setIcon(node, name);
+    return node;
+  }
+
+  const shuffleButton = iconButton("shuffle", "Shuffle off", "sl-room-music-icon-button sl-room-music-shuffle");
+  const previousButton = iconButton("previous", "Previous track", "sl-room-music-icon-button");
+  const playButton = iconButton("play", "Play", "sl-room-music-play-button");
+  const nextButton = iconButton("next", "Next track", "sl-room-music-icon-button");
+  const repeatButton = iconButton("repeat", "Repeat off", "sl-room-music-icon-button sl-room-music-repeat");
+  const repeatBadge = make("span", "sl-room-music-repeat-badge", "1");
+  repeatButton.append(repeatBadge);
+  repeatBadge.hidden = true;
+  leftControl.append(shuffleButton, repeatButton);
+  centerControl.append(previousButton, playButton, nextButton);
+  const volumeButton = iconButton("volume", "Mute", "sl-room-music-icon-button sl-room-music-volume-button");
+  const volume = make("input", "sl-room-music-volume-range");
+  volume.type = "range";
+  volume.min = "0";
+  volume.max = "1";
+  volume.step = "0.01";
+  volume.value = "0.8";
+  volume.setAttribute("aria-label", "Volume");
+  rightControl.append(volumeButton, volume);
+  controls.append(leftControl, centerControl, rightControl);
+  player.append(nowPlaying, progressWrap, controls, audio);
+
   const localStatus = make("p", "sl-room-music-status", "Your local music library is ready to set up.");
   localStatus.setAttribute("role", "status");
+  localStatus.setAttribute("aria-live", "polite");
 
   async function refreshLocalStorageInfo() {
     try {
       const estimate = await navigator.storage?.estimate?.();
       const persisted = await navigator.storage?.persisted?.();
       if (estimate && Number.isFinite(estimate.usage) && Number.isFinite(estimate.quota)) {
-        localStorageInfo.textContent = "Browser storage: " + formatBytes(estimate.usage) + " used of " +
-          formatBytes(estimate.quota) + " available" + (persisted ? " · persistent storage enabled" : " · browser may clear unused site data");
+        localStorageInfo.textContent = formatBytes(estimate.usage) + " used of " + formatBytes(estimate.quota) + " available" +
+          (persisted ? " · protected" : "");
       } else {
-        localStorageInfo.textContent = "Music is stored locally in this browser. Available space depends on your device and browser.";
+        localStorageInfo.textContent = "Stored on this device · browser storage limits apply";
       }
     } catch (_) {
-      localStorageInfo.textContent = "Music is stored locally in this browser. Browser storage limits apply.";
+      localStorageInfo.textContent = "Stored on this device · browser storage limits apply";
     }
   }
 
+  function activeTrack() {
+    return localTracks.find(track => track.id === activeLocalTrackId) || null;
+  }
+  function updatePlayerState() {
+    const track = activeTrack();
+    nowTitle.textContent = track ? track.name : "Choose a track";
+    nowTitle.title = track ? track.name : "No track selected";
+    nowSubtitle.textContent = track ? formatBytes(track.size) : "Your personal library";
+    const playing = !audio.paused && !audio.ended;
+    setIcon(playButton, playing ? "pause" : "play");
+    playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
+    playButton.title = playing ? "Pause" : "Play";
+    shuffleButton.classList.toggle("is-active", shuffleEnabled);
+    shuffleButton.setAttribute("aria-pressed", String(shuffleEnabled));
+    shuffleButton.setAttribute("aria-label", shuffleEnabled ? "Shuffle on" : "Shuffle off");
+    shuffleButton.title = shuffleEnabled ? "Shuffle on" : "Shuffle off";
+    repeatButton.classList.toggle("is-active", repeatMode !== 0);
+    repeatButton.classList.toggle("is-repeat-one", repeatMode === 2);
+    repeatButton.setAttribute("aria-pressed", String(repeatMode !== 0));
+    repeatBadge.hidden = repeatMode !== 2;
+    repeatButton.setAttribute("aria-label", ["Repeat off", "Repeat all", "Repeat one"][repeatMode]);
+    repeatButton.title = ["Repeat off", "Repeat all", "Repeat one"][repeatMode];
+    localTrackList.querySelectorAll(".sl-room-music-local-row").forEach(row => {
+      const active = row.dataset.trackId === activeLocalTrackId;
+      row.classList.toggle("is-active", active);
+      row.classList.toggle("is-playing", active && playing);
+      const action = row.querySelector(".sl-room-music-local-play");
+      if (action) action.setAttribute("aria-current", active ? "true" : "false");
+    });
+  }
+  function updateProgress() {
+    const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+    const current = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    const ratio = duration > 0 ? Math.min(1, current / duration) : 0;
+    progress.value = String(Math.round(ratio * 1000));
+    progress.style.setProperty("--range-fill", (ratio * 100) + "%");
+    currentTime.textContent = formatTime(current);
+    totalTime.textContent = formatTime(duration);
+  }
   function renderLocalTracks() {
     localTrackList.replaceChildren();
     localClear.disabled = !localTracks.length;
     if (!localTracks.length) {
-      localTrackList.append(make("p", "sl-room-music-empty", "No local tracks yet. Add audio files from your device."));
+      localTrackList.append(make("p", "sl-room-music-empty", "Your library is empty. Add audio files to get started."));
+      updatePlayerState();
       return;
     }
     localTracks.forEach(track => {
       const row = make("div", "sl-room-music-local-row");
+      row.dataset.trackId = track.id;
+      row.setAttribute("role", "listitem");
       const play = button("", "sl-room-music-local-play");
-      play.append(make("span", "sl-room-music-local-note", "♫"));
+      const art = make("span", "sl-room-music-local-note", "♫");
+      art.setAttribute("aria-hidden", "true");
       const copy = make("span", "sl-room-music-local-copy");
       copy.append(make("strong", "", track.name), make("small", "", formatBytes(track.size)));
-      play.append(copy);
-      play.setAttribute("aria-label", "Load " + track.name);
-      play.addEventListener("click", () => void playLocalTrack(track.id));
-      const remove = button("Remove", "sl-room-music-remove");
-      remove.setAttribute("aria-label", "Remove " + track.name);
+      const playingMark = make("span", "sl-room-music-row-state", "♫");
+      playingMark.setAttribute("aria-hidden", "true");
+      play.append(art, copy, playingMark);
+      play.setAttribute("aria-label", "Play " + track.name);
+      play.addEventListener("click", () => void playLocalTrack(track.id, true));
+      const remove = iconButton("remove", "Remove " + track.name, "sl-room-music-icon-button sl-room-music-remove-track");
       remove.addEventListener("click", () => void removeLocalTrack(track.id));
       row.append(play, remove);
       localTrackList.append(row);
     });
+    updatePlayerState();
   }
 
   async function loadLocalTracks() {
@@ -702,7 +849,7 @@
         String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" }));
       renderLocalTracks();
       setStatus(localStatus, localTracks.length
-        ? localTracks.length + " track" + (localTracks.length === 1 ? "" : "s") + " saved on this device."
+        ? localTracks.length + " track" + (localTracks.length === 1 ? "" : "s") + " in your library."
         : "Your local music library is empty. Add audio files to get started.", "success");
       await refreshLocalStorageInfo();
     } catch (error) {
@@ -711,24 +858,87 @@
     }
   }
 
-  async function playLocalTrack(id) {
+  async function playLocalTrack(id, autoplay) {
     try {
       const track = localTracks.find(item => item.id === id);
       if (!track) throw new Error("This track is no longer in your local library.");
+      if (activeLocalTrackId && activeLocalTrackId !== id && autoplay) {
+        playbackHistory.push(activeLocalTrackId);
+        if (playbackHistory.length > 100) playbackHistory.shift();
+      }
       if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
       localObjectUrl = URL.createObjectURL(track.audioBlob);
       activeLocalTrackId = id;
       audio.src = localObjectUrl;
       audio.load();
-      setStatus(localStatus, "Ready: " + track.name + ". Press Play to start.", "success");
+      updatePlayerState();
+      updateProgress();
+      setStatus(localStatus, "Loaded: " + track.name, "success");
+      if (autoplay) {
+        try { await audio.play(); }
+        catch (_) { setStatus(localStatus, "Track loaded. Press Play to start playback.", "info"); }
+      }
     } catch (error) {
       setStatus(localStatus, error.message || "Could not load this track.", "error");
+    }
+  }
+
+  function refillShuffleBag() {
+    shuffleBag = localTracks.map(track => track.id).filter(id => id !== activeLocalTrackId);
+    for (let i = shuffleBag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffleBag[i], shuffleBag[j]] = [shuffleBag[j], shuffleBag[i]];
+    }
+  }
+  async function playNextTrack(fromEnded) {
+    if (!localTracks.length) return;
+    if (repeatMode === 2 && fromEnded) {
+      audio.currentTime = 0;
+      try { await audio.play(); } catch (_) {}
+      return;
+    }
+    let nextId = "";
+    if (shuffleEnabled && localTracks.length > 1) {
+      if (!shuffleBag.length) refillShuffleBag();
+      nextId = shuffleBag.shift() || "";
+    } else {
+      const index = localTracks.findIndex(track => track.id === activeLocalTrackId);
+      if (index >= 0 && index < localTracks.length - 1) nextId = localTracks[index + 1].id;
+      else if (repeatMode === 1) nextId = localTracks[0].id;
+    }
+    if (!nextId) {
+      if (fromEnded) updatePlayerState();
+      return;
+    }
+    await playLocalTrack(nextId, true);
+  }
+
+  async function playPreviousTrack() {
+    if (!activeLocalTrackId) return;
+    if (audio.currentTime > 3) {
+      audio.currentTime = 0;
+      updateProgress();
+      return;
+    }
+    let previousId = playbackHistory.pop() || "";
+    if (!previousId) {
+      const index = localTracks.findIndex(track => track.id === activeLocalTrackId);
+      if (index > 0) previousId = localTracks[index - 1].id;
+      else if (repeatMode === 1 && localTracks.length > 1) previousId = localTracks[localTracks.length - 1].id;
+    }
+    if (previousId && localTracks.some(track => track.id === previousId)) await playLocalTrack(previousId, true);
+    else {
+      audio.currentTime = 0;
+      updateProgress();
     }
   }
 
   async function removeLocalTrack(id) {
     try {
       await localStoreRequest("delete", id);
+      localTracks = localTracks.filter(track => track.id !== id);
+      shuffleBag = shuffleBag.filter(trackId => trackId !== id);
+      playbackHistory = playbackHistory.filter(trackId => trackId !== id);
       if (activeLocalTrackId === id) {
         audio.pause();
         audio.removeAttribute("src");
@@ -736,18 +946,25 @@
         if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
         localObjectUrl = "";
         activeLocalTrackId = "";
+        const next = localTracks[0];
+        if (next) await playLocalTrack(next.id, false);
       }
-      await loadLocalTracks();
+      renderLocalTracks();
+      await refreshLocalStorageInfo();
       setStatus(localStatus, "Track removed from this device.", "success");
     } catch (error) {
       setStatus(localStatus, error.message || "Could not remove this track.", "error");
     }
   }
 
+  addMusic.addEventListener("click", () => {
+    if (!fileInput.disabled) fileInput.click();
+  });
   fileInput.addEventListener("change", async () => {
     const files = Array.from(fileInput.files || []);
     if (!files.length) return;
     fileInput.disabled = true;
+    addMusic.disabled = true;
     let added = 0;
     let skipped = 0;
     try {
@@ -791,6 +1008,7 @@
       await loadLocalTracks();
     } finally {
       fileInput.disabled = false;
+      addMusic.disabled = false;
       fileInput.value = "";
     }
   });
@@ -812,16 +1030,82 @@
       if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
       localObjectUrl = "";
       activeLocalTrackId = "";
-      await loadLocalTracks();
+      shuffleBag = [];
+      playbackHistory = [];
+      renderLocalTracks();
+      await refreshLocalStorageInfo();
       setStatus(localStatus, "Your local music library was cleared from this device.", "success");
     } catch (error) {
       setStatus(localStatus, error.message || "Could not clear the local library.", "error");
     }
   });
 
-  localSection.append(localCard, audio, localStatus,
+  shuffleButton.addEventListener("click", () => {
+    shuffleEnabled = !shuffleEnabled;
+    shuffleBag = [];
+    updatePlayerState();
+  });
+  repeatButton.addEventListener("click", () => {
+    repeatMode = (repeatMode + 1) % 3;
+    updatePlayerState();
+  });
+  previousButton.addEventListener("click", () => void playPreviousTrack());
+  nextButton.addEventListener("click", () => void playNextTrack(false));
+  playButton.addEventListener("click", async () => {
+    if (!activeLocalTrackId) {
+      if (localTracks[0]) await playLocalTrack(localTracks[0].id, true);
+      return;
+    }
+    if (audio.paused) {
+      try { await audio.play(); } catch (_) { setStatus(localStatus, "Playback could not start. Try selecting the track again.", "error"); }
+    } else audio.pause();
+    updatePlayerState();
+  });
+  progress.addEventListener("input", () => {
+    const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+    const ratio = Number(progress.value) / 1000;
+    progress.style.setProperty("--range-fill", (ratio * 100) + "%");
+    if (duration > 0) {
+      audio.currentTime = ratio * duration;
+      currentTime.textContent = formatTime(audio.currentTime);
+    }
+  });
+  volume.addEventListener("input", () => {
+    audio.volume = Number(volume.value);
+    audio.muted = audio.volume === 0;
+    volume.style.setProperty("--range-fill", (audio.muted ? 0 : audio.volume * 100) + "%");
+    setIcon(volumeButton, audio.muted ? "muted" : "volume");
+    volumeButton.setAttribute("aria-label", audio.muted ? "Unmute" : "Mute");
+    volumeButton.title = audio.muted ? "Unmute" : "Mute";
+  });
+  volumeButton.addEventListener("click", () => {
+    audio.muted = !audio.muted;
+    if (!audio.muted && audio.volume === 0) {
+      audio.volume = 0.8;
+      volume.value = "0.8";
+    }
+    volume.style.setProperty("--range-fill", (audio.muted ? 0 : audio.volume * 100) + "%");
+    setIcon(volumeButton, audio.muted ? "muted" : "volume");
+    volumeButton.setAttribute("aria-label", audio.muted ? "Unmute" : "Mute");
+    volumeButton.title = audio.muted ? "Unmute" : "Mute";
+  });
+  audio.volume = 0.8;
+  volume.style.setProperty("--range-fill", "80%");
+  audio.addEventListener("loadedmetadata", updateProgress);
+  audio.addEventListener("durationchange", updateProgress);
+  audio.addEventListener("timeupdate", updateProgress);
+  audio.addEventListener("play", updatePlayerState);
+  audio.addEventListener("pause", updatePlayerState);
+  audio.addEventListener("ended", () => {
+    if (repeatMode === 2) {
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    } else void playNextTrack(true);
+  });
+
+  localSection.append(localCard, player, localStatus,
     make("p", "sl-room-music-provider-note",
-      "Files are stored in IndexedDB on this device only. They are not uploaded or synced. Clearing browser site data can delete them; browser storage limits apply."));
+      "Files stay in IndexedDB on this device. They are never uploaded or synced. Clearing browser site data can delete them."));
   void loadLocalTracks();
 
   const footnote = make("p", "sl-room-music-footnote",
