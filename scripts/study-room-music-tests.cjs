@@ -246,7 +246,7 @@ function submitLink(w, provider, url) {
   w.document.querySelector(".sl-room-music-local-play").click();
   assert.match(w.document.querySelector(".sl-room-music-audio").src, /^blob:/,
     "saved audio can be loaded back from IndexedDB for playback");
-  assert.match(w.document.querySelector(".sl-room-music-storage-info").textContent, /Browser storage|Music is stored locally/i);
+  assert.match(w.document.querySelector(".sl-room-music-storage-info").textContent, /used of .* available|Stored on this device/i);
 
   w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   assert.equal(panel.hidden, true, "Escape closes the floating panel without destroying its player");
