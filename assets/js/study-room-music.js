@@ -230,7 +230,7 @@
     frame.setAttribute("allowfullscreen", "");
     const playerHead = make("div", "sl-room-music-player-head");
     playerHead.append(make("strong", "", title));
-    const external = make("a", "sl-room-music-external", "Open on " + (provider === "spotify" ? "Spotify" : "YouTube") + " ↗");
+    const external = make("a", "sl-room-music-external", "Open on " + (provider === "spotify" ? "Spotify" : "YouTube"));
     external.href = openUrl;
     external.target = "_blank";
     external.rel = "noopener noreferrer";
@@ -291,7 +291,7 @@
         renderLibrary();
       });
       const actions = make("div", "sl-room-music-card-actions");
-      const spotifyLink = make("a", "sl-room-music-open-spotify", "Open in Spotify ↗");
+      const spotifyLink = make("a", "sl-room-music-open-spotify", "Open Spotify");
       spotifyLink.href = item.spotify_url;
       spotifyLink.target = "_blank";
       spotifyLink.rel = "noopener noreferrer";
@@ -461,7 +461,7 @@
         setStatus(youtubeStatus, "Playlist loaded from its first item. YouTube controls the playback order.", "success");
       });
       const actions = make("div", "sl-room-music-card-actions");
-      const external = make("a", "sl-room-music-open-spotify", "YouTube ↗");
+      const external = make("a", "sl-room-music-open-spotify", "Open YouTube");
       external.href = item.youtube_url;
       external.target = "_blank";
       external.rel = "noopener noreferrer";
@@ -660,9 +660,9 @@
   const libraryToggle = button("Library (0)", "sl-room-music-library-toggle");
   libraryToggle.setAttribute("aria-expanded", "false");
   const localStorageInfo = make("p", "sl-room-music-storage-info", "Checking browser storage…");
-  const localClear = button("Clear library", "sl-room-music-clear-local");
+  const localClear = button("Clear whole list", "sl-room-music-clear-local");
   localClear.disabled = true;
-  localToolbar.append(addMusic, libraryToggle);
+  localToolbar.append(addMusic, libraryToggle, localClear);
   const localDrawer = make("section", "sl-room-music-local-drawer");
   localDrawer.hidden = true;
   const localDrawerHead = make("div", "sl-room-music-local-drawer-head");
@@ -671,7 +671,7 @@
   localTrackList.setAttribute("role", "list");
   localTrackList.setAttribute("aria-label", "Your local music library");
   const localFooter = make("div", "sl-room-music-local-footer");
-  localFooter.append(localStorageInfo, localClear);
+  localFooter.append(localStorageInfo);
   localDrawer.append(localDrawerHead, localTrackList, localFooter);
   libraryToggle.addEventListener("click", () => {
     localDrawer.hidden = !localDrawer.hidden;
@@ -854,7 +854,7 @@
   function renderLocalTracks() {
     localTrackList.replaceChildren();
     localClear.disabled = !localTracks.length;
-    libraryToggle.textContent = "Library (" + localTracks.length + ")";
+    libraryToggle.textContent = "View list (" + localTracks.length + ")";
     libraryToggle.disabled = !localTracks.length;
     if (!localTracks.length) {
       localDrawer.hidden = true;
