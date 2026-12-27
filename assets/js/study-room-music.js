@@ -957,9 +957,6 @@
     }
   }
 
-  addMusic.addEventListener("click", () => {
-    if (!fileInput.disabled) fileInput.click();
-  });
   fileInput.addEventListener("change", async () => {
     const files = Array.from(fileInput.files || []);
     if (!files.length) return;
