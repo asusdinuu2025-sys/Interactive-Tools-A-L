@@ -52,7 +52,7 @@
   background: rgba(1,10,24,.58); color: #f1f6ff; font: inherit; font-size: .75rem;
 }
 .sl-room-music-address:focus { border-color: #75b9ed; box-shadow: 0 0 0 3px rgba(75,154,211,.15); }
-.sl-room-music-browser-controls { display: flex; align-items: stretch; }
+.sl-room-music-browser-controls { display: flex; align-items: stretch; flex-wrap: wrap; gap: .35rem; }
 .sl-room-music-load {
   min-height: 38px; padding: .55rem .8rem; border: 1px solid rgba(127,187,239,.32); border-radius: 9px;
   color: #f3f8ff; background: linear-gradient(135deg,#1b709f,#514c9a); font: inherit; font-size: .74rem; font-weight: 800; cursor: pointer;
