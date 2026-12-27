@@ -658,102 +658,6 @@
     const r = await client.storage.from("studylab-admin-media").remove([path]);
     if (r.error) throw r.error;
   }
-
-  async function studyMusicTracks() {
-    requireAccess();
-    if (preview) return clone(state.studyMusic || []);
-    const result = await client.from("studylab_music_tracks")
-      .select("id,title,artist,storage_path,is_published,sort_order,created_at")
-      .order("sort_order", {ascending: true})
-      .order("created_at", {ascending: false});
-    if (result.error) {
-      if (["PGRST205", "42P01", "PGRST202"].includes(result.error.code)) {
-        throw Error("Study Music needs the Study Music database migration before the library can be managed.");
-      }
-      throw Error(result.error.message);
-    }
-    return (result.data || []).map(track => ({...track}));
-  }
-
-  async function uploadStudyMusic(file, title, artist) {
-    requireAccess();
-    if (preview || connectedPreview) throw Error("Music uploads require the live admin dashboard.");
-    if (!file || typeof file.slice !== "function" || !Number.isFinite(file.size)) throw Error("Choose an audio file first.");
-    if (file.size < 1 || file.size > 26214400) throw Error("Audio files must be between 1 byte and 25 MB.");
-    const extension = String(file.name || "").toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || "";
-    const mimeByExtension = {
-      mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac",
-      ogg: "audio/ogg", wav: "audio/wav", flac: "audio/flac"
-    };
-    const mime = mimeByExtension[extension];
-    if (!mime) throw Error("Use MP3, M4A, AAC, OGG, WAV or FLAC audio.");
-    const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
-    const ascii = (offset, value) => value.split("").every((char, index) => header[offset + index] === char.charCodeAt(0));
-    const signatureValid = extension === "mp3"
-      ? ascii(0, "ID3") || (header[0] === 255 && (header[1] & 224) === 224)
-      : extension === "m4a"
-        ? ascii(4, "ftyp")
-        : extension === "aac"
-          ? header[0] === 255 && (header[1] & 246) === 240
-          : extension === "ogg"
-            ? ascii(0, "OggS")
-            : extension === "wav"
-              ? ascii(0, "RIFF") && ascii(8, "WAVE")
-              : ascii(0, "fLaC");
-    if (!signatureValid) throw Error("The selected file does not look like a valid " + extension.toUpperCase() + " audio file.");
-    const cleanTitle = String(title || "").trim();
-    const cleanArtist = String(artist || "").trim();
-    if (!cleanTitle || cleanTitle.length > 100) throw Error("Enter a title between 1 and 100 characters.");
-    if (cleanArtist.length > 100) throw Error("Artist names must be 100 characters or fewer.");
-    const path = "tracks/" + crypto.randomUUID() + "." + extension;
-    const bucket = client.storage.from("studylab-study-music");
-    const uploaded = await bucket.upload(path, file, {
-      contentType: mime,
-      cacheControl: "3600",
-      upsert: false
-    });
-    if (uploaded.error) throw Error(uploaded.error.message);
-    const inserted = await client.from("studylab_music_tracks").insert({
-      title: cleanTitle,
-      artist: cleanArtist,
-      storage_path: path,
-      is_published: true
-    }).select("id,title,artist,storage_path,is_published,sort_order,created_at").single();
-    if (inserted.error || !inserted.data) {
-      const cleanup = await bucket.remove([path]);
-      if (cleanup.error) console.warn("StudyLab music upload cleanup:", cleanup.error);
-      throw Error(inserted.error?.message || "The audio file uploaded, but its library entry could not be saved.");
-    }
-    return inserted.data;
-  }
-
-  async function setStudyMusicPublished(id, published) {
-    requireAccess();
-    if (preview || connectedPreview) throw Error("Music publishing controls require the live admin dashboard.");
-    if (!/^[0-9a-f-]{36}$/i.test(String(id || "")) || typeof published !== "boolean") throw Error("Invalid music track setting.");
-    const result = await client.from("studylab_music_tracks")
-      .update({is_published: published})
-      .eq("id", id)
-      .select("id,is_published")
-      .single();
-    if (result.error || !result.data) throw Error(result.error?.message || "The track setting could not be saved.");
-    return result.data;
-  }
-
-  async function removeStudyMusic(id, path) {
-    requireAccess();
-    if (preview || connectedPreview) throw Error("Music removal requires the live admin dashboard.");
-    if (!/^[0-9a-f-]{36}$/i.test(String(id || "")) ||
-        !/^tracks\/[0-9a-f-]{8}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{12}\.(mp3|m4a|aac|ogg|wav|flac)$/i.test(String(path || ""))) {
-      throw Error("Invalid music track reference.");
-    }
-    const removed = await client.from("studylab_music_tracks").delete().eq("id", id).eq("storage_path", path);
-    if (removed.error) throw Error(removed.error.message);
-    const storage = await client.storage.from("studylab-study-music").remove([path]);
-    if (storage.error) throw Error("The track was removed from the library, but its audio file cleanup failed: " + storage.error.message);
-    return true;
-  }
-
   function reset() {
     requireAccess();
     if (!preview) throw Error("Only available in preview.");
@@ -919,10 +823,6 @@
       }
       return rpc("studylab_admin_set_feature", {p_feature: feature, p_enabled: enabled, p_message: maintenanceMessage});
     },
-    studyMusicTracks,
-    uploadStudyMusic,
-    setStudyMusicPublished,
-    removeStudyMusic,
     studyMetrics: async () => {requireAccess();return rpc("studylab_admin_study_metrics");},
     registrationGrowth: async (range, start, end) => {
       requireAccess();
