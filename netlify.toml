@@ -15,6 +15,28 @@
     Content-Type = "image/png"
     Cache-Control = "public, max-age=86400"
 
+# Static resources are safe to cache briefly. HTML, manifests, service workers,
+# account data, APIs and admin endpoints keep their stricter rules below.
+[[headers]]
+  for = "/assets/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/assets/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/assets/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
+
+[[headers]]
+  for = "/assets/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000, stale-while-revalidate=604800"
+
 [[headers]]
   for = "/sitemap.xml"
   [headers.values]

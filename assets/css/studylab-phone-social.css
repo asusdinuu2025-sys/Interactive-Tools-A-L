@@ -1,16 +1,18 @@
 /* Shared compact Social presentation for phones and tablets. */
 :is(html[data-sl-phone], html[data-sl-tablet]) .sl-feed-panel[data-phone-feed="true"] {
   position: fixed !important;
-  inset: 0 0 var(--ph-nav, 0px) !important;
+  inset: 0 !important;
+  bottom: 0 !important;
   z-index: 1090 !important;
-  height: auto !important;
+  height: 100% !important;
+  height: 100dvh !important;
   width: 100% !important;
   max-height: none !important;
   max-width: none !important;
   background: var(--ph-bg, var(--tab-bg)) !important;
   color: var(--ph-text, var(--tab-text)) !important;
   border-radius: 0 !important;
-  padding: env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left)) !important;
+  padding: env(safe-area-inset-top) max(10px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(10px,env(safe-area-inset-left)) !important;
   box-sizing: border-box;
   overflow-y: auto !important;
 }

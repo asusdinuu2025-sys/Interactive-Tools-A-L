@@ -231,6 +231,15 @@
         root.removeAttribute('data-sl-phone-away-mini');
         return;
       }
+      // The away-session shortcut belongs on ordinary Home/resource views.
+      // Social is a full-page feed and Study is already showing the live room,
+      // so a full-width status strip there is redundant and visually intrusive.
+      const phoneView = root.dataset.slPhoneView;
+      if (phoneView === 'social' || phoneView === 'room') {
+        mini.hidden = true;
+        root.removeAttribute('data-sl-phone-away-mini');
+        return;
+      }
       const user = account?.getUser?.();
       const frameState = user?.id && !user.is_anonymous && frameTimerState?.userId === user.id && Date.now() - frameTimerState.at < 5000 ? frameTimerState.state : null;
       if (frameState?.ready && navigator.onLine !== false) {
@@ -327,6 +336,9 @@
         setTimeout(wake, 0);
       });
       document.addEventListener('visibilitychange', wake);
+      // showHomeRoute updates data-sl-phone-view on hashchange before this
+      // listener runs, allowing the away chip to disappear immediately.
+      addEventListener('hashchange', paint);
       addEventListener('pageshow', wake);
       addEventListener('studylab:layout-change', wake);
       addEventListener('online', wake);
@@ -1161,6 +1173,9 @@
       }
       if(previousRoute!==undefined&&previousRoute!==current)homeScroll?.save(previousRoute||'home-overview',window.scrollY);
       const social = current === 'study-social' || current === 'social';
+      // Social is a focused, full-page feed. Do not leave the floating dock
+      // occupying its bottom edge; restore it automatically on other views.
+      nav.hidden = social;
       const pane = social ? 'social' : current.startsWith('phone-room:') ? 'room' : current === 'phone-more' ? 'more'
         : current === 'learn' || learnView?.matches(current) || learnIds.has(current) || byId(current)?.dataset.slPhonePane === 'library'
           ? 'learn' : current === 'study-chat' ? 'more' : 'home';
@@ -1168,15 +1183,15 @@
       const featured = learnIds.has(current) && byId(current);
       root.toggleAttribute('data-sl-phone-library', Boolean(featured));
       libraryBack.hidden = !featured || Boolean(learnView);
-      const backTarget = pane === 'room' ? '#home-overview' : pane === 'learn' ? (featured ? '#learn' : learnView?.back(current)) : null;
+      const backTarget = pane === 'room' || pane === 'social' ? '#home-overview' : pane === 'learn' ? (featured ? '#learn' : learnView?.back(current)) : null;
       back.hidden = !backTarget;
       if (backTarget) {
         back.href = backTarget;
-        back.setAttribute('aria-label', pane === 'room' ? 'Back to Home' : 'Back to learning resources');
+        back.setAttribute('aria-label', pane === 'room' || pane === 'social' ? 'Back to Home' : 'Back to learning resources');
       }
       brandMark.hidden = Boolean(backTarget);
       brandTitle.textContent = pane === 'learn' ? learnView?.title(current) || 'Learn'
-        : pane === 'room' ? 'Live Study Room' : pane === 'more' ? 'More' : 'StudyLab LK';
+        : pane === 'room' ? 'Live Study Room' : pane === 'social' ? 'Social' : pane === 'more' ? 'More' : 'StudyLab LK';
       if (pane === 'learn' && !featured) learnView?.render(current);
       for (const section of main.querySelectorAll('[data-sl-phone-library-item]')) {
         section.toggleAttribute('data-sl-phone-library-active', section === featured);

@@ -395,7 +395,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("/service-worker.js?v=1.0.2", {
+      navigator.serviceWorker.register("/service-worker.js?v=1.1.0", {
         scope: "/",
         updateViaCache: "none"
       }).catch(error => {

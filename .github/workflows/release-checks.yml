@@ -40,6 +40,8 @@ jobs:
         run: |
           npm run test:pwa-promotion
           node --test scripts/studylab-batch-leader-profile-tests.cjs
+      - name: Verify safe PWA static asset caching and floating dock
+        run: node scripts/studylab-pwa-cache-tests.cjs
       - name: Verify 3A Preparation purchase dialog and Plus benefits
         run: node --test scripts/studylab-preparation-purchase-tests.cjs
       - name: Verify mobile Plus Studio layout and live preview
