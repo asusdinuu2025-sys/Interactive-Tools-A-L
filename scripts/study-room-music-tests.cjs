@@ -42,6 +42,7 @@ async function createDom() {
   );
   const w = dom.window;
   w.HTMLElement.prototype.scrollTo = function () {};
+  w.HTMLMediaElement.prototype.load = function () {};
   w.URL.createObjectURL = () => "blob:https://studylablk.com/local-track";
   w.URL.revokeObjectURL = () => {};
   w.eval(script);
