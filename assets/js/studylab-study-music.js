@@ -257,7 +257,7 @@
             setStatus("slMusicLibraryStatus", "This track could not be opened.", "error");
             return;
           }
-          const signed = await client.storage.from(BUCKET).createSignedUrl(track.storage_path, 3600);
+          const signed = await client.storage.from(BUCKET).createSignedUrl(track.storage_path, 900);
           if (signed.error || !signed.data?.signedUrl) {
             setStatus("slMusicLibraryStatus", "This track could not be opened.", "error");
             return;

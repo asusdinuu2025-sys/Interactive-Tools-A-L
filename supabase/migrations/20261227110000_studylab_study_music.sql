@@ -25,7 +25,12 @@ grant insert, update, delete on public.studylab_music_tracks to authenticated;
 drop policy if exists "StudyLab music published and admin read" on public.studylab_music_tracks;
 create policy "StudyLab music published and admin read"
 on public.studylab_music_tracks for select to anon, authenticated
-using (is_published or (select public.studylab_social_is_admin()));
+using (
+  case
+    when auth.uid() is null then is_published
+    else is_published or (select public.studylab_social_is_admin())
+  end
+ );
 
 drop policy if exists "StudyLab music admin insert" on public.studylab_music_tracks;
 create policy "StudyLab music admin insert"
@@ -73,16 +78,21 @@ create policy "StudyLab music published playback or admin"
 on storage.objects for select to anon, authenticated
 using (
   bucket_id = 'studylab-study-music'
-  and (
-    exists (
+  and case
+    when auth.uid() is null then exists (
       select 1
       from public.studylab_music_tracks as tracks
       where tracks.storage_path = name
         and tracks.is_published
     )
-    or (select public.studylab_social_is_admin())
-  )
-);
+    else exists (
+      select 1
+      from public.studylab_music_tracks as tracks
+      where tracks.storage_path = name
+        and tracks.is_published
+    ) or (select public.studylab_social_is_admin())
+  end
+ );
 
 drop policy if exists "StudyLab music admin delete" on storage.objects;
 create policy "StudyLab music admin delete"

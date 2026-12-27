@@ -61,7 +61,7 @@ const client = {
       assert.equal(bucket, "studylab-study-music");
       return {async createSignedUrl(path, expiresIn) {
         assert.equal(path, track.storage_path);
-        assert.equal(expiresIn, 3600);
+        assert.equal(expiresIn, 900);
         return {data: {signedUrl: "https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/sign/studylab-study-music/" + path + "?token=test"}, error: null};
       }};
     }
