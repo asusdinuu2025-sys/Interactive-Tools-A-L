@@ -258,8 +258,7 @@
     libraryList.replaceChildren();
     libraryCount.textContent = savedPlaylists.length + " / " + MAX_PLAYLISTS;
     if (!savedPlaylists.length) {
-      const empty = make("p", "sl-room-music-empty", "Your saved playlists will appear here.");
-      libraryList.append(empty);
+      libraryList.append(make("p", "sl-room-music-empty", "Your saved playlists will appear here."));
       return;
     }
     const last = readJson(LAST_PLAYED_KEY, null);
@@ -277,13 +276,7 @@
       } else play.append(make("span", "sl-room-music-saved-art", "♫"));
       const copy = make("span", "sl-room-music-saved-copy");
       copy.append(make("strong", "", item.playlist_name));
-      const meta = make("small", "", last?.id === item.spotify_playlist_id ? "Last listened" : "Spotify playlist");
-      copy.append(meta);
-      const spotifyLink = make("a", "sl-room-music-open-spotify", "Spotify ↗");
-      spotifyLink.href = item.spotify_url;
-      spotifyLink.target = "_blank";
-      spotifyLink.rel = "noopener noreferrer";
-      copy.append(spotifyLink);
+      copy.append(make("small", "", last?.id === item.spotify_playlist_id ? "Last listened" : "Public Spotify playlist"));
       play.append(copy);
       play.addEventListener("click", () => {
         const parsed = parseSpotifyUrl(item.spotify_url, true);
@@ -296,10 +289,15 @@
         setStatus(spotifyStatus, "Playlist loaded. Press Play inside Spotify's player.", "success");
         renderLibrary();
       });
-      const remove = button("Remove", "sl-room-music-remove");
-      remove.setAttribute("aria-label", "Remove " + item.playlist_name);
+      const actions = make("div", "sl-room-music-card-actions");
+      const spotifyLink = make("a", "sl-room-music-open-spotify", "Open in Spotify ↗");
+      spotifyLink.href = item.spotify_url;
+      spotifyLink.target = "_blank";
+      spotifyLink.rel = "noopener noreferrer";
+      const remove = iconButton("remove", "Remove " + item.playlist_name, "sl-room-music-icon-button sl-room-music-remove");
       remove.addEventListener("click", () => void removePlaylist(item));
-      row.append(play, remove);
+      actions.append(spotifyLink, remove);
+      row.append(play, actions);
       libraryList.append(row);
     });
   }
@@ -447,15 +445,10 @@
       const row = make("div", "sl-room-music-saved-row");
       const play = button("", "sl-room-music-saved-play");
       play.setAttribute("aria-label", "Play " + item.playlist_name);
-      play.append(make("span", "sl-room-music-saved-art", "▶"));
+      play.append(make("span", "sl-room-music-saved-art sl-room-music-youtube-art", "▶"));
       const copy = make("span", "sl-room-music-saved-copy");
       copy.append(make("strong", "", item.playlist_name));
-      copy.append(make("small", "", "YouTube playlist"));
-      const external = make("a", "sl-room-music-open-spotify", "YouTube ↗");
-      external.href = item.youtube_url;
-      external.target = "_blank";
-      external.rel = "noopener noreferrer";
-      copy.append(external);
+      copy.append(make("small", "", "Saved playlist · plays from the first item"));
       play.append(copy);
       play.addEventListener("click", () => {
         const parsed = parseYouTubeUrl(item.youtube_url);
@@ -466,10 +459,15 @@
         createPlayer("youtube", parsed, item.playlist_name, item.youtube_url);
         setStatus(youtubeStatus, "Playlist loaded from its first item. YouTube controls the playback order.", "success");
       });
-      const remove = button("Remove", "sl-room-music-remove");
-      remove.setAttribute("aria-label", "Remove " + item.playlist_name);
+      const actions = make("div", "sl-room-music-card-actions");
+      const external = make("a", "sl-room-music-open-spotify", "YouTube ↗");
+      external.href = item.youtube_url;
+      external.target = "_blank";
+      external.rel = "noopener noreferrer";
+      const remove = iconButton("remove", "Remove " + item.playlist_name, "sl-room-music-icon-button sl-room-music-remove");
       remove.addEventListener("click", () => void removeYouTubePlaylist(item));
-      row.append(play, remove);
+      actions.append(external, remove);
+      row.append(play, actions);
       youtubeLibraryList.append(row);
     });
   }
@@ -658,14 +656,28 @@
   addMusic.setAttribute("aria-label", "Add music files");
   addMusic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add music files</span>';
   addMusic.addEventListener("click", () => fileInput.click());
+  const libraryToggle = button("Library (0)", "sl-room-music-library-toggle");
+  libraryToggle.setAttribute("aria-expanded", "false");
   const localStorageInfo = make("p", "sl-room-music-storage-info", "Checking browser storage…");
   const localClear = button("Clear library", "sl-room-music-clear-local");
   localClear.disabled = true;
-  localToolbar.append(addMusic, localClear);
+  localToolbar.append(addMusic, libraryToggle);
+  const localDrawer = make("section", "sl-room-music-local-drawer");
+  localDrawer.hidden = true;
+  const localDrawerHead = make("div", "sl-room-music-local-drawer-head");
+  localDrawerHead.append(make("strong", "", "Your music"));
   const localTrackList = make("div", "sl-room-music-local-list");
   localTrackList.setAttribute("role", "list");
   localTrackList.setAttribute("aria-label", "Your local music library");
-  localCard.append(localToolbar, localStorageInfo, localTrackList);
+  const localFooter = make("div", "sl-room-music-local-footer");
+  localFooter.append(localStorageInfo, localClear);
+  localDrawer.append(localDrawerHead, localTrackList, localFooter);
+  libraryToggle.addEventListener("click", () => {
+    localDrawer.hidden = !localDrawer.hidden;
+    libraryToggle.setAttribute("aria-expanded", String(!localDrawer.hidden));
+    localDrawer.classList.toggle("is-open", !localDrawer.hidden);
+  });
+  localCard.append(localToolbar, localDrawer);
 
   const player = make("div", "sl-room-music-custom-player");
   player.setAttribute("aria-label", "Local music player");
@@ -758,6 +770,30 @@
   const localStatus = make("p", "sl-room-music-status", "Your local music library is ready to set up.");
   localStatus.setAttribute("role", "status");
   localStatus.setAttribute("aria-live", "polite");
+  const duplicateToast = make("div", "sl-room-music-duplicate-toast");
+  duplicateToast.setAttribute("role", "status");
+  duplicateToast.setAttribute("aria-live", "polite");
+  const duplicateToastText = make("span", "", "");
+  const duplicateToastClose = button("×", "sl-room-music-toast-close");
+  duplicateToastClose.setAttribute("aria-label", "Dismiss duplicate file message");
+  duplicateToast.append(duplicateToastText, duplicateToastClose);
+  let duplicateToastTimer = 0;
+  function showDuplicateToast(filename) {
+    duplicateToastText.textContent = "“" + filename + "” is already in your library.";
+    duplicateToast.hidden = false;
+    duplicateToast.classList.add("is-visible");
+    clearTimeout(duplicateToastTimer);
+    duplicateToastTimer = window.setTimeout(() => {
+      duplicateToast.classList.remove("is-visible");
+      duplicateToast.hidden = true;
+    }, 3000);
+  }
+  duplicateToastClose.addEventListener("click", () => {
+    clearTimeout(duplicateToastTimer);
+    duplicateToast.classList.remove("is-visible");
+    duplicateToast.hidden = true;
+  });
+  localCard.append(duplicateToast);
 
   async function refreshLocalStorageInfo() {
     try {
@@ -816,6 +852,13 @@
   function renderLocalTracks() {
     localTrackList.replaceChildren();
     localClear.disabled = !localTracks.length;
+    libraryToggle.textContent = "Library (" + localTracks.length + ")";
+    libraryToggle.disabled = !localTracks.length;
+    if (!localTracks.length) {
+      localDrawer.hidden = true;
+      libraryToggle.setAttribute("aria-expanded", "false");
+      localDrawer.classList.remove("is-open");
+    }
     if (!localTracks.length) {
       localTrackList.append(make("p", "sl-room-music-empty", "Your library is empty. Add audio files to get started."));
       updatePlayerState();
@@ -980,9 +1023,16 @@
           setStatus(localStatus, "Skipped " + file.name + ": each file must be 100 MB or smaller.", "error");
           continue;
         }
+        const normalizeFilename = value => String(value || "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\\s+/g, " ");
+        const normalizedName = normalizeFilename(file.name);
         const duplicate = localTracks.some(track =>
-          track.name === file.name && track.size === file.size && track.lastModified === file.lastModified);
-        if (duplicate) { skipped++; continue; }
+          normalizeFilename(track.name) === normalizedName ||
+          (track.name === file.name && track.size === file.size));
+        if (duplicate) {
+          skipped++;
+          showDuplicateToast(file.name);
+          continue;
+        }
         const record = {
           id: (window.crypto?.randomUUID?.() || ("track-" + Date.now() + "-" + Math.random().toString(36).slice(2))),
           name: String(file.name || "Audio track").slice(0, 240),
