@@ -16,7 +16,7 @@ const urlCheckMigration = read("supabase/migrations/20261227140000_fix_studylab_
 const youtubeMigration = read("supabase/migrations/20261227150000_studylab_youtube_playlist_library.sql");
 
 assert.match(room, /id="slRoomMusicTrigger"/);
-assert.match(room, /assets\/js\/study-room-music\\.js\\?v=20261227-custom-local-player-v1/);
+assert.match(room, /assets\/js\/study-room-music\\.js\\?v=20261227-music-panel-ui-v2/);
 assert.match(room, /assets\/css\/study-room-music\.css/);
 assert.doesNotMatch(index, /study-music\.html|study-music-home-card/);
 assert.doesNotMatch(phone, /study-music\.html/);
@@ -165,6 +165,10 @@ function submitLink(w, provider, url) {
   assert.equal(w.document.querySelector(".sl-room-music-open-spotify").href,
     "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
     "Spotify playlist metadata includes a direct attribution link");
+  assert.ok(w.document.querySelector(".sl-room-music-card-actions .sl-room-music-remove"),
+    "saved Spotify playlists use an icon-only remove action");
+  assert.ok(w.document.querySelector(".sl-room-music-card-actions .sl-room-music-open-spotify"),
+    "saved Spotify playlists expose a compact external link");
   assert.match(w.localStorage.getItem("studylab-music-guest-playlists-v1"), /37i9dQZF1DXcBWIGoYBM5M/);
 
   w.document.querySelector(".sl-room-music-saved-play").click();
@@ -234,6 +238,13 @@ function submitLink(w, provider, url) {
   assert.ok(w.document.querySelector(".sl-room-music-volume-range"), "custom volume slider is rendered");
   assert.ok(w.document.querySelector(".sl-room-music-now-title"), "now-playing title is rendered");
   assert.ok(w.document.querySelector(".sl-room-music-play-button"), "custom play/pause control is rendered");
+  assert.ok(w.document.querySelector(".sl-room-music-library-toggle"), "local library drawer toggle is rendered");
+  assert.equal(w.document.querySelector(".sl-room-music-local-drawer").hidden, true,
+    "local library drawer starts collapsed");
+  assert.ok(w.document.querySelector(".sl-room-music-duplicate-toast").hidden,
+    "duplicate toast starts hidden");
+  assert.match(css, /--room-panel-bg/);
+  assert.match(css, /--room-accent/);
   const fileInput = w.document.getElementById("slRoomMusicFile");
   const localFile = new w.File(["audio-data"], "focus-track.mp3", { type: "audio/mpeg", lastModified: 123 });
   Object.defineProperty(fileInput, "files", { configurable: true, value: [localFile] });
