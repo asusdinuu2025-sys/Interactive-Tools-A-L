@@ -200,6 +200,7 @@
     tabs.setAttribute("role", "tablist");
     tabs.setAttribute("aria-label", "Progress collections");
     const panes = make("div", "sl-progress-collection-panes");
+    const progressSlot = panel.querySelector(":scope > .sl-xp-progress");
 
     const definitions = [
       ["levels", "Level Collection"],
@@ -234,8 +235,8 @@
       tabs.append(button);
     });
 
-    const first = details[0];
-    first.before(tabs, panes);
+    if (progressSlot?.parentNode === panel) progressSlot.after(tabs, panes);
+    else panel.append(tabs, panes);
     panel.dataset.slPrototypeCollections = "ready";
   }
 
