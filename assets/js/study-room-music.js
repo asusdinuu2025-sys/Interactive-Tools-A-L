@@ -585,41 +585,244 @@
 
   const localSection = addTab("local", "Local Audio");
   localSection.append(make("p", "sl-room-music-description",
-    "Play an audio file already on this device. The file is never uploaded."));
+    "Build your own music library. Audio files stay in this browser on this device and are never uploaded."));
+  const LOCAL_DB_NAME = "studylab-local-music";
+  const LOCAL_DB_VERSION = 1;
+  const LOCAL_STORE = "tracks";
+  const MAX_LOCAL_TRACK_BYTES = 100 * 1024 * 1024;
+  let localDbPromise = null;
+  let localTracks = [];
+  let localObjectUrl = "";
+  let activeLocalTrackId = "";
+
+  function openLocalMusicDb() {
+    if (localDbPromise) return localDbPromise;
+    localDbPromise = new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error("This browser does not support IndexedDB. Try a current version of Chrome, Edge or Firefox."));
+        return;
+      }
+      const request = window.indexedDB.open(LOCAL_DB_NAME, LOCAL_DB_VERSION);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(LOCAL_STORE)) {
+          db.createObjectStore(LOCAL_STORE, { keyPath: "id" });
+        }
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Could not open local music storage."));
+      request.onblocked = () => reject(new Error("Local music storage is busy in another StudyLab tab. Close the other tab and retry."));
+    });
+    return localDbPromise;
+  }
+
+  async function localStoreRequest(method, value) {
+    const db = await openLocalMusicDb();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(LOCAL_STORE, method === "getAll" ? "readonly" : "readwrite");
+      const store = transaction.objectStore(LOCAL_STORE);
+      const request = method === "getAll" ? store.getAll() : store[method](value);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Local music storage request failed."));
+      transaction.onabort = () => reject(transaction.error || new Error("The browser could not save this audio file."));
+      transaction.onerror = () => reject(transaction.error || new Error("The browser could not save this audio file."));
+    });
+  }
+
+  const formatBytes = bytes => {
+    if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+    const units = ["B", "KB", "MB", "GB"];
+    const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+    return (bytes / Math.pow(1024, index)).toFixed(index ? 1 : 0) + " " + units[index];
+  };
+
   const localCard = make("div", "sl-room-music-local");
-  const fileLabel = make("label", "sl-room-music-file-label", "Choose audio file");
+  const fileLabel = make("label", "sl-room-music-file-label", "Add music files");
   const fileInput = make("input", "sl-room-music-file");
   fileInput.id = "slRoomMusicFile";
   fileInput.type = "file";
-  fileInput.accept = "audio/*,.mp3,.m4a,.aac,.ogg,.wav,.flac";
-  fileInput.setAttribute("aria-label", "Choose an audio file from this device");
+  fileInput.multiple = true;
+  fileInput.accept = "audio/*,.mp3,.m4a,.aac,.ogg,.opus,.wav,.flac";
+  fileInput.setAttribute("aria-label", "Choose one or more audio files from this device");
   fileLabel.htmlFor = fileInput.id;
-  localCard.append(fileLabel, fileInput);
+  const localStorageInfo = make("p", "sl-room-music-storage-info", "Checking browser storage…");
+  const localTrackList = make("div", "sl-room-music-local-list");
+  const localClear = button("Clear local library", "sl-room-music-remove sl-room-music-clear-local");
+  localClear.disabled = true;
+  localCard.append(fileLabel, fileInput, localStorageInfo, localTrackList, localClear);
   const audio = make("audio", "sl-room-music-audio");
   audio.controls = true;
   audio.preload = "none";
   audio.setAttribute("aria-label", "Local audio playback controls");
-  const localStatus = make("p", "sl-room-music-status", "Choose a file to play it locally.");
+  const localStatus = make("p", "sl-room-music-status", "Your local music library is ready to set up.");
   localStatus.setAttribute("role", "status");
-  let localObjectUrl = "";
-  fileInput.addEventListener("change", () => {
-    const file = fileInput.files && fileInput.files[0];
-    if (!file) return;
-    const extension = String(file.name || "").toLowerCase().split(".").pop();
-    const supported = ["mp3", "m4a", "aac", "ogg", "wav", "flac"];
-    if (!(String(file.type || "").startsWith("audio/") || supported.includes(extension))) {
-      setStatus(localStatus, "Choose a supported audio file.", "error");
-      fileInput.value = "";
+
+  async function refreshLocalStorageInfo() {
+    try {
+      const estimate = await navigator.storage?.estimate?.();
+      const persisted = await navigator.storage?.persisted?.();
+      if (estimate && Number.isFinite(estimate.usage) && Number.isFinite(estimate.quota)) {
+        localStorageInfo.textContent = "Browser storage: " + formatBytes(estimate.usage) + " used of " +
+          formatBytes(estimate.quota) + " available" + (persisted ? " · persistent storage enabled" : " · browser may clear unused site data");
+      } else {
+        localStorageInfo.textContent = "Music is stored locally in this browser. Available space depends on your device and browser.";
+      }
+    } catch (_) {
+      localStorageInfo.textContent = "Music is stored locally in this browser. Browser storage limits apply.";
+    }
+  }
+
+  function renderLocalTracks() {
+    localTrackList.replaceChildren();
+    localClear.disabled = !localTracks.length;
+    if (!localTracks.length) {
+      localTrackList.append(make("p", "sl-room-music-empty", "No local tracks yet. Add audio files from your device."));
       return;
     }
-    if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
-    localObjectUrl = URL.createObjectURL(file);
-    audio.src = localObjectUrl;
-    audio.load();
-    setStatus(localStatus, "Ready: " + file.name + ". Press Play to start.", "success");
+    localTracks.forEach(track => {
+      const row = make("div", "sl-room-music-local-row");
+      const play = button("", "sl-room-music-local-play");
+      play.append(make("span", "sl-room-music-local-note", "♫"));
+      const copy = make("span", "sl-room-music-local-copy");
+      copy.append(make("strong", "", track.name), make("small", "", formatBytes(track.size)));
+      play.append(copy);
+      play.setAttribute("aria-label", "Load " + track.name);
+      play.addEventListener("click", () => void playLocalTrack(track.id));
+      const remove = button("Remove", "sl-room-music-remove");
+      remove.setAttribute("aria-label", "Remove " + track.name);
+      remove.addEventListener("click", () => void removeLocalTrack(track.id));
+      row.append(play, remove);
+      localTrackList.append(row);
+    });
+  }
+
+  async function loadLocalTracks() {
+    try {
+      localTracks = (await localStoreRequest("getAll") || []).sort((a, b) =>
+        String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" }));
+      renderLocalTracks();
+      setStatus(localStatus, localTracks.length
+        ? localTracks.length + " track" + (localTracks.length === 1 ? "" : "s") + " saved on this device."
+        : "Your local music library is empty. Add audio files to get started.", "success");
+      await refreshLocalStorageInfo();
+    } catch (error) {
+      setStatus(localStatus, error.message || "Local music storage is unavailable.", "error");
+      localStorageInfo.textContent = "IndexedDB is unavailable or blocked in this browser.";
+    }
+  }
+
+  async function playLocalTrack(id) {
+    try {
+      const track = localTracks.find(item => item.id === id);
+      if (!track) throw new Error("This track is no longer in your local library.");
+      if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+      localObjectUrl = URL.createObjectURL(track.audioBlob);
+      activeLocalTrackId = id;
+      audio.src = localObjectUrl;
+      audio.load();
+      setStatus(localStatus, "Ready: " + track.name + ". Press Play to start.", "success");
+    } catch (error) {
+      setStatus(localStatus, error.message || "Could not load this track.", "error");
+    }
+  }
+
+  async function removeLocalTrack(id) {
+    try {
+      await localStoreRequest("delete", id);
+      if (activeLocalTrackId === id) {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+        if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+        localObjectUrl = "";
+        activeLocalTrackId = "";
+      }
+      await loadLocalTracks();
+      setStatus(localStatus, "Track removed from this device.", "success");
+    } catch (error) {
+      setStatus(localStatus, error.message || "Could not remove this track.", "error");
+    }
+  }
+
+  fileInput.addEventListener("change", async () => {
+    const files = Array.from(fileInput.files || []);
+    if (!files.length) return;
+    fileInput.disabled = true;
+    let added = 0;
+    let skipped = 0;
+    try {
+      try { await navigator.storage?.persist?.(); } catch (_) {}
+      const supported = ["mp3", "m4a", "aac", "ogg", "opus", "wav", "flac"];
+      for (const file of files) {
+        const extension = String(file.name || "").toLowerCase().split(".").pop();
+        if (!(String(file.type || "").startsWith("audio/") || supported.includes(extension))) {
+          skipped++;
+          continue;
+        }
+        if (file.size > MAX_LOCAL_TRACK_BYTES) {
+          skipped++;
+          setStatus(localStatus, "Skipped " + file.name + ": each file must be 100 MB or smaller.", "error");
+          continue;
+        }
+        const duplicate = localTracks.some(track =>
+          track.name === file.name && track.size === file.size && track.lastModified === file.lastModified);
+        if (duplicate) { skipped++; continue; }
+        const record = {
+          id: (window.crypto?.randomUUID?.() || ("track-" + Date.now() + "-" + Math.random().toString(36).slice(2))),
+          name: String(file.name || "Audio track").slice(0, 240),
+          type: file.type || "application/octet-stream",
+          size: file.size,
+          lastModified: Number(file.lastModified) || 0,
+          addedAt: new Date().toISOString(),
+          audioBlob: file
+        };
+        await localStoreRequest("put", record);
+        localTracks.push(record);
+        added++;
+      }
+      localTracks.sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" }));
+      renderLocalTracks();
+      if (added) setStatus(localStatus, added + " track" + (added === 1 ? "" : "s") + " saved on this device." +
+        (skipped ? " " + skipped + " skipped (unsupported, duplicate or over 100 MB)." : ""), "success");
+      else if (skipped) setStatus(localStatus, "No new tracks were added. " + skipped + " file(s) were skipped.", "info");
+      await refreshLocalStorageInfo();
+    } catch (error) {
+      setStatus(localStatus, error.message || "The browser could not store these files. Check available device storage.", "error");
+      await loadLocalTracks();
+    } finally {
+      fileInput.disabled = false;
+      fileInput.value = "";
+    }
   });
+
+  localClear.addEventListener("click", async () => {
+    if (!localTracks.length || !window.confirm("Remove every track from this device's StudyLab music library?")) return;
+    try {
+      const db = await openLocalMusicDb();
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction(LOCAL_STORE, "readwrite");
+        const request = transaction.objectStore(LOCAL_STORE).clear();
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error || new Error("Could not clear the local library."));
+        request.onerror = () => reject(request.error || new Error("Could not clear the local library."));
+      });
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+      localObjectUrl = "";
+      activeLocalTrackId = "";
+      await loadLocalTracks();
+      setStatus(localStatus, "Your local music library was cleared from this device.", "success");
+    } catch (error) {
+      setStatus(localStatus, error.message || "Could not clear the local library.", "error");
+    }
+  });
+
   localSection.append(localCard, audio, localStatus,
-    make("p", "sl-room-music-provider-note", "Local playback uses your browser only. Nothing is sent to StudyLab."));
+    make("p", "sl-room-music-provider-note",
+      "Files are stored in IndexedDB on this device only. They are not uploaded or synced. Clearing browser site data can delete them; browser storage limits apply."));
+  void loadLocalTracks();
 
   const footnote = make("p", "sl-room-music-footnote",
     "Spotify and YouTube provide their own embedded players. Their availability, ads and account restrictions still apply.");
