@@ -38,6 +38,23 @@
       link.setAttribute("aria-selected", String(link.classList.contains("active")));
     }
 
+    if (!nav.querySelector("[data-sl-reference-home]")) {
+      const timerLink = nav.querySelector('[data-room-nav="timer"]');
+      if (timerLink) {
+        const homeLink = d.createElement("a");
+        homeLink.href = "#timerSection";
+        homeLink.className = "sl-nav-link sl-rail-link rail-item sl-reference-home";
+        homeLink.dataset.slReferenceHome = "";
+        homeLink.setAttribute("aria-label", "Home");
+        homeLink.innerHTML = '<span aria-hidden="true">⌂</span><small>Home</small>';
+        homeLink.addEventListener("click", event => {
+          event.preventDefault();
+          d.dispatchEvent(new CustomEvent("studylab:room-view-request", { detail: { view: "timer" } }));
+        });
+        nav.insertBefore(homeLink, timerLink);
+      }
+    }
+
     for (const view of content.querySelectorAll(".view-section")) {
       view.classList.add("sl-reference-view");
     }
