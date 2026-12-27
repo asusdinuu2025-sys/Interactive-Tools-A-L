@@ -253,11 +253,16 @@
         play.textContent = "Play";
         play.addEventListener("click", async () => {
           const client = window.StudyLabAccount?.client;
-          const url = client?.storage?.from(BUCKET)?.getPublicUrl(track.storage_path)?.data?.publicUrl;
-          if (!url) {
+          if (!client?.storage?.from) {
             setStatus("slMusicLibraryStatus", "This track could not be opened.", "error");
             return;
           }
+          const signed = await client.storage.from(BUCKET).createSignedUrl(track.storage_path, 3600);
+          if (signed.error || !signed.data?.signedUrl) {
+            setStatus("slMusicLibraryStatus", "This track could not be opened.", "error");
+            return;
+          }
+          const url = signed.data.signedUrl;
           if (localObjectUrl) {
             URL.revokeObjectURL(localObjectUrl);
             localObjectUrl = "";

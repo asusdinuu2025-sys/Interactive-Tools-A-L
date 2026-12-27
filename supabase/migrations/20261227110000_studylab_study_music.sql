@@ -43,13 +43,13 @@ create policy "StudyLab music admin delete"
 on public.studylab_music_tracks for delete to authenticated
 using ((select public.studylab_social_is_admin()));
 
--- Separate public bucket: only audio formats, with a per-track 25 MiB ceiling.
--- Public access is intentional for playback; uploads, listing and deletion remain admin-only.
+-- Dedicated private bucket: only audio formats, with a per-track 25 MiB ceiling.
+-- Signed playback URLs are available only for published metadata rows; uploads and deletes remain admin-only.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'studylab-study-music',
   'studylab-study-music',
-  true,
+  false,
   26214400,
   array['audio/mpeg','audio/mp4','audio/aac','audio/ogg','audio/wav','audio/flac']
 )
@@ -68,11 +68,20 @@ with check (
 );
 
 drop policy if exists "StudyLab music admin list" on storage.objects;
-create policy "StudyLab music admin list"
-on storage.objects for select to authenticated
+drop policy if exists "StudyLab music published playback or admin" on storage.objects;
+create policy "StudyLab music published playback or admin"
+on storage.objects for select to anon, authenticated
 using (
   bucket_id = 'studylab-study-music'
-  and (select public.studylab_social_is_admin())
+  and (
+    exists (
+      select 1
+      from public.studylab_music_tracks as tracks
+      where tracks.storage_path = name
+        and tracks.is_published
+    )
+    or (select public.studylab_social_is_admin())
+  )
 );
 
 drop policy if exists "StudyLab music admin delete" on storage.objects;

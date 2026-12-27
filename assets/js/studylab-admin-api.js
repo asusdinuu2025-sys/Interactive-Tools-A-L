@@ -672,10 +672,7 @@
       }
       throw Error(result.error.message);
     }
-    return (result.data || []).map(track => ({
-      ...track,
-      url: client.storage.from("studylab-study-music").getPublicUrl(track.storage_path).data?.publicUrl || ""
-    }));
+    return (result.data || []).map(track => ({...track}));
   }
 
   async function uploadStudyMusic(file, title, artist) {
@@ -727,10 +724,7 @@
       if (cleanup.error) console.warn("StudyLab music upload cleanup:", cleanup.error);
       throw Error(inserted.error?.message || "The audio file uploaded, but its library entry could not be saved.");
     }
-    return {
-      ...inserted.data,
-      url: bucket.getPublicUrl(path).data?.publicUrl || ""
-    };
+    return inserted.data;
   }
 
   async function setStudyMusicPublished(id, published) {

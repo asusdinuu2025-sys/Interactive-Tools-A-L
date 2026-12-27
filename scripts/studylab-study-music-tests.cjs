@@ -17,7 +17,8 @@ assert.match(html, /studylab-study-music\.js/);
 assert.match(html, /studylab-study-music\.css/);
 assert.match(migration, /create table if not exists public\.studylab_music_tracks/i);
 assert.match(migration, /is_published or \(select public\.studylab_social_is_admin\(\)\)/i);
-assert.match(migration, /studylab-study-music[\s\S]*26214400/i);
+assert.match(migration, /studylab-study-music[\s\S]*false,[\s\S]*26214400/i);
+assert.match(migration, /create policy "StudyLab music published playback or admin"[\s\S]*to anon, authenticated[\s\S]*tracks\.is_published/i);
 assert.match(migration, /array\['audio\/mpeg','audio\/mp4','audio\/aac','audio\/ogg','audio\/wav','audio\/flac'\]/i);
 assert.match(migration, /storage\.objects for insert to authenticated[\s\S]*studylab_social_is_admin/i);
 assert.match(migration, /storage\.objects for delete to authenticated[\s\S]*studylab_social_is_admin/i);
@@ -58,9 +59,10 @@ const client = {
   storage: {
     from(bucket) {
       assert.equal(bucket, "studylab-study-music");
-      return {getPublicUrl(path) {
+      return {async createSignedUrl(path, expiresIn) {
         assert.equal(path, track.storage_path);
-        return {data: {publicUrl: "https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/public/studylab-study-music/" + path}};
+        assert.equal(expiresIn, 3600);
+        return {data: {signedUrl: "https://zpvatyxdbshjuqgtexzw.supabase.co/storage/v1/object/sign/studylab-study-music/" + path + "?token=test"}, error: null};
       }};
     }
   }
