@@ -1,4 +1,3 @@
-
 /* The device entry point only requests this stylesheet for phones. */
 html[data-sl-phone] {
   --ph-bg: #101625;
@@ -992,14 +991,22 @@ html[data-sl-phone]:not([data-sl-phone-view="room"]) [data-sl-phone-pane="room"]
 html[data-sl-phone] .sl-phone-room-back[hidden],html[data-sl-phone] .sl-phone-room-shortcuts[hidden],html[data-sl-phone] .sl-phone-room-pane [hidden] { display:none !important; }
 html[data-sl-phone][data-sl-phone-view="room"] #studyLabHomeLayout main.container { padding:0 !important; width:100% !important; max-width:none !important; }
 html[data-sl-phone][data-sl-phone-view="room"] .sl-phone-room-pane { margin:0; padding:0; }
-html[data-sl-phone] .sl-phone-room-frame { display:block; border:0; width:100%; height:calc(100dvh - var(--ph-header) - var(--ph-nav)); background:var(--ph-bg); }
+html[data-sl-phone] .sl-phone-room-frame {
+  display: block;
+  border: 0;
+  width: 100%;
+  height: calc(100dvh - var(--ph-header)) !important;
+  background: var(--ph-bg);
+}
 html[data-sl-phone] .sl-phone-room-wait,html[data-sl-phone] .sl-phone-room-fallback { margin:14px; padding:14px; border:1px solid var(--ph-border); border-radius:14px; background:var(--ph-card); color:var(--ph-text); }
 html[data-sl-phone] .sl-phone-room-fallback .sl-phone-primary { width:100%; margin:8px 0; }
 html[data-sl-phone][data-sl-phone-view="room"] .sl-phone-away-mini { visibility:hidden !important; }
 html[data-sl-phone][data-sl-phone-view="room"] #home-top .brand-title-text { font-size:1rem !important; }
 html[data-sl-phone][data-sl-phone-embedded] { --ph-header:0px; --ph-nav:0px; }
 html[data-sl-phone][data-sl-phone-embedded] .room-site-header { display:none !important; }
-html[data-sl-phone][data-sl-phone-embedded] .room-page { padding-bottom:52px !important; }
+html[data-sl-phone][data-sl-phone-embedded] .room-page {
+  padding-bottom: calc(52px + env(safe-area-inset-bottom)) !important;
+}
 html[data-sl-phone][data-sl-phone-embedded] body.study-room-page { min-height:100% !important; }
 html[data-sl-phone][data-sl-phone-embedded] .sl-phone-mini { bottom:0; }
 html[data-sl-phone][data-sl-phone-page="room"] body.study-room-page {
@@ -1781,7 +1788,7 @@ html[data-sl-phone] body.study-room-page #slTaskForm button[type="submit"] {
 }
 html[data-sl-phone] .sl-phone-room-wait:not([hidden]) {
   display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;
-  min-height:calc(100dvh - var(--ph-header) - var(--ph-nav) - 28px);
+  min-height: calc(100dvh - var(--ph-header) - 28px);
   margin:0;padding:14px;box-sizing:border-box;background:transparent;border:0;color:var(--ph-text);
 }
 /* Equation Assembly: balanced 240-unit scene; responsive size but fixed
