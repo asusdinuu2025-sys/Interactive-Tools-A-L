@@ -16,7 +16,7 @@ const urlCheckMigration = read("supabase/migrations/20261227140000_fix_studylab_
 const youtubeMigration = read("supabase/migrations/20261227150000_studylab_youtube_playlist_library.sql");
 
 assert.match(room, /id="slRoomMusicTrigger"/);
-assert.match(room, /assets\/js\/study-room-music\.js\?v=20261227-youtube-playlist-order-v2/);
+assert.match(room, /assets\/js\/study-room-music\.js\?v=20261227-indexeddb-local-library-v1/);
 assert.match(room, /assets\/css\/study-room-music\.css/);
 assert.doesNotMatch(index, /study-music\.html|study-music-home-card/);
 assert.doesNotMatch(phone, /study-music\.html/);
@@ -37,6 +37,12 @@ assert.match(youtubeMigration, /advisory_xact_lock/i);
 assert.match(script, /open\.spotify\.com\/embed/);
 assert.match(css, /\.sl-room-music-library/);
 assert.match(css, /\.sl-room-music-saved-row/);
+assert.match(script, /studylab-local-music/);
+assert.match(script, /indexedDB\.open/);
+assert.match(script, /audioBlob: file/);
+assert.match(script, /MAX_LOCAL_TRACK_BYTES = 100 \* 1024 \* 1024/);
+assert.match(script, /navigator\.storage\?\.estimate/);
+assert.match(css, /\.sl-room-music-local-row/);
 assert.match(workflow, /scripts\/study-room-music-tests\.cjs/);
 assert.match(migration, /enable row level security/i);
 assert.match(migration, /auth\.uid\(\)/i);
@@ -58,7 +64,8 @@ async function createDom() {
   const w = dom.window;
   w.HTMLElement.prototype.scrollTo = function () {};
   w.HTMLMediaElement.prototype.load = function () {};
-  w.URL.createObjectURL = () => "blob:https://studylablk.com/local-track";\n  w.indexedDB = (() => {
+  w.URL.createObjectURL = () => "blob:https://studylablk.com/local-track";
+  w.indexedDB = (() => {
     const databases = new Map();
     return {
       open(name) {
