@@ -276,7 +276,8 @@
       } else play.append(make("span", "sl-room-music-saved-art", "♫"));
       const copy = make("span", "sl-room-music-saved-copy");
       copy.append(make("strong", "", item.playlist_name));
-      copy.append(make("small", "", last?.id === item.spotify_playlist_id ? "Last listened" : "Public Spotify playlist"));
+      const meta = make("small", last?.id === item.spotify_playlist_id ? "sl-room-music-last-listened" : "sl-room-music-card-subtitle", last?.id === item.spotify_playlist_id ? "Last listened" : "Public Spotify playlist");
+      copy.append(meta);
       play.append(copy);
       play.addEventListener("click", () => {
         const parsed = parseSpotifyUrl(item.spotify_url, true);
