@@ -117,6 +117,12 @@ function submitLink(w, provider, url) {
     "a direct video URL plays only that video");
   assert.equal(w.localStorage.getItem("studylab-youtube-guest-playlists-v1"), null,
     "loading a direct video never saves it");
+  submitLink(w, "youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ");
+  assert.match(w.document.querySelector('[data-music-section="youtube"] iframe').src,
+    /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?rel=0/,
+    "a video URL remains a single video even when YouTube appends a list parameter");
+  assert.equal(w.localStorage.getItem("studylab-youtube-guest-playlists-v1"), null,
+    "video links with recommendation lists are not saved as playlists");
 
   const youtubePlaylistUrl = "https://www.youtube.com/playlist?list=PL1234567890123456789";
   submitLink(w, "youtube", youtubePlaylistUrl);
