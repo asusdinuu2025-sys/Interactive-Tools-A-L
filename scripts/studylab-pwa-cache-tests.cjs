@@ -39,7 +39,7 @@ assert.match(phoneCss, /border-radius: 999px/);
 assert.match(phoneCss, /background-clip: padding-box/);
 assert.match(phoneCss, /\.sl-phone-nav\\[data-sl-fluid-pill\\]::before \{[\\s\\S]*?content: none !important/);
 assert.doesNotMatch(phoneCss, /inset:\s*auto 0 0/);
-assert.match(phoneCss, /--ph-nav:\s*calc\(86px \+ env\(safe-area-inset-bottom\)\)/);
+assert.match(phoneCss, /--ph-nav:\s*calc\(76px \+ env\(safe-area-inset-bottom\)\)/);
 
 // Attendance cards on phone use the document's natural vertical scroll,
 // not a nested max-height scroll box or a decorative outer panel.
@@ -67,4 +67,10 @@ assert.match(phoneCss, /body\\.study-room-page > \\.room-page \\{[\\s\\S]*?paddi
 assert.match(phoneJs, /nav\\.hidden = social/);
 assert.match(roomHtml, /<main class="room-page">[\\s\\S]*?<div class="room-layout sl-room-shell">[\\s\\S]*?<div class="sl-room-content">/);
 
-\n// The phone dock keeps its width while becoming shorter and more translucent.\nassert.match(phoneCss, /\.sl-phone-nav:is\\(\\*\\) \\{[\\s\\S]*?height: 52px/);\nassert.match(phoneCss, /\.sl-phone-nav:is\\(\\*\\) \\{[\\s\\S]*?padding: 4px 7px/);\nassert.match(phoneCss, /backdrop-filter: blur\\(20px\\) saturate\\(150%\\)/);\nassert.match(phoneCss, /min-height: 42px/);\n
+
+ 
+// The phone dock keeps its width while becoming shorter and more translucent.
+assert.ok(phoneCss.includes("height: 52px"));
+assert.ok(phoneCss.includes("padding: 4px 7px"));
+assert.ok(phoneCss.includes("backdrop-filter: blur(20px) saturate(150%)"));
+assert.ok(phoneCss.includes("min-height: 42px"));
