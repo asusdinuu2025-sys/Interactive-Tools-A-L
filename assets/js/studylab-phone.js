@@ -1171,15 +1171,15 @@
       const featured = learnIds.has(current) && byId(current);
       root.toggleAttribute('data-sl-phone-library', Boolean(featured));
       libraryBack.hidden = !featured || Boolean(learnView);
-      const backTarget = pane === 'room' ? '#home-overview' : pane === 'learn' ? (featured ? '#learn' : learnView?.back(current)) : null;
+      const backTarget = pane === 'room' || pane === 'social' ? '#home-overview' : pane === 'learn' ? (featured ? '#learn' : learnView?.back(current)) : null;
       back.hidden = !backTarget;
       if (backTarget) {
         back.href = backTarget;
-        back.setAttribute('aria-label', pane === 'room' ? 'Back to Home' : 'Back to learning resources');
+        back.setAttribute('aria-label', pane === 'room' || pane === 'social' ? 'Back to Home' : 'Back to learning resources');
       }
       brandMark.hidden = Boolean(backTarget);
       brandTitle.textContent = pane === 'learn' ? learnView?.title(current) || 'Learn'
-        : pane === 'room' ? 'Live Study Room' : pane === 'more' ? 'More' : 'StudyLab LK';
+        : pane === 'room' ? 'Live Study Room' : pane === 'social' ? 'Social' : pane === 'more' ? 'More' : 'StudyLab LK';
       if (pane === 'learn' && !featured) learnView?.render(current);
       for (const section of main.querySelectorAll('[data-sl-phone-library-item]')) {
         section.toggleAttribute('data-sl-phone-library-active', section === featured);
