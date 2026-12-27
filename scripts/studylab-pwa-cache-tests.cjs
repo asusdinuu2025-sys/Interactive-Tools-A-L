@@ -6,6 +6,7 @@ const worker = read("service-worker.js");
 const phoneCss = read("assets/css/studylab-phone.css");
 const phoneJs = read("assets/js/studylab-phone.js");
 const roomHtml = read("study-room.html");
+const indexHtml = read("index.html");
 const pwa = read("assets/js/pwa.js");
 const headers = read("netlify.toml");
 
@@ -82,4 +83,19 @@ assert.match(roomHtml, /<main class="room-page">[\s\S]*?<div class="room-layout 
 assert.ok(phoneJs.includes("pane === 'room' || pane === 'social' ? '#home-overview'"));
 assert.ok(phoneJs.includes("pane === 'social' ? 'Social'"));
 
-console.log("PASS: static PWA caching, phone dock surface/visibility, Social dock hiding and Study Room mobile scrolling.");
+// The away-session chip was the remaining full-width bottom rail. It must be
+// a compact floating chip, explicitly honor [hidden], and disappear on Social
+// and Study views where it has no navigational purpose.
+const miniCss = phoneCss.slice(phoneCss.indexOf("html[data-sl-phone] .sl-phone-mini {"));
+assert.ok(miniCss.includes("width: max-content;"));
+assert.ok(miniCss.includes("left: 50%;"));
+assert.ok(miniCss.includes("border-radius: 999px;"));
+assert.ok(miniCss.includes("display: none !important;"));
+assert.ok(!miniCss.includes("left: 0;") && !miniCss.includes("right: 0;"));
+assert.ok(!miniCss.includes("border-top: 1px solid var(--ph-border);"));
+assert.ok(phoneJs.includes("phoneView === 'social' || phoneView === 'room'"));
+assert.ok(phoneJs.includes("addEventListener('hashchange', paint);"));
+assert.ok(indexHtml.includes("away-chip-route-visibility-v2"));
+assert.ok(roomHtml.includes("away-chip-route-visibility-v2"));
+
+console.log("PASS: static PWA caching, phone dock surface/visibility, away-chip route visibility and Study Room mobile scrolling.");
