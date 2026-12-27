@@ -1457,3 +1457,139 @@ body.study-room-page[data-sl-prototype-layout="on"] .room-people-grid .room-pers
     padding: 8px 6px;
   }
 }
+
+/* Win over the older room-theme frosted overrides. The prototype shell is
+   deliberately crisp: one-pixel borders, flat translucent fills, no heavy blur. */
+body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-topbar,
+body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-metrics,
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-panel,
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-card,
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-attendance-column-card,
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-quick-analytics,
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-session-column-card {
+  border: 1px solid var(--sl-border) !important;
+  background: var(--sl-panel) !important;
+  box-shadow: var(--sl-shadow) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-card,
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-attendance-column-card,
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-quick-analytics {
+  background: var(--sl-card) !important;
+  box-shadow: none !important;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-rail,
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-room-nav {
+  border: 1px solid var(--sl-border) !important;
+  background: var(--sl-panel) !important;
+  box-shadow: var(--sl-shadow) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-metric-card {
+  border: 1px solid var(--sl-border) !important;
+  background: var(--sl-card) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .room-people-grid .room-person-card {
+  border: 1px solid var(--sl-border) !important;
+  border-top-color: var(--sl-border) !important;
+  border-radius: 12px !important;
+  background: var(--sl-card) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .room-session {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-session-column-card,
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-attendance-column-card,
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-quick-analytics,
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-prototype-metrics,
+body.study-room-page[data-sl-prototype-layout="on"] .room-page .sl-prototype-topbar {
+  color: var(--sl-text) !important;
+}
+
+/* Six-item mobile rail: override legacy five-column selectors and their !important geometry. */
+@media (max-width: 900px) {
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-room-nav,
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-rail {
+    position: fixed !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    justify-content: space-between !important;
+    top: auto !important;
+    bottom: calc(7px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 50% !important;
+    right: auto !important;
+    width: min(520px,calc(100vw - 18px)) !important;
+    max-width: calc(100vw - 18px) !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    grid-template-columns: none !important;
+    grid-auto-flow: initial !important;
+    gap: 3px !important;
+    padding: 5px !important;
+    border: 1px solid var(--sl-border) !important;
+    border-radius: 15px !important;
+    background: var(--sl-panel) !important;
+    box-shadow: var(--sl-shadow) !important;
+    transform: translateX(-50%) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-room-nav > .sl-nav-link,
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-rail > .sl-nav-link {
+    display: flex !important;
+    flex: 1 1 0 !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 49px !important;
+    padding: 4px 1px !important;
+    gap: 3px !important;
+    border: 1px solid transparent !important;
+    border-radius: 9px !important;
+    font-size: .62rem !important;
+  }
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-room-nav > .sl-nav-link small,
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-rail > .sl-nav-link small {
+    display: block !important;
+    font-size: .52rem !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+  }
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-room-nav .sl-nav-home,
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-rail .sl-nav-home {
+    min-height: 49px !important;
+  }
+}
+@media (max-width: 520px) {
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-room-nav,
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-rail {
+    width: calc(100vw - 12px) !important;
+    max-width: calc(100vw - 12px) !important;
+    gap: 2px !important;
+    padding: 4px !important;
+  }
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-room-nav > .sl-nav-link,
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-rail > .sl-nav-link {
+    min-height: 46px !important;
+  }
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-room-nav > .sl-nav-link small,
+  body.study-room-page[data-sl-prototype-layout="on"] .room-layout.sl-room-shell .sl-rail > .sl-nav-link small {
+    font-size: .48rem !important;
+  }
+}
