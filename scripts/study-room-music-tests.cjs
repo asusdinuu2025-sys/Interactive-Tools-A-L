@@ -89,6 +89,9 @@ function submitLink(w, provider, url) {
     "a public Spotify playlist can be saved to the guest device library");
   assert.match(w.document.querySelector(".sl-room-music-saved-copy strong").textContent, /Study Focus Mix/,
     "the original playlist name comes from Spotify oEmbed metadata");
+  assert.equal(w.document.querySelector(".sl-room-music-open-spotify").href,
+    "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+    "Spotify playlist metadata includes a direct attribution link");
   assert.match(w.localStorage.getItem("studylab-music-guest-playlists-v1"), /37i9dQZF1DXcBWIGoYBM5M/);
 
   w.document.querySelector(".sl-room-music-saved-play").click();
