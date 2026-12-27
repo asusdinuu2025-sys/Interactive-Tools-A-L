@@ -87,11 +87,11 @@ assert.ok(phoneJs.includes("pane === 'social' ? 'Social'"));
 // a compact floating chip, explicitly honor [hidden], and disappear on Social
 // and Study views where it has no navigational purpose.
 const miniRuleStart = phoneCss.indexOf("html[data-sl-phone] .sl-phone-mini {");
-const miniRuleEnd = phoneCss.indexOf("\\n}", miniRuleStart);
+const miniRuleEnd = phoneCss.indexOf("}", miniRuleStart);
 const miniHiddenStart = phoneCss.indexOf("html[data-sl-phone] .sl-phone-mini[hidden] {");
-const miniHiddenEnd = phoneCss.indexOf("\\n}", miniHiddenStart);
-const miniRule = miniRuleStart >= 0 && miniRuleEnd >= 0 ? phoneCss.slice(miniRuleStart, miniRuleEnd + 2) : "";
-const miniHiddenRule = miniHiddenStart >= 0 && miniHiddenEnd >= 0 ? phoneCss.slice(miniHiddenStart, miniHiddenEnd + 2) : "";
+const miniHiddenEnd = phoneCss.indexOf("}", miniHiddenStart);
+const miniRule = miniRuleStart >= 0 && miniRuleEnd >= 0 ? phoneCss.slice(miniRuleStart, miniRuleEnd + 1) : "";
+const miniHiddenRule = miniHiddenStart >= 0 && miniHiddenEnd >= 0 ? phoneCss.slice(miniHiddenStart, miniHiddenEnd + 1) : "";
 assert.ok(miniRule.includes("width: max-content;"));
 assert.ok(miniRule.includes("left: 50%;"));
 assert.ok(miniRule.includes("border-radius: 999px;"));
