@@ -250,18 +250,3 @@
 .slgrowth-advertiser-search input { width: 100%; min-width: 0; }
 .slgrowth-advertiser-search .slgrowth-toolbar { align-items: end; }
 .sladmin-ad-media { margin-top: 1.25rem; }
-
-/* Study Music administration */
-.slgrowth-music-admin { margin-top: 1.5rem; }
-.slgrowth-music-upload { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; padding: 1rem 0; }
-.slgrowth-music-upload input { min-width: 0; width: 100%; max-width: 100%; padding: .65rem; border: 1px solid var(--ad-line); border-radius: .6rem; background: var(--ad-field); color: var(--ad-text); }
-.slgrowth-music-upload input[type=file] { grid-column: 1 / -1; }
-.slgrowth-music-list { display: grid; gap: .45rem; }
-.slgrowth-music-row { align-items: center; }
-.slgrowth-music-row h4, .slgrowth-music-row p { margin: 0 0 .25rem; }
-.slgrowth-music-actions { display: flex; gap: .45rem; flex-wrap: wrap; }
-@media (max-width: 640px) {
-  .slgrowth-music-upload { grid-template-columns: minmax(0,1fr); }
-  .slgrowth-music-row { align-items: flex-start; flex-direction: column; }
-  .slgrowth-music-actions { width: 100%; }
-}
