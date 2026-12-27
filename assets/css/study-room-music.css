@@ -525,3 +525,32 @@ html[data-theme="light"] .sl-room-music-storage-info { color:#607c98; }
   outline:2px solid #70d8c0;
   outline-offset:2px;
 }
+
+
+/* Theme tokens keep the custom Local Audio surface in sync with StudyLab. */
+.sl-room-music-panel {
+  --sl-local-text: #edf7ff;
+  --sl-local-muted: #91a9c4;
+  --sl-local-border: rgba(120,170,214,.2);
+  --sl-local-surface: linear-gradient(145deg,rgba(25,54,83,.56),rgba(14,27,53,.55));
+  --sl-local-accent: #65d7b0;
+  --sl-local-accent-strong: #a9e6ff;
+  --sl-local-active: linear-gradient(90deg,rgba(32,128,174,.19),rgba(83,91,164,.1));
+}
+html[data-theme="light"] .sl-room-music-panel {
+  --sl-local-text: #193653;
+  --sl-local-muted: #617b96;
+  --sl-local-border: rgba(83,130,174,.2);
+  --sl-local-surface: linear-gradient(145deg,rgba(235,246,255,.86),rgba(218,233,248,.82));
+  --sl-local-accent: #218a70;
+  --sl-local-accent-strong: #17647a;
+  --sl-local-active: linear-gradient(90deg,rgba(61,174,173,.13),rgba(86,116,190,.07));
+}
+.sl-room-music-custom-player { border-color:var(--sl-local-border); background:var(--sl-local-surface); }
+.sl-room-music-now-title,.sl-room-music-local-copy strong { color:var(--sl-local-text); }
+.sl-room-music-now-subtitle,.sl-room-music-local-copy small,.sl-room-music-time-row,
+.sl-room-music-storage-info { color:var(--sl-local-muted); }
+.sl-room-music-icon-button.is-active { color:var(--sl-local-accent); }
+.sl-room-music-local-row.is-active { background:var(--sl-local-active); }
+.sl-room-music-local-row.is-active .sl-room-music-local-copy strong { color:var(--sl-local-accent-strong); }
+.sl-room-music-progress { transition:background .08s linear; }
