@@ -231,6 +231,15 @@
         root.removeAttribute('data-sl-phone-away-mini');
         return;
       }
+      // The away-session shortcut belongs on ordinary Home/resource views.
+      // Social is a full-page feed and Study is already showing the live room,
+      // so a full-width status strip there is redundant and visually intrusive.
+      const phoneView = root.dataset.slPhoneView;
+      if (phoneView === 'social' || phoneView === 'room') {
+        mini.hidden = true;
+        root.removeAttribute('data-sl-phone-away-mini');
+        return;
+      }
       const user = account?.getUser?.();
       const frameState = user?.id && !user.is_anonymous && frameTimerState?.userId === user.id && Date.now() - frameTimerState.at < 5000 ? frameTimerState.state : null;
       if (frameState?.ready && navigator.onLine !== false) {
@@ -327,6 +336,9 @@
         setTimeout(wake, 0);
       });
       document.addEventListener('visibilitychange', wake);
+      // showHomeRoute updates data-sl-phone-view on hashchange before this
+      // listener runs, allowing the away chip to disappear immediately.
+      addEventListener('hashchange', paint);
       addEventListener('pageshow', wake);
       addEventListener('studylab:layout-change', wake);
       addEventListener('online', wake);
