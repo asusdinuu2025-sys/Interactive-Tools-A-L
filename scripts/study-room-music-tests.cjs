@@ -42,7 +42,7 @@ assert.match(script, /indexedDB\.open/);
 assert.match(script, /audioBlob: file/);
 assert.match(script, /MAX_LOCAL_TRACK_BYTES = 100 \* 1024 \* 1024/);
 assert.match(script, /navigator\.storage\?\.estimate/);
-assert.match(css, /\.sl-room-music-local-row/);
+assert.match(css, /\.sl-room-music-local-row/);\nassert.match(css, /scrollbar-width:\\s*none/);\nassert.match(css, /::-webkit-scrollbar\\s*\\{\\s*display:\\s*none/);\nassert.match(css, /sl-room-music-panel\\s*\\{[^}]*overflow:\\s*hidden/s);
 assert.match(workflow, /scripts\/study-room-music-tests\.cjs/);
 assert.match(migration, /enable row level security/i);
 assert.match(migration, /auth\.uid\(\)/i);
@@ -227,6 +227,9 @@ function submitLink(w, provider, url) {
   assert.ok(w.document.querySelector(".sl-room-music-progress"), "custom seek bar is rendered");
   assert.ok(w.document.querySelector(".sl-room-music-shuffle"), "shuffle control is rendered");
   assert.ok(w.document.querySelector(".sl-room-music-repeat"), "repeat control is rendered");
+  assert.ok(w.document.querySelector(".sl-room-music-repeat-badge"), "repeat-one indicator is rendered");
+  assert.ok(w.document.querySelector(".sl-room-music-volume-range"), "custom volume slider is rendered");
+  assert.ok(w.document.querySelector(".sl-room-music-now-title"), "now-playing title is rendered");
   assert.ok(w.document.querySelector(".sl-room-music-play-button"), "custom play/pause control is rendered");
   const fileInput = w.document.getElementById("slRoomMusicFile");
   const localFile = new w.File(["audio-data"], "focus-track.mp3", { type: "audio/mpeg", lastModified: 123 });
