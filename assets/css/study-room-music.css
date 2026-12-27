@@ -504,3 +504,24 @@ html[data-theme="light"] .sl-room-music-storage-info { color:#607c98; }
 @media(prefers-reduced-motion:reduce) {
   .sl-room-music-add,.sl-room-music-icon-button,.sl-room-music-play-button,.sl-room-music-local-row { transition:none; }
 }
+
+@media(max-width:640px) {
+  .sl-room-music-controls {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas: "center center" "left right";
+    row-gap: .05rem;
+  }
+  .sl-room-music-control-side:first-child { grid-area:left; }
+  .sl-room-music-control-center { grid-area:center; }
+  .sl-room-music-control-side:last-child { grid-area:right; }
+  .sl-room-music-volume-range { width: min(66px,calc(100% - 48px)); height:44px; }
+  .sl-room-music-progress { height:44px; }
+}
+.sl-room-music-icon-button:focus-visible,
+.sl-room-music-play-button:focus-visible,
+.sl-room-music-add:focus-visible,
+.sl-room-music-clear-local:focus-visible,
+.sl-room-music-local-play:focus-visible {
+  outline:2px solid #70d8c0;
+  outline-offset:2px;
+}
