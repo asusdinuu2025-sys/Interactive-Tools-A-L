@@ -16,7 +16,7 @@ const urlCheckMigration = read("supabase/migrations/20261227140000_fix_studylab_
 const youtubeMigration = read("supabase/migrations/20261227150000_studylab_youtube_playlist_library.sql");
 
 assert.match(room, /id="slRoomMusicTrigger"/);
-assert.match(room, /assets\\/js\\/study-room-music\\.js\\?v=20261228-playlist-top-library-toggle-v2/);
+assert.match(room, /assets\/js\/study-room-music\.js\?v=20261228-playlist-top-library-toggle-v2/);
 assert.match(room, /assets\/css\/study-room-music\.css/);
 assert.doesNotMatch(index, /study-music\.html|study-music-home-card/);
 assert.doesNotMatch(phone, /study-music\.html/);
@@ -159,6 +159,10 @@ function submitLink(w, provider, url) {
     /Guest library|saved only|Loading/);
 
   submitLink(w, "spotify", "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=sample");
+  const spotifyFrameFromInput = w.document.querySelector('[data-music-section="spotify"] iframe');
+  assert.ok(spotifyFrameFromInput, "submitting a Spotify playlist link immediately loads its player");
+  assert.match(spotifyFrameFromInput.src,
+    /open\.spotify\.com\/embed\/playlist\/37i9dQZF1DXcBWIGoYBM5M/);
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(w.document.querySelectorAll(".sl-room-music-saved-row").length, 1,
     "a public Spotify playlist can be saved to the guest device library");

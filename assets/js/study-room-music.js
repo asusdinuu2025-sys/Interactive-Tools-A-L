@@ -408,6 +408,13 @@
   form.addEventListener("submit", async event => {
     event.preventDefault();
     addButton.disabled = true;
+    const parsed = parseSpotifyUrl(address.value, true);
+    if (!parsed) {
+      setStatus(spotifyStatus, "Enter a valid public Spotify playlist link.", "error");
+      addButton.disabled = false;
+      return;
+    }
+    createPlayer("spotify", parsed, "Spotify playlist", parsed.url);
     setStatus(spotifyStatus, "Getting the original playlist name from Spotify…");
     try {
       await addPlaylist(address.value);
