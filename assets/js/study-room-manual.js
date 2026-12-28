@@ -1,8 +1,8 @@
 /* Personal manual time only. Never writes the timer, ranking or XP ledgers. */
 (function(){
 "use strict";
-const $=id=>document.getElementById(id),subject=$("studySubject"),anchor=$("timerSection")?.querySelector(".room-session-actions"),existingOpen=$("addMissedSessionBtn");
-if(!subject||(!anchor&&!existingOpen)||$("slManualOpen"))return;
+const $=id=>document.getElementById(id),subject=$("studySubject"),anchor=$("timerSection")?.querySelector(".room-session-actions");
+if(!subject||!anchor||$("slManualOpen"))return;
 const phoneLayout=document.documentElement.hasAttribute("data-sl-phone");
 const E=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const fmt=s=>{const m=Math.max(0,Math.floor(Number(s||0)/60));return Math.floor(m/60)+"h "+(m%60)+"m";};
@@ -17,7 +17,7 @@ function safeState(){return owner===current()?state:{days:[],sessions:[]};}
 function sum(predicate){return safeState().days.filter(predicate).reduce((n,s)=>n+Math.max(0,Number(s.seconds)||0),0);}
 function totals(d=day(0)){return {daily:sum(s=>s.local_day===d),weekly:sum(s=>s.local_day>=monday(d)&&s.local_day<nextWeek(d))};}
 window.StudyRoomManual=Object.freeze({getDays:()=>safeState().days.slice(),getSessions:()=>safeState().sessions.slice(),totals,refresh});
-const open=existingOpen||E("button",null,"sl-manual-open");open.id="slManualOpen";open.type="button";if(!existingOpen){open.classList.add("sl-manual-open");open.append(E("span","＋ Add Missed Study Time"),E("small","✦ Plus"));anchor.after(open);}
+const open=E("button",null,"sl-manual-open");open.id="slManualOpen";open.type="button";open.append(E("span","＋ Add Missed Study Time"),E("small","✦ Plus"));anchor.after(open);
 const unavailable="This service is temporarily disabled.",unknown="Checking service availability. Please try again.";
 const note=E("div",null,"sl-manual-maintenance-note");note.id="slManualMaintenanceNote";note.setAttribute("role","status");note.setAttribute("aria-live","polite");note.hidden=true;open.after(note);open.setAttribute("aria-describedby",note.id);
 let availability=null,availabilityRequest=null,noticeTimer=null;

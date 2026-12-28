@@ -3,7 +3,7 @@
   "use strict";
 
   const trigger = document.getElementById("slRoomMusicTrigger");
-  if (!trigger) return;
+  if (!trigger || document.getElementById("slRoomMusicPanel")) return;
 
   const LIBRARY_TABLE = "studylab_spotify_playlists";
   const GUEST_LIBRARY_KEY = "studylab-music-guest-playlists-v1";
@@ -18,12 +18,6 @@
   let savedYouTubePlaylists = [];
   let libraryMode = "guest";
   let currentPlaylist = null;
-
-  const reducedMusicMotion = () => Boolean(
-    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
-    document.documentElement.dataset.slLite === "on" ||
-    document.documentElement.dataset.slPerformance === "lite"
-  );
 
   const make = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -51,9 +45,8 @@
   };
 
   const panel = make("aside", "sl-room-music-panel");
-  panel.id = "musicModal";
+  panel.id = "slRoomMusicPanel";
   panel.hidden = true;
-  panel.classList.add("hidden");
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "false");
   panel.setAttribute("aria-label", "Study Room music player");
@@ -73,7 +66,6 @@
   tabs.setAttribute("aria-label", "Music sources");
   const sections = Object.create(null);
   const tabButtons = Object.create(null);
-  let activeMusicTab = "";
 
   function addTab(key, label) {
     const tab = button(label, "sl-room-music-tab");
@@ -92,25 +84,12 @@
 
   function selectTab(key) {
     if (!sections[key]) return;
-    const changed = activeMusicTab !== key;
     for (const name of Object.keys(sections)) {
       const active = name === key;
-      const section = sections[name];
-      section.hidden = !active;
-      if (!active) section.classList.remove("is-entering");
+      sections[name].hidden = !active;
       tabButtons[name].classList.toggle("active", active);
       tabButtons[name].setAttribute("aria-selected", String(active));
       tabButtons[name].tabIndex = active ? 0 : -1;
-    }
-    activeMusicTab = key;
-    if (changed && !reducedMusicMotion()) {
-      const section = sections[key];
-      section.classList.remove("is-entering");
-      void section.offsetWidth;
-      requestAnimationFrame(() => {
-        if (activeMusicTab !== key || section.hidden) return;
-        section.classList.add("is-entering");
-      });
     }
   }
 
@@ -694,49 +673,10 @@
   const localFooter = make("div", "sl-room-music-local-footer");
   localFooter.append(localStorageInfo);
   localDrawer.append(localDrawerHead, localTrackList, localFooter);
-  let localDrawerMotionTimer = 0;
-  function setLocalDrawerOpen(open) {
-    clearTimeout(localDrawerMotionTimer);
-    libraryToggle.setAttribute("aria-expanded", String(Boolean(open)));
-    if (open) {
-      localDrawer.hidden = false;
-      localDrawer.classList.remove("is-open");
-      localDrawer.style.maxHeight = "0px";
-      requestAnimationFrame(() => {
-        if (localDrawer.hidden || libraryToggle.getAttribute("aria-expanded") !== "true") return;
-        localDrawer.classList.add("is-open");
-        localDrawer.style.maxHeight = localDrawer.scrollHeight + "px";
-      });
-      localDrawerMotionTimer = window.setTimeout(() => {
-        if (!localDrawer.hidden && localDrawer.classList.contains("is-open"))
-          localDrawer.style.maxHeight = "none";
-      }, 300);
-      return;
-    }
-    if (localDrawer.hidden) {
-      localDrawer.classList.remove("is-open");
-      localDrawer.style.removeProperty("max-height");
-      return;
-    }
-    if (reducedMusicMotion()) {
-      localDrawer.classList.remove("is-open");
-      localDrawer.hidden = true;
-      localDrawer.style.removeProperty("max-height");
-      return;
-    }
-    localDrawer.style.maxHeight = localDrawer.getBoundingClientRect().height + "px";
-    void localDrawer.offsetHeight;
-    localDrawer.classList.remove("is-open");
-    localDrawer.style.maxHeight = "0px";
-    localDrawerMotionTimer = window.setTimeout(() => {
-      if (libraryToggle.getAttribute("aria-expanded") === "false") {
-        localDrawer.hidden = true;
-        localDrawer.style.removeProperty("max-height");
-      }
-    }, 260);
-  }
   libraryToggle.addEventListener("click", () => {
-    setLocalDrawerOpen(libraryToggle.getAttribute("aria-expanded") !== "true");
+    localDrawer.hidden = !localDrawer.hidden;
+    libraryToggle.setAttribute("aria-expanded", String(!localDrawer.hidden));
+    localDrawer.classList.toggle("is-open", !localDrawer.hidden);
   });
   localCard.append(fileInput, localToolbar, localDrawer);
 
@@ -760,7 +700,7 @@
   audio.tabIndex = -1;
 
   const progressWrap = make("div", "sl-room-music-progress-wrap");
-  const progress = make("input", "sl-room-music-progress sl-range");
+  const progress = make("input", "sl-room-music-progress");
   progress.type = "range";
   progress.min = "0";
   progress.max = "1000";
@@ -817,7 +757,7 @@
   leftControl.append(shuffleButton, repeatButton);
   centerControl.append(previousButton, playButton, nextButton);
   const volumeButton = iconButton("volume", "Mute", "sl-room-music-icon-button sl-room-music-volume-button");
-  const volume = make("input", "sl-room-music-volume-range sl-range");
+  const volume = make("input", "sl-room-music-volume-range");
   volume.type = "range";
   volume.min = "0";
   volume.max = "1";
@@ -840,31 +780,21 @@
   duplicateToastClose.setAttribute("aria-label", "Dismiss duplicate file message");
   duplicateToast.append(duplicateToastText, duplicateToastClose);
   let duplicateToastTimer = 0;
-  let duplicateToastHideTimer = 0;
-  let duplicateToastFrame = 0;
-  function hideDuplicateToast() {
-    clearTimeout(duplicateToastTimer);
-    cancelAnimationFrame(duplicateToastFrame);
-    clearTimeout(duplicateToastHideTimer);
-    duplicateToast.classList.remove("is-visible");
-    if (reducedMusicMotion()) {
-      duplicateToast.hidden = true;
-      return;
-    }
-    duplicateToastHideTimer = window.setTimeout(() => {
-      if (!duplicateToast.classList.contains("is-visible")) duplicateToast.hidden = true;
-    }, 210);
-  }
   function showDuplicateToast(filename) {
     duplicateToastText.textContent = "“" + filename + "” is already in your library.";
-    clearTimeout(duplicateToastTimer);
-    clearTimeout(duplicateToastHideTimer);
-    cancelAnimationFrame(duplicateToastFrame);
     duplicateToast.hidden = false;
-    duplicateToastFrame = requestAnimationFrame(() => duplicateToast.classList.add("is-visible"));
-    duplicateToastTimer = window.setTimeout(hideDuplicateToast, 3000);
+    duplicateToast.classList.add("is-visible");
+    clearTimeout(duplicateToastTimer);
+    duplicateToastTimer = window.setTimeout(() => {
+      duplicateToast.classList.remove("is-visible");
+      duplicateToast.hidden = true;
+    }, 3000);
   }
-  duplicateToastClose.addEventListener("click", hideDuplicateToast);
+  duplicateToastClose.addEventListener("click", () => {
+    clearTimeout(duplicateToastTimer);
+    duplicateToast.classList.remove("is-visible");
+    duplicateToast.hidden = true;
+  });
   localCard.append(duplicateToast);
 
   async function refreshLocalStorageInfo() {
@@ -926,7 +856,11 @@
     localClear.disabled = !localTracks.length;
     libraryToggle.textContent = "View list (" + localTracks.length + ")";
     libraryToggle.disabled = !localTracks.length;
-    if (!localTracks.length) setLocalDrawerOpen(false);
+    if (!localTracks.length) {
+      localDrawer.hidden = true;
+      libraryToggle.setAttribute("aria-expanded", "false");
+      localDrawer.classList.remove("is-open");
+    }
     if (!localTracks.length) {
       localTrackList.append(make("p", "sl-room-music-empty", "Your library is empty. Add audio files to get started."));
       updatePlayerState();
@@ -1231,49 +1165,27 @@
   panel.append(header, tabs, spotifySection, youtubeSection, localSection, footnote);
   document.body.append(panel);
 
-  let musicPanelOpen = false;
-  let musicPanelMotionTimer = 0;
   function openPanel() {
-    clearTimeout(musicPanelMotionTimer);
-    musicPanelOpen = true;
     panel.hidden = false;
-    panel.classList.remove("hidden");
-    requestAnimationFrame(() => {
-      if (musicPanelOpen) panel.classList.add("is-visible");
-    });
     trigger.setAttribute("aria-expanded", "true");
     trigger.classList.add("active");
     selectTab("spotify");
   }
 
   function closePanel() {
-    if (!musicPanelOpen && panel.hidden) return;
-    clearTimeout(musicPanelMotionTimer);
-    musicPanelOpen = false;
-    panel.classList.remove("is-visible");
-    panel.classList.add("hidden");
+    panel.hidden = true;
     trigger.setAttribute("aria-expanded", "false");
     trigger.classList.remove("active");
-    if (reducedMusicMotion()) {
-      panel.hidden = true;
-    } else {
-      musicPanelMotionTimer = window.setTimeout(() => {
-        if (!musicPanelOpen) panel.hidden = true;
-      }, 290);
-    }
     trigger.focus({ preventScroll: true });
   }
-
-  window.openMusicModal = () => musicPanelOpen ? closePanel() : openPanel();
-  window.closeMusicModal = closePanel;
 
   for (const key of Object.keys(sections)) tabButtons[key].addEventListener("click", () => selectTab(key));
   close.addEventListener("click", closePanel);
   trigger.setAttribute("aria-controls", panel.id);
   trigger.setAttribute("aria-expanded", "false");
-  trigger.addEventListener("click", () => musicPanelOpen ? closePanel() : openPanel());
+  trigger.addEventListener("click", () => panel.hidden ? openPanel() : closePanel());
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && musicPanelOpen) closePanel();
+    if (event.key === "Escape" && !panel.hidden) closePanel();
   });
   window.addEventListener("beforeunload", () => {
     if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
