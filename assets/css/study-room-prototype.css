@@ -1839,6 +1839,19 @@ body.study-room-page {
   --text-secondary: var(--muted);
   --text-muted: var(--muted);
   --accent-cyan: var(--accent);
+  --sl-bg: var(--bg-base);
+  --sl-bg-raised: var(--panel-strong);
+  --sl-panel: var(--panel);
+  --sl-card: var(--card);
+  --sl-card-raised: var(--card-hover);
+  --sl-border: var(--border);
+  --sl-border-strong: var(--border-strong);
+  --sl-text: var(--text);
+  --sl-muted: var(--muted);
+  --sl-accent: var(--accent);
+  --sl-accent-2: var(--accent-2);
+  --sl-violet: var(--accent-2);
+  --sl-shadow: var(--shadow);
   background-color: var(--bg-base) !important;
   background-image:
     radial-gradient(900px 520px at 14% -5%, var(--bg-grad-a), transparent 62%),
