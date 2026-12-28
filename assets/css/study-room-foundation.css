@@ -188,7 +188,7 @@ body.study-room-page .no-scrollbar { scrollbar-width: none; -ms-overflow-style: 
 body.study-room-page .no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* Subtle math doodles background layer */
-body.study-room-page .doodles-layer {
+body.study-room-page[data-sl-prototype-layout="on"] .doodles-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
@@ -196,6 +196,7 @@ body.study-room-page .doodles-layer {
   opacity: var(--doodle-opacity);
   transition: opacity 0.25s ease;
   overflow: hidden;
+  color: var(--text);
 }
 
 /* Translucent surfaces — crisp 1px borders, zero heavy frosting */
