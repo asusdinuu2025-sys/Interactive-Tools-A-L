@@ -2149,7 +2149,7 @@
         for (const record of records) if (record.attributeName === "hidden")
           record.target.classList.toggle("hidden", record.target.hidden);
       });
-      visibilityObserver.observe(panel, {subtree:true, attributes:true, attributeFilter:["hidden"]});
+      visibilityObserver.observe(root, {subtree:true, attributes:true, attributeFilter:["hidden"]});
     }
     if (button?.dataset.chatExternalToggle !== "true") {
       button?.addEventListener("click", event => {
@@ -2291,6 +2291,7 @@
 
     try {
       await loadChatIdentity();
+      void refreshChatPlusStyles();
 
       client = window.StudyLabAccount?.client || window.supabase.createClient(
         CONFIG.supabaseUrl,
