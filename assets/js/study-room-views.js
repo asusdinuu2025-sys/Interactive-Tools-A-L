@@ -74,16 +74,16 @@ function mount(){
   const maths=subjectButtons.find(b=>/Combined Maths|Combined Mathematics/i.test(b.textContent));
   if(maths&&maths.getAttribute("aria-pressed")!=="true")maths.click();
   const rows=[...prep.querySelectorAll(".sl-prep-comparison-row")];
-  const cards=[...$("view-prep").querySelectorAll(".grid.grid-cols-1.sm\\\\:grid-cols-3 > .sl-card")];
-  rows.forEach(row=>{const name=row.querySelector("span")?.textContent||"",score=row.querySelector("strong")?.textContent||"—";const i=["Combined Maths","Physics","Chemistry"].findIndex(n=>name.includes(n==="Combined Maths"?"Mathematics":n));if(i>=0&&cards[i])set(cards[i].querySelector(".text-\\\\[18px\\\\]"),score);});
+  const cards=[...$("view-prep").querySelectorAll(".grid.grid-cols-1.sm\\:grid-cols-3 > .sl-card")];
+  rows.forEach(row=>{const name=row.querySelector("span")?.textContent||"",score=row.querySelector("strong")?.textContent||"—";const i=["Combined Maths","Physics","Chemistry"].findIndex(n=>name.includes(n==="Combined Maths"?"Mathematics":n));if(i>=0&&cards[i])set(cards[i].querySelector(".text-\\[18px\\]"),score);});
   const toolbar=prep.querySelector(".sl-prep-toolbar"),overall=$("view-prep").querySelector(".sl-panel > div:first-child > div:first-child > span");
-  const match=toolbar?.textContent.match(/Overall preparation:\\s*([\\d.]+%|locked)/i);if(match&&overall)set(overall,"Overall: "+match[1]);
+  const match=toolbar?.textContent.match(/Overall preparation:\s*([\d.]+%|locked)/i);if(match&&overall)set(overall,"Overall: "+match[1]);
   const list=prep.querySelector(".sl-prep-lesson-list");if(!list)return;
   const source=[...list.querySelectorAll(".sl-prep-compact-card")];syllabus.replaceChildren();
   if(!source.length){const empty=el("div","text-center py-5 text-[12px]",prep.hidden?"Preparation records are loading…":"No syllabus lessons are available yet.");empty.style.color="var(--muted)";syllabus.append(empty);return;}
   source.forEach((card,i)=>{
    const original=card.querySelector("input.sl-prep-circle"),title=card.querySelector(".sl-prep-topic-name")?.textContent||card.querySelector(".sl-prep-lesson-title")?.textContent||"Lesson "+(i+1);
-   const m=title.match(/^([\\d.]+)\\s*[·.-]\\s*(.*)$/),code=m?.[1]||String(i+1).padStart(2,"0"),name=m?.[2]||title;
+   const m=title.match(/^([\d.]+)\s*[·.-]\s*(.*)$/),code=m?.[1]||String(i+1).padStart(2,"0"),name=m?.[2]||title;
    const paper=card.querySelectorAll(".sl-prep-compact-section")[1],count=paper?.querySelector("small")?.textContent?.trim()||"0 / 0";
    const item=el("div","sl-card px-3.5 py-2.5 flex items-center justify-between gap-2"),label=el("label","flex items-center gap-2.5 min-w-0 cursor-pointer");
    const check=el("input","accent-blue-500 w-3.5 h-3.5 shrink-0");check.type="checkbox";check.checked=!!original?.checked;check.disabled=!original||original.disabled;
@@ -108,15 +108,15 @@ function mount(){
   const state=progress.querySelector(".sl-room-collection[data-collection-key='levels'] .sl-room-collection-grid");
   const ach=progress.querySelector(".sl-room-collection[data-collection-key='achievements'] .sl-room-collection-grid");
   const top=$("view-progress").querySelector(".sl-panel:first-child");
-  const badge=top?.querySelector(".w-12"),heading=top?.querySelector(".text-\\\\[15px\\\\].font-bold"),sub=top?.querySelector(".text-\\\\[11px\\\\]");
+  const badge=top?.querySelector(".w-12"),heading=top?.querySelector(".text-\\[15px\\].font-bold"),sub=top?.querySelector(".text-\\[11px\\]");
   const pct=bar&&!bar.hidden?Math.max(0,Math.min(100,Number(bar.value)||0)):0;
   set(badge,xpCache?.level?"L"+xpCache.level:"L—");
   set(heading,xpCache?"Level "+xpCache.level+" · "+(progress.querySelector(".sl-room-level-name")?.textContent||""):"Level unavailable");
   set(sub,xpCache?(xpCache.points+" XP · "+stateLabel):"Sign in to view your XP progress");
-  const pctText=top?.querySelector(".text-\\\\[12px\\\\].font-bold");set(pctText,Math.floor(pct)+"% to next level");
+  const pctText=top?.querySelector(".text-\\[12px\\].font-bold");set(pctText,Math.floor(pct)+"% to next level");
   const fill=top?.querySelector(".w-full.h-2 > div");if(fill)fill.style.width=pct+"%";
   const streak=["slCurrentStreak","slBestStreak","slActiveDays","slWeeklyFocus"].map(id=>$(id)?.textContent||"—");
-  top?.querySelectorAll(".grid > .sl-card").forEach((card,i)=>set(card.querySelector(".text-\\\\[15px\\\\].font-bold"),streak[i]||"—"));
+  top?.querySelectorAll(".grid > .sl-card").forEach((card,i)=>set(card.querySelector(".text-\\[15px\\].font-bold"),streak[i]||"—"));
   if(state&&levels){
    const src=[...state.querySelectorAll(".sl-room-collection-card")];levels.replaceChildren(...src.map((source,i)=>{
     const locked=source.dataset.state==="locked",card=el("div","sl-card p-3 text-center"+(locked?" opacity-50":"")),n=source.dataset.level||i+1;
