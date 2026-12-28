@@ -442,7 +442,7 @@
         !timer || !analytics || !leaderboard || !preparation || !progress || !stats) return false;
 
     const shell=make("div","sl-prototype-shell");
-    const topbar=make("header","sl-prototype-topbar");
+    const topbar=make("header","sl-prototype-topbar topbar");
     const left=make("div","sl-prototype-left"), actions=make("div","sl-prototype-actions");
     const metricStrip=make("section","sl-prototype-metrics");
     metricStrip.setAttribute("aria-label","Live Study Room metrics");
@@ -450,7 +450,7 @@
     const liveStatus=controls?.querySelector("#roomLiveLabel");
 
     if(leaveButton){
-      leaveButton.classList.add("sl-prototype-leave");
+      leaveButton.classList.add("sl-prototype-leave","sl-btn");
       leaveButton.textContent="Leave";
       leaveButton.setAttribute("aria-label","Leave Study Room and return to StudyLab Home");
       left.append(leaveButton);
@@ -480,7 +480,7 @@
     }
     actions.append(createAppearanceControls());
     if(music){
-      music.classList.add("sl-prototype-music");
+      music.classList.add("sl-prototype-music","sl-btn","sl-btn-primary");
       music.textContent="Listen Music";
       music.setAttribute("aria-label","Open StudyLab Music player");
       actions.append(music);
@@ -500,6 +500,7 @@
     const timerParts=setupTimer(timer, analytics);
 
     nav.classList.add("sl-rail");
+    content.classList.add("main-shell");
     nav.setAttribute("role", "tablist");
     nav.setAttribute("aria-label", "Study Room views");
     const viewMap = {};
@@ -535,6 +536,7 @@
     viewMap.preparation.append(preparation);
     viewMap.progress.append(progress);
 
+    timer.classList.add("sl-panel");
     analytics.classList.add("sl-panel");
     leaderboard.classList.add("sl-panel");
     preparation.classList.add("sl-panel");
@@ -546,7 +548,7 @@
     navLinks.forEach(link => {
       const key = navView[link.dataset.roomNav];
       if (!key) return;
-      link.classList.add("sl-rail-link");
+      link.classList.add("sl-rail-link","rail-item");
       link.setAttribute("role", "tab");
       link.setAttribute("aria-controls", viewIds[key]);
       link.setAttribute("aria-selected", String(key === "timer"));
