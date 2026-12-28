@@ -185,14 +185,14 @@
   libraryStatus.setAttribute("aria-live", "polite");
   const libraryList = make("div", "sl-room-music-library-list");
   library.append(libraryHead, libraryStatus, libraryList);
-  const libraryToggle = button("Playlists · 0", "sl-room-music-playlists-toggle");
-  libraryToggle.setAttribute("aria-expanded", "false");
-  libraryToggle.setAttribute("aria-controls", "slRoomSpotifyPlaylistLibrary");
+  const spotifyLibraryToggle = button("Playlists · 0", "sl-room-music-playlists-toggle");
+  spotifyLibraryToggle.setAttribute("aria-expanded", "false");
+  spotifyLibraryToggle.setAttribute("aria-controls", "slRoomSpotifyPlaylistLibrary");
   library.id = "slRoomSpotifyPlaylistLibrary";
   library.hidden = true;
-  libraryToggle.addEventListener("click", () => {
+  spotifyLibraryToggle.addEventListener("click", () => {
     library.hidden = !library.hidden;
-    libraryToggle.setAttribute("aria-expanded", String(!library.hidden));
+    spotifyLibraryToggle.setAttribute("aria-expanded", String(!library.hidden));
   });
 
   const form = make("form", "sl-room-music-browser");
@@ -279,7 +279,7 @@
   function renderLibrary() {
     libraryList.replaceChildren();
     libraryCount.textContent = savedPlaylists.length + " / " + MAX_PLAYLISTS;
-    libraryToggle.textContent = "Playlists · " + savedPlaylists.length;
+    spotifyLibraryToggle.textContent = "Playlists · " + savedPlaylists.length;
     if (!savedPlaylists.length) {
       libraryList.append(make("p", "sl-room-music-empty", "Your saved playlists will appear here."));
       return;
@@ -310,7 +310,7 @@
         }
         writeJson(LAST_PLAYED_KEY, { id: item.spotify_playlist_id, url: item.spotify_url, title: item.playlist_name });
         library.hidden = true;
-        libraryToggle.setAttribute("aria-expanded", "false");
+        spotifyLibraryToggle.setAttribute("aria-expanded", "false");
         createPlayer("spotify", parsed, item.playlist_name, item.spotify_url);
         setStatus(spotifyStatus, "Playlist loaded. Press Play inside Spotify's player.", "success");
         renderLibrary();
@@ -418,7 +418,7 @@
 
   spotifySection.append(make("p", "sl-room-music-description",
     "Your selected playlist opens here. Use Playlists to switch between saved playlists."),
-    spotifyPlayer, libraryToggle, library, form, spotifyStatus,
+    spotifyPlayer, spotifyLibraryToggle, library, form, spotifyStatus,
     make("p", "sl-room-music-provider-note",
       "Playlist names and artwork come from Spotify's public embed metadata. StudyLab stores only playlist links and display metadata, never audio."));
 
