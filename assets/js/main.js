@@ -10,6 +10,7 @@
   const STORAGE_KEY = "studylab-room-mode-v1";
   const LEGACY_STORAGE_KEY = "etools-theme";
   const root = document.documentElement;
+  const roomOwnsTheme = document.body?.classList.contains("study-room-page") === true;
   const media = window.matchMedia("(prefers-color-scheme: dark)");
   const validModes = ["dark", "light", "system"];
 
@@ -57,7 +58,7 @@
 
   function applyTheme(mode, persist) {
     themeMode = validModes.includes(mode) ? mode : "dark";
-    root.setAttribute("data-theme", resolveTheme(themeMode));
+    if (!roomOwnsTheme) root.setAttribute("data-theme", resolveTheme(themeMode));
     root.setAttribute("data-theme-mode", themeMode);
 
     if (persist) {
