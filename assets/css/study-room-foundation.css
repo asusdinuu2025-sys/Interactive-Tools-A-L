@@ -264,3 +264,53 @@ body.study-room-page .view-section.active { display: block; }
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+
+/* Compatibility bridge: the existing reference layer reads --ref-* variables.
+   Feed those variables from the new foundation tokens without changing its
+   component structure or the page's existing appearance-control JavaScript. */
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] {
+  --ref-bg: var(--bg-base);
+  --ref-bg-grad-a: var(--bg-grad-a);
+  --ref-bg-grad-b: var(--bg-grad-b);
+  --ref-panel: var(--panel);
+  --ref-panel-strong: var(--panel-strong);
+  --ref-card: var(--card);
+  --ref-card-hover: var(--card-hover);
+  --ref-border: var(--border);
+  --ref-border-strong: var(--border-strong);
+  --ref-text: var(--text);
+  --ref-muted: var(--muted);
+  --ref-accent: var(--accent);
+  --ref-accent-soft: var(--accent-soft);
+  --ref-accent-2: var(--accent-2);
+  --ref-success: var(--success);
+  --ref-success-soft: var(--success-soft);
+  --ref-warning: var(--warning);
+  --ref-danger: var(--danger);
+  --ref-shadow: var(--shadow);
+}
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"] {
+  --ref-bg: var(--bg-base);
+  --ref-bg-grad-a: var(--bg-grad-a);
+  --ref-bg-grad-b: var(--bg-grad-b);
+  --ref-panel: var(--panel);
+  --ref-panel-strong: var(--panel-strong);
+  --ref-card: var(--card);
+  --ref-card-hover: var(--card-hover);
+  --ref-border: var(--border);
+  --ref-border-strong: var(--border-strong);
+  --ref-text: var(--text);
+  --ref-muted: var(--muted);
+  --ref-shadow: var(--shadow);
+}
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="mint"] { --ref-bg:#eefaf6; --ref-accent:#059669; --ref-accent-2:#0d9488; --ref-accent-soft:rgba(5,150,105,.12); }
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="midnight-blue"],
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="midnight"] { --ref-bg:#eef3ff; --ref-accent:#2563eb; --ref-accent-2:#4f46e5; --ref-accent-soft:rgba(37,99,235,.12); }
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="pinky"] { --ref-bg:#fdf2f8; --ref-accent:#db2777; --ref-accent-2:#be185d; --ref-accent-soft:rgba(219,39,119,.12); }
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="forest-green"],
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="forest"] { --ref-bg:#eff7f4; --ref-accent:#059669; --ref-accent-2:#047857; --ref-accent-soft:rgba(5,150,105,.12); }
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="lavender"] { --ref-bg:#f5f3ff; --ref-accent:#7c3aed; --ref-accent-2:#6d28d9; --ref-accent-soft:rgba(124,58,237,.12); }
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="warm-sand"],
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="sand"] { --ref-bg:#fcf8f0; --ref-accent:#d97706; --ref-accent-2:#b45309; --ref-accent-soft:rgba(217,119,6,.12); }
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="ocean"] { --ref-bg:#ecfeff; --ref-accent:#0891b2; --ref-accent-2:#0284c7; --ref-accent-soft:rgba(8,145,178,.12); }
