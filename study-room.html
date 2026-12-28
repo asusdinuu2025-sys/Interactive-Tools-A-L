@@ -792,35 +792,83 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
 <div class="slr-room-name-watermark" aria-hidden="true"><span class="slr-room-name-brand">StudyLab</span><span class="slr-room-name-title">Live Study Room</span></div>
 <!-- Main Shell -->
 <div class="main-shell relative z-10 max-w-[1320px] mx-auto px-3 sm:px-5 pt-3 pb-10" style="margin-left: 84px;">
-<header class="site-header room-site-header" style="padding:16px 22px"><a href="index.html" class="room-back" aria-label="Leave Study Room and return to StudyLab home"><span aria-hidden="true"><svg class="sl-room-exit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11v18H5z"/><path d="M16 12h5m-3-3 3 3-3 3"/><path d="M12.5 12h.01"/></svg></span><span>Leave Study Room</span></a></header>
-<main class="room-page">
-<div class="room-top"><div><div class="room-kicker">FOCUS TOGETHER</div><h1 style="margin:8px 0 0"><img class="sl-brand-icon" src="assets/icon/studylab-live-study-room.svg?v=sl-infinity-20261127" width="42" height="42" alt=""> Live Study Room</h1></div>
-<div class="room-dashboard-controls">
-  <div class="room-mode-control" role="group" aria-label="Study Room appearance mode">
-    <span class="room-mode-label">Mode</span>
-    <button type="button" class="room-mode-option" data-room-mode-choice="light" aria-pressed="false"><svg class="sl-room-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/></svg><span>Light</span></button>
-    <button type="button" class="room-mode-option" data-room-mode-choice="dark" aria-pressed="false"><svg class="sl-room-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.7 8.7 0 1 0 20.5 14.5Z"/></svg><span>Dark</span></button>
-    <button type="button" class="room-mode-option" data-room-mode-choice="system" aria-pressed="true"><svg class="sl-room-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span>System</span></button>
-  </div>
-  <div class="room-appearance" id="roomAppearance">
-    <button type="button" class="room-appearance-trigger" id="roomAppearanceTrigger" aria-haspopup="true" aria-expanded="false" aria-controls="roomAppearanceMenu"><span class="room-appearance-icon" aria-hidden="true">◐</span><span>Room theme</span><span class="room-appearance-current" id="roomAppearanceCurrent">Midnight Blue</span><span class="room-appearance-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
-    <div class="room-appearance-menu" id="roomAppearanceMenu" role="menu" aria-label="Choose Study Room theme" hidden>
-      <button type="button" class="room-theme-option" role="menuitemradio" aria-checked="false" data-room-theme-choice="charcoal"><span class="room-theme-swatches"><i></i><i></i></span><span><strong>Charcoal</strong><small>Dark gray and OLED black</small></span><span class="room-theme-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="room-theme-option" role="menuitemradio" aria-checked="false" data-room-theme-choice="mint"><span class="room-theme-swatches"><i></i><i></i></span><span><strong>Mint</strong><small>Existing light appearance</small></span><span class="room-theme-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="room-theme-option" role="menuitemradio" aria-checked="true" data-room-theme-choice="midnight-blue"><span class="room-theme-swatches"><i></i><i></i></span><span><strong>Midnight Blue</strong><small>Original blue night palette</small></span><span class="room-theme-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="room-theme-option" role="menuitemradio" aria-checked="false" data-room-theme-choice="pinky"><span class="room-theme-swatches"><i></i><i></i></span><span><strong>Pinky</strong><small>Light pink or dark berry</small></span><span class="room-theme-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="room-theme-option" role="menuitemradio" aria-checked="false" data-room-theme-choice="forest-green"><span class="room-theme-swatches"><i></i><i></i></span><span><strong>Forest Green</strong><small>Light sage or deep forest</small></span><span class="room-theme-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="room-theme-option" role="menuitemradio" aria-checked="false" data-room-theme-choice="lavender"><span class="room-theme-swatches"><i></i><i></i></span><span><strong>Lavender</strong><small>Soft lilac or deep violet</small></span><span class="room-theme-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="room-theme-option" role="menuitemradio" aria-checked="false" data-room-theme-choice="warm-sand"><span class="room-theme-swatches"><i></i><i></i></span><span><strong>Warm Sand</strong><small>Light cream or dark brown</small></span><span class="room-theme-check" aria-hidden="true">✓</span></button>
-      <button type="button" class="room-theme-option" role="menuitemradio" aria-checked="false" data-room-theme-choice="ocean"><span class="room-theme-swatches"><i></i><i></i></span><span><strong>Ocean</strong><small>Light cyan or dark teal</small></span><span class="room-theme-check" aria-hidden="true">✓</span></button>
+<!-- Single-Row Compact Sticky Header Bar -->
+<header class="sl-panel sticky top-3 z-30 px-3.5 py-2 mb-4 flex flex-wrap items-center justify-between gap-2.5">
+  <!-- Left: Leave + Brand -->
+  <div class="flex items-center gap-2.5 min-w-0">
+    <button onclick="showToast('Leaving Live Study Room (preview)')" class="sl-btn !px-2.5 !py-1.5 text-[11px]" title="Leave Study Room">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10M10 12h11m-4-4 4 4-4 4"/></svg>
+      <span class="hidden sm:inline">Leave</span>
+    </button>
+    <div class="flex items-center gap-2">
+      <div class="w-7 h-7 rounded-lg flex items-center justify-center font-extrabold text-[11px] text-white" style="background: linear-gradient(135deg, var(--accent), var(--accent-2));">SL</div>
+      <div>
+        <div class="text-[13px] font-bold leading-tight">Live Study Room</div>
+        <div class="text-[10px] leading-tight flex items-center gap-1" style="color: var(--muted);">
+          <span class="pulse-dot"></span> Shared session
+        </div>
+      </div>
     </div>
   </div>
-  <button type="button" class="room-doodles-toggle is-selected" id="roomDoodlesToggle" aria-label="Doodles on. Hide background doodles" aria-pressed="true" title="Show or hide decorative background drawings">
-    <svg class="room-doodles-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c-2.8 2.3-2.8 4.6 0 7 2.8-2.4 2.8-4.7 0-7Z"/><path d="M12 10.5c-5.1-.5-7 2.2-5.4 5 3.3 1.1 5.2-.1 5.4-5Z"/><path d="M12 10.5c5.1-.5 7 2.2 5.4 5-3.3 1.1-5.2-.1-5.4-5Z"/><path d="M12 11v9.5"/></svg>
-    <span class="room-doodles-label">Doodles</span><span class="room-doodles-state" aria-hidden="true">On</span>
-  </button>
-  <span class="room-live" id="roomLiveLabel">Connecting…</span>
-</div></div>
+
+  <!-- Center: Compact 4-Metric Inline Ticker -->
+  <div class="hidden xl:flex items-center gap-1 px-2 py-1 rounded-xl border" style="border-color: var(--border); background: var(--card);">
+    <div class="px-2.5 py-0.5 text-center border-r" style="border-color: var(--border);">
+      <div class="text-[12px] font-bold">4</div>
+      <div class="text-[9.5px]" style="color: var(--muted);">Studying now</div>
+    </div>
+    <div class="px-2.5 py-0.5 text-center border-r" style="border-color: var(--border);">
+      <div class="text-[12px] font-bold" id="tickerWeeklyTime">42m</div>
+      <div class="text-[9.5px]" style="color: var(--muted);">This week</div>
+    </div>
+    <div class="px-2.5 py-0.5 text-center border-r" style="border-color: var(--border);">
+      <div class="text-[12px] font-bold" id="tickerStatus" style="color: var(--muted);">Idle</div>
+      <div class="text-[9.5px]" style="color: var(--muted);">Room status</div>
+    </div>
+    <div class="px-2.5 py-0.5 text-center">
+      <div class="text-[12px] font-bold" style="color: var(--accent);">#16</div>
+      <div class="text-[9.5px]" style="color: var(--muted);">Weekly rank</div>
+    </div>
+  </div>
+
+  <!-- Right Controls: Mode (Light/Dark/System), ALL 8 Themes, Doodles, Music -->
+  <div class="flex items-center gap-1.5 flex-wrap">
+    <div class="flex items-center p-0.5 rounded-lg border" style="border-color: var(--border); background: var(--card);" id="modeSwitchGroup">
+      <button class="mode-btn px-2 py-1 rounded-md text-[10.5px] font-semibold" data-mode-choice="light" style="color: var(--muted);">Light</button>
+      <button class="mode-btn px-2 py-1 rounded-md text-[10.5px] font-semibold tab-pill active" data-mode-choice="dark">Dark</button>
+      <button class="mode-btn px-2 py-1 rounded-md text-[10.5px] font-semibold" data-mode-choice="system" style="color: var(--muted);">System</button>
+    </div>
+
+    <select id="themeSelect" class="sl-btn !px-2 !py-1.5 text-[11px] outline-none" aria-label="Room theme">
+      <option value="charcoal">Charcoal</option>
+      <option value="mint">Mint</option>
+      <option value="midnight">Midnight Blue</option>
+      <option value="pinky">Pinky</option>
+      <option value="forest">Forest Green</option>
+      <option value="lavender">Lavender</option>
+      <option value="sand">Warm Sand</option>
+      <option value="ocean">Ocean</option>
+    </select>
+
+    <button id="doodlesBtn" class="sl-btn !px-2.5 !py-1.5 text-[11px]" title="Toggle background doodles">
+      <span>Doodles:</span> <strong id="doodlesLabel" style="color: var(--accent);">On</strong>
+    </button>
+
+    <button onclick="openMusicModal()" class="sl-btn sl-btn-primary !px-3 !py-1.5 text-[11px]">
+      <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>Music</span>
+    </button>
+  </div>
+</header>
+
+<!-- Mobile / Tablet compact metric strip -->
+<div class="grid grid-cols-4 gap-2 mb-4 xl:hidden">
+  <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold">4</div><div class="text-[10px]" style="color: var(--muted);">Online</div></div>
+  <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold">42m</div><div class="text-[10px]" style="color: var(--muted);">Week</div></div>
+  <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" id="tickerStatusMobile" style="color: var(--muted);">Idle</div><div class="text-[10px]" style="color: var(--muted);">Status</div></div>
+  <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" style="color: var(--accent);">#16</div><div class="text-[10px]" style="color: var(--muted);">Rank</div></div>
+</div>
+
 <section class="room-hero"><div class="room-kicker">ONE ROOM. ONE GOAL.</div><h1>Make your study time count.</h1><p>Join the shared study room, focus on your work, and build your weekly study streak. No friend groups, no voice chat, no complicated setup.</p>
 <div class="room-stats"><div class="room-stat"><strong id="activeCount">—</strong><span>Students studying now*</span></div><div class="room-stat"><strong id="weeklyHours">—</strong><span>Your study time this week</span></div><div class="room-stat"><strong id="yourStatus">Not studying</strong><span>Your room status</span></div><div class="room-stat room-rank-stat"><strong id="yourRank">—</strong><span>Your rank this week</span><a class="room-rank-link" href="#leaderboardSection">View all ranking</a></div></div></section>
 <div class="room-layout sl-room-shell">
@@ -1107,4 +1155,128 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
   });
 })();
 </script>
+<script id="sl-room-part3-controls">
+(() => {
+  'use strict';
+  const html = document.documentElement;
+  const body = document.body;
+  const modeKey = 'studylab-study-room-mode-choice-v2';
+  const themeKey = 'studylab-room-appearance-v1';
+  const doodlesKey = 'studylab-room-doodles-v1';
+  const themeAliases = { midnight: 'midnight-blue', forest: 'forest-green', sand: 'warm-sand' };
+  const themeOptions = {
+    charcoal: 'charcoal', mint: 'mint', midnight: 'midnight-blue',
+    pinky: 'pinky', forest: 'forest-green', lavender: 'lavender',
+    sand: 'warm-sand', ocean: 'ocean'
+  };
+  const select = document.getElementById('themeSelect');
+  const doodlesButton = document.getElementById('doodlesBtn');
+  const doodlesLabel = document.getElementById('doodlesLabel');
+  const modeButtons = [...document.querySelectorAll('#modeSwitchGroup .mode-btn')];
+  const read = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch (_) { return fallback; } };
+  const save = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
+  const validMode = value => ['light', 'dark', 'system'].includes(value);
+  let media = null;
+  try { media = window.matchMedia('(prefers-color-scheme: dark)'); } catch (_) {}
+
+  function applyMode(choice, persist) {
+    const selected = validMode(choice) ? choice : 'system';
+    const effective = selected === 'system' ? (media && media.matches ? 'dark' : 'light') : selected;
+    html.dataset.mode = selected;
+    html.dataset.theme = effective;
+    html.dataset.themeMode = selected;
+    body.dataset.roomModeChoice = selected;
+    body.dataset.roomMode = effective;
+    modeButtons.forEach(button => {
+      const active = button.dataset.modeChoice === selected;
+      button.classList.toggle('tab-pill', active);
+      button.classList.toggle('active', active);
+      button.style.color = active ? '' : 'var(--muted)';
+      button.setAttribute('aria-pressed', String(active));
+    });
+    if (persist) save(modeKey, selected);
+    document.dispatchEvent(new CustomEvent('studylab:room-mode-change', { detail: { mode: selected, effective } }));
+  }
+
+  function applyTheme(choice, persist) {
+    const option = Object.prototype.hasOwnProperty.call(themeOptions, choice) ? choice : 'midnight';
+    const canonical = themeOptions[option];
+    html.dataset.roomTheme = canonical;
+    body.dataset.roomTheme = canonical;
+    if (select) select.value = option;
+    if (persist) save(themeKey, canonical);
+    document.dispatchEvent(new CustomEvent('studylab:room-theme-change', { detail: { theme: canonical } }));
+  }
+
+  function applyDoodles(choice, persist) {
+    const enabled = choice !== 'off';
+    html.dataset.doodles = enabled ? 'on' : 'off';
+    body.dataset.roomDoodles = enabled ? 'on' : 'off';
+    if (doodlesLabel) doodlesLabel.textContent = enabled ? 'On' : 'Off';
+    if (doodlesButton) {
+      doodlesButton.setAttribute('aria-pressed', String(enabled));
+      doodlesButton.title = enabled ? 'Turn background doodles off' : 'Turn background doodles on';
+    }
+    if (persist) save(doodlesKey, enabled ? 'on' : 'off');
+  }
+
+  applyMode(read(modeKey, 'system'), false);
+  const storedTheme = read(themeKey, 'midnight-blue');
+  const initialTheme = Object.keys(themeAliases).find(key => themeAliases[key] === storedTheme) || storedTheme;
+  const initialOption = Object.keys(themeOptions).find(key => themeOptions[key] === (themeAliases[initialTheme] || initialTheme)) || 'midnight';
+  applyTheme(initialOption, false);
+  applyDoodles(read(doodlesKey, 'on'), false);
+
+  modeButtons.forEach(button => button.addEventListener('click', () => applyMode(button.dataset.modeChoice, true)));
+  select?.addEventListener('change', event => applyTheme(event.target.value, true));
+  doodlesButton?.addEventListener('click', () => applyDoodles(html.dataset.doodles === 'on' ? 'off' : 'on', true));
+
+  if (media) {
+    const onSystemChange = () => {
+      if (html.dataset.mode === 'system') applyMode('system', false);
+    };
+    if (typeof media.addEventListener === 'function') media.addEventListener('change', onSystemChange);
+    else if (typeof media.addListener === 'function') media.addListener(onSystemChange);
+  }
+
+  // Mirror the existing Supabase-rendered source nodes into the new ticker.
+  // No RPC, query, subscription, or attendance logic is changed here.
+  const sourceIds = ['activeCount', 'weeklyHours', 'yourStatus', 'yourRank'];
+  const sources = Object.fromEntries(sourceIds.map(id => [id, document.getElementById(id)]));
+  const mainHeader = document.querySelector('.main-shell > header');
+  const desktopTicker = mainHeader && [...mainHeader.children].find(node => node.classList.contains('hidden') && node.classList.contains('xl:flex'));
+  const desktopMetrics = desktopTicker ? [...desktopTicker.children] : [];
+  const mobileStrip = document.querySelector('.main-shell > .grid.xl\\:hidden');
+  const mobileMetrics = mobileStrip ? [...mobileStrip.children] : [];
+
+  function syncMetrics() {
+    const values = {
+      online: sources.activeCount?.textContent?.trim() || '—',
+      week: sources.weeklyHours?.textContent?.trim() || '—',
+      status: sources.yourStatus?.textContent?.trim() || 'Idle',
+      rank: sources.yourRank?.textContent?.trim() || '—'
+    };
+    const setValue = (container, value) => {
+      const target = container?.firstElementChild;
+      if (target) target.textContent = value;
+    };
+    setValue(desktopMetrics[0], values.online);
+    setValue(desktopMetrics[3], values.rank);
+    setValue(mobileMetrics[0], values.online);
+    setValue(mobileMetrics[1], values.week);
+    setValue(mobileMetrics[3], values.rank);
+    const weekly = document.getElementById('tickerWeeklyTime');
+    const desktopStatus = document.getElementById('tickerStatus');
+    const mobileStatus = document.getElementById('tickerStatusMobile');
+    if (weekly) weekly.textContent = values.week;
+    if (desktopStatus) desktopStatus.textContent = values.status;
+    if (mobileStatus) mobileStatus.textContent = values.status;
+  }
+  syncMetrics();
+  const metricObserver = new MutationObserver(syncMetrics);
+  Object.values(sources).filter(Boolean).forEach(node => metricObserver.observe(node, { childList: true, characterData: true, subtree: true }));
+  window.addEventListener('studylab:room-metrics-updated', syncMetrics);
+})();
+</script>
+
 </body></html>
