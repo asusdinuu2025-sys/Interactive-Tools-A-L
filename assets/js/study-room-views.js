@@ -4,7 +4,7 @@
 const d=document,$=id=>d.getElementById(id);
 const el=(tag,cls,txt)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
 const set=(n,v)=>{if(n&&n.textContent!==String(v??""))n.textContent=String(v??"");};
-let mounted=false,xpCache=null,xpOwner="";
+let mounted=false,xpCache=false,xpOwner="";
 function mount(){
  if(mounted||!$("view-tracker")||!$("view-ranks")||!$("view-prep")||!$("view-progress"))return false;
  const analytics=$("slLocalStudyAnalytics"),board=$("leaderboardList"),prep=$("slPreparationPanel"),progress=$("slStreakPanel");
@@ -104,8 +104,8 @@ function mount(){
  async function syncProgress(){
   if(!progress)return;
   const user=window.StudyLabAccount?.getUser?.();
-  if(user?.id!==xpOwner){xpOwner=user?.id||"";xpCache=null;}
-  if(user&&!user.is_anonymous&&window.StudyLabXP?.profileStats&&!xpCache){try{xpCache=await window.StudyLabXP.profileStats(user.id);}catch(_){xpCache=null;}}
+  if(user?.id!==xpOwner){xpOwner=user?.id||"";xpCache=false;}
+  if(user&&!user.is_anonymous&&window.StudyLabXP?.profileStats&&xpCache===false){try{xpCache=await window.StudyLabXP.profileStats(user.id);}catch(_){xpCache=null;}}
   const slot=progress.querySelector(".sl-xp-progress"),bar=slot?.querySelector(".sl-xp-progress-bar"),stateLabel=slot?.querySelector(".sl-xp-caption")?.textContent||"";
   const state=progress.querySelector(".sl-room-collection[data-collection-key='levels'] .sl-room-collection-grid");
   const ach=progress.querySelector(".sl-room-collection[data-collection-key='achievements'] .sl-room-collection-grid");
@@ -138,7 +138,7 @@ function mount(){
   }
  }
  if(progress)new MutationObserver(()=>{void syncProgress();}).observe(progress,{childList:true,subtree:true,characterData:true,attributes:true});
- ["studylab:study-history-updated","studylab:xp-changed","studylab-profile-updated","studylab:achievement-records"].forEach(name=>window.addEventListener(name,()=>{if(name==="studylab:xp-changed"||name==="studylab-profile-updated")xpCache=null;void syncProgress();}));
+ ["studylab:study-history-updated","studylab:xp-changed","studylab-profile-updated","studylab:achievement-records"].forEach(name=>window.addEventListener(name,()=>{if(name==="studylab:xp-changed"||name==="studylab-profile-updated")xpCache=false;void syncProgress();}));
  void syncProgress();
  return true;
 }
