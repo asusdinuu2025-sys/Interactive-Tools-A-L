@@ -217,6 +217,18 @@
     else delete node.dataset.state;
   }
 
+  function revealEmbeddedPlayer(player) {
+    window.requestAnimationFrame(() => {
+      if (panel.hidden || !player.isConnected || typeof player.scrollIntoView !== "function") return;
+      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      player.scrollIntoView({
+        behavior: reduceMotion ? "auto" : "smooth",
+        block: "nearest",
+        inline: "nearest"
+      });
+    });
+  }
+
   function createPlayer(provider, parsed, title, openUrl) {
     const player = provider === "spotify" ? spotifyPlayer : providerPlayers.youtube;
     const frame = document.createElement("iframe");
@@ -237,6 +249,7 @@
     playerHead.append(external);
     player.replaceChildren(playerHead, frame);
     player.hidden = false;
+    revealEmbeddedPlayer(player);
     if (provider === "spotify") {
       currentPlaylist = parsed.type === "playlist" ? { id: parsed.id, url: parsed.url, title } : null;
       if (currentPlaylist) writeJson(LAST_PLAYED_KEY, { id: parsed.id, url: parsed.url, title });
