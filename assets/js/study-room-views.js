@@ -70,6 +70,7 @@ function mount(){
  const syllabus=$("syllabusList");
  function syncPrep(){
   if(!prep||!syllabus)return;
+  prep.hidden=true;prep.setAttribute("aria-hidden","true");
   const subjectButtons=[...prep.querySelectorAll(".sl-prep-emblem")];
   const maths=subjectButtons.find(b=>/Combined Maths|Combined Mathematics/i.test(b.textContent));
   if(maths&&maths.getAttribute("aria-pressed")!=="true")maths.click();
