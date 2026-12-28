@@ -863,7 +863,8 @@ async function checkSharedPopup() {
       segments.querySelector('[href="#timerSection"]').click();
       assert.equal(people.parentElement.className,'sl-phone-timer-people');
       assert.equal(roomDoc.querySelectorAll('#targetHours,#targetMinutes').length,2);
-      assert.equal(roomDoc.querySelector('.room-top').hidden,true);
+      assert.ok(roomDoc.querySelector('.sl-rd-header'), 'redesigned Study Room header is present on phone');
+      assert.equal(roomDoc.querySelector('.room-top'),null, 'legacy room-top header is not part of the redesigned layout');
       assert.equal(timerCard.previousElementSibling.className,'room-panel-head');
       const ownRank = timerCard.querySelector('.sl-phone-timer-heading .sl-phone-own-daily-rank');
       assert.equal(ownRank.textContent,'Your rank today #4');
