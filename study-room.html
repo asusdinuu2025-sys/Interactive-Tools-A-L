@@ -660,7 +660,7 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
   <link rel="stylesheet" href="assets/css/study-room-responsive.css?v=20261226-target-selector-fix-v2">
 <link rel="stylesheet" href="assets/css/study-room-prototype.css?v=20261228-part5-v1">
   <link rel="stylesheet" href="assets/css/study-room-reference.css?v=20261227-reference-replacement-v2">
-  <link rel="stylesheet" href="assets/css/study-room-foundation.css?v=20261228-foundation-v1">
+  <link rel="stylesheet" href="assets/css/study-room-foundation.css?v=20261228-part7-v1">
   <link rel="stylesheet" href="assets/css/study-room-navigation.css?v=20261228-navigation-v1">
 </head>
 <body class="study-room-page" data-room-theme="charcoal" data-room-doodles="on" data-sl-neon-page="study-room">
@@ -1094,6 +1094,41 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
 </main>
 </div>
 
+<!-- Floating Compact Utilities (bottom-right) -->
+<div class="floating-utils fixed bottom-4 right-4 z-30 flex items-center gap-2">
+  <button onclick="toggleMiniTimer()" class="sl-panel !rounded-full px-3.5 py-2 text-[11.5px] font-semibold flex items-center gap-1.5 hover:brightness-110 transition">
+    <svg width="13" height="13" fill="none" stroke="var(--accent)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    <span>Mini timer</span>
+  </button>
+  <button id="chatToggleBtn" onclick="toggleChatPanel()" class="sl-panel !rounded-full px-3.5 py-2 text-[11.5px] font-semibold flex items-center gap-1.5 hover:brightness-110 transition">
+    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>Chat</span>
+    <span id="chatUnreadBadge" class="hidden w-2 h-2 rounded-full" style="background: var(--accent);"></span>
+  </button>
+</div>
+
+<!-- ================= DRAGGABLE FLOATING MINI TIMER ================= -->
+<div id="miniTimerWidget" class="sl-mini-timer hidden">
+  <div id="miniTimerHandle" class="px-3 py-2 flex items-center justify-between border-b cursor-move" style="border-color: var(--border);">
+    <div class="flex items-center gap-1.5 text-[10.5px] font-bold">
+      <span class="pulse-dot"></span>
+      <span>Mini Timer</span>
+    </div>
+    <button onclick="toggleMiniTimer(false)" class="text-[11px] opacity-70 hover:opacity-100 px-1" title="Close mini timer">✕</button>
+  </div>
+  <div class="p-3 text-center">
+    <div id="miniTimerDisplay" class="text-[24px] font-extrabold tabular-nums tracking-tight leading-none">00:00:00</div>
+    <div id="miniTimerSubject" class="text-[10.5px] font-medium truncate mt-1" style="color: var(--accent);">Combined Maths</div>
+    <div class="grid grid-cols-2 gap-1.5 mt-3">
+      <button id="miniStartPauseBtn" onclick="miniToggleRun()" class="sl-btn sl-btn-primary !py-1.5 !text-[11px]">Start</button>
+      <button onclick="document.getElementById('endTimerBtn').click()" class="sl-btn !py-1.5 !text-[11px]">End</button>
+    </div>
+  </div>
+</div>
+
+<!-- Global Non-Blocking Toast -->
+<div id="globalToast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2 rounded-full text-[12px] font-semibold shadow-2xl border" style="background: var(--panel-strong); border-color: var(--border-strong); color: var(--text);"></div>
+
 <!-- Existing student profile window, shown over the room until profile completion. -->
 <button type="button" id="profileButton" class="profile-button" hidden aria-hidden="true" tabindex="-1">Create Profile</button>
 <div class="profile-modal" id="profileModal" role="dialog" aria-modal="true"
@@ -1206,6 +1241,7 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
 <script src="assets/js/study-room-realtime.js?v=20261228-part5-v1"></script>
 <script src="assets/js/study-room-pomodoro.js?v=20261228-part4-v1"></script>
 <script src="assets/js/study-room-timer-redesign.js?v=20261228-part4-v1"></script>
+<script src="assets/js/study-room-mini-timer-redesign.js?v=20261228-part7-v1"></script>
 <script src="assets/js/study-room-notifications.js?v=20261226-device-push-v1"></script>
 <script src="assets/js/study-room-goal-celebration.js?v=20261114-evergreen-ambient-v1-phone-v1"></script>
 <script src="assets/js/study-room-mini-timer.js?v=20261115-mini-color-css-v3-plus-9-sl-infinity-20261127-overlay-fix"></script>
