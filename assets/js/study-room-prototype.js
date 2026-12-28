@@ -60,27 +60,24 @@
 
   function setupTimer(timer, analytics) {
     const session = timer.querySelector(":scope > .sl-session-column");
-    const attendance = timer.querySelector(":scope > .sl-attendance-column");
+    const attendance = timer.querySelector(":scope > .sl-attendance-column") || timer.querySelector(":scope > div.lg\\:col-span-7.flex.flex-col.gap-4");
     const head = timer.querySelector(":scope > .room-panel-head");
     if (!session || !attendance || timer.querySelector(":scope > .sl-timer-right-stack")) return;
 
     timer.classList.add("sl-panel");
     if (head) head.hidden = true;
-    attendance.classList.add("sl-card", "sl-attendance-column-card");
+    const suppliedRight = attendance.classList.contains("lg:col-span-7") && attendance.classList.contains("flex");
+    if (!suppliedRight) attendance.classList.add("sl-card", "sl-attendance-column-card");
     const liveGrid = attendance.querySelector("#peopleGrid");
-    if (liveGrid && !liveGrid.parentElement?.classList.contains("sl-live-cards-scroll")) {
-      const scroller = make("div", "sl-live-cards-scroll");
-      liveGrid.before(scroller);
-      scroller.append(liveGrid);
-    }
+    if (liveGrid && !liveGrid.classList.contains("sl-live-cards-scroll")) liveGrid.classList.add("sl-live-cards-scroll");
     const grid = make("div", "sl-timer-bento grid grid-cols-1 lg:grid-cols-12 gap-4 items-start");
-    const right = make("div", "sl-timer-right-stack lg:col-span-7");
+    const right = suppliedRight ? attendance : make("div", "sl-timer-right-stack lg:col-span-7");
     const summary = analytics?.querySelector(":scope > .sl-summary");
     const quick = make("article", "sl-card sl-quick-analytics");
     quick.append(make("div", "sl-quick-analytics-head", "Quick Analytics"),make("p", "sl-sub", "Your confirmed study activity"));
     if (summary) { summary.classList.add("sl-quick-summary"); quick.append(summary); } else { quick.hidden = true; }
     session.classList.add("lg:col-span-5");
-    right.append(attendance);
+    if (!suppliedRight) right.append(attendance);
     grid.append(session, right);
     timer.append(grid);
 
