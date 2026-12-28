@@ -1244,6 +1244,9 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
   const sourceIds = ['activeCount', 'weeklyHours', 'yourStatus', 'yourRank'];
   const sources = Object.fromEntries(sourceIds.map(id => [id, document.getElementById(id)]));
   const mainHeader = document.querySelector('.main-shell > header');
+  const leaveButton = mainHeader?.querySelector('button[title="Leave Study Room"]');
+  // Match the original room-back link's exit behavior; pagehide presence handling remains untouched.
+  leaveButton?.addEventListener('click', () => { window.location.href = 'index.html'; });
   const desktopTicker = mainHeader && [...mainHeader.children].find(node => node.classList.contains('hidden') && node.classList.contains('xl:flex'));
   const desktopMetrics = desktopTicker ? [...desktopTicker.children] : [];
   const mobileStrip = document.querySelector('.main-shell > .grid.xl\\:hidden');
