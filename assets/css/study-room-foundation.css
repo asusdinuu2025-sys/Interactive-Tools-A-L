@@ -315,3 +315,26 @@ body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on
 body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="warm-sand"],
 body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="sand"] { --ref-bg:#fcf8f0; --ref-accent:#d97706; --ref-accent-2:#b45309; --ref-accent-soft:rgba(217,119,6,.12); }
 body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"][data-room-mode="light"][data-room-theme="ocean"] { --ref-bg:#ecfeff; --ref-accent:#0891b2; --ref-accent-2:#0284c7; --ref-accent-soft:rgba(8,145,178,.12); }
+
+
+/* Draggable Mini Timer */
+.sl-mini-timer {
+  position: fixed;
+  right: 16px;
+  top: 84px;
+  width: 224px;
+  z-index: 44;
+  background: var(--panel-strong);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  animation: chatSlideUp 0.2s ease;
+  user-select: none;
+}
+
+@keyframes chatSlideUp {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
