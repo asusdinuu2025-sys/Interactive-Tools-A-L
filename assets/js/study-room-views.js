@@ -71,6 +71,7 @@ function mount(){
  function syncPrep(){
   if(!prep||!syllabus)return;
   prep.hidden=true;prep.setAttribute("aria-hidden","true");
+  if(prep.querySelector(".sl-prep-lock-banner")){syllabus.replaceChildren(el("div","text-center py-5 text-[12px]","Personal syllabus progress is available when 3A Preparation is unlocked."));syllabus.firstElementChild.style.color="var(--muted)";return;}
   const subjectButtons=[...prep.querySelectorAll(".sl-prep-emblem")];
   const maths=subjectButtons.find(b=>/Combined Maths|Combined Mathematics/i.test(b.textContent));
   if(maths&&maths.getAttribute("aria-pressed")!=="true")maths.click();
