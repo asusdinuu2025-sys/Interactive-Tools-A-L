@@ -1099,7 +1099,7 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
       if (existingLink) existingLink.click();
     });
   });
-  document.addEventListener("studylab:room-view-change", event => {
+  window.addEventListener("studylab:room-view-change", event => {
     const active = event.detail?.view;
     const target = active === "preparation" ? "prep" : active;
     buttons.forEach(button => button.classList.toggle("active",
