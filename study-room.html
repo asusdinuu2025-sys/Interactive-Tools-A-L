@@ -260,11 +260,22 @@ html:not(.sl-booting) #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment
   const isRoom = root.hasAttribute('data-studylab-room');
   const sharedMode = read('studylab-room-mode-v1');
   const mode = isRoom
-    ? read('studylab-study-room-mode-choice-v2') || (read('studylab-room-appearance-v1') ? sharedMode : null)
+    ? read('studylab-room-mode-choice-v3') || read('studylab-study-room-mode-choice-v2') || sharedMode
     : sharedMode || read('etools-theme');
-  const choice = valid(mode) ? mode : (isRoom ? 'system' : 'dark');
-  root.dataset.theme = choice === 'system'
+  const choice = valid(mode) ? mode : (isRoom ? 'dark' : 'dark');
+  const resolved = choice === 'system'
     ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : choice;
+  if (isRoom) {
+    const oldTheme = read('studylab-room-theme-v3') || read('studylab-room-appearance-v1') || 'charcoal';
+    const themeMap = { 'midnight-blue':'midnight', 'forest-green':'forest', 'warm-sand':'sand', dark:'charcoal', light:'mint' };
+    root.dataset.theme = themeMap[oldTheme] || oldTheme;
+    if (!['charcoal','mint','midnight','pinky','forest','lavender','sand','ocean'].includes(root.dataset.theme)) root.dataset.theme = 'charcoal';
+    root.dataset.mode = resolved;
+    root.dataset.modeChoice = choice;
+    root.dataset.doodles = read('studylab-room-doodles-v2') || read('studylab-room-doodles-v1') || 'on';
+  } else {
+    root.dataset.theme = resolved;
+  }
   root.dataset.themeMode = choice;
 
   const home = /(?:\/|\/index\.html)$/i.test(location.pathname);
@@ -409,11 +420,12 @@ html:not(.sl-booting) #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment
 })();
 </script>
 <!-- /StudyLab early appearance/loading --><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="assets/js/studylab-layout.js?v=20261227-phone-dock-social-hide-v1" data-sl-layout-stable-shell></script>
   <script>
   /* Mobile room inherits Home before styles and body paint. */
   (function(){
-    var root=document.documentElement;if(!root.hasAttribute('data-sl-phone'))return;
+    var root=document.documentElement;if(!root.hasAttribute('data-sl-phone')||root.hasAttribute('data-studylab-room'))return;
     var mode=null, effective=null;
     try{
       if(window.parent!==window&&new URLSearchParams(location.search).get('phoneEmbed')==='1'){
