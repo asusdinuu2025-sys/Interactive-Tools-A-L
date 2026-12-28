@@ -315,6 +315,8 @@
       ["sand", "Warm Sand"], ["ocean", "Ocean"]
     ];
     const legacyTheme = {
+      charcoal: "charcoal", mint: "mint", midnight: "midnight", pinky: "pinky",
+      forest: "forest", lavender: "lavender", sand: "sand", ocean: "ocean",
       "midnight-blue": "midnight", "forest-green": "forest", "warm-sand": "sand",
       "dark": "charcoal", "light": "mint"
     };
@@ -326,7 +328,7 @@
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const read = key => { try { return localStorage.getItem(key); } catch (_) { return null; } };
     let modeChoice = read("studylab-room-mode-choice-v3") ||
-      read("studylab-room-mode-v1") || read("etools-theme") ||
+      read("studylab-study-room-mode-choice-v2") || read("studylab-room-mode-v1") || read("etools-theme") ||
       body.dataset.roomModeChoice || "dark";
     if (!validModes.includes(modeChoice)) modeChoice = "dark";
     let themeChoice = read("studylab-room-theme-v3") ||
