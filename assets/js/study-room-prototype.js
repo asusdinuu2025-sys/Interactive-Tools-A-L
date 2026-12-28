@@ -45,15 +45,13 @@
     const layer = make("div", "doodles-layer");
     layer.setAttribute("aria-hidden", "true");
     layer.innerHTML = '<svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" focusable="false" aria-hidden="true">' +
-      '<g fill="none" stroke="currentColor" stroke-width="1.2" opacity=".7">' +
-      '<path d="M70 175c75-42 130-42 205 0M1110 155c80-42 148-42 226 0M102 720c85-54 158-54 244 0M1100 735c72-44 148-44 220 0"/>' +
-      '<circle cx="250" cy="285" r="54"/><circle cx="250" cy="285" r="42" stroke-dasharray="3 9"/>' +
-      '<path d="M1180 310l58-34 58 34-58 34zM1238 276v68M1180 310h116"/>' +
-      '<path d="M660 85l18 28 33 5-24 23 6 33-33-16-30 16 5-33-24-23 33-5z"/>' +
-      '</g><g fill="currentColor" font-family="Georgia,serif" font-size="27" opacity=".66">' +
-      '<text x="88" y="112">∫ f(x) dx</text><text x="1110" y="108">F = ma</text>' +
-      '<text x="92" y="560">a² + b² = c²</text><text x="1190" y="580">PV = nRT</text>' +
-      '<text x="650" y="805">λ = h / p</text><text x="760" y="250">Σ F = ma</text>' +
+      '<g fill="none" stroke="currentColor" stroke-width="1.2">' +
+      '<circle cx="250" cy="285" r="64"/><circle cx="250" cy="285" r="48" stroke-dasharray="6 6"/>' +
+      '<circle cx="1165" cy="690" r="64"/><circle cx="1165" cy="690" r="48" stroke-dasharray="6 6"/>' +
+      '</g><g fill="currentColor" font-family="Georgia,serif" font-size="25">' +
+      '<text x="88" y="112">∫ f(x) dx</text><text x="1110" y="108">∑ F = ma</text>' +
+      '<text x="92" y="560">a² + b² = c²</text><text x="1190" y="580">E = mc²</text>' +
+      '<text x="650" y="805">lim x→0</text>' +
       '</g></svg>';
     roomPage.prepend(layer);
   }
@@ -304,6 +302,120 @@
     });
   }
 
+  function createAppearanceControls() {
+    const wrap = make("div", "sl-reference-controls");
+    const modeGroup = make("div", "sl-reference-mode-group");
+    modeGroup.id = "modeSwitchGroup";
+    modeGroup.setAttribute("role", "group");
+    modeGroup.setAttribute("aria-label", "Colour mode");
+
+    const themes = [
+      ["charcoal", "Charcoal"], ["mint", "Mint"], ["midnight", "Midnight Blue"],
+      ["pinky", "Pinky"], ["forest", "Forest Green"], ["lavender", "Lavender"],
+      ["sand", "Warm Sand"], ["ocean", "Ocean"]
+    ];
+    const legacyTheme = {
+      "midnight-blue": "midnight", "forest-green": "forest", "warm-sand": "sand",
+      "dark": "charcoal", "light": "mint"
+    };
+    const legacyRoomTheme = {
+      charcoal: "charcoal", mint: "mint", midnight: "midnight-blue", pinky: "pinky",
+      forest: "forest-green", lavender: "lavender", sand: "warm-sand", ocean: "ocean"
+    };
+    const validModes = ["light", "dark", "system"];
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const read = key => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+    let modeChoice = read("studylab-room-mode-choice-v3") ||
+      read("studylab-room-mode-v1") || read("etools-theme") ||
+      body.dataset.roomModeChoice || "dark";
+    if (!validModes.includes(modeChoice)) modeChoice = "dark";
+    let themeChoice = read("studylab-room-theme-v3") ||
+      legacyTheme[read("studylab-room-appearance-v1")] ||
+      legacyTheme[body.dataset.roomTheme] || "charcoal";
+    if (!themes.some(([value]) => value === themeChoice)) themeChoice = "charcoal";
+    let doodlesChoice = read("studylab-room-doodles-v2") ||
+      read("studylab-room-doodles-v1") || body.dataset.roomDoodles || "on";
+    doodlesChoice = doodlesChoice === "off" ? "off" : "on";
+
+    const themeLabel = make("label", "sl-reference-theme-label", "Theme");
+    const themeSelect = make("select", "sl-reference-theme-select");
+    themeSelect.id = "themeSelect";
+    themeSelect.setAttribute("aria-label", "Choose Study Room theme");
+    themes.forEach(([value, label]) => {
+      const option = make("option", "", label);
+      option.value = value;
+      themeSelect.append(option);
+    });
+    themeLabel.append(themeSelect);
+
+    const modeButtons = [];
+    for (const [value, label, glyph] of [
+      ["light", "Light", "☼"], ["dark", "Dark", "☾"], ["system", "System", "▣"]
+    ]) {
+      const button = make("button", "mode-btn", glyph + " " + label);
+      button.type = "button";
+      button.dataset.modeChoice = value;
+      button.addEventListener("click", () => {
+        modeChoice = value;
+        applyAppearance(true);
+      });
+      modeButtons.push(button);
+      modeGroup.append(button);
+    }
+
+    const doodlesButton = make("button", "sl-reference-doodles");
+    doodlesButton.id = "doodlesBtn";
+    doodlesButton.type = "button";
+    doodlesButton.setAttribute("aria-pressed", "true");
+    doodlesButton.innerHTML = '<span aria-hidden="true">✧</span><span>Doodles: <strong id="doodlesLabel">On</strong></span>';
+
+    function applyAppearance(persist) {
+      const resolved = modeChoice === "system" ? (media.matches ? "dark" : "light") : modeChoice;
+      html.dataset.theme = themeChoice;
+      html.dataset.mode = resolved;
+      html.dataset.modeChoice = modeChoice;
+      html.dataset.doodles = doodlesChoice;
+      body.dataset.roomTheme = legacyRoomTheme[themeChoice] || themeChoice;
+      body.dataset.roomModeChoice = modeChoice;
+      body.dataset.roomMode = resolved;
+      body.dataset.roomDoodles = doodlesChoice;
+      modeButtons.forEach(button => {
+        const active = button.dataset.modeChoice === modeChoice;
+        button.classList.toggle("tab-pill", active);
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+      themeSelect.value = themeChoice;
+      const label = doodlesButton.querySelector("#doodlesLabel");
+      if (label) label.textContent = doodlesChoice === "on" ? "On" : "Off";
+      doodlesButton.setAttribute("aria-pressed", String(doodlesChoice === "on"));
+      if (persist) {
+        try {
+          localStorage.setItem("studylab-room-mode-choice-v3", modeChoice);
+          localStorage.setItem("studylab-room-theme-v3", themeChoice);
+          localStorage.setItem("studylab-room-doodles-v2", doodlesChoice);
+          localStorage.setItem("studylab-room-appearance-v1", body.dataset.roomTheme);
+          localStorage.setItem("studylab-room-doodles-v1", doodlesChoice);
+        } catch (_) {}
+      }
+    }
+
+    themeSelect.addEventListener("change", () => {
+      themeChoice = themeSelect.value;
+      applyAppearance(true);
+    });
+    doodlesButton.addEventListener("click", () => {
+      doodlesChoice = doodlesChoice === "on" ? "off" : "on";
+      applyAppearance(true);
+    });
+    if (media.addEventListener) media.addEventListener("change", () => {
+      if (modeChoice === "system") applyAppearance(false);
+    });
+    applyAppearance(false);
+    wrap.append(modeGroup, themeLabel, doodlesButton);
+    return wrap;
+  }
+
   function mount() {
     if (mounted) return true;
     const roomPage = d.querySelector(".room-page");
@@ -330,25 +442,57 @@
     const shell=make("div","sl-prototype-shell");
     const topbar=make("header","sl-prototype-topbar");
     const left=make("div","sl-prototype-left"), actions=make("div","sl-prototype-actions");
-    const metricStrip=make("section","sl-prototype-metrics"); metricStrip.setAttribute("aria-label","Live Study Room metrics");
-    const leaveButton=leave||make("a","room-back","Leave"), liveStatus=controls?.querySelector("#roomLiveLabel");
-    if(leaveButton){leaveButton.classList.add("sl-prototype-leave");leaveButton.textContent="Leave";leaveButton.setAttribute("aria-label","Leave Study Room and return to StudyLab Home");left.append(leaveButton);}
+    const metricStrip=make("section","sl-prototype-metrics");
+    metricStrip.setAttribute("aria-label","Live Study Room metrics");
+    const leaveButton=leave||make("a","room-back","Leave Study Room");
+    const liveStatus=controls?.querySelector("#roomLiveLabel");
+
+    if(leaveButton){
+      leaveButton.classList.add("sl-prototype-leave");
+      leaveButton.textContent="Leave";
+      leaveButton.setAttribute("aria-label","Leave Study Room and return to StudyLab Home");
+      left.append(leaveButton);
+    }
     if(brand){
       brand.classList.add("sl-prototype-brand");
-      const mark=make("span","sl-prototype-brand-mark","SL");mark.setAttribute("aria-hidden","true");
-      const copy=make("span","sl-prototype-brand-copy"), title=make("h1","sl-prototype-brand-title","Live Study Room"), subtitle=make("span","sl-prototype-brand-subtitle");
-      if(liveStatus){liveStatus.classList.add("sl-prototype-live-label");liveStatus.textContent="Shared session";subtitle.append(liveStatus);}
-      else subtitle.append(make("span","","Shared session"));
-      copy.append(title,subtitle);brand.replaceChildren(mark,copy);left.append(brand);
+      const mark=brand.querySelector("img")?.cloneNode(true)||make("span","sl-prototype-brand-mark","SL");
+      mark.className="sl-prototype-brand-mark";
+      mark.setAttribute("aria-hidden","true");
+      const copy=make("span","sl-prototype-brand-copy");
+      const title=make("h1","sl-prototype-brand-title","Live Study Room");
+      const subtitle=make("span","sl-prototype-brand-subtitle");
+      if(liveStatus){
+        liveStatus.classList.add("sl-prototype-live-label");
+        liveStatus.textContent="Shared session";
+        subtitle.append(liveStatus);
+      } else subtitle.append(make("span","","Shared session"));
+      copy.append(title,subtitle);
+      brand.replaceChildren(mark,copy);
+      left.append(brand);
     }
-    topbar.append(left);
-    if(controls){controls.classList.add("sl-prototype-controls");actions.append(controls);}
-    if(music){music.classList.add("sl-prototype-music");music.textContent="Music";music.setAttribute("aria-label","Open StudyLab Music player");actions.append(music);}
+
+    if(controls){
+      controls.hidden=true;
+      controls.setAttribute("aria-hidden","true");
+      controls.style.display="none";
+    }
+    actions.append(createAppearanceControls());
+    if(music){
+      music.classList.add("sl-prototype-music");
+      music.textContent="Listen Music";
+      music.setAttribute("aria-label","Open StudyLab Music player");
+      actions.append(music);
+    }
+
     const metricLabels=["Studying now","This week","Room status","Weekly rank"];
     [...stats.querySelectorAll(":scope > .room-stat")].forEach((item,index)=>{
-      item.classList.add("sl-metric-card");const label=item.querySelector("span");if(label&&metricLabels[index])label.textContent=metricLabels[index];
+      item.classList.add("sl-metric-card");
+      const label=item.querySelector("span");
+      if(label&&metricLabels[index])label.textContent=metricLabels[index];
     });
-    stats.classList.add("sl-metric-grid");metricStrip.append(stats);topbar.append(metricStrip,actions);
+    stats.classList.add("sl-metric-grid");
+    metricStrip.append(stats);
+    topbar.append(left,actions);
 
     addDoodles(roomPage);
     const timerParts=setupTimer(timer, analytics);
@@ -461,20 +605,10 @@
       refreshRankMeters(rankList);
     }
 
-    const syncTheme = () => {
-      body.dataset.slPalette = body.dataset.roomTheme === "forest-green" ? "emerald" :
-        body.dataset.roomTheme === "midnight-blue" ? "midnight" :
-        (body.dataset.roomTheme || "midnight");
-    };
-    syncTheme();
-    new MutationObserver(syncTheme).observe(body, {
-      attributes: true, attributeFilter: ["data-room-theme", "data-room-mode", "data-room-doodles"]
-    });
-
     roomTop.remove();
     hero?.remove();
     siteHeader?.remove();
-    shell.append(topbar, roomLayout);
+    shell.append(topbar, metricStrip, roomLayout);
     roomPage.prepend(shell);
     body.dataset.slPrototypeLayout = "on";
     body.dataset.slPrototypeDevice = compactDevice ? "compact" : "desktop";
