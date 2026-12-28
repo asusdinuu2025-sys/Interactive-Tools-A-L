@@ -47,7 +47,7 @@ panel.innerHTML=[
 '<section class="sl-manual-personal sl-manual-report-summary" id="slManualReport" hidden aria-label="Private report breakdown"><strong>Private report totals</strong><p id="slManualReportText"></p><div class="sl-manual-bar"><i class="sl-manual-tracked"></i><i class="sl-manual-added"></i></div><small>Solid: tracked · striped: manual. Manual time is report-only.</small></section><div class="sl-grid"><article class="sl-card"><div class="sl-head"><h3>Subject distribution</h3><small id="slPiePeriod">Today</small></div><div class="sl-pie-wrap"><div class="sl-pie" id="slPie"><span>0m</span></div><div class="sl-legend" id="slLegend"><p class="sl-empty">Start studying to build your chart.</p></div></div></article>',
 '<article class="sl-card"><div class="sl-head"><h3>Daily activity</h3><small id="slBarsPeriod">Today</small></div><div class="sl-bars" id="slBars"><p class="sl-empty">Your daily activity will appear here.</p></div></article></div>',
 '<article class="sl-card sl-wide"><div class="sl-head"><h3>Time by subject</h3><small>Hours & minutes</small></div><div id="slRows" class="sl-rows"><p class="sl-empty">No study time recorded yet.</p></div></article>',
-
+'<article class="sl-card sl-wide"><div class="sl-head"><div><h3>My study tasks</h3><p class="sl-sub" id="slTaskSyncNote">Plan today and keep unfinished tasks for later.</p></div><small id="slTaskCount">0 remaining</small></div><form id="slTaskForm" class="sl-form"><input id="slTaskInput" maxlength="90" placeholder="Add a task, e.g. Revise vectors" aria-label="New study task" required><button type="submit">Add task</button></form><div id="slTasks" class="sl-tasks"><p class="sl-empty">Add your first study task.</p></div><section id="slManualTaskList" class="sl-manual-task-list" hidden aria-label="Manual task history"><h4>Manual task history</h4><p class="sl-sub">Private study records only · no task completion or XP rewards</p><div id="slManualTaskRows"></div></section></article>',
 '<article class="sl-card sl-wide"><div class="sl-head"><h3>Completed tasks</h3><small>Same selected period</small></div><div class="sl-summary sl-task-summary"><article><span>Completed</span><strong id="slTasksDone">0</strong></article><article><span>Remaining</span><strong id="slTasksPending">0</strong></article><article><span>Completion rate</span><strong id="slTasksRate">0%</strong></article></div><div class="sl-task-history-head"><strong>Daily completions</strong><small>Last 7 days</small></div><div class="sl-bars sl-task-bars" id="slTaskBars"><p class="sl-empty">Completed tasks will appear here.</p></div></article>',
 '<article class="sl-card sl-wide"><div class="sl-head"><h3>Recent study sessions</h3></div><div id="slSessionHistory" class="sl-rows"><p class="sl-empty">Loading study history...</p></div></article>',
  '<details class="sl-timer-help"><summary>How StudyLab records time</summary><p>Study time is saved to Supabase while you study. Active clocks refresh locally, and server credits are recorded on heartbeats. After leaving the Study Room, a 60-second grace period applies while the page remains open. If the browser closes without reporting its state, server maintenance detects missed heartbeats. Away time can continue up to your target, but unconfirmed time can be removed after midnight. Personal subject history syncs across devices after cloud recording is enabled; tasks and pre-existing browser history remain on this device.</p></details>',
@@ -182,23 +182,44 @@ const bars=$("slBars");bars.replaceChildren();const last=list;const scrollBars=p
 function notifyPetTask(kind) {
   window.dispatchEvent(new CustomEvent("studylab:pet-action", {detail:{kind}}));
 }
-function renderTasks(){
- window.dispatchEvent(new Event("studylab:achievement-records"));
- const list=$("taskList");if(!list)return;list.replaceChildren();
- const count=$("slTaskCount");if(count)count.textContent=data.tasks.filter(t=>!t.done).length+" remaining";
- const completed=data.tasks.filter(t=>t.done&&t.doneAt&&days().includes(t.doneAt)).length,pending=data.tasks.filter(t=>!t.done).length,totalForRate=completed+pending;
- if($("slTasksDone"))$("slTasksDone").textContent=completed;if($("slTasksPending"))$("slTasksPending").textContent=pending;if($("slTasksRate"))$("slTasksRate").textContent=totalForRate?Math.round(completed/totalForRate*100)+"%":"0%";
- const taskBars=$("slTaskBars");if(taskBars){taskBars.replaceChildren();const taskDays=Array.from({length:7},(_,i)=>dateAgo(6-i)),counts=taskDays.map(day=>data.tasks.filter(t=>t.done&&t.doneAt===day).length),maxTasks=Math.max(1,...counts);taskDays.forEach((day,i)=>{const col=document.createElement("div");col.className="sl-day";const val=document.createElement("b");val.textContent=counts[i]||"";const stack=document.createElement("div");stack.className="sl-stack";if(counts[i]){const seg=document.createElement("i");seg.className="sl-seg";seg.style.height=(counts[i]/maxTasks*105)+"px";stack.append(seg);}const label=document.createElement("small");label.textContent=new Date(day+"T12:00:00+05:30").toLocaleDateString("en-US",{timeZone:"Asia/Colombo",weekday:"short"});col.append(val,stack,label);taskBars.append(col);});}
- const day=today(),visibleTasks=data.tasks,daily=data.tasks.filter(t=>t.done?t.doneAt===day:!t.due||t.due<=day);if(taskToday)taskToday.textContent=daily.filter(t=>t.done).length+" / "+daily.length+" completed today";
- if(!visibleTasks.length){const empty=document.createElement("div");empty.className="text-center py-5 text-[12px]";empty.style.color="var(--muted)";empty.textContent="No tasks yet. Add one above.";list.append(empty);return;}
- visibleTasks.forEach(t=>{const row=document.createElement("div");row.className="sl-card px-3 py-2 flex items-center justify-between gap-2";const label=document.createElement("label");label.className="flex items-center gap-2.5 min-w-0 flex-1 cursor-pointer";const box=document.createElement("input");box.type="checkbox";box.checked=!!t.done;box.disabled=taskSaving||taskMode==="loading";box.className="accent-blue-500 w-3.5 h-3.5";box.addEventListener("change",()=>{const done=box.checked;if(taskMode==="account"){box.checked=Boolean(t.done);void changeAccountTasks("studylab_xp_task_complete",{p_id:t.id,p_done:done});}else if(taskMode==="local"){t.done=done;t.doneAt=done?today():null;save();renderTasks();if(done)notifyPetTask("task-completed");}});const title=document.createElement("span");title.className="text-[12.5px] truncate"+(t.done?" line-through opacity-55":"");title.textContent=t.title;label.append(box,title);const actions=document.createElement("div");actions.className="flex items-center gap-1.5 shrink-0";const subjectTag=document.createElement("span");subjectTag.className="px-1.5 py-0.5 rounded text-[9.5px] font-semibold";subjectTag.style.cssText="background:var(--accent-soft);color:var(--accent)";subjectTag.textContent=t.subject==="Combined Mathematics"?"Combined Maths":(t.subject||"—");const del=document.createElement("button");del.type="button";del.className="text-[11px] opacity-60 hover:opacity-100";del.title="Delete";del.textContent="✕";del.disabled=taskSaving||taskMode==="loading";del.addEventListener("click",()=>{if(taskMode==="account")void changeAccountTasks("studylab_xp_task_delete",{p_id:t.id},()=>{if(editTaskId===t.id)resetTaskDraft();});else if(taskMode==="local"){data.tasks=data.tasks.filter(x=>x.id!==t.id);if(editTaskId===t.id)resetTaskDraft();save();renderTasks();}});actions.append(subjectTag,del);row.append(label,actions);list.append(row);});
-}
-const taskForm=$("taskForm"),taskSubject=$("taskSubject"),taskDue=$("taskDue"),taskPriority=$("taskPriority"),taskInput=$("taskTitle");
-let taskView="all";const taskToday=document.createElement("small");taskToday.setAttribute("aria-live","polite");
-const taskSubmit=taskForm?.querySelector('button[type="submit"]');
-let editTaskId=null,newTaskId=null;
-const cancelEdit=document.createElement("button");cancelEdit.type="button";cancelEdit.className="slws-button";cancelEdit.textContent="Cancel edit";cancelEdit.hidden=true;
-const taskSyncNote = $("slTaskSyncNote") || document.createElement("p");
+function renderTasks(){window.dispatchEvent(new Event("studylab:achievement-records"));const list=$("slTasks");list.replaceChildren();$("slTaskCount").textContent=data.tasks.filter(t=>!t.done).length+" remaining";
+const completed=data.tasks.filter(t=>t.done&&t.doneAt&&days().includes(t.doneAt)).length;const pending=data.tasks.filter(t=>!t.done).length;const totalForRate=completed+pending;$("slTasksDone").textContent=completed;$("slTasksPending").textContent=pending;$("slTasksRate").textContent=totalForRate?Math.round(completed/totalForRate*100)+"%":"0%";
+const taskBars=$("slTaskBars");taskBars.replaceChildren();const taskDays=Array.from({length:7},(_,i)=>dateAgo(6-i));const counts=taskDays.map(day=>data.tasks.filter(t=>t.done&&t.doneAt===day).length);const maxTasks=Math.max(1,...counts);taskDays.forEach((day,i)=>{const col=document.createElement("div");col.className="sl-day";const val=document.createElement("b");val.textContent=counts[i]||"";const stack=document.createElement("div");stack.className="sl-stack";if(counts[i]){const seg=document.createElement("i");seg.className="sl-seg";seg.style.height=(counts[i]/maxTasks*105)+"px";stack.append(seg);}const label=document.createElement("small");label.textContent=new Date(day+"T12:00:00+05:30").toLocaleDateString("en-US",{timeZone:"Asia/Colombo",weekday:"short"});col.append(val,stack,label);taskBars.append(col);});const day=today(),visibleTasks=data.tasks.filter(t=>taskView==="all"||(t.done?t.doneAt===day:!t.due||t.due<=day));const daily=data.tasks.filter(t=>t.done?t.doneAt===day:!t.due||t.due<=day);taskToday.textContent=daily.filter(t=>t.done).length+" / "+daily.length+" completed today";if(!visibleTasks.length){list.innerHTML='<p class="sl-empty">No tasks in this view. Add a task or switch to All tasks.</p>';return;}visibleTasks.forEach(t=>{const row=document.createElement("label");row.className="sl-task"+(t.done?" done":"");const box=document.createElement("input");box.type="checkbox";box.checked=!!t.done;box.disabled=taskSaving||taskMode==="loading";
+box.addEventListener("change",()=>{
+  const done=box.checked;
+  if (taskMode==="account") {
+    box.checked=Boolean(t.done);
+    void changeAccountTasks("studylab_xp_task_complete",{p_id:t.id,p_done:done});
+  } else if (taskMode==="local") {
+    t.done=done;t.doneAt=done?today():null;save();renderTasks();
+    if (done) notifyPetTask("task-completed");
+  }
+});const title=document.createElement("span");title.className="slws-task-copy";const titleText=document.createElement("span");titleText.textContent=t.title;title.append(titleText);const details=[t.subject?[...subject.options].find(o=>o.value===t.subject)?.textContent||t.subject:"",t.due?"Due "+t.due:"",t.priority&&t.priority!=="normal"?t.priority+" priority":""].filter(Boolean);if(details.length){const small=document.createElement("small");small.textContent=details.join(" · ");title.append(small);}const edit=document.createElement("button");edit.type="button";edit.className="sl-task-study";edit.textContent="Edit";edit.disabled=taskSaving||taskMode==="loading";edit.addEventListener("click",e=>{e.preventDefault();editTask(t);});const del=document.createElement("button");del.type="button";del.textContent="×";del.setAttribute("aria-label","Delete task");del.disabled=taskSaving||taskMode==="loading";
+del.addEventListener("click",e=>{
+  e.preventDefault();
+  if (taskMode==="account") {
+    void changeAccountTasks("studylab_xp_task_delete",{p_id:t.id},()=>{if(editTaskId===t.id)resetTaskDraft();});
+  } else if (taskMode==="local") {
+    data.tasks=data.tasks.filter(x=>x.id!==t.id);
+    if(editTaskId===t.id)resetTaskDraft();
+    save();renderTasks();
+  }
+});const study=document.createElement("button");study.type="button";study.className="sl-task-study";study.textContent="Study";study.setAttribute("aria-label","Use task to prepare study session");study.addEventListener("click",()=>{const available=[...subject.options].filter(o=>o.value&&!o.dataset.legacySubject);const match=available.find(o=>o.value===t.subject)||(t.subject?available.find(o=>o.value==="Other"):available.find(o=>t.title.toLowerCase().includes((o.textContent||"").trim().toLowerCase())));if(match){subject.value=match.value;subject.dispatchEvent(new Event("change",{bubbles:true}));}document.getElementById("timerSection")?.scrollIntoView({behavior:"smooth",block:"start"});});row.append(box,title,study,edit,del);list.append(row);});}
+const taskForm=$("slTaskForm"),taskMeta=document.createElement("div");taskMeta.className="slws-task-meta";
+let taskView="today";const taskFilter=document.createElement("div");taskFilter.className="slws-task-filter";
+const taskToday=document.createElement("small");taskToday.setAttribute("aria-live","polite");
+for(const [v,label] of [["today","Today"],["all","All tasks"]]){const b=document.createElement("button");b.type="button";b.className="slws-button";b.textContent=label;b.dataset.taskView=v;b.setAttribute("aria-pressed",String(v===taskView));b.onclick=()=>{taskView=v;taskFilter.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.taskView===v)));renderTasks();};taskFilter.append(b);}
+taskFilter.append(taskToday);taskForm.before(taskFilter);
+const taskSubject=document.createElement("select"),taskDue=document.createElement("input"),taskPriority=document.createElement("select");
+taskDue.type="date";taskSubject.append(new Option("Any subject",""));[...subject.options].filter(o=>o.value&&!o.dataset.legacySubject).forEach(o=>taskSubject.append(new Option(o.textContent,o.value)));
+for(const v of ["Normal","High","Low"])taskPriority.append(new Option(v,v.toLowerCase()));
+for(const [label,input] of [["Subject",taskSubject],["Due date (optional)",taskDue],["Priority",taskPriority]]){const l=document.createElement("label");l.textContent=label;input.setAttribute("aria-label",label);l.append(input);taskMeta.append(l);}
+taskForm.before(taskMeta);
+let editTaskId=null, newTaskId=null;const taskSubmit=taskForm.querySelector("button");
+const cancelEdit=document.createElement("button");cancelEdit.type="button";cancelEdit.className="slws-button";cancelEdit.textContent="Cancel edit";cancelEdit.hidden=true;taskForm.after(cancelEdit);
+
+taskSubmit.disabled = taskMode === "loading";
+const taskSyncNote = $("slTaskSyncNote");
 const localTaskMessage = accountTasks
   ? "Account task sync unavailable. Tasks are saved on this device."
   : "Tasks are saved on this device. Sign in to earn task XP.";
@@ -275,14 +296,14 @@ async function changeAccountTasks(name, args, afterSave) {
     if (sameOwner()) renderTasks();
   }
 }
-function resetTaskDraft(){taskSubject.querySelector('option[data-legacy-subject="true"]')?.remove();editTaskId=null;newTaskId=null;$("taskTitle").value="";taskSubject.value="Combined Maths";taskDue.value="";taskPriority.value="Normal";taskSubmit.textContent="Add task";cancelEdit.hidden=true;}
+function resetTaskDraft(){taskSubject.querySelector('option[data-legacy-subject="true"]')?.remove();editTaskId=null;newTaskId=null;$("slTaskInput").value="";taskSubject.value="";taskDue.value="";taskPriority.value="normal";taskSubmit.textContent="Add task";cancelEdit.hidden=true;}
 cancelEdit.addEventListener("click",resetTaskDraft);
-function editTask(t){taskSubject.querySelector('option[data-legacy-subject="true"]')?.remove();editTaskId=t.id;$("taskTitle").value=t.title;if(t.subject&&![...taskSubject.options].some(o=>o.value===t.subject)){const o=new Option(t.subject,t.subject);o.hidden=true;o.dataset.legacySubject="true";taskSubject.append(o);}taskSubject.value=t.subject||"";taskDue.value=t.due||"";taskPriority.value=(t.priority||"normal").charAt(0).toUpperCase()+(t.priority||"normal").slice(1);taskSubmit.textContent="Save task";cancelEdit.hidden=false;$("taskTitle").focus();}
+function editTask(t){taskSubject.querySelector('option[data-legacy-subject="true"]')?.remove();editTaskId=t.id;$("slTaskInput").value=t.title;if(t.subject&&![...taskSubject.options].some(o=>o.value===t.subject)){const o=new Option(t.subject,t.subject);o.hidden=true;o.dataset.legacySubject="true";taskSubject.append(o);}taskSubject.value=t.subject||"";taskDue.value=t.due||"";taskPriority.value=t.priority||"normal";taskSubmit.textContent="Save task";cancelEdit.hidden=false;$("slTaskInput").focus();}
 taskForm.addEventListener("submit",e=>{
   e.preventDefault();
-  const title=$("taskTitle").value.trim();
+  const title=$("slTaskInput").value.trim();
   if (!title || taskSaving || taskMode === "loading") return;
-  const meta={title,subject:taskSubject.value==="Combined Maths"?"Combined Mathematics":taskSubject.value,due:taskDue.value,priority:taskPriority.value.toLowerCase()};
+  const meta={title,subject:taskSubject.value,due:taskDue.value,priority:taskPriority.value};
   if (taskMode === "account") {
     const id = editTaskId || (newTaskId ||= crypto.randomUUID());
     void changeAccountTasks("studylab_xp_task_save", {
@@ -304,9 +325,9 @@ taskForm.addEventListener("submit",e=>{
   resetTaskDraft();
   renderTasks();
 });
-$("taskList").tabIndex=0;
-$("taskList").setAttribute("aria-label","Study tasks");
-if (!document.querySelector(".sl-workspace-panel")) window.StudyLabWorkspace?.mountRoom(panel,$("taskList")?.closest(".sl-card"));
+$("slTasks").tabIndex=0;
+$("slTasks").setAttribute("aria-label","Study tasks");
+window.StudyLabWorkspace?.mountRoom(panel,$("slTasks").closest(".sl-card"));
 panel.querySelectorAll("[data-period]").forEach(b=>b.addEventListener("click",()=>{period=b.dataset.period;panel.querySelectorAll("[data-period]").forEach(x=>{const on=x===b;x.classList.toggle("active",on);x.setAttribute("aria-pressed",String(on));});render();}));
 render();
 const streakPanel=document.createElement("section");streakPanel.className="room-panel sl-streak-panel";streakPanel.id="slStreakPanel";

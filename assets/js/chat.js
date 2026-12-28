@@ -185,13 +185,9 @@
     ["mono","Mono"],["italic","Italic"],["rog","ROG"]
   ];
   let chatPlusStyleRevision = 0;
-  let activeChatAppearance = null;
 
   function paintChatPlusPreview(state) {
     if (!plusPreview || !state) return;
-    const bubbleClass = ({default:"default",cyan:"ocean",mint:"emerald",violet:"violet",gold:"amber",rose:"sunset"})[state.bubble || "default"] || "default";
-    const fontClass = ({default:"standard",clean:"glow",classic:"gradient",mono:"mono",italic:"gradient",rog:"bold"})[state.chatFont || "default"] || "standard";
-    plusPreview.className = "px-2.5 py-0.5 rounded-lg border text-[10.5px] plus-bubble-" + bubbleClass + " plus-font-" + fontClass;
     plusPreview.dataset.plusBubble = state.bubble || "default";
     plusPreview.dataset.plusChatFont = state.chatFont || "default";
     if (plusPreviewText) {
@@ -207,22 +203,13 @@
         const selected = chip.dataset.styleValue === (state[key] || "default");
         chip.setAttribute("aria-pressed", String(selected));
         chip.classList.toggle("is-selected", selected);
-        chip.classList.toggle("active", selected);
       }
     }
   }
 
   function renderChatPlusOptions() {
     const createOptions = (container, choices, key) => {
-      if (!container) return;
-      if (container.childElementCount) {
-        for (const chip of container.querySelectorAll("button[data-style-value]")) {
-          if (chip.dataset.chatStyleBound === "true") continue;
-          chip.dataset.chatStyleBound = "true";
-          chip.addEventListener("click", () => void applyChatPlusStyle(key, chip.dataset.styleValue));
-        }
-        return;
-      }
+      if (!container || container.childElementCount) return;
       for (const [value, label] of choices) {
         const chip = document.createElement("button");
         chip.type = "button";
@@ -245,17 +232,7 @@
       await window.StudyLabAccount?.ready;
       const state = await window.StudyLabPlus?.ownAppearance?.();
       if (revision !== chatPlusStyleRevision || !state) return;
-      activeChatAppearance = state;
       paintChatPlusPreview(state);
-      if (list) list.querySelectorAll(".study-chat-message.own").forEach(article => {
-        const bubble = ({default:"default",cyan:"ocean",mint:"emerald",violet:"violet",gold:"amber",rose:"sunset"})[state.bubble || "default"] || "default";
-        const font = ({default:"standard",clean:"glow",classic:"gradient",mono:"mono",italic:"gradient",rog:"bold"})[state.chatFont || "default"] || "standard";
-        article.classList.remove("plus-bubble-default","plus-bubble-ocean","plus-bubble-emerald","plus-bubble-violet","plus-bubble-amber","plus-bubble-sunset");
-        article.classList.add("plus-bubble-" + (state.active ? bubble : "default"));
-        const content = article.querySelector(".study-chat-message-text");
-        content?.classList.remove("plus-font-standard","plus-font-glow","plus-font-gradient","plus-font-mono","plus-font-bold");
-        content?.classList.add("plus-font-" + (state.active ? font : "standard"));
-      });
       if (plusStatus) {
         plusStatus.textContent = state.active
           ? "Your saved Plus appearance"
@@ -288,7 +265,6 @@
   function setChatPlusBar(open) {
     if (!plusBar || !plusToggle) return;
     plusBar.hidden = !open;
-    plusBar.classList.toggle("hidden", !open);
     plusBar.classList.toggle("is-open", Boolean(open));
     plusToggle.setAttribute("aria-expanded", String(Boolean(open)));
     plusToggle.setAttribute("aria-label", open ? "Hide StudyLab Plus chat styles" : "Show StudyLab Plus chat styles");
@@ -755,9 +731,8 @@
       if(usedOnly && !used.length)continue;
       const chosen=used.some(item=>item.user_id===userId);
       const reaction=document.createElement("button");
-      reaction.type="button";reaction.className="study-chat-reaction chat-react-pill";
+      reaction.type="button";reaction.className="study-chat-reaction";
       reaction.classList.toggle("is-chosen",chosen);
-      reaction.classList.toggle("active",chosen);
       reaction.setAttribute("aria-pressed",String(chosen));
       reaction.setAttribute("aria-label",symbol+" reaction, "+used.length+" students");
       reaction.append(document.createTextNode(symbol));
@@ -885,13 +860,6 @@
 
     const body=document.createElement("div");
     body.className="study-chat-message-text";
-    const savedAppearance = activeChatAppearance;
-    if (own && savedAppearance?.active) {
-      const bubble = ({default:"default",cyan:"ocean",mint:"emerald",violet:"violet",gold:"amber",rose:"sunset"})[savedAppearance.bubble || "default"] || "default";
-      const font = ({default:"standard",clean:"glow",classic:"gradient",mono:"mono",italic:"gradient",rog:"bold"})[savedAppearance.chatFont || "default"] || "standard";
-      article.classList.add("plus-bubble-" + bubble);
-      body.classList.add("plus-font-" + font);
-    }
     if(row.reply_to){
       const quote=document.createElement("button");
       quote.type="button";quote.className="study-chat-reply-quote";
@@ -2081,7 +2049,6 @@
     clearTimeout(chatPanelMotionTimer);
     if (visible) {
       panel.hidden = false;
-      panel.classList.add("open");
       requestAnimationFrame(() => {
         if (!isOpen) return;
         panel.classList.add("is-visible");
@@ -2090,7 +2057,6 @@
       return;
     }
     panel.classList.remove("is-visible");
-    panel.classList.remove("open");
     if (reducedChatMotion()) {
       panel.hidden = true;
       return;
@@ -2103,7 +2069,6 @@
   function setExpanded(expanded){
     isExpanded=Boolean(expanded);
     panel.classList.toggle("is-expanded",isExpanded);
-    panel.classList.toggle("expanded",isExpanded);
     expandButton?.setAttribute("aria-pressed",String(isExpanded));
     expandButton?.setAttribute("aria-label",isExpanded?"Restore chat window":"Expand chat window");
     expandButton.title=isExpanded?"Restore chat size":"Expand chat";
@@ -2138,32 +2103,11 @@
     }
   }
 
-  window.toggleChatPanel = (forceState) => {
-    const next = typeof forceState === "boolean" ? forceState : !isOpen;
-    setOpen(next);
-  };
-  window.closeChatPanel = () => setOpen(false);
-  window.clearChatReply = () => clearComposerContext(true);
-  window.clearChatAttachment = () => {
-    clearPendingImages();
-    clearPendingFiles();
-    updateComposer();
-  };
-
   function setupUI() {
-    if (panel) {
-      const visibilityObserver = new MutationObserver(records => {
-        for (const record of records) if (record.attributeName === "hidden")
-          record.target.classList.toggle("hidden", record.target.hidden);
-      });
-      visibilityObserver.observe(root, {subtree:true, attributes:true, attributeFilter:["hidden"]});
-    }
-    if (button?.dataset.chatExternalToggle !== "true") {
-      button?.addEventListener("click", event => {
-        event.stopPropagation();
-        setOpen(!isOpen);
-      });
-    }
+    button?.addEventListener("click", event => {
+      event.stopPropagation();
+      setOpen(!isOpen);
+    });
 
     closeButton?.addEventListener("click", () => setOpen(false));
     expandButton?.addEventListener("click",()=>setExpanded(!isExpanded));
@@ -2298,7 +2242,6 @@
 
     try {
       await loadChatIdentity();
-      void refreshChatPlusStyles();
 
       client = window.StudyLabAccount?.client || window.supabase.createClient(
         CONFIG.supabaseUrl,

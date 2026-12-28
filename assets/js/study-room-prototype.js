@@ -23,11 +23,11 @@
     return node;
   };
   const viewIds = {
-    timer: "view-timer",
-    tracker: "view-tracker",
-    ranks: "view-ranks",
-    preparation: "view-prep",
-    progress: "view-progress"
+    timer: "slViewTimer",
+    tracker: "slViewTracker",
+    ranks: "slViewRanks",
+    preparation: "slViewPreparation",
+    progress: "slViewProgress"
   };
   const navView = {
     timer: "timer",
@@ -60,24 +60,39 @@
 
   function setupTimer(timer, analytics) {
     const session = timer.querySelector(":scope > .sl-session-column");
-    const attendance = timer.querySelector(":scope > .sl-attendance-column") || timer.querySelector(":scope > div.lg\\:col-span-7.flex.flex-col.gap-4");
+    const attendance = timer.querySelector(":scope > .sl-attendance-column");
     const head = timer.querySelector(":scope > .room-panel-head");
-    if (!session || !attendance || timer.querySelector(":scope > .sl-timer-right-stack")) return;
+    if (!session || !attendance || timer.querySelector(":scope > .sl-timer-bento")) return;
 
     timer.classList.add("sl-panel");
-    if (head) head.hidden = true;
-    const suppliedRight = attendance.classList.contains("lg:col-span-7") && attendance.classList.contains("flex");
-    if (!suppliedRight) attendance.classList.add("sl-card", "sl-attendance-column-card");
+    if (head) {
+      head.classList.add("sl-timer-panel-head");
+      const heading = head.querySelector("h2");
+      if (heading) heading.textContent = "Your study session";
+    }
+    session.classList.add("sl-card", "sl-session-column-card");
+    attendance.classList.add("sl-card", "sl-attendance-column-card");
     const liveGrid = attendance.querySelector("#peopleGrid");
-    if (liveGrid && !liveGrid.classList.contains("sl-live-cards-scroll")) liveGrid.classList.add("sl-live-cards-scroll");
-    const grid = make("div", "sl-timer-bento grid grid-cols-1 lg:grid-cols-12 gap-4 items-start");
-    const right = suppliedRight ? attendance : make("div", "sl-timer-right-stack lg:col-span-7");
+    if (liveGrid && !liveGrid.parentElement?.classList.contains("sl-live-cards-scroll")) {
+      const scroller = make("div", "sl-live-cards-scroll");
+      liveGrid.before(scroller);
+      scroller.append(liveGrid);
+    }
+    const grid = make("div", "sl-timer-bento");
+    const right = make("div", "sl-timer-right-stack");
     const summary = analytics?.querySelector(":scope > .sl-summary");
     const quick = make("article", "sl-card sl-quick-analytics");
-    quick.append(make("div", "sl-quick-analytics-head", "Quick Analytics"),make("p", "sl-sub", "Your confirmed study activity"));
-    if (summary) { summary.classList.add("sl-quick-summary"); quick.append(summary); } else { quick.hidden = true; }
-    session.classList.add("lg:col-span-5");
-    if (!suppliedRight) right.append(attendance);
+    quick.append(
+      make("div", "sl-quick-analytics-head", "Quick Analytics"),
+      make("p", "sl-sub", "Your confirmed study activity")
+    );
+    if (summary) {
+      summary.classList.add("sl-quick-summary");
+      quick.append(summary);
+    } else {
+      quick.hidden = true;
+    }
+    right.append(attendance);
     grid.append(session, right);
     timer.append(grid);
 
@@ -343,9 +358,8 @@
     nav.setAttribute("aria-label", "Study Room views");
     const viewMap = {};
     Object.entries(viewIds).forEach(([key, id]) => {
-      const view = $(id) || make("section", "view-section");
+      const view = make("section", "view-section");
       view.id = id;
-      view.classList.add("view-section");
       view.dataset.roomView = key;
       view.setAttribute("role", "tabpanel");
       view.setAttribute("aria-label", ({
@@ -374,13 +388,6 @@
     viewMap.ranks.append(leaderboard);
     viewMap.preparation.append(preparation);
     viewMap.progress.append(progress);
-
-    // Keep the production modules mounted as hidden data providers. Their
-    // Supabase queries, event listeners, and XP/preparation RPCs remain active.
-    [analytics, leaderboard, preparation, progress].forEach(source => {
-      source.hidden = true;
-      source.setAttribute("aria-hidden", "true");
-    });
 
     analytics.classList.add("sl-panel");
     leaderboard.classList.add("sl-panel");
@@ -415,10 +422,10 @@
       if (updateHash) {
         const target = {
           timer: "timerSection",
-          tracker: "view-tracker",
-          ranks: "view-ranks",
-          preparation: "view-prep",
-          progress: "view-progress"
+          tracker: "slLocalStudyAnalytics",
+          ranks: "leaderboardSection",
+          preparation: "slPreparationPanel",
+          progress: "slStreakPanel"
         }[key];
         if (target && history.replaceState) history.replaceState(null, "", "#" + target);
       }
