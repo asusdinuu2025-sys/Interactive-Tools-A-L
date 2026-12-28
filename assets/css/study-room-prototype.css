@@ -1774,3 +1774,25 @@ body.study-room-page[data-sl-prototype-layout="on"] .sl-room-music-panel{left:88
     padding-inline: 7px;
   }
 }
+
+/* Part 4: authored 5/7-column timer grid takes precedence over legacy prototype sizing. */
+@media (min-width: 901px) {
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-timer-bento {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-timer-bento > .sl-session-column {
+    grid-column: span 5 / span 5;
+  }
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-timer-bento > .sl-timer-right-stack {
+    grid-column: span 7 / span 7;
+  }
+}
+@media (max-width: 900px) {
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-timer-bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-timer-bento > .sl-session-column,
+  body.study-room-page[data-sl-prototype-layout="on"] .sl-timer-bento > .sl-timer-right-stack {
+    grid-column: 1 / -1;
+  }
+}
