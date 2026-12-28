@@ -262,7 +262,7 @@ html:not(.sl-booting) #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment
   const mode = isRoom
     ? read('studylab-room-mode-choice-v3') || read('studylab-study-room-mode-choice-v2') || sharedMode
     : sharedMode || read('etools-theme');
-  const choice = valid(mode) ? mode : (isRoom ? 'dark' : 'dark');
+  const choice = valid(mode) ? mode : 'dark';
   const resolved = choice === 'system'
     ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : choice;
   if (isRoom) {
@@ -481,8 +481,8 @@ body{position:relative;isolation:isolate}
     .profile-math-symbol-one{left:44%;top:5%;color:#60a5fa}
     .profile-math-symbol-two{right:28%;bottom:4%;color:#a78bfa;animation-delay:-7s}
     @keyframes profileFormulaFloat{0%,100%{translate:0 0}50%{translate:0 -10px}}
-    .profile-dialog{position:relative;z-index:1;width:min(760px,100%);max-height:min(92vh,900px);overflow-y:auto;padding:clamp(20px,4vw,32px);border-radius:24px;background:var(--surface-card,rgba(16,28,45,.97));color:var(--text-primary);border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 90px rgba(0,0,0,.36)}
-    html[data-theme="light"] .profile-dialog{background:rgba(255,255,255,.97);border-color:rgba(70,110,145,.16);box-shadow:0 30px 80px rgba(35,70,105,.2)}
+    .profile-dialog{position:relative;z-index:1;width:min(760px,100%);max-height:min(92vh,900px);overflow-y:auto;padding:clamp(20px,4vw,32px);border-radius:16px;background:var(--panel-strong);color:var(--text);border:1px solid var(--border);box-shadow:var(--shadow)}
+    html[data-mode="light"] .profile-dialog{background:var(--panel-strong);border-color:var(--border);box-shadow:var(--shadow)}
     .profile-close{position:absolute;top:15px;right:15px;width:38px;height:38px;border:1px solid rgba(127,148,175,.22);border-radius:50%;background:rgba(127,148,175,.1);color:inherit;cursor:pointer;font-size:1.05rem;z-index:2}
     .profile-window-head{display:flex;gap:14px;align-items:flex-start;margin:0 40px 23px 0}
     .profile-avatar{display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#203c60,#31527b);border:1px solid #42658d;font-size:24px}
@@ -523,13 +523,11 @@ body{position:relative;isolation:isolate}
 
     .profile-modal-open{overflow:hidden}
 
-    /* Profile modal: layered glass, responsive depth and field-aware mascot. */
-    .profile-modal{--profile-glow-x:50%;--profile-glow-y:10%;isolation:isolate;background:rgba(3,8,18,.62);backdrop-filter:blur(9px) saturate(125%);-webkit-backdrop-filter:blur(9px) saturate(125%);perspective:1200px}
-    .profile-dialog{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;isolation:isolate;transform:translateY(0) rotateX(0) rotateY(0);transform-style:preserve-3d;background:radial-gradient(ellipse at var(--profile-glow-x) var(--profile-glow-y),rgba(87,169,255,.19),transparent 42%),linear-gradient(145deg,rgba(26,43,68,.94),rgba(12,20,36,.97) 56%,rgba(35,30,72,.92));border:1px solid rgba(173,215,255,.24);box-shadow:0 38px 100px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(115,155,230,.10);transition:transform .18s ease-out,border-color .25s ease,box-shadow .25s ease,background .25s ease}
-    .profile-dialog::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(115deg,rgba(255,255,255,.10),transparent 24%,transparent 70%,rgba(139,123,255,.09));opacity:.8}
-    .profile-dialog::after{content:"";position:absolute;top:-90px;right:-70px;z-index:-1;width:250px;height:250px;border-radius:50%;background:rgba(70,135,255,.17);filter:blur(42px);pointer-events:none}
+    /* Profile modal follows the reference palette without a separate glass layer. */
+    .profile-modal{isolation:isolate;background:rgba(3,8,18,.52);backdrop-filter:none;-webkit-backdrop-filter:none;perspective:none}
+    .profile-dialog{transform:none;transform-style:flat;background:var(--panel-strong);border:1px solid var(--border);box-shadow:var(--shadow);transition:transform .18s ease,border-color .18s ease}
+    .profile-dialog::before,.profile-dialog::after{display:none}
     .profile-dialog>*{z-index:1}
-    html[data-theme="light"] .profile-dialog{background:radial-gradient(ellipse at var(--profile-glow-x) var(--profile-glow-y),rgba(91,160,255,.17),transparent 43%),linear-gradient(145deg,rgba(255,255,255,.97),rgba(239,246,255,.97) 58%,rgba(245,241,255,.96));border-color:rgba(87,139,205,.27);box-shadow:0 35px 90px rgba(35,70,105,.22),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(80,120,180,.08)}
     .profile-modal.is-opening .profile-dialog{animation:profileModalIn .42s cubic-bezier(.2,.8,.2,1) both}
     .profile-modal.is-closing .profile-dialog{animation:profileModalOut .34s cubic-bezier(.32,.72,.2,1) both;pointer-events:none}
     @keyframes profileModalIn{from{opacity:0;transform:translateY(22px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
