@@ -90,7 +90,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
  assert.equal(mute.getAttribute("aria-pressed"),"true","New users start unmuted");
  assert.equal(mute.title,"Mute chat notifications");
  assert.equal(badge.hidden,true,"Existing messages do not become unread when notifications start");
- const bubble=w.document.querySelector(".study-chat-message");
+ const bubble=w.document.querySelector(".study-chat-list .study-chat-message");
  assert.ok(bubble,"Existing messages remain visible");
  const react=bubble.querySelector(".study-chat-react-toggle");
  react.click();
