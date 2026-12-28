@@ -66,6 +66,7 @@ async function createDom() {
   );
   const w = dom.window;
   w.HTMLElement.prototype.scrollTo = function () {};
+  w.requestAnimationFrame = callback => { callback(0); return 1; };
   w.HTMLElement.prototype.scrollIntoView = function () { this.dataset.testScrolledIntoView = "true"; };
   w.HTMLMediaElement.prototype.load = function () {};
   w.URL.createObjectURL = () => "blob:https://studylablk.com/local-track";
