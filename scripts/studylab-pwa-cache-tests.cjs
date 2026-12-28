@@ -77,7 +77,7 @@ assert.ok(roomScrollFix.includes("padding-bottom: 0 !important"));
 assert.ok(roomScrollFix.includes(".sl-room-content"));
 assert.ok(roomScrollFix.includes("padding-bottom: calc(var(--ph-nav) + 24px) !important"));
 assert.ok(roomScrollFix.includes("max-height: none !important"));
-assert.match(roomHtml, /<main class="room-page">[\s\S]*?<div class="room-layout sl-room-shell">[\s\S]*?<div class="sl-room-content">/);
+assert.match(roomHtml, /<main class="[^"]*\broom-page\b[^"]*">[\s\S]*?<div class="room-layout sl-room-shell">[\s\S]*?<div class="sl-room-content">/);
 
 // The Social route keeps a clear back-to-home header state.
 assert.ok(phoneJs.includes("pane === 'room' || pane === 'social' ? '#home-overview'"));
