@@ -175,13 +175,24 @@ function submitLink(w, provider, url) {
     "Spotify external action has no arrow glyph");
   assert.match(w.localStorage.getItem("studylab-music-guest-playlists-v1"), /37i9dQZF1DXcBWIGoYBM5M/);
 
+  const spotifyPlaylistsToggle = w.document.querySelector('[data-music-section="spotify"] .sl-room-music-playlists-toggle');
+  assert.ok(spotifyPlaylistsToggle && w.document.querySelector("#slRoomSpotifyPlaylistLibrary").hidden,
+    "Spotify playlists are tucked behind a Playlists button by default");
+  assert.equal(spotifyPlaylistsToggle.textContent, "Playlists · 1", "Playlists button shows the saved count");
+  spotifyPlaylistsToggle.click();
+  assert.equal(w.document.querySelector("#slRoomSpotifyPlaylistLibrary").hidden, false,
+    "the Playlists button reveals the complete saved library");
   w.document.querySelector(".sl-room-music-saved-play").click();
+  assert.equal(w.document.querySelector("#slRoomSpotifyPlaylistLibrary").hidden, true,
+    "selecting a Spotify playlist closes the library");
   assert.ok(w.document.querySelector(".sl-room-music-last-listened"),
     "the selected playlist receives its compact last-listened badge");
   const spotifyFrame = w.document.querySelector('[data-music-section="spotify"] iframe');
   assert.match(spotifyFrame.src,
     /open\.spotify\.com\/embed\/playlist\/37i9dQZF1DXcBWIGoYBM5M/);
   assert.ok(panel.contains(spotifyFrame), "Spotify embed stays inside the floating music panel");
+  assert.ok(spotifyFrame.closest(".sl-room-music-player").compareDocumentPosition(spotifyPlaylistsToggle) & w.Node.DOCUMENT_POSITION_FOLLOWING,
+    "Spotify embed is positioned above the Playlists button");
   assert.equal(w.document.querySelector('[data-music-section="spotify"] .sl-room-music-player').dataset.testScrolledIntoView,
     "true", "loading a Spotify playlist scrolls its embed into view inside the panel");
   assert.match(w.localStorage.getItem("studylab-music-last-playlist-v1"), /Study Focus Mix/);
@@ -216,6 +227,16 @@ function submitLink(w, provider, url) {
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(w.document.querySelectorAll('[data-music-section="youtube"] .sl-room-music-saved-row').length, 1,
     "saving a playlist adds it to the separate YouTube library");
+  const youtubePlaylistsToggle = w.document.querySelector('[data-music-section="youtube"] .sl-room-music-playlists-toggle');
+  assert.equal(youtubePlaylistsToggle.textContent, "Playlists · 1", "YouTube Playlists button shows the saved count");
+  youtubePlaylistsToggle.click();
+  assert.equal(w.document.querySelector("#slRoomYouTubePlaylistLibrary").hidden, false,
+    "the YouTube Playlists button reveals all saved playlists");
+  w.document.querySelector('[data-music-section="youtube"] .sl-room-music-saved-play').click();
+  assert.equal(w.document.querySelector("#slRoomYouTubePlaylistLibrary").hidden, true,
+    "selecting a YouTube playlist closes the library");
+  assert.ok(w.document.querySelector('[data-music-section="youtube"] .sl-room-music-player').compareDocumentPosition(youtubePlaylistsToggle) & w.Node.DOCUMENT_POSITION_FOLLOWING,
+    "YouTube embed is positioned above the Playlists button");
   assert.equal(w.document.querySelector('[data-music-section="youtube"] .sl-room-music-open-spotify').textContent, "Open YouTube",
     "YouTube external action has no arrow glyph");
   assert.match(w.localStorage.getItem("studylab-youtube-guest-playlists-v1"), /PL1234567890123456789/);
