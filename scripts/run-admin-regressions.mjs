@@ -48,9 +48,19 @@ const cases=[
 ];
 const failures=[];
 for(const file of cases){
-  console.log("\n=== "+file+" ===");
-  const result=spawnSync(process.execPath,[file],{stdio:"inherit"});
-  if(result.status!==0){failures.push(file);console.error("FAIL: "+file+(result.error?" "+result.error.message:""));}
+  console.log("\n=== "+file+" (180s limit) ===");
+  const startedAt=Date.now();
+  const result=spawnSync(process.execPath,[file],{stdio:"inherit",timeout:180000});
+  const elapsedSeconds=((Date.now()-startedAt)/1000).toFixed(1);
+  if(result.status!==0){
+    failures.push(file);
+    const timedOut=result.error?.code==="ETIMEDOUT";
+    console.error((timedOut?"TIMEOUT after 180s: ":"FAIL: ")+file+
+      (result.error?" "+result.error.message:"")+
+      " (elapsed "+elapsedSeconds+"s)");
+  } else {
+    console.log("PASS: "+file+" ("+elapsedSeconds+"s)");
+  }
 }
 if(failures.length){console.error("Failed regression cases:\n"+failures.join("\n"));process.exitCode=1;}
 else console.log("All "+cases.length+" admin/runtime regression cases passed.");
