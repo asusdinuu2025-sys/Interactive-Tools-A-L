@@ -38,7 +38,7 @@
     if(legacy.timer&&ui.display)put(ui.display,legacy.timer.textContent.trim());
     const status=$("yourStatus")?.textContent.trim().toLowerCase()||"";
     const label=legacy.label?.textContent.toLowerCase()||"";
-    put(ui.caption,label.includes("break")?"Break":status.includes("studying")?"Studying":status.includes("paused")?"Paused":status.includes("away")?"Away":"Ready");
+    put(ui.caption,label.includes("break")?"Break":status.includes("away")?"Away":status.includes("not studying")?"Ready":status.includes("studying")?"Studying":status.includes("paused")?"Paused":"Ready");
     const value=legacy.subject?.value||"";
     const visible=value==="Combined Mathematics"?"Combined Maths":value;
     if(visible){put(ui.subject,visible);$("subjectPills")?.querySelectorAll("button[data-subject]").forEach(b=>b.classList.toggle("active",b.dataset.subject===visible));}
