@@ -1,0 +1,78 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { JSDOM } = require("jsdom");
+
+const adapter = fs.readFileSync(path.join(__dirname, "../assets/js/study-room-redesign.js"), "utf8");
+const dom = new JSDOM(`<!doctype html>
+  <html><body>
+    <header class="room-site-header"><a class="room-back" href="index.html">Leave</a></header>
+    <main class="room-page">
+      <div class="room-top"><div><div class="room-kicker">FOCUS</div><h1>Live Study Room</h1></div><div class="room-dashboard-controls"><span class="room-live">Live</span></div></div>
+      <section class="room-hero"></section>
+      <div class="room-stats"><a class="room-rank-link" href="#leaderboardSection">Ranks</a></div>
+      <div class="room-layout">
+        <nav class="sl-room-nav"><a class="sl-preparation-nav" href="#slPreparationPanel">Prep</a></nav>
+        <div class="sl-room-content">
+          <section id="timerSection" class="room-panel"><div class="sl-session-column"><div class="room-session">Timer</div></div><div class="sl-attendance-column"><div id="peopleGrid"><article class="room-person-card">Student</article></div></div></section>
+          <section id="leaderboardSection" class="room-panel"><div id="leaderboardList"><article class="room-rank">Rank</article></div></section>
+        </div>
+      </div>
+      <footer class="room-footer-note">Footer</footer>
+    </main>
+  </body></html>`, { runScripts: "outside-only", pretendToBeVisual: true });
+
+const { document } = dom.window;
+const profile = document.querySelector(".room-person-card");
+const rank = document.querySelector(".room-rank");
+dom.window.eval(adapter);
+
+async function run() {
+  const page = document.querySelector(".room-page");
+  const shell = document.getElementById("slRoomReferenceShell");
+  assert.ok(shell, "reference navigation shell is created");
+  assert.equal(page.querySelector("#timerSection").closest("#view-timer")?.id, "view-timer");
+  assert.equal(document.querySelector("#leaderboardSection").closest("#view-ranks")?.id, "view-ranks");
+  assert.equal(profile.className, "room-person-card", "live profile classes remain unchanged");
+  assert.equal(rank.className, "room-rank", "leaderboard row classes remain unchanged");
+  assert.equal(profile.closest(".room-page"), page, "protected profile remains within its scoped page");
+
+  shell.querySelector('[data-view-target="ranks"]').click();
+  assert.equal(document.getElementById("view-ranks").hidden, false);
+  assert.equal(document.getElementById("view-timer").hidden, true);
+  assert.equal(shell.querySelector('[data-view-target="ranks"]').getAttribute("aria-pressed"), "true");
+
+  shell.querySelector('[data-view-target="timer"]').click();
+  document.querySelector(".room-rank-link").click();
+  assert.equal(document.getElementById("view-ranks").hidden, false, "legacy rank links open their destination view");
+
+  const analytics = document.createElement("section");
+  analytics.id = "slLocalStudyAnalytics";
+  document.querySelector(".sl-room-content").append(analytics);
+  const streaks = document.createElement("section");
+  streaks.id = "slStreakPanel";
+  document.querySelector(".sl-room-content").append(streaks);
+  const preparation = document.createElement("section");
+  preparation.id = "slPreparationPanel";
+  document.querySelector(".sl-room-content").append(preparation);
+  const tasksCard = document.createElement("article");
+  tasksCard.className = "sl-card";
+  tasksCard.innerHTML = '<div id="slTasks"></div>';
+  document.querySelector(".sl-room-content").append(tasksCard);
+  await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+
+  assert.equal(analytics.closest("#view-tracker")?.id, "view-tracker", "late analytics mount in Tracker");
+  assert.equal(streaks.closest("#view-progress")?.id, "view-progress", "late progress mounts in Progress");
+  assert.equal(preparation.closest("#view-prep")?.id, "view-prep", "late preparation mounts in Prep");
+  assert.equal(tasksCard.closest(".sl-ref-workspace")?.className, "sl-ref-workspace", "tasks mount in the timer workspace");
+  assert.equal(shell.querySelector('[data-view-target="prep"]').hidden, false, "Prep appears when its live panel is available");
+
+  dom.window.close();
+  console.log("PASS: Study Room navigation, preserved live nodes, and asynchronous panels.");
+}
+
+run().catch(error => {
+  dom.window.close();
+  console.error(error);
+  process.exitCode = 1;
+});

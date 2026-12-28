@@ -139,7 +139,7 @@ test("System changes use fallback and retain saved choice",()=>{
  }finally{h.dom.window.close();}
 });
 test("Study Room first-paint failure reveals the room instead of disabling every control",()=>{
- const html=read("study-room.html");
+ const html=read("study-room.html").replace(/\r\n/g,"\n");
  const match=html.match(/function showRetry\(\)\{([\s\S]*?)\n  \}\n  async function afterLayout/);
  assert.ok(match,"Study Room first-paint fallback handler must exist");
  const roomFallback=match[1].match(/if\(root\.hasAttribute\('data-studylab-room'\)\)\{([\s\S]*?)\n    \}/);
