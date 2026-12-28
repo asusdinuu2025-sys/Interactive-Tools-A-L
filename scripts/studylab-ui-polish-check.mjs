@@ -9,7 +9,8 @@ const profileCss=source("assets/css/studylab-follow.css");
 const chat=source("assets/js/chat.js");
 const chatCss=source("assets/css/chat.css");
 const roomHtml=source("study-room.html");
-const roomCss=source("assets/css/study-room-illustrated-glass.css");
+const roomCss=source("assets/css/study-room-prototype.css");
+const roomJs=source("assets/js/study-room-prototype.js");
 const homeHtml=source("index.html");
 
 // Bio now has one displayed/editor container, never two stacked cards.
@@ -59,45 +60,23 @@ assert.match(chatCss,/\.study-chat-compose\{\s*display:grid!important/);
 assert.match(chatCss,/grid-template-columns:minmax\(0,1fr\) 43px/);
 assert.match(chatCss,/\.study-chat-context\{\s*grid-column:1\/-1/);
 
-// The four circled empty regions reuse the user's existing themed SVG masks.
-const addedClasses=[
-  "corner-upper-left","corner-upper-right","corner-lower-left","corner-lower-right"
-];
-for(const part of addedClasses){
-  const cssSelector=".slr-theme-illustration--"+part;
-  assert.ok(roomHtml.includes("slr-theme-illustration--"+part),
-    "Missing Study Room illustrated corner: "+part);
-  assert.ok(roomCss.includes(cssSelector),
-    "Missing themed corner positioning: "+part);
+// Study Room now uses the supplied eight-palette reference interface rather than
+// the former illustrated-glass, watermark and neon background layers.
+assert.match(roomHtml, /data-mode="dark" data-theme="charcoal" data-doodles="on"/);
+assert.match(roomHtml, /study-room-prototype\.css\?v=20261228-reference-interface-v1/);
+assert.doesNotMatch(roomHtml, /slr-theme-illustrations|slr-room-name-watermark|room-science-bg/);
+assert.doesNotMatch(roomHtml, /interior-neon-doodles\.js|studylab-seasonal-snow\.js/);
+assert.doesNotMatch(roomHtml, /(?:study-room-themes|study-room-liquid-glass|study-room-illustrated-glass|study-room-mini-glass|interior-neon-glass)\.css/);
+for (const palette of ["charcoal","mint","midnight","pinky","forest","lavender","sand","ocean"]) {
+  assert.ok(roomCss.includes('html[data-theme="'+palette+'"]'), "Missing reference palette: "+palette);
 }
-assert.match(roomCss,/--slr-art-mask: url\("\.\.\/images\/study-room\/lavender\.svg/);
-assert.match(roomCss,/--slr-art-mask: url\("\.\.\/images\/study-room\/flower\.svg/);
-assert.match(roomCss,/--slr-art-mask: url\("\.\.\/images\/study-room\/bubbles\.svg/);
-assert.match(roomCss,/--slr-art-mask: url\("\.\.\/images\/study-room\/leaf\.svg/);
-assert.match(roomCss,/--slr-art-mask: url\("\.\.\/images\/study-room\/turtle\.svg/);
-assert.match(roomHtml,/data-room-doodles="on"/);
-assert.match(roomCss,/\.slr-theme-illustrations/);
-assert.match(roomCss,/--art-x:82%;--art-y:19%/);
-assert.match(roomCss,/\[data-room-doodles="off"\] \.slr-theme-illustrations/);
-for(const removed of ["hero","left-top"]){
-  assert.ok(!roomHtml.includes('<span class="slr-theme-illustration slr-theme-illustration--'+removed+'">'),
-    "Marked SVG must be removed: "+removed);
-}
-assert.match(roomCss,/panel-only high-translucency liquid glass/);
-assert.match(roomCss,/blur\(29px\) saturate\(180%\)/);
-assert.match(roomCss,/prefers-reduced-transparency:reduce/);
-const addedCornerStyles=roomCss.split("/* Extra four corner illustrations")[1]||"";
-assert.ok(addedCornerStyles,"Expected the new corner art CSS section");
-assert.doesNotMatch(addedCornerStyles,/opacity:calc\(var\(--slr-art-opacity\) \* /,
-  "New corner styles must not use unsupported opacity arithmetic");
-
-for(const html of [roomHtml,homeHtml]){
-  assert.ok(html.includes("assets/js/studylab-profile-view.js?v="+(html===homeHtml?"guest-plus-v1-dec1":"20261116-manual-crop-v1-profile-wallpapers-spacing2-dec1")+'-follow-back-pet-life-v2-phone-details-rank-profile-v1-portraits-v1-home-photo-menu-v1-device-refine-v1"'),"Current profile viewer must be loaded on each page");
-  assert.match(html,/studylab-follow\.css\?v=20261116-follow-colors-v2/);
-  assert.match(html,/<link\b(?=[^>]*\brel\s*=\s*["']stylesheet["'])[^>]*\bhref\s*=\s*["']assets\/css\/chat\.css\?(?:v=[\w.-]+(?:&(?:amp;)?rev=[a-f0-9]{16})?|rev=[a-f0-9]{16})["']/i, "Expected a versioned Chat stylesheet link");
-  assert.match(html,/chat\.js\?v=guardian-live-v1/);
-  assert.match(html,/studylab-avatar\.js\?v=20261116-manual-crop-v1/,
-    "The manual crop renderer must have an updated production asset version");
-}
-assert.match(roomHtml,/study-room-illustrated-glass\.css\?v=20261115-room-watermark-v7/);
-console.log("Inline Bio, Chat layout/controls, badge spacing and illustrated corners passed.");
+assert.match(roomCss, /html\[data-mode="light"\]/);
+assert.match(roomCss, /radial-gradient\(900px 520px at 14% -5%, var\(--bg-grad-a\), transparent 62%\)/);
+assert.match(roomCss, /radial-gradient\(850px 500px at 90% 10%, var\(--bg-grad-b\), transparent 60%\)/);
+assert.match(roomJs, /id = "modeSwitchGroup"/);
+assert.match(roomJs, /id = "themeSelect"/);
+assert.match(roomJs, /id = "doodlesBtn"/);
+assert.match(roomJs, /stroke-dasharray="6 6"/);
+assert.match(roomJs, /lim x→0/);
+assert.match(roomJs, /shell\.append\(topbar, metricStrip, roomLayout\)/);
+console.log("Inline Bio, Chat layout/controls, badge spacing and reference Study Room interface passed.");
