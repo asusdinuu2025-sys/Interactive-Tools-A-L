@@ -575,7 +575,8 @@ body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on
 body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .sl-chat-panel,
 body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .sl-mini-timer,
 body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] #miniTimerWidget,
-body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] #musicModal {
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] #musicModal,
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] #slRoomMusicPanel {
   color:var(--ref-text)!important;
   background:var(--ref-panel-strong)!important;
   border:1px solid var(--ref-border-strong)!important;
@@ -585,7 +586,8 @@ body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on
   -webkit-backdrop-filter:blur(12px);
 }
 body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .sl-chat-panel :is(input,textarea,button),
-body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] #musicModal :is(input,select,button) {
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] #musicModal :is(input,select,button),
+body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] #slRoomMusicPanel :is(input,select,button) {
   font-family:inherit;
 }
 body.study-room-page[data-sl-prototype-layout="on"][data-sl-reference-layout="on"] .sl-prototype-music,

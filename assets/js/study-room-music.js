@@ -3,7 +3,7 @@
   "use strict";
 
   const trigger = document.getElementById("slRoomMusicTrigger");
-  if (!trigger || document.getElementById("musicModal")) return;
+  if (!trigger || document.getElementById("slRoomMusicPanel") || document.getElementById("musicModal")) return;
 
   const LIBRARY_TABLE = "studylab_spotify_playlists";
   const GUEST_LIBRARY_KEY = "studylab-music-guest-playlists-v1";
@@ -51,7 +51,7 @@
   };
 
   const panel = make("aside", "sl-room-music-panel");
-  panel.id = "musicModal";
+  panel.id = "slRoomMusicPanel";
   panel.hidden = true;
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "false");
@@ -1251,13 +1251,7 @@
     panel.classList.remove("is-visible");
     trigger.setAttribute("aria-expanded", "false");
     trigger.classList.remove("active");
-    if (reducedMusicMotion()) {
-      panel.hidden = true;
-    } else {
-      musicPanelMotionTimer = window.setTimeout(() => {
-        if (!musicPanelOpen) panel.hidden = true;
-      }, 290);
-    }
+    panel.hidden = true;
     trigger.focus({ preventScroll: true });
   }
 

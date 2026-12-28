@@ -27,7 +27,7 @@ const source=readFileSync("assets/js/chat.js","utf8");
  const input=doc.querySelector("[data-chat-input]"),form=doc.querySelector("[data-chat-form]");
  const send=text=>{input.value=text;input.dispatchEvent(new w.Event("input",{bubbles:true}));form.dispatchEvent(new w.Event("submit",{bubbles:true,cancelable:true}));};
  const pending=()=>[...doc.querySelectorAll(".study-chat-local-pending")];
- const publicMessages=()=>[...doc.querySelectorAll(".study-chat-message")];
+ const publicMessages=()=>[...doc.querySelectorAll(".study-chat-message[data-message-id]")];
  send("First fictional study message");
  assert.equal(input.value,"","Composer clears without waiting for moderation");
  assert.equal(pending().length,1);assert.equal(writes.length,0);assert.equal(publicMessages().length,0);

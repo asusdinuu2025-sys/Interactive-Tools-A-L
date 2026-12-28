@@ -67,6 +67,8 @@ async function createDom() {
   const w = dom.window;
   w.HTMLElement.prototype.scrollTo = function () {};
   w.HTMLMediaElement.prototype.load = function () {};
+  w.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+  w.HTMLMediaElement.prototype.pause = function () {};
   w.URL.createObjectURL = () => "blob:https://studylablk.com/local-track";
   w.indexedDB = (() => {
     const databases = new Map();
