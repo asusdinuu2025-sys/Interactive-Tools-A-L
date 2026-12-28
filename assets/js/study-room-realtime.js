@@ -9,8 +9,8 @@
   const yourRank = $('yourRank');
   const status = $('yourStatus');
   const subject = $('studySubject');
-  const targetHours = $('targetHours');
-  const targetMinutes = $('targetMinutes');
+  const targetHours = $('legacyTargetHours');
+  const targetMinutes = $('legacyTargetMinutes');
   const targetHint = $('targetTimeHint');
   const timer = $('sessionTimer');
   const label = $('sessionLabel');
