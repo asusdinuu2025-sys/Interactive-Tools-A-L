@@ -23,7 +23,7 @@
     return node;
   };
   const viewIds = {
-    timer: "slViewTimer",
+    timer: "view-timer",
     tracker: "slViewTracker",
     ranks: "slViewRanks",
     preparation: "slViewPreparation",
@@ -62,36 +62,17 @@
     const session = timer.querySelector(":scope > .sl-session-column");
     const attendance = timer.querySelector(":scope > .sl-attendance-column");
     const head = timer.querySelector(":scope > .room-panel-head");
-    if (!session || !attendance || timer.querySelector(":scope > .sl-timer-bento")) return;
+    if (!session || !attendance || timer.querySelector(":scope > .sl-timer-right-stack")) return;
 
     timer.classList.add("sl-panel");
-    if (head) {
-      head.classList.add("sl-timer-panel-head");
-      const heading = head.querySelector("h2");
-      if (heading) heading.textContent = "Your study session";
-    }
-    session.classList.add("sl-card", "sl-session-column-card");
-    attendance.classList.add("sl-card", "sl-attendance-column-card");
-    const liveGrid = attendance.querySelector("#peopleGrid");
-    if (liveGrid && !liveGrid.parentElement?.classList.contains("sl-live-cards-scroll")) {
-      const scroller = make("div", "sl-live-cards-scroll");
-      liveGrid.before(scroller);
-      scroller.append(liveGrid);
-    }
-    const grid = make("div", "sl-timer-bento");
-    const right = make("div", "sl-timer-right-stack");
+    if (head) head.hidden = true;
+    const grid = make("div", "sl-timer-bento grid grid-cols-1 lg:grid-cols-12 gap-4 items-start");
+    const right = make("div", "sl-timer-right-stack lg:col-span-7");
     const summary = analytics?.querySelector(":scope > .sl-summary");
     const quick = make("article", "sl-card sl-quick-analytics");
-    quick.append(
-      make("div", "sl-quick-analytics-head", "Quick Analytics"),
-      make("p", "sl-sub", "Your confirmed study activity")
-    );
-    if (summary) {
-      summary.classList.add("sl-quick-summary");
-      quick.append(summary);
-    } else {
-      quick.hidden = true;
-    }
+    quick.append(make("div", "sl-quick-analytics-head", "Quick Analytics"),make("p", "sl-sub", "Your confirmed study activity"));
+    if (summary) { summary.classList.add("sl-quick-summary"); quick.append(summary); } else { quick.hidden = true; }
+    session.classList.add("lg:col-span-5");
     right.append(attendance);
     grid.append(session, right);
     timer.append(grid);
@@ -358,8 +339,9 @@
     nav.setAttribute("aria-label", "Study Room views");
     const viewMap = {};
     Object.entries(viewIds).forEach(([key, id]) => {
-      const view = make("section", "view-section");
+      const view = $(id) || make("section", "view-section");
       view.id = id;
+      view.classList.add("view-section");
       view.dataset.roomView = key;
       view.setAttribute("role", "tabpanel");
       view.setAttribute("aria-label", ({
