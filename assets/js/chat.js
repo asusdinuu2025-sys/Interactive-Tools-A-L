@@ -207,6 +207,7 @@
         const selected = chip.dataset.styleValue === (state[key] || "default");
         chip.setAttribute("aria-pressed", String(selected));
         chip.classList.toggle("is-selected", selected);
+        chip.classList.toggle("active", selected);
       }
     }
   }
@@ -2142,6 +2143,12 @@
     setOpen(next);
   };
   window.closeChatPanel = () => setOpen(false);
+  window.clearChatReply = () => clearComposerContext(true);
+  window.clearChatAttachment = () => {
+    clearPendingImages();
+    clearPendingFiles();
+    updateComposer();
+  };
 
   function setupUI() {
     if (panel) {
