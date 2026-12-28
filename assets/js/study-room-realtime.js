@@ -455,7 +455,7 @@
       let card = existing.get(id);
       if (!card) {
         card = document.createElement('article');
-        card.className = 'room-person-card';
+        card.className = 'sl-card p-3.5 flex flex-col justify-between gap-3 room-person-card';
         card.dataset.userId = id;
         card.innerHTML = "<div class='flex items-start justify-between gap-2'><div class='flex items-center gap-2.5 min-w-0'><div class='relative shrink-0'><div class='room-avatar w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm text-white'></div><span class='room-person-status-dot absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2' style='background:var(--success);border-color:var(--bg-base)'></span></div><div class='min-w-0'><div class='room-person-card-name text-[13px] font-bold truncate'></div><div class='room-person-card-subject text-[11px] truncate' style='color:var(--muted)'></div><div class='room-person-follow-slot'></div></div></div><span class='room-person-card-rank px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0' style='background:var(--card-hover);color:var(--muted)'></span></div><div class='flex items-center justify-between pt-2 border-t' style='border-color:var(--border)'><div class='flex items-center gap-1.5 text-[10.5px]'><span class='room-person-level px-1.5 py-0.5 rounded font-semibold' style='background:var(--accent-soft);color:var(--accent)'>Lv. —</span><span class='room-person-xp' style='color:var(--muted)'>XP unavailable</span></div><div class='room-person-card-time text-[14px] font-extrabold tabular-nums'></div></div>";
         const nameTrigger=card.querySelector(".room-person-card-name");
