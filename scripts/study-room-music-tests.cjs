@@ -147,7 +147,7 @@ function submitLink(w, provider, url) {
   const trigger = w.document.getElementById("slRoomMusicTrigger");
   trigger.click();
 
-  const panel = w.document.getElementById("slRoomMusicPanel");
+  const panel = w.document.getElementById("musicModal");
   assert.ok(panel && !panel.hidden, "Listen Music opens the floating panel");
   assert.equal(panel.getAttribute("role"), "dialog");
   assert.equal(panel.querySelectorAll("[data-music-tab]").length, 3,
