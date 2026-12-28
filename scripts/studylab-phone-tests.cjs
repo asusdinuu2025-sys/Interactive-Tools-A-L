@@ -865,7 +865,7 @@ async function checkSharedPopup() {
       assert.equal(roomDoc.querySelectorAll('#targetHours,#targetMinutes').length,2);
       assert.ok(roomDoc.querySelector('.sl-rd-header'), 'redesigned Study Room header is present on phone');
       assert.equal(roomDoc.querySelector('.room-top'),null, 'legacy room-top header is not part of the redesigned layout');
-      assert.equal(timerCard.previousElementSibling.className,'room-panel-head');
+      assert.ok(timerCard.querySelector('.sl-rd-session-head'), 'redesigned session heading remains inside the phone timer column');
       const ownRank = timerCard.querySelector('.sl-phone-timer-heading .sl-phone-own-daily-rank');
       assert.equal(ownRank.textContent,'Your rank today #4');
       assert.equal(manual.nextElementSibling,notice);
