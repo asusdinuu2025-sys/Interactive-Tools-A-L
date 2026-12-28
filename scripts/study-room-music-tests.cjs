@@ -270,6 +270,8 @@ function submitLink(w, provider, url) {
   assert.match(w.document.querySelector(".sl-room-music-storage-info").textContent, /used of .* available|Stored on this device/i);
 
   w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  // The production panel keeps its exit transition; wait for its 290 ms close timer.
+  await new Promise(resolve => setTimeout(resolve, 320));
   assert.equal(panel.hidden, true, "Escape closes the floating panel without destroying its player");
   assert.equal(trigger.getAttribute("aria-expanded"), "false");
 
