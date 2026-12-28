@@ -177,7 +177,7 @@ html[data-theme="light"] .sl-room-music-local-note { color:#286b9b; background:r
 
 /* Local Audio: compact glass player, scoped to the floating music panel. */
 .sl-room-music-panel {
-  overflow: hidden;
+  overflow: auto;
   scrollbar-width: none;
 }
 .sl-room-music-panel::-webkit-scrollbar { display: none; }
