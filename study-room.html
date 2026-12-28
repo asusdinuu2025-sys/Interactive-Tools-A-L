@@ -660,7 +660,7 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
   <link rel="stylesheet" href="assets/css/study-room-responsive.css?v=20261226-target-selector-fix-v2">
 <link rel="stylesheet" href="assets/css/study-room-prototype.css?v=20261228-part5-v1">
   <link rel="stylesheet" href="assets/css/study-room-reference.css?v=20261227-reference-replacement-v2">
-  <link rel="stylesheet" href="assets/css/study-room-foundation.css?v=20261228-part7-v1">
+  <link rel="stylesheet" href="assets/css/study-room-foundation.css?v=20261228-part8-v1">
   <link rel="stylesheet" href="assets/css/study-room-navigation.css?v=20261228-navigation-v1">
 </head>
 <body class="study-room-page" data-room-theme="charcoal" data-room-doodles="on" data-sl-neon-page="study-room">
@@ -1095,15 +1095,16 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
 </div>
 
 <!-- Floating Compact Utilities (bottom-right) -->
+<div class="study-chat" data-study-chat>
 <div class="floating-utils fixed bottom-4 right-4 z-30 flex items-center gap-2">
   <button onclick="toggleMiniTimer()" class="sl-panel !rounded-full px-3.5 py-2 text-[11.5px] font-semibold flex items-center gap-1.5 hover:brightness-110 transition">
     <svg width="13" height="13" fill="none" stroke="var(--accent)" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
     <span>Mini timer</span>
   </button>
-  <button id="chatToggleBtn" onclick="toggleChatPanel()" class="sl-panel !rounded-full px-3.5 py-2 text-[11.5px] font-semibold flex items-center gap-1.5 hover:brightness-110 transition">
+  <button id="chatToggleBtn" data-chat-button data-chat-external-toggle="true" onclick="toggleChatPanel()" class="sl-panel !rounded-full px-3.5 py-2 text-[11.5px] font-semibold flex items-center gap-1.5 hover:brightness-110 transition">
     <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
     <span>Chat</span>
-    <span id="chatUnreadBadge" class="hidden w-2 h-2 rounded-full" style="background: var(--accent);"></span>
+    <span id="chatUnreadBadge" data-chat-unread class="hidden w-2 h-2 rounded-full" style="background: var(--accent);"></span>
   </button>
 </div>
 
@@ -1124,6 +1125,56 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
       <button onclick="document.getElementById('endTimerBtn').click()" class="sl-btn !py-1.5 !text-[11px]">End</button>
     </div>
   </div>
+</div>
+
+
+<!-- ================= STUDYLAB CHAT FLOATING PANEL ================= -->
+<aside id="studyLabChatPanel" class="sl-chat-panel study-chat-panel" data-chat-panel hidden aria-label="StudyLab Chat">
+  <div class="px-3.5 py-2.5 flex items-center justify-between border-b shrink-0" style="border-color: var(--border);">
+    <div class="flex flex-col"><div class="text-[13.5px] font-bold leading-tight">StudyLab Chat</div><div class="text-[10px] font-semibold flex items-center gap-1.5 mt-0.5" style="color: var(--success);"><span class="pulse-dot" data-chat-status-dot></span><span data-chat-status>Live</span></div></div>
+    <div class="flex items-center gap-1">
+      <button id="chatPlusToggleBtn" data-chat-customize class="sl-btn !px-2 !py-1 !text-[11px] !rounded-lg" title="StudyLab Plus Styles (Bubble color & Font effect)"><span class="font-bold">Aa</span></button>
+      <button id="chatMuteBtn" data-chat-mute class="sl-btn !p-1.5 !rounded-lg" title="Mute / unmute chat alerts"><svg id="chatBellIcon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+      <button id="chatExpandBtn" data-chat-expand class="sl-btn !p-1.5 !rounded-lg" title="Expand / Compact chat"><svg id="chatExpandIcon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
+      <button onclick="toggleChatPanel(false)" data-chat-close class="sl-btn !p-1.5 !rounded-lg !border-0" title="Close chat">✕</button>
+    </div>
+  </div>
+  <div id="chatPlusBar" data-chat-plus-bar class="hidden px-3.5 py-2.5 border-b shrink-0 flex flex-col gap-2.5" style="border-color: var(--border); background: var(--card);">
+    <div class="flex items-center justify-between"><span class="text-[10.5px] font-bold uppercase tracking-wider flex items-center gap-1.5" style="color: var(--accent);"><span class="px-1.5 py-0.5 rounded text-[8.5px] font-extrabold text-white" style="background: linear-gradient(135deg, var(--accent), var(--accent-2));">PLUS</span>StudyLab Plus Styles</span><span id="plusPreviewChip" data-chat-plus-preview data-chat-plus-preview-text class="px-2.5 py-0.5 rounded-lg border text-[10.5px] plus-bubble-default plus-font-standard">Preview</span></div>
+    <div class="flex items-center justify-between gap-2"><span class="text-[10.5px] font-medium" style="color: var(--muted);">Bubble</span><div class="flex items-center gap-1.5" id="plusBubbleSwatches" data-chat-bubble-options>
+      <button class="chat-swatch active" data-bubble="default" data-style-value="default" title="Default" style="background: rgba(148,163,184,0.35);"></button>
+      <button class="chat-swatch" data-bubble="ocean" data-style-value="cyan" title="Ocean Blue" style="background: #3b82f6;"></button>
+      <button class="chat-swatch" data-bubble="emerald" data-style-value="mint" title="Emerald Glow" style="background: #10b981;"></button>
+      <button class="chat-swatch" data-bubble="violet" data-style-value="violet" title="Violet Pulse" style="background: #8b5cf6;"></button>
+      <button class="chat-swatch" data-bubble="amber" data-style-value="gold" title="Amber Gold" style="background: #f59e0b;"></button>
+      <button class="chat-swatch" data-bubble="sunset" data-style-value="rose" title="Sunset" style="background: linear-gradient(135deg, #f43f5e, #f97316);"></button>
+    </div></div>
+    <div class="flex flex-wrap gap-1" id="plusFontPills" data-chat-font-options>
+      <button class="sl-btn !px-2 !py-1 !text-[10px] tab-pill active" data-font="standard" data-style-value="default">Standard</button>
+      <button class="sl-btn !px-2 !py-1 !text-[10px]" data-font="glow" data-style-value="clean">Soft Glow</button>
+      <button class="sl-btn !px-2 !py-1 !text-[10px]" data-font="gradient" data-style-value="classic">Gradient</button>
+      <button class="sl-btn !px-2 !py-1 !text-[10px]" data-font="mono" data-style-value="mono">Mono</button>
+      <button class="sl-btn !px-2 !py-1 !text-[10px]" data-font="bold" data-style-value="rog">Bold</button>
+    </div>
+    <div id="chatPlusStatus" data-chat-plus-status class="text-[10px]" style="color: var(--muted);">Plus appearance settings</div>
+  </div>
+  <div id="chatFeedback" data-chat-feedback class="hidden px-3 py-1 text-[10px]" role="status"></div>
+  <div id="chatTyping" data-chat-typing class="hidden px-3 py-1 text-[10px]" style="color: var(--muted);"><span data-chat-typing-label>Typing…</span></div>
+  <div id="chatMessages" data-chat-list class="flex-1 overflow-y-auto no-scrollbar p-3 flex flex-col gap-2.5"></div>
+  <div class="px-3 py-2.5 border-t shrink-0" style="border-color: var(--border); background: var(--panel);">
+    <div id="chatReplyBanner" data-chat-context class="hidden mb-2 px-2.5 py-1.5 rounded-lg border text-[11px] flex items-center justify-between gap-2" style="border-color: var(--accent); background: var(--accent-soft);"><span class="truncate">Replying to <strong id="chatReplyAuthor"></strong>: <span id="chatReplySnippet" data-chat-context-text style="color: var(--muted);"></span></span><button onclick="clearChatReply()" data-chat-context-cancel class="font-bold opacity-75 hover:opacity-100 shrink-0" title="Cancel reply">✕</button></div>
+    <div id="chatAttachPreview" data-chat-attachment-preview class="hidden mb-2 px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2" style="border-color: var(--border); background: var(--card);"></div>
+    <form id="chatForm" data-chat-form class="flex items-end gap-2">
+      <input id="chatFileInput" data-chat-image-input type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden" />
+      <input id="chatDocumentInput" data-chat-file-input type="file" accept=".pdf,.docx,.pptx,.txt" multiple class="hidden" />
+      <button type="button" data-chat-attach class="sl-btn !p-2 !rounded-xl shrink-0" title="Attach image"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+      <button type="button" data-chat-file-attach class="sl-btn !p-2 !rounded-xl shrink-0" title="Attach document">PDF</button>
+      <div class="study-chat-input-wrap flex-1 rounded-xl border px-3 py-1.5 flex items-center gap-2" style="border-color: var(--border); background: var(--card);"><input id="chatInput" data-chat-input type="text" maxlength="500" placeholder="Message the study room..." class="flex-1 bg-transparent outline-none text-[12px] min-w-0" autocomplete="off" /><span id="chatCharCount" data-chat-count class="text-[9.5px] tabular-nums shrink-0" style="color: var(--muted);">0/500</span></div>
+      <button type="submit" data-chat-send class="w-9 h-9 rounded-full flex items-center justify-center text-white shrink-0 shadow-lg hover:brightness-110 transition" style="background: linear-gradient(135deg, var(--accent), var(--accent-2));" title="Send message"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7Z"/><path d="M22 2 11 13"/></svg></button>
+    </form>
+  </div>
+</aside>
+
 </div>
 
 <!-- Global Non-Blocking Toast -->
@@ -1223,7 +1274,7 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/studylab-batches.js?v=1"></script>
   <script src="assets/js/studylab-account.js?v=profile-subjects-v1"></script>
-  <script src="assets/js/study-room-music.js?v=20261227-music-modal-v1"></script>
+  <script src="assets/js/study-room-music.js?v=20261228-part8-v1"></script>
   <script src="assets/js/studylab-avatar-icon.js?v=3-layered-paper"></script>
   <script src="assets/js/studylab-avatar.js?v=20261116-manual-crop-v1-portraits-v1-avatar-fit-v1-home-photo-menu-v1"></script>
   <script src="assets/js/studylab-follow.js?v=20261114-follow-v1-follow-back-contrast"></script>
@@ -1247,7 +1298,7 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
 <script src="assets/js/study-room-mini-timer.js?v=20261115-mini-color-css-v3-plus-9-sl-infinity-20261127-overlay-fix"></script>
 <script src="assets/js/study-dashboard.js?v=20261114-local-cleanup-v1-workspace-v1"></script>
 <script src="assets/js/studylab-guardian-check.js?v=live-v1-post-preview-dialog-v3"></script>
-  <script src="assets/js/chat.js?v=guardian-live-v1-chat-plus-styles-v2"></script>
+  <script src="assets/js/chat.js?v=20261228-part8-v1"></script>
 
 <script src="assets/js/study-room-enhancements.js?v=20261222-tablet-click-propagation-v1"></script>
 <script src="assets/js/studylab-preparation-catalog.js?v=pr165-v6"></script>
