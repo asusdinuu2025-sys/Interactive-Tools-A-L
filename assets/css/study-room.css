@@ -1,258 +1,277 @@
 /* ==========================================================================
    StudyLab Live Study Room — Complete A-to-Z Redesign Stylesheet
-   Version: 20261228-redesign-v2
-   Matches design-referencelive-study-room.html (Screenshot 1) while preserving:
+   Version: 20261228-redesign-v3
+   EXACT background, 8 themes, Light/Dark/System mode & doodles tokens from
+   design-referencelive-study-room.html (ecaef72b.html).
+   Preserves:
      1. Live study cards appearance (#peopleGrid .room-person-card + art/crowns/XP)
-        at the compact real size (Screenshot 3)
+        at compact real size
      2. Ranking bars (#leaderboardList .room-rank + .sl-xp-rank* + podium)
      3. Level emblems (.sl-room-level-emblem, .sl-room-level-art, etc.)
      4. Achievement cards (.sl-room-collection*, .sl-room-achievement-*)
-   All desktop-only view-switching is scoped to html:not([data-sl-phone]) so
-   studylab-phone.js keeps full control of the mobile shell.
    ========================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
-/* ================= 8 ROOM THEMES + LIGHT / DARK TOKENS ================= */
-body.study-room-page {
-  --sl-bg-base: #0d1016;
-  --sl-bg-grad-a: rgba(59, 130, 246, 0.14);
-  --sl-bg-grad-b: rgba(99, 102, 241, 0.10);
-  --sl-panel: rgba(17, 22, 31, 0.88);
-  --sl-panel-strong: rgba(20, 26, 37, 0.96);
-  --sl-card: rgba(255, 255, 255, 0.032);
-  --sl-card-hover: rgba(255, 255, 255, 0.062);
-  --sl-border: rgba(255, 255, 255, 0.085);
-  --sl-border-strong: rgba(255, 255, 255, 0.16);
-  --sl-text: #f3f6fb;
-  --sl-muted: #8e9bb0;
-  --sl-accent: #3b82f6;
-  --sl-accent-soft: rgba(59, 130, 246, 0.16);
-  --sl-accent-2: #6366f1;
-  --sl-success: #10b981;
-  --sl-success-soft: rgba(16, 185, 129, 0.15);
-  --sl-warning: #f59e0b;
-  --sl-danger: #ef4444;
-  --sl-shadow: 0 18px 48px rgba(0, 0, 0, 0.40);
-  --sl-doodle-opacity: 0.075;
-  --sl-timer-circ: 326.7256;
-
-  /* Map legacy room variables to the new tokens */
-  --room-page-bg: var(--sl-bg-base);
-  --room-panel-bg: var(--sl-panel);
-  --room-card: var(--sl-card);
-  --room-border: var(--sl-border);
-  --room-text: var(--sl-text);
-  --room-muted: var(--sl-muted);
-  --room-accent: var(--sl-accent);
-  --room-accent-strong: var(--sl-accent-2);
-  --card-bg: var(--sl-card);
-  --card-border: var(--sl-border);
-  --text-primary: var(--sl-text);
-  --text-secondary: var(--sl-text);
-  --text-muted: var(--sl-muted);
-  --accent-cyan: var(--sl-accent);
-  --accent-blue: var(--sl-accent-2);
-
-  margin: 0;
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  background-color: var(--sl-bg-base) !important;
-  background-image:
-    radial-gradient(900px 520px at 14% -5%, var(--sl-bg-grad-a), transparent 62%),
-    radial-gradient(850px 500px at 90% 10%, var(--sl-bg-grad-b), transparent 60%) !important;
-  background-attachment: fixed !important;
-  color: var(--sl-text) !important;
-  min-height: 100vh;
-  overflow-x: hidden;
-  transition: background-color 0.25s ease, color 0.25s ease;
+/* ================= 8 ROOM THEMES + LIGHT / DARK TOKENS (EXACT COPY) ================= */
+:root {
+  --bg-base: #0d1016;
+  --bg-grad-a: rgba(59, 130, 246, 0.14);
+  --bg-grad-b: rgba(99, 102, 241, 0.10);
+  --panel: rgba(17, 22, 31, 0.84);
+  --panel-strong: rgba(20, 26, 37, 0.96);
+  --card: rgba(255, 255, 255, 0.03);
+  --card-hover: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #f3f6fb;
+  --muted: #8e9bb0;
+  --accent: #3b82f6;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-2: #6366f1;
+  --success: #10b981;
+  --success-soft: rgba(16, 185, 129, 0.15);
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
+  --doodle-opacity: 0.075;
 }
 
 /* 1. Charcoal */
-body.study-room-page[data-room-theme="charcoal"],
-body.study-room-page[data-room-theme="dark"] {
-  --sl-bg-base: #0d1016;
-  --sl-bg-grad-a: rgba(59, 130, 246, 0.12);
-  --sl-bg-grad-b: rgba(148, 163, 184, 0.08);
-  --sl-panel: rgba(17, 21, 28, 0.90);
-  --sl-panel-strong: rgba(20, 24, 33, 0.96);
-  --sl-accent: #3b82f6;
-  --sl-accent-soft: rgba(59, 130, 246, 0.16);
-  --sl-accent-2: #6366f1;
+html[data-sl-rd-theme="charcoal"] {
+  --bg-base: #0d1016;
+  --bg-grad-a: rgba(59, 130, 246, 0.12);
+  --bg-grad-b: rgba(148, 163, 184, 0.08);
+  --panel: rgba(17, 21, 28, 0.86);
+  --panel-strong: rgba(20, 24, 33, 0.96);
+  --accent: #3b82f6;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-2: #6366f1;
 }
 
 /* 2. Mint */
-body.study-room-page[data-room-theme="mint"],
-body.study-room-page[data-room-theme="light"] {
-  --sl-bg-base: #071412;
-  --sl-bg-grad-a: rgba(52, 211, 153, 0.16);
-  --sl-bg-grad-b: rgba(45, 212, 191, 0.10);
-  --sl-panel: rgba(10, 26, 24, 0.90);
-  --sl-panel-strong: rgba(12, 31, 28, 0.96);
-  --sl-accent: #34d399;
-  --sl-accent-soft: rgba(52, 211, 153, 0.18);
-  --sl-accent-2: #2dd4bf;
+html[data-sl-rd-theme="mint"] {
+  --bg-base: #071412;
+  --bg-grad-a: rgba(52, 211, 153, 0.16);
+  --bg-grad-b: rgba(45, 212, 191, 0.10);
+  --panel: rgba(10, 26, 24, 0.86);
+  --panel-strong: rgba(12, 31, 28, 0.96);
+  --accent: #34d399;
+  --accent-soft: rgba(52, 211, 153, 0.18);
+  --accent-2: #2dd4bf;
 }
 
 /* 3. Midnight Blue */
-body.study-room-page[data-room-theme="midnight-blue"] {
-  --sl-bg-base: #070d1f;
-  --sl-bg-grad-a: rgba(56, 189, 248, 0.15);
-  --sl-bg-grad-b: rgba(99, 102, 241, 0.14);
-  --sl-panel: rgba(12, 21, 44, 0.90);
-  --sl-panel-strong: rgba(14, 24, 52, 0.96);
-  --sl-accent: #60a5fa;
-  --sl-accent-soft: rgba(96, 165, 250, 0.18);
-  --sl-accent-2: #6366f1;
+html[data-sl-rd-theme="midnight"] {
+  --bg-base: #070d1f;
+  --bg-grad-a: rgba(56, 189, 248, 0.15);
+  --bg-grad-b: rgba(99, 102, 241, 0.14);
+  --panel: rgba(12, 21, 44, 0.86);
+  --panel-strong: rgba(14, 24, 52, 0.96);
+  --accent: #60a5fa;
+  --accent-soft: rgba(96, 165, 250, 0.18);
+  --accent-2: #6366f1;
 }
 
 /* 4. Pinky */
-body.study-room-page[data-room-theme="pinky"] {
-  --sl-bg-base: #160912;
-  --sl-bg-grad-a: rgba(244, 114, 182, 0.16);
-  --sl-bg-grad-b: rgba(236, 72, 153, 0.12);
-  --sl-panel: rgba(31, 13, 25, 0.90);
-  --sl-panel-strong: rgba(36, 16, 30, 0.96);
-  --sl-accent: #f472b6;
-  --sl-accent-soft: rgba(244, 114, 182, 0.18);
-  --sl-accent-2: #ec4899;
+html[data-sl-rd-theme="pinky"] {
+  --bg-base: #160912;
+  --bg-grad-a: rgba(244, 114, 182, 0.16);
+  --bg-grad-b: rgba(236, 72, 153, 0.12);
+  --panel: rgba(31, 13, 25, 0.86);
+  --panel-strong: rgba(36, 16, 30, 0.96);
+  --accent: #f472b6;
+  --accent-soft: rgba(244, 114, 182, 0.18);
+  --accent-2: #ec4899;
 }
 
 /* 5. Forest Green */
-body.study-room-page[data-room-theme="forest-green"] {
-  --sl-bg-base: #071311;
-  --sl-bg-grad-a: rgba(16, 185, 129, 0.16);
-  --sl-bg-grad-b: rgba(20, 184, 166, 0.12);
-  --sl-panel: rgba(11, 25, 22, 0.90);
-  --sl-panel-strong: rgba(13, 30, 26, 0.96);
-  --sl-accent: #10b981;
-  --sl-accent-soft: rgba(16, 185, 129, 0.18);
-  --sl-accent-2: #059669;
+html[data-sl-rd-theme="forest"] {
+  --bg-base: #071311;
+  --bg-grad-a: rgba(16, 185, 129, 0.16);
+  --bg-grad-b: rgba(20, 184, 166, 0.12);
+  --panel: rgba(11, 25, 22, 0.86);
+  --panel-strong: rgba(13, 30, 26, 0.96);
+  --accent: #10b981;
+  --accent-soft: rgba(16, 185, 129, 0.18);
+  --accent-2: #059669;
 }
 
 /* 6. Lavender */
-body.study-room-page[data-room-theme="lavender"] {
-  --sl-bg-base: #0f0b1a;
-  --sl-bg-grad-a: rgba(167, 139, 250, 0.16);
-  --sl-bg-grad-b: rgba(139, 92, 246, 0.12);
-  --sl-panel: rgba(22, 16, 36, 0.90);
-  --sl-panel-strong: rgba(26, 19, 43, 0.96);
-  --sl-accent: #a78bfa;
-  --sl-accent-soft: rgba(167, 139, 250, 0.18);
-  --sl-accent-2: #8b5cf6;
+html[data-sl-rd-theme="lavender"] {
+  --bg-base: #0f0b1a;
+  --bg-grad-a: rgba(167, 139, 250, 0.16);
+  --bg-grad-b: rgba(139, 92, 246, 0.12);
+  --panel: rgba(22, 16, 36, 0.86);
+  --panel-strong: rgba(26, 19, 43, 0.96);
+  --accent: #a78bfa;
+  --accent-soft: rgba(167, 139, 250, 0.18);
+  --accent-2: #8b5cf6;
 }
 
 /* 7. Warm Sand */
-body.study-room-page[data-room-theme="warm-sand"] {
-  --sl-bg-base: #14100b;
-  --sl-bg-grad-a: rgba(245, 158, 11, 0.15);
-  --sl-bg-grad-b: rgba(217, 119, 6, 0.10);
-  --sl-panel: rgba(29, 23, 16, 0.90);
-  --sl-panel-strong: rgba(34, 27, 19, 0.96);
-  --sl-accent: #f59e0b;
-  --sl-accent-soft: rgba(245, 158, 11, 0.18);
-  --sl-accent-2: #d97706;
+html[data-sl-rd-theme="sand"] {
+  --bg-base: #14100b;
+  --bg-grad-a: rgba(245, 158, 11, 0.15);
+  --bg-grad-b: rgba(217, 119, 6, 0.10);
+  --panel: rgba(29, 23, 16, 0.86);
+  --panel-strong: rgba(34, 27, 19, 0.96);
+  --accent: #f59e0b;
+  --accent-soft: rgba(245, 158, 11, 0.18);
+  --accent-2: #d97706;
 }
 
 /* 8. Ocean */
-body.study-room-page[data-room-theme="ocean"] {
-  --sl-bg-base: #06131a;
-  --sl-bg-grad-a: rgba(6, 182, 212, 0.16);
-  --sl-bg-grad-b: rgba(14, 165, 233, 0.12);
-  --sl-panel: rgba(9, 27, 36, 0.90);
-  --sl-panel-strong: rgba(11, 32, 43, 0.96);
-  --sl-accent: #22d3ee;
-  --sl-accent-soft: rgba(34, 211, 238, 0.18);
-  --sl-accent-2: #0284c7;
+html[data-sl-rd-theme="ocean"] {
+  --bg-base: #06131a;
+  --bg-grad-a: rgba(6, 182, 212, 0.16);
+  --bg-grad-b: rgba(14, 165, 233, 0.12);
+  --panel: rgba(9, 27, 36, 0.86);
+  --panel-strong: rgba(11, 32, 43, 0.96);
+  --accent: #22d3ee;
+  --accent-soft: rgba(34, 211, 238, 0.18);
+  --accent-2: #0284c7;
 }
 
-/* ================= LIGHT MODE OVERRIDES ================= */
-body.study-room-page[data-room-mode="light"] {
-  --sl-bg-base: #f2f5fa;
-  --sl-bg-grad-a: rgba(59, 130, 246, 0.09);
-  --sl-bg-grad-b: rgba(99, 102, 241, 0.07);
-  --sl-panel: rgba(255, 255, 255, 0.94);
-  --sl-panel-strong: #ffffff;
-  --sl-card: rgba(15, 23, 42, 0.028);
-  --sl-card-hover: rgba(15, 23, 42, 0.055);
-  --sl-border: rgba(15, 23, 42, 0.085);
-  --sl-border-strong: rgba(15, 23, 42, 0.16);
-  --sl-text: #0f172a;
-  --sl-muted: #64748b;
-  --sl-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
-  --sl-doodle-opacity: 0.055;
+/* ================= LIGHT MODE OVERRIDES (EXACT COPY) ================= */
+html[data-mode="light"] {
+  --bg-base: #f2f5fa;
+  --bg-grad-a: rgba(59, 130, 246, 0.10);
+  --bg-grad-b: rgba(99, 102, 241, 0.08);
+  --panel: rgba(255, 255, 255, 0.90);
+  --panel-strong: #ffffff;
+  --card: rgba(15, 23, 42, 0.03);
+  --card-hover: rgba(15, 23, 42, 0.06);
+  --border: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --text: #0f172a;
+  --muted: #64748b;
+  --shadow: 0 14px 36px rgba(15, 23, 42, 0.09);
+  --doodle-opacity: 0.055;
   color-scheme: light;
 }
-body.study-room-page[data-room-mode="light"][data-room-theme="mint"],
-body.study-room-page[data-room-mode="light"][data-room-theme="light"] {
-  --sl-bg-base: #eefaf6; --sl-bg-grad-a: rgba(5, 150, 105, 0.09); --sl-bg-grad-b: rgba(13, 148, 136, 0.07);
-  --sl-accent: #059669; --sl-accent-2: #0d9488; --sl-accent-soft: rgba(5, 150, 105, 0.12);
+html[data-mode="light"][data-sl-rd-theme="mint"] {
+  --bg-base: #eefaf6; --bg-grad-a: rgba(5, 150, 105, 0.10); --bg-grad-b: rgba(13, 148, 136, 0.08);
+  --accent: #059669; --accent-2: #0d9488; --accent-soft: rgba(5, 150, 105, 0.12);
 }
-body.study-room-page[data-room-mode="light"][data-room-theme="midnight-blue"] {
-  --sl-bg-base: #eef3ff; --sl-bg-grad-a: rgba(37, 99, 235, 0.09); --sl-bg-grad-b: rgba(79, 70, 229, 0.07);
-  --sl-accent: #2563eb; --sl-accent-2: #4f46e5; --sl-accent-soft: rgba(37, 99, 235, 0.12);
+html[data-mode="light"][data-sl-rd-theme="midnight"] {
+  --bg-base: #eef3ff; --bg-grad-a: rgba(37, 99, 235, 0.10); --bg-grad-b: rgba(79, 70, 229, 0.08);
+  --accent: #2563eb; --accent-2: #4f46e5; --accent-soft: rgba(37, 99, 235, 0.12);
 }
-body.study-room-page[data-room-mode="light"][data-room-theme="pinky"] {
-  --sl-bg-base: #fdf2f8; --sl-bg-grad-a: rgba(219, 39, 119, 0.09); --sl-bg-grad-b: rgba(190, 24, 93, 0.06);
-  --sl-accent: #db2777; --sl-accent-2: #be185d; --sl-accent-soft: rgba(219, 39, 119, 0.12);
+html[data-mode="light"][data-sl-rd-theme="pinky"] {
+  --bg-base: #fdf2f8; --bg-grad-a: rgba(219, 39, 119, 0.10); --bg-grad-b: rgba(190, 24, 93, 0.07);
+  --accent: #db2777; --accent-2: #be185d; --accent-soft: rgba(219, 39, 119, 0.12);
 }
-body.study-room-page[data-room-mode="light"][data-room-theme="forest-green"] {
-  --sl-bg-base: #eff7f4; --sl-bg-grad-a: rgba(5, 150, 105, 0.09); --sl-bg-grad-b: rgba(4, 120, 87, 0.06);
-  --sl-accent: #059669; --sl-accent-2: #047857; --sl-accent-soft: rgba(5, 150, 105, 0.12);
+html[data-mode="light"][data-sl-rd-theme="forest"] {
+  --bg-base: #eff7f4; --bg-grad-a: rgba(5, 150, 105, 0.10); --bg-grad-b: rgba(4, 120, 87, 0.07);
+  --accent: #059669; --accent-2: #047857; --accent-soft: rgba(5, 150, 105, 0.12);
 }
-body.study-room-page[data-room-mode="light"][data-room-theme="lavender"] {
-  --sl-bg-base: #f5f3ff; --sl-bg-grad-a: rgba(124, 58, 237, 0.09); --sl-bg-grad-b: rgba(109, 40, 217, 0.06);
-  --sl-accent: #7c3aed; --sl-accent-2: #6d28d9; --sl-accent-soft: rgba(124, 58, 237, 0.12);
+html[data-mode="light"][data-sl-rd-theme="lavender"] {
+  --bg-base: #f5f3ff; --bg-grad-a: rgba(124, 58, 237, 0.10); --bg-grad-b: rgba(109, 40, 217, 0.07);
+  --accent: #7c3aed; --accent-2: #6d28d9; --accent-soft: rgba(124, 58, 237, 0.12);
 }
-body.study-room-page[data-room-mode="light"][data-room-theme="warm-sand"] {
-  --sl-bg-base: #fcf8f0; --sl-bg-grad-a: rgba(217, 119, 6, 0.09); --sl-bg-grad-b: rgba(180, 83, 9, 0.06);
-  --sl-accent: #d97706; --sl-accent-2: #b45309; --sl-accent-soft: rgba(217, 119, 6, 0.12);
+html[data-mode="light"][data-sl-rd-theme="sand"] {
+  --bg-base: #fcf8f0; --bg-grad-a: rgba(217, 119, 6, 0.10); --bg-grad-b: rgba(180, 83, 9, 0.07);
+  --accent: #d97706; --accent-2: #b45309; --accent-soft: rgba(217, 119, 6, 0.12);
 }
-body.study-room-page[data-room-mode="light"][data-room-theme="ocean"] {
-  --sl-bg-base: #ecfeff; --sl-bg-grad-a: rgba(8, 145, 178, 0.09); --sl-bg-grad-b: rgba(2, 132, 199, 0.06);
-  --sl-accent: #0891b2; --sl-accent-2: #0284c7; --sl-accent-soft: rgba(8, 145, 178, 0.12);
+html[data-mode="light"][data-sl-rd-theme="ocean"] {
+  --bg-base: #ecfeff; --bg-grad-a: rgba(8, 145, 178, 0.10); --bg-grad-b: rgba(2, 132, 199, 0.07);
+  --accent: #0891b2; --accent-2: #0284c7; --accent-soft: rgba(8, 145, 178, 0.12);
+}
+html[data-doodles="off"] { --doodle-opacity: 0; }
+
+/* ================= BASE BACKGROUND (EXACTLY LIKE UPLOADED REFERENCE) ================= */
+html {
+  background: var(--bg-base) !important;
+  color: var(--text) !important;
+}
+html body.study-room-page {
+  /* Map legacy CSS vars used by child widgets to exact new tokens */
+  --room-page-bg: var(--bg-base);
+  --room-panel-bg: var(--panel);
+  --room-card: var(--card);
+  --room-border: var(--border);
+  --room-text: var(--text);
+  --room-muted: var(--muted);
+  --room-accent: var(--accent);
+  --room-accent-strong: var(--accent-2);
+  --card-bg: var(--card);
+  --card-border: var(--border);
+  --text-primary: var(--text);
+  --text-secondary: var(--text);
+  --text-muted: var(--muted);
+  --accent-cyan: var(--accent);
+  --accent-blue: var(--accent-2);
+  --sl-bg-base: var(--bg-base);
+  --sl-panel: var(--panel);
+  --sl-panel-strong: var(--panel-strong);
+  --sl-card: var(--card);
+  --sl-card-hover: var(--card-hover);
+  --sl-border: var(--border);
+  --sl-border-strong: var(--border-strong);
+  --sl-text: var(--text);
+  --sl-muted: var(--muted);
+  --sl-accent: var(--accent);
+  --sl-accent-soft: var(--accent-soft);
+  --sl-accent-2: var(--accent-2);
+  --sl-success: var(--success);
+  --sl-warning: var(--warning);
+  --sl-danger: var(--danger);
+  --sl-shadow: var(--shadow);
+
+  margin: 0 !important;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+  background-color: var(--bg-base) !important;
+  background-image:
+    radial-gradient(900px 520px at 14% -5%, var(--bg-grad-a), transparent 62%),
+    radial-gradient(850px 500px at 90% 10%, var(--bg-grad-b), transparent 60%) !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+  color: var(--text) !important;
+  min-height: 100vh !important;
+  overflow-x: hidden !important;
+  transition: background-color 0.25s ease, color 0.25s ease !important;
 }
 
-/* ================= CLEAN BACKGROUND & DOODLES ================= */
-/* Hide ALL old loud background illustrations / neon doodles / watermarks on desktop */
-html:not([data-sl-phone]) body.study-room-page .room-science-bg,
-html:not([data-sl-phone]) body.study-room-page .slr-theme-illustrations,
-html:not([data-sl-phone]) body.study-room-page .slr-room-name-watermark,
-html:not([data-sl-phone]) body.study-room-page .sl-neon-layer,
-html:not([data-sl-phone]) body.study-room-page .sl-seasonal-snow,
-html:not([data-sl-phone]) body.study-room-page #slSeasonalSnow {
+/* Remove ALL old background layers / neon flowers / snow / watermarks completely */
+body.study-room-page .room-science-bg,
+body.study-room-page .slr-theme-illustrations,
+body.study-room-page .slr-room-name-watermark,
+body.study-room-page .sl-neon-layer,
+body.study-room-page .sl-seasonal-snow,
+body.study-room-page #slSeasonalSnow {
   display: none !important;
   opacity: 0 !important;
   visibility: hidden !important;
+  pointer-events: none !important;
 }
 
-body.study-room-page .doodles-layer {
+/* Exact subtle math doodles layer from uploaded reference */
+.doodles-layer {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  opacity: var(--sl-doodle-opacity);
-  color: var(--sl-text);
+  opacity: var(--doodle-opacity);
+  color: var(--text);
   transition: opacity 0.25s ease;
   overflow: hidden;
-}
-body.study-room-page[data-room-doodles="off"] .doodles-layer {
-  opacity: 0 !important;
-  visibility: hidden !important;
 }
 
 /* ================= REUSABLE REDESIGN SURFACES ================= */
 .sl-rd-panel,
 html:not([data-sl-phone]) body.study-room-page .room-panel {
-  background: var(--sl-panel) !important;
-  border: 1px solid var(--sl-border) !important;
+  background: var(--panel) !important;
+  border: 1px solid var(--border) !important;
   border-radius: 16px !important;
-  box-shadow: var(--sl-shadow) !important;
+  box-shadow: var(--shadow) !important;
   backdrop-filter: blur(10px) !important;
   -webkit-backdrop-filter: blur(10px) !important;
-  color: var(--sl-text) !important;
+  color: var(--text) !important;
 }
 html:not([data-sl-phone]) body.study-room-page .room-panel:hover {
-  border-color: var(--sl-border-strong) !important;
+  border-color: var(--border-strong) !important;
 }
 
 .sl-rd-btn {
@@ -265,17 +284,17 @@ html:not([data-sl-phone]) body.study-room-page .room-panel:hover {
   font-weight: 600;
   font-size: 12px;
   padding: 6px 11px;
-  border: 1px solid var(--sl-border);
-  background: var(--sl-card);
-  color: var(--sl-text);
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
   cursor: pointer;
   text-decoration: none;
   transition: all 0.16s ease;
   white-space: nowrap;
 }
 .sl-rd-btn:hover {
-  background: var(--sl-card-hover);
-  border-color: var(--sl-border-strong);
+  background: var(--card-hover);
+  border-color: var(--border-strong);
 }
 
 .sl-rd-pulse-dot {
@@ -283,7 +302,7 @@ html:not([data-sl-phone]) body.study-room-page .room-panel:hover {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--sl-success);
+  background: var(--success);
   box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
   animation: slRdPulse 2s infinite;
   flex-shrink: 0;
@@ -320,284 +339,132 @@ html:not([data-sl-phone]) .sl-rd-header {
   min-height: 50px;
 }
 @media (max-width: 1023px) {
-  html:not([data-sl-phone]) .sl-rd-header {
-    flex-wrap: wrap !important;
-  }
+  html:not([data-sl-phone]) .sl-rd-header { flex-wrap: wrap !important; }
 }
 
-.sl-rd-brand-group {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  flex-shrink: 0;
-}
-.sl-rd-leave-btn {
-  padding: 5px 9px !important;
-  font-size: 11px !important;
-}
-.sl-rd-brand {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
+.sl-rd-brand-group { display: flex; align-items: center; gap: 9px; min-width: 0; flex-shrink: 0; }
+.sl-rd-leave-btn { padding: 5px 9px !important; font-size: 11px !important; }
+.sl-rd-brand { display: flex; align-items: center; gap: 7px; }
 .sl-rd-brand-mark {
-  width: 27px;
-  height: 27px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 10.5px;
-  color: #fff;
-  background: linear-gradient(135deg, var(--sl-accent), var(--sl-accent-2));
+  width: 27px; height: 27px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 10.5px; color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
   flex-shrink: 0;
 }
-.sl-rd-brand-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--sl-text);
-  white-space: nowrap;
-}
-.sl-rd-brand-sub {
-  font-size: 9.5px;
-  line-height: 1.2;
-  color: var(--sl-muted);
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-.sl-rd-brand-sub .room-live {
-  font-size: 9.5px !important;
-  font-weight: 600 !important;
-  color: var(--sl-muted) !important;
-  gap: 4px !important;
-}
-.sl-rd-brand-sub .room-live:before {
-  display: none !important;
-}
+.sl-rd-brand-title { font-size: 12.5px; font-weight: 700; line-height: 1.15; color: var(--text); white-space: nowrap; }
+.sl-rd-brand-sub { font-size: 9.5px; line-height: 1.2; color: var(--muted); display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.sl-rd-brand-sub .room-live { font-size: 9.5px !important; font-weight: 600 !important; color: var(--muted) !important; gap: 4px !important; }
+.sl-rd-brand-sub .room-live:before { display: none !important; }
 
-/* Center 4-Metric Inline Ticker (single line!) */
+/* Center 4-Metric Inline Ticker */
 .sl-rd-ticker {
   display: none;
   align-items: center;
-  gap: 0;
   padding: 3px 4px;
   border-radius: 11px;
-  border: 1px solid var(--sl-border);
-  background: var(--sl-card);
+  border: 1px solid var(--border);
+  background: var(--card);
   flex-shrink: 1;
   min-width: 0;
 }
-@media (min-width: 1080px) {
-  .sl-rd-ticker { display: flex; }
-}
-.sl-rd-ticker-cell {
-  padding: 2px 9px;
-  text-align: center;
-  border-right: 1px solid var(--sl-border);
-  text-decoration: none;
-  color: inherit;
-  cursor: default;
-  white-space: nowrap;
-}
+@media (min-width: 1080px) { .sl-rd-ticker { display: flex; } }
+.sl-rd-ticker-cell { padding: 2px 9px; text-align: center; border-right: 1px solid var(--border); text-decoration: none; color: inherit; white-space: nowrap; }
 .sl-rd-ticker-cell:last-child { border-right: 0; cursor: pointer; }
-.sl-rd-ticker-cell strong {
-  display: block;
-  font-size: 11.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  color: var(--sl-text);
-}
-.sl-rd-ticker-cell span {
-  display: block;
-  font-size: 9px;
-  line-height: 1.2;
-  color: var(--sl-muted);
-  white-space: nowrap;
-}
-.sl-rd-ticker-cell--rank strong { color: var(--sl-accent); }
+.sl-rd-ticker-cell strong { display: block; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; color: var(--text); }
+.sl-rd-ticker-cell span { display: block; font-size: 9px; line-height: 1.2; color: var(--muted); white-space: nowrap; }
+.sl-rd-ticker-cell--rank strong { color: var(--accent); }
 
-/* Mobile/Tablet 4-card strip below header */
-.sl-rd-mobile-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 14px;
-}
-@media (min-width: 1080px) {
-  .sl-rd-mobile-stats { display: none; }
-}
-.sl-rd-mobile-stat {
-  background: var(--sl-panel);
-  border: 1px solid var(--sl-border);
-  border-radius: 12px;
-  padding: 8px 6px;
-  text-align: center;
-}
-.sl-rd-mobile-stat strong {
-  display: block;
-  font-size: 12.5px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--sl-text);
-}
-.sl-rd-mobile-stat span {
-  display: block;
-  font-size: 9.5px;
-  color: var(--sl-muted);
-}
+.sl-rd-mobile-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+@media (min-width: 1080px) { .sl-rd-mobile-stats { display: none; } }
+.sl-rd-mobile-stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 8px 6px; text-align: center; }
+.sl-rd-mobile-stat strong { display: block; font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+.sl-rd-mobile-stat span { display: block; font-size: 9.5px; color: var(--muted); }
 
-/* Header Right Controls — strictly single line on desktop! */
-.sl-rd-header-controls {
-  display: flex !important;
-  align-items: center !important;
-  gap: 5px !important;
-  flex-wrap: nowrap !important;
-  flex-shrink: 0 !important;
-}
-@media (max-width: 1023px) {
-  .sl-rd-header-controls { flex-wrap: wrap !important; }
-}
+/* Header Right Controls — exact match to reference */
+.sl-rd-header-controls { display: flex !important; align-items: center !important; gap: 5px !important; flex-wrap: nowrap !important; flex-shrink: 0 !important; }
+@media (max-width: 1023px) { .sl-rd-header-controls { flex-wrap: wrap !important; } }
 
-/* Compact icon-only Performance toggle injected by main.js so it never wraps header */
+/* Icon-only Performance toggle injected by main.js so it never wraps header */
 html:not([data-sl-phone]) body.study-room-page .sl-performance-toggle,
 html:not([data-sl-phone]) body.study-room-page .sl-room-performance-toggle {
-  padding: 5px !important;
-  min-width: 28px !important;
-  width: 28px !important;
-  height: 28px !important;
-  border-radius: 8px !important;
-  border: 1px solid var(--sl-border) !important;
-  background: var(--sl-card) !important;
-  color: var(--sl-muted) !important;
-  overflow: hidden !important;
+  padding: 5px !important; min-width: 28px !important; width: 28px !important; height: 28px !important;
+  border-radius: 8px !important; border: 1px solid var(--border) !important;
+  background: var(--card) !important; color: var(--muted) !important; overflow: hidden !important;
 }
 html:not([data-sl-phone]) body.study-room-page .sl-performance-toggle .theme-toggle-label,
-html:not([data-sl-phone]) body.study-room-page .sl-room-performance-toggle .theme-toggle-label {
-  display: none !important;
-}
-html:not([data-sl-phone]) body.study-room-page .sl-performance-toggle svg {
-  width: 14px !important;
-  height: 14px !important;
-}
+html:not([data-sl-phone]) body.study-room-page .sl-room-performance-toggle .theme-toggle-label { display: none !important; }
 
-/* Mode Segmented Switch */
-html:not([data-sl-phone]) body.study-room-page .room-mode-control {
-  display: inline-flex !important;
+/* EXACT Mode Segmented Switch from ecaef72b.html */
+#modeSwitchGroup {
+  display: inline-flex;
   align-items: center;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--card);
   gap: 2px;
-  padding: 2px !important;
-  border-radius: 9px !important;
-  border: 1px solid var(--sl-border) !important;
-  background: var(--sl-card) !important;
-  flex-shrink: 0 !important;
 }
-html:not([data-sl-phone]) body.study-room-page .room-mode-label {
-  display: none !important;
-}
-html:not([data-sl-phone]) body.study-room-page .room-mode-option {
-  display: inline-flex !important;
-  align-items: center;
-  gap: 3px;
-  padding: 4px 7px !important;
-  border: 0 !important;
-  border-radius: 7px !important;
-  background: transparent !important;
-  color: var(--sl-muted) !important;
-  font-size: 10.5px !important;
-  font-weight: 600 !important;
+#modeSwitchGroup .mode-btn {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
   cursor: pointer;
-  min-height: 0 !important;
-  box-shadow: none !important;
   transition: all 0.16s ease;
   white-space: nowrap;
 }
-html:not([data-sl-phone]) body.study-room-page .room-mode-option svg {
-  display: none !important;
-}
-html:not([data-sl-phone]) body.study-room-page .room-mode-option.is-selected,
-html:not([data-sl-phone]) body.study-room-page .room-mode-option[aria-pressed="true"] {
-  background: linear-gradient(135deg, var(--sl-accent), var(--sl-accent-2)) !important;
+#modeSwitchGroup .mode-btn.tab-pill.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
   color: #ffffff !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14) !important;
-  opacity: 1 !important;
+  border-color: transparent !important;
 }
 
-/* Theme Dropdown Trigger in Header */
-html:not([data-sl-phone]) body.study-room-page .room-appearance {
-  position: relative;
-  flex-shrink: 0;
+/* EXACT Theme Select Dropdown from ecaef72b.html */
+#themeSelect {
+  padding: 5px 8px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
 }
-html:not([data-sl-phone]) body.study-room-page .room-appearance-trigger {
-  min-height: 29px !important;
-  padding: 4px 9px !important;
-  font-size: 10.5px !important;
-  border-radius: 9px !important;
-  border: 1px solid var(--sl-border) !important;
-  background: var(--sl-card) !important;
-  color: var(--sl-text) !important;
-  box-shadow: none !important;
-  gap: 5px !important;
-  white-space: nowrap;
-}
-html:not([data-sl-phone]) body.study-room-page .room-appearance-trigger > span:nth-child(2),
-html:not([data-sl-phone]) body.study-room-page .room-appearance-icon {
-  display: none !important;
-}
-html:not([data-sl-phone]) body.study-room-page .room-appearance-current {
-  padding: 0 !important;
-  background: transparent !important;
-  color: var(--sl-text) !important;
-  font-size: 10.5px !important;
-  font-weight: 600 !important;
-}
-html:not([data-sl-phone]) body.study-room-page .room-appearance-menu {
-  background: var(--sl-panel-strong) !important;
-  border: 1px solid var(--sl-border-strong) !important;
-  border-radius: 14px !important;
-  z-index: 1202 !important;
-}
+html[data-mode="dark"] #themeSelect option { background: #141a25; color: #f3f6fb; }
+html[data-mode="light"] #themeSelect option { background: #ffffff; color: #0f172a; }
 
-/* Doodles Toggle in Header */
-html:not([data-sl-phone]) body.study-room-page .room-doodles-toggle {
-  display: inline-flex !important;
-  align-items: center;
-  gap: 4px;
-  min-height: 29px !important;
-  padding: 4px 9px !important;
-  border-radius: 9px !important;
-  border: 1px solid var(--sl-border) !important;
-  background: var(--sl-card) !important;
-  color: var(--sl-text) !important;
-  font-size: 10.5px !important;
-  font-weight: 600 !important;
+/* EXACT Doodles Toggle Button from ecaef72b.html */
+#doodlesBtn {
+  padding: 5px 9px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  flex-shrink: 0;
 }
-html:not([data-sl-phone]) body.study-room-page .room-doodles-toggle .room-doodles-icon {
-  display: none !important;
-}
-html:not([data-sl-phone]) body.study-room-page .room-doodles-toggle .room-doodles-state {
-  color: var(--sl-accent) !important;
-  font-weight: 700 !important;
-}
+#doodlesLabel { color: var(--accent); font-weight: 700; }
 
-/* Music Trigger in Header */
+/* Music Trigger Button */
 html:not([data-sl-phone]) body.study-room-page #slRoomMusicTrigger.sl-room-music-trigger {
   display: inline-flex !important;
   align-items: center;
   gap: 5px;
   min-height: 29px !important;
-  padding: 4px 11px !important;
+  padding: 5px 11px !important;
   border-radius: 9px !important;
   border: 0 !important;
-  background: linear-gradient(135deg, var(--sl-accent), var(--sl-accent-2)) !important;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important;
   color: #ffffff !important;
   font-size: 11px !important;
   font-weight: 700 !important;
@@ -606,605 +473,217 @@ html:not([data-sl-phone]) body.study-room-page #slRoomMusicTrigger.sl-room-music
   white-space: nowrap;
   flex-shrink: 0;
 }
-html:not([data-sl-phone]) body.study-room-page #slRoomMusicTrigger:hover {
-  filter: brightness(1.08);
-}
-/* Prevent duplicate icon injected by music script if any */
-html:not([data-sl-phone]) body.study-room-page #slRoomMusicTrigger > svg ~ svg {
-  display: none !important;
-}
+html:not([data-sl-phone]) body.study-room-page #slRoomMusicTrigger:hover { filter: brightness(1.08); }
+html:not([data-sl-phone]) body.study-room-page #slRoomMusicTrigger > svg ~ svg { display: none !important; }
 
 /* ================= SLIM FIXED LEFT SIDEBAR RAIL (64px) ================= */
 html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav {
-  position: fixed !important;
-  left: 12px !important;
-  top: 50% !important;
-  transform: translateY(-50%) !important;
-  width: 64px !important;
-  z-index: 50 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 5px !important;
-  padding: 8px 6px !important;
-  background: var(--sl-panel) !important;
-  border: 1px solid var(--sl-border) !important;
-  border-radius: 16px !important;
-  box-shadow: var(--sl-shadow) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
+  position: fixed !important; left: 12px !important; top: 50% !important;
+  transform: translateY(-50%) !important; width: 64px !important; z-index: 50 !important;
+  display: flex !important; flex-direction: column !important; gap: 5px !important; padding: 8px 6px !important;
+  background: var(--panel) !important; border: 1px solid var(--border) !important;
+  border-radius: 16px !important; box-shadow: var(--shadow) !important;
+  backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important;
 }
 html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav .sl-nav-link {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 3px !important;
-  width: 100% !important;
-  min-height: 48px !important;
-  padding: 7px 4px !important;
-  border-radius: 12px !important;
-  border: 1px solid transparent !important;
-  background: transparent !important;
-  color: var(--sl-muted) !important;
-  text-decoration: none !important;
-  font-size: 10px !important;
-  font-weight: 600 !important;
-  transition: all 0.16s ease !important;
-  box-sizing: border-box;
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
+  gap: 3px !important; width: 100% !important; min-height: 48px !important; padding: 7px 4px !important;
+  border-radius: 12px !important; border: 1px solid transparent !important; background: transparent !important;
+  color: var(--muted) !important; text-decoration: none !important; font-size: 10px !important; font-weight: 600 !important;
+  transition: all 0.16s ease !important; box-sizing: border-box;
 }
-html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav .sl-nav-link[hidden] {
-  display: none !important;
-}
-html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav .sl-nav-link svg {
-  width: 17px;
-  height: 17px;
-  display: block;
-}
-html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav .sl-nav-link small {
-  font-size: 9.5px !important;
-  font-weight: 600 !important;
-  line-height: 1.1;
-}
-html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav .sl-nav-link:hover {
-  color: var(--sl-text) !important;
-  background: var(--sl-card-hover) !important;
-}
+html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav .sl-nav-link[hidden] { display: none !important; }
+html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav .sl-nav-link svg { width: 17px; height: 17px; display: block; }
+html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav .sl-nav-link small { font-size: 9.5px !important; font-weight: 600 !important; line-height: 1.1; }
+html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav .sl-nav-link:hover { color: var(--text) !important; background: var(--card-hover) !important; }
 html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav .sl-nav-link.active {
-  color: var(--sl-accent) !important;
-  background: var(--sl-accent-soft) !important;
-  border-color: var(--sl-accent) !important;
+  color: var(--accent) !important; background: var(--accent-soft) !important; border-color: var(--accent) !important;
 }
 
 @media (max-width: 900px) {
-  html:not([data-sl-phone]) body.study-room-page .room-page.sl-rd-shell {
-    padding: 10px 12px 96px !important;
-  }
+  html:not([data-sl-phone]) body.study-room-page .room-page.sl-rd-shell { padding: 10px 12px 96px !important; }
   html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav {
-    left: 50% !important;
-    top: auto !important;
-    bottom: 10px !important;
-    transform: translateX(-50%) !important;
-    width: calc(100% - 20px) !important;
-    max-width: 440px !important;
-    flex-direction: row !important;
-    justify-content: space-around !important;
-    padding: 6px !important;
-    border-radius: 18px !important;
+    left: 50% !important; top: auto !important; bottom: 10px !important; transform: translateX(-50%) !important;
+    width: calc(100% - 20px) !important; max-width: 440px !important; flex-direction: row !important;
+    justify-content: space-around !important; padding: 6px !important; border-radius: 18px !important;
   }
-  html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav .sl-nav-link {
-    min-height: 44px !important;
-    padding: 6px 4px !important;
-  }
+  html:not([data-sl-phone]) body.study-room-page aside.sl-room-nav .sl-nav-link { min-height: 44px !important; padding: 6px 4px !important; }
 }
 
 /* ================= VIEW SWITCHING (DESKTOP) ================= */
-html:not([data-sl-phone]) body.study-room-page .room-layout.sl-room-shell {
-  display: block !important;
-}
-html:not([data-sl-phone]) body.study-room-page .sl-room-content {
-  display: block !important;
-  min-width: 0;
-}
-
+html:not([data-sl-phone]) body.study-room-page .room-layout.sl-room-shell { display: block !important; }
+html:not([data-sl-phone]) body.study-room-page .sl-room-content { display: block !important; min-width: 0; }
 html:not([data-sl-phone]) body.study-room-page[data-sl-view] .sl-room-content > #timerSection,
 html:not([data-sl-phone]) body.study-room-page[data-sl-view] .sl-room-content > #slLocalStudyAnalytics,
 html:not([data-sl-phone]) body.study-room-page[data-sl-view] .sl-room-content > #leaderboardSection,
 html:not([data-sl-phone]) body.study-room-page[data-sl-view] .sl-room-content > #slPreparationPanel,
 html:not([data-sl-phone]) body.study-room-page[data-sl-view] .sl-room-content > #slStreakPanel {
-  display: none !important;
-  animation: slRdViewFade 0.2s ease;
+  display: none !important; animation: slRdViewFade 0.2s ease;
 }
-
-html:not([data-sl-phone]) body.study-room-page[data-sl-view="timer"] .sl-room-content > #timerSection {
-  display: grid !important;
-}
-html:not([data-sl-phone]) body.study-room-page[data-sl-view="tracker"] .sl-room-content > #slLocalStudyAnalytics {
-  display: block !important;
-}
-html:not([data-sl-phone]) body.study-room-page[data-sl-view="ranks"] .sl-room-content > #leaderboardSection {
-  display: block !important;
-}
-html:not([data-sl-phone]) body.study-room-page[data-sl-view="preparation"] .sl-room-content > #slPreparationPanel {
-  display: block !important;
-}
-html:not([data-sl-phone]) body.study-room-page[data-sl-view="streaks"] .sl-room-content > #slStreakPanel {
-  display: block !important;
-}
-
-@keyframes slRdViewFade {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+html:not([data-sl-phone]) body.study-room-page[data-sl-view="timer"] .sl-room-content > #timerSection { display: grid !important; }
+html:not([data-sl-phone]) body.study-room-page[data-sl-view="tracker"] .sl-room-content > #slLocalStudyAnalytics { display: block !important; }
+html:not([data-sl-phone]) body.study-room-page[data-sl-view="ranks"] .sl-room-content > #leaderboardSection { display: block !important; }
+html:not([data-sl-phone]) body.study-room-page[data-sl-view="preparation"] .sl-room-content > #slPreparationPanel { display: block !important; }
+html:not([data-sl-phone]) body.study-room-page[data-sl-view="streaks"] .sl-room-content > #slStreakPanel { display: block !important; }
+@keyframes slRdViewFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
 /* ================= VIEW 1: TIMER BENTO LAYOUT (MATCHED HEIGHT!) ================= */
 html:not([data-sl-phone]) body.study-room-page #timerSection {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  padding: 0 !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
   grid-template-columns: minmax(340px, 5fr) minmax(0, 7fr) !important;
-  gap: 16px !important;
-  align-items: stretch !important;
+  gap: 16px !important; align-items: stretch !important;
 }
 @media (max-width: 960px) {
-  html:not([data-sl-phone]) body.study-room-page #timerSection {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
+  html:not([data-sl-phone]) body.study-room-page #timerSection { grid-template-columns: minmax(0, 1fr) !important; }
 }
 
-/* Left Column: Compact Session Control Bento */
 html:not([data-sl-phone]) body.study-room-page #timerSection > .sl-session-column {
-  grid-column: 1 !important;
-  grid-row: 1 !important;
-  background: var(--sl-panel) !important;
-  border: 1px solid var(--sl-border) !important;
-  border-radius: 16px !important;
-  box-shadow: var(--sl-shadow) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  padding: 16px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 10px !important;
+  grid-column: 1 !important; grid-row: 1 !important;
+  background: var(--panel) !important; border: 1px solid var(--border) !important;
+  border-radius: 16px !important; box-shadow: var(--shadow) !important;
+  backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important;
+  padding: 16px !important; display: flex !important; flex-direction: column !important; gap: 10px !important;
 }
 
-.sl-rd-session-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.sl-rd-session-head h2 {
-  margin: 0 !important;
-  font-size: 15px !important;
-  font-weight: 700 !important;
-  color: var(--sl-text) !important;
-  line-height: 1.2 !important;
-}
-.sl-rd-session-head p {
-  margin: 2px 0 0 !important;
-  font-size: 11px !important;
-  color: var(--sl-muted) !important;
-  line-height: 1.3 !important;
-}
+.sl-rd-session-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sl-rd-session-head h2 { margin: 0 !important; font-size: 15px !important; font-weight: 700 !important; color: var(--text) !important; line-height: 1.2 !important; }
+.sl-rd-session-head p { margin: 2px 0 0 !important; font-size: 11px !important; color: var(--muted) !important; line-height: 1.3 !important; }
 .sl-rd-shared-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--sl-accent);
-  background: var(--sl-accent-soft);
-  border: 1px solid var(--sl-border);
-  white-space: nowrap;
-  flex-shrink: 0;
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 600; color: var(--accent); background: var(--accent-soft);
+  border: 1px solid var(--border); white-space: nowrap; flex-shrink: 0;
 }
-.sl-rd-shared-pill::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--sl-accent);
-}
+.sl-rd-shared-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
 html:not([data-sl-phone]) body.study-room-page #timerSection .room-notice {
-  margin: 0 !important;
-  padding: 7px 10px !important;
-  border-radius: 10px !important;
-  font-size: 11px !important;
-  background: var(--sl-card) !important;
-  border: 1px solid var(--sl-border) !important;
-  color: var(--sl-muted) !important;
+  margin: 0 !important; padding: 7px 10px !important; border-radius: 10px !important; font-size: 11px !important;
+  background: var(--card) !important; border: 1px solid var(--border) !important; color: var(--muted) !important;
 }
-
-/* Subject selector styling */
 html:not([data-sl-phone]) body.study-room-page #timerSection .room-field-label {
-  font-size: 10px !important;
-  font-weight: 700 !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.06em !important;
-  color: var(--sl-muted) !important;
-  margin-bottom: 5px !important;
+  font-size: 10px !important; font-weight: 700 !important; text-transform: uppercase !important;
+  letter-spacing: 0.06em !important; color: var(--muted) !important; margin-bottom: 5px !important;
 }
-html:not([data-sl-phone]) body.study-room-page #timerSection .room-subject-pills {
-  gap: 6px !important;
-  margin-bottom: 0 !important;
-}
+html:not([data-sl-phone]) body.study-room-page #timerSection .room-subject-pills { gap: 6px !important; margin-bottom: 0 !important; }
 html:not([data-sl-phone]) body.study-room-page #timerSection .room-subject-pills button {
-  padding: 6px 11px !important;
-  font-size: 11.5px !important;
-  border-radius: 9px !important;
-  min-height: 0 !important;
+  padding: 6px 11px !important; font-size: 11.5px !important; border-radius: 9px !important; min-height: 0 !important;
 }
 html:not([data-sl-phone]) body.study-room-page #timerSection .room-field {
-  min-height: 34px !important;
-  padding: 5px 9px !important;
-  margin-bottom: 0 !important;
-  border-radius: 10px !important;
-  background: var(--sl-card) !important;
-  border: 1px solid var(--sl-border) !important;
-  color: var(--sl-text) !important;
-  font-size: 11.5px !important;
+  min-height: 34px !important; padding: 5px 9px !important; margin-bottom: 0 !important;
+  border-radius: 10px !important; background: var(--card) !important; border: 1px solid var(--border) !important;
+  color: var(--text) !important; font-size: 11.5px !important;
 }
-
-/* Goal & Mode Card (tightened so left panel matches reference height!) */
 html:not([data-sl-phone]) body.study-room-page #timerSection .room-goal {
-  margin: 0 !important;
-  padding: 10px 12px !important;
-  border-radius: 12px !important;
-  background: var(--sl-card) !important;
-  border: 1px solid var(--sl-border) !important;
+  margin: 0 !important; padding: 10px 12px !important; border-radius: 12px !important;
+  background: var(--card) !important; border: 1px solid var(--border) !important;
 }
-html:not([data-sl-phone]) body.study-room-page #timerSection .sl-study-mode {
-  margin-bottom: 6px !important;
-}
-html:not([data-sl-phone]) body.study-room-page #timerSection .sl-study-mode-top {
-  margin-bottom: 6px !important;
-}
-/* Compact device alerts row */
-html:not([data-sl-phone]) body.study-room-page #timerSection .sl-room-notify-bar,
-html:not([data-sl-phone]) body.study-room-page #timerSection [class*="notify"] {
-  margin: 4px 0 6px !important;
-  padding: 6px 8px !important;
-  gap: 6px !important;
-}
-html:not([data-sl-phone]) body.study-room-page #timerSection .sl-room-notify-bar p,
-html:not([data-sl-phone]) body.study-room-page #timerSection [class*="notify"] p {
-  font-size: 10px !important;
-  margin: 2px 0 0 !important;
-}
+html:not([data-sl-phone]) body.study-room-page #timerSection .sl-study-mode { margin-bottom: 6px !important; }
+html:not([data-sl-phone]) body.study-room-page #timerSection .sl-study-mode-top { margin-bottom: 6px !important; }
 html:not([data-sl-phone]) body.study-room-page #timerSection .sl-study-mode-pills {
-  display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  gap: 4px !important;
-  padding: 3px !important;
-  border-radius: 9px !important;
-  background: var(--sl-card) !important;
-  border: 1px solid var(--sl-border) !important;
+  display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 4px !important;
+  padding: 3px !important; border-radius: 9px !important; background: var(--card) !important; border: 1px solid var(--border) !important;
 }
 html:not([data-sl-phone]) body.study-room-page #timerSection .sl-study-mode-pills button {
-  padding: 5px 8px !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  border-radius: 7px !important;
-  border: 0 !important;
-  background: transparent !important;
-  color: var(--sl-muted) !important;
-  cursor: pointer;
+  padding: 5px 8px !important; font-size: 11px !important; font-weight: 600 !important;
+  border-radius: 7px !important; border: 0 !important; background: transparent !important; color: var(--muted) !important; cursor: pointer;
 }
 html:not([data-sl-phone]) body.study-room-page #timerSection .sl-study-mode-pills button.active {
-  background: linear-gradient(135deg, var(--sl-accent), var(--sl-accent-2)) !important;
-  color: #ffffff !important;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important; color: #ffffff !important;
 }
-html:not([data-sl-phone]) body.study-room-page #timerSection .sl-study-mode-note {
-  display: none !important;
-}
-html:not([data-sl-phone]) body.study-room-page #timerSection .room-target-hint {
-  font-size: 10px !important;
-  margin: 4px 0 6px !important;
-}
-html:not([data-sl-phone]) body.study-room-page #timerSection .room-goal-track {
-  height: 4px !important;
-  margin-top: 4px !important;
-  background: rgba(148, 163, 184, 0.2) !important;
-}
-html:not([data-sl-phone]) body.study-room-page #timerSection .room-goal-track span {
-  background: linear-gradient(90deg, var(--sl-accent), var(--sl-accent-2)) !important;
-}
-html:not([data-sl-phone]) body.study-room-page #timerSection .room-goal-meta {
-  margin-top: 6px !important;
-  font-size: 10.5px !important;
-}
+html:not([data-sl-phone]) body.study-room-page #timerSection .sl-study-mode-note { display: none !important; }
+html:not([data-sl-phone]) body.study-room-page #timerSection .room-target-hint { font-size: 10px !important; margin: 4px 0 6px !important; }
+html:not([data-sl-phone]) body.study-room-page #timerSection .room-goal-track { height: 4px !important; margin-top: 4px !important; background: rgba(148, 163, 184, 0.2) !important; }
+html:not([data-sl-phone]) body.study-room-page #timerSection .room-goal-track span { background: linear-gradient(90deg, var(--accent), var(--accent-2)) !important; }
+html:not([data-sl-phone]) body.study-room-page #timerSection .room-goal-meta { margin-top: 6px !important; font-size: 10.5px !important; }
 
-/* ================= CIRCULAR ARC SESSION TIMER ================= */
+/* Circular Arc Session Timer */
 html:not([data-sl-phone]) body.study-room-page #sessionPanel.room-session {
-  margin: 0 !important;
-  padding: 12px !important;
-  border-radius: 13px !important;
-  background: var(--sl-card) !important;
-  border: 1px solid var(--sl-border) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  position: relative !important;
+  margin: 0 !important; padding: 12px !important; border-radius: 13px !important;
+  background: var(--card) !important; border: 1px solid var(--border) !important;
+  display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important;
 }
-.sl-rd-arc-wrap {
-  position: relative;
-  width: 158px;
-  height: 158px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.sl-rd-arc-svg {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-.sl-rd-arc-track {
-  fill: none;
-  stroke: rgba(148, 163, 184, 0.18);
-  stroke-width: 7;
-}
-.sl-rd-arc-progress {
-  fill: none;
-  stroke: var(--sl-accent);
-  stroke-width: 7;
-  stroke-linecap: round;
-  stroke-dasharray: 326.7256;
-  stroke-dashoffset: 326.7256;
-  transition: stroke-dashoffset 0.35s linear;
-}
-.sl-rd-arc-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 16px;
-}
-html:not([data-sl-phone]) body.study-room-page #sessionPanel .room-session-kicker {
-  font-size: 9px !important;
-  letter-spacing: 0.12em !important;
-  color: var(--sl-muted) !important;
-  margin-bottom: 3px !important;
-}
-html:not([data-sl-phone]) body.study-room-page #sessionPanel #sessionTimer {
-  font-size: 24px !important;
-  font-weight: 800 !important;
-  font-variant-numeric: tabular-nums !important;
-  letter-spacing: -0.02em !important;
-  line-height: 1.05 !important;
-  margin: 0 !important;
-  color: var(--sl-text) !important;
-}
-html:not([data-sl-phone]) body.study-room-page #sessionPanel #sessionLabel {
-  font-size: 9.5px !important;
-  line-height: 1.25 !important;
-  margin-top: 4px !important;
-  color: var(--sl-accent) !important;
-  max-width: 112px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.sl-rd-arc-wrap { position: relative; width: 158px; height: 158px; display: flex; align-items: center; justify-content: center; }
+.sl-rd-arc-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.sl-rd-arc-track { fill: none; stroke: rgba(148, 163, 184, 0.18); stroke-width: 7; }
+.sl-rd-arc-progress { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 326.7256; stroke-dashoffset: 326.7256; transition: stroke-dashoffset 0.35s linear; }
+.sl-rd-arc-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px; }
+html:not([data-sl-phone]) body.study-room-page #sessionPanel .room-session-kicker { font-size: 9px !important; letter-spacing: 0.12em !important; color: var(--muted) !important; margin-bottom: 3px !important; }
+html:not([data-sl-phone]) body.study-room-page #sessionPanel #sessionTimer { font-size: 24px !important; font-weight: 800 !important; font-variant-numeric: tabular-nums !important; line-height: 1.05 !important; margin: 0 !important; color: var(--text) !important; }
+html:not([data-sl-phone]) body.study-room-page #sessionPanel #sessionLabel { font-size: 9.5px !important; line-height: 1.25 !important; margin-top: 4px !important; color: var(--accent) !important; max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Session Action Buttons: 3-column grid (Start / Pause / End) */
-html:not([data-sl-phone]) body.study-room-page #timerSection .room-session-actions {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 8px !important;
-  width: 100%;
-}
-html:not([data-sl-phone]) body.study-room-page #timerSection .room-session-actions .room-action {
-  padding: 8px 10px !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
-}
-html:not([data-sl-phone]) body.study-room-page #timerSection #joinStudy {
-  background: linear-gradient(135deg, var(--sl-accent), var(--sl-accent-2)) !important;
-  color: #ffffff !important;
-  border: 0 !important;
-}
+html:not([data-sl-phone]) body.study-room-page #timerSection .room-session-actions { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; width: 100%; }
+html:not([data-sl-phone]) body.study-room-page #timerSection .room-session-actions .room-action { padding: 8px 10px !important; font-size: 12px !important; font-weight: 700 !important; border-radius: 10px !important; box-shadow: none !important; }
+html:not([data-sl-phone]) body.study-room-page #timerSection #joinStudy { background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important; color: #ffffff !important; border: 0 !important; }
 html:not([data-sl-phone]) body.study-room-page #timerSection #pauseStudy,
-html:not([data-sl-phone]) body.study-room-page #timerSection #leaveStudy {
-  background: var(--sl-card) !important;
-  border: 1px solid var(--sl-border) !important;
-  color: var(--sl-text) !important;
-}
-html:not([data-sl-phone]) body.study-room-page #timerSection #leaveStudy:not(:disabled):hover {
-  border-color: rgba(239, 68, 68, 0.45) !important;
-  color: #fca5a5 !important;
-}
-html:not([data-sl-phone]) body.study-room-page .room-timer-install-note {
-  font-size: 10px !important;
-  color: var(--sl-muted) !important;
-  margin: 0 !important;
-  line-height: 1.4 !important;
-}
+html:not([data-sl-phone]) body.study-room-page #timerSection #leaveStudy { background: var(--card) !important; border: 1px solid var(--border) !important; color: var(--text) !important; }
+html:not([data-sl-phone]) body.study-room-page .room-timer-install-note { font-size: 10px !important; color: var(--muted) !important; margin: 0 !important; line-height: 1.4 !important; }
 
-/* Right Column: Studying Now + Workspace matched to Timer panel height! */
+/* Right Column: Studying Now + Workspace matched to Timer panel height */
 html:not([data-sl-phone]) body.study-room-page #timerSection > .sl-attendance-column {
-  grid-column: 2 !important;
-  grid-row: 1 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 14px !important;
-  min-width: 0 !important;
-  height: 100% !important;
+  grid-column: 2 !important; grid-row: 1 !important; display: flex !important; flex-direction: column !important;
+  gap: 14px !important; min-width: 0 !important; height: 100% !important;
 }
 @media (max-width: 960px) {
-  html:not([data-sl-phone]) body.study-room-page #timerSection > .sl-attendance-column {
-    grid-column: 1 !important;
-    grid-row: 2 !important;
-    height: auto !important;
-  }
+  html:not([data-sl-phone]) body.study-room-page #timerSection > .sl-attendance-column { grid-column: 1 !important; grid-row: 2 !important; height: auto !important; }
 }
-
 .sl-rd-attendance-card {
-  background: var(--sl-panel) !important;
-  border: 1px solid var(--sl-border) !important;
-  border-radius: 16px !important;
-  box-shadow: var(--sl-shadow) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  padding: 16px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
+  background: var(--panel) !important; border: 1px solid var(--border) !important; border-radius: 16px !important;
+  box-shadow: var(--shadow) !important; backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important;
+  padding: 16px !important; display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; min-height: 0 !important;
 }
-.sl-rd-attendance-card .room-panel-head {
-  padding-bottom: 10px;
-  margin-bottom: 10px !important;
-  border-bottom: 1px solid var(--sl-border);
-  flex-shrink: 0;
-}
-.sl-rd-attendance-card .room-panel-head h2 {
-  font-size: 14px !important;
-  font-weight: 700 !important;
-  margin: 0 !important;
-  color: var(--sl-text) !important;
-}
+.sl-rd-attendance-card .room-panel-head { padding-bottom: 10px; margin-bottom: 10px !important; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.sl-rd-attendance-card .room-panel-head h2 { font-size: 14px !important; font-weight: 700 !important; margin: 0 !important; color: var(--text) !important; }
 
-/* Preserve LIVE STUDY CARD VISUALS, ONLY fix stretched height to match Screenshot 3! */
+/* Preserve LIVE STUDY CARD VISUALS, ONLY fix stretched height to match compact real size */
 html:not([data-sl-phone]) body.study-room-page #peopleGrid.room-people-grid {
-  flex: 1 1 auto !important;
-  min-height: 0 !important;
-  height: auto !important;
-  max-height: 360px !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  padding-right: 4px !important;
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  grid-auto-rows: max-content !important;
-  align-content: start !important;
-  gap: 12px !important;
-  scrollbar-width: thin !important;
+  flex: 1 1 auto !important; min-height: 0 !important; height: auto !important; max-height: 360px !important;
+  overflow-y: auto !important; overflow-x: hidden !important; padding-right: 4px !important;
+  display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  grid-auto-rows: max-content !important; align-content: start !important; gap: 12px !important; scrollbar-width: thin !important;
 }
 @media (max-width: 1120px) {
-  html:not([data-sl-phone]) body.study-room-page #peopleGrid.room-people-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
+  html:not([data-sl-phone]) body.study-room-page #peopleGrid.room-people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
-/* Geometry-only reset on cards so they stay compact like Screenshot 3 (zero visual overrides!) */
 html:not([data-sl-phone]) body.study-room-page #peopleGrid.room-people-grid > .room-person-card {
-  aspect-ratio: auto !important;
-  height: auto !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  padding: 13px 14px !important;
-  align-self: start !important;
+  aspect-ratio: auto !important; height: auto !important; min-height: 0 !important; max-height: none !important;
+  padding: 13px 14px !important; align-self: start !important;
 }
-html:not([data-sl-phone]) body.study-room-page #peopleGrid.room-people-grid > .room-person-card .room-person-card-name {
-  margin-top: 10px !important;
-}
-html:not([data-sl-phone]) body.study-room-page #peopleGrid.room-people-grid > .room-person-card .room-person-card-subject {
-  min-height: 1.5em !important;
-}
-html:not([data-sl-phone]) body.study-room-page #peopleGrid.room-people-grid > .room-person-card .room-person-card-divider {
-  margin: 10px 0 8px !important;
-}
+html:not([data-sl-phone]) body.study-room-page #peopleGrid.room-people-grid > .room-person-card .room-person-card-name { margin-top: 10px !important; }
+html:not([data-sl-phone]) body.study-room-page #peopleGrid.room-people-grid > .room-person-card .room-person-card-subject { min-height: 1.5em !important; }
+html:not([data-sl-phone]) body.study-room-page #peopleGrid.room-people-grid > .room-person-card .room-person-card-divider { margin: 10px 0 8px !important; }
 
-/* Workspace Slot right below Studying now */
-#slWorkspaceSlot {
-  min-width: 0;
-  flex-shrink: 0;
-}
+#slWorkspaceSlot { min-width: 0; flex-shrink: 0; }
 #slWorkspaceSlot #slStudyWorkspace {
-  margin: 0 !important;
-  background: var(--sl-panel) !important;
-  border: 1px solid var(--sl-border) !important;
-  border-radius: 16px !important;
-  box-shadow: var(--sl-shadow) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  padding: 16px !important;
+  margin: 0 !important; background: var(--panel) !important; border: 1px solid var(--border) !important;
+  border-radius: 16px !important; box-shadow: var(--shadow) !important;
+  backdrop-filter: blur(10px) !important; -webkit-backdrop-filter: blur(10px) !important; padding: 16px !important;
 }
-#slWorkspaceSlot:empty {
-  display: none;
-}
+#slWorkspaceSlot:empty { display: none; }
 
-/* ================= VIEW 2: TRACKER (ANALYTICS) ================= */
-html:not([data-sl-phone]) body.study-room-page #slLocalStudyAnalytics {
-  padding: 18px !important;
-  margin: 0 !important;
-}
+/* ================= TRACKER / RANKS / 3A PREP / PROGRESS ================= */
+html:not([data-sl-phone]) body.study-room-page #slLocalStudyAnalytics,
+html:not([data-sl-phone]) body.study-room-page #leaderboardSection,
+html:not([data-sl-phone]) body.study-room-page #slPreparationPanel,
+html:not([data-sl-phone]) body.study-room-page #slStreakPanel { padding: 18px !important; margin: 0 !important; }
 html:not([data-sl-phone]) body.study-room-page #slLocalStudyAnalytics .sl-summary article,
-html:not([data-sl-phone]) body.study-room-page #slLocalStudyAnalytics .sl-card {
-  background: var(--sl-card) !important;
-  border: 1px solid var(--sl-border) !important;
-  border-radius: 13px !important;
+html:not([data-sl-phone]) body.study-room-page #slLocalStudyAnalytics .sl-card,
+html:not([data-sl-phone]) body.study-room-page #slStreakPanel .sl-streak-grid article {
+  background: var(--card) !important; border: 1px solid var(--border) !important; border-radius: 13px !important;
 }
-html:not([data-sl-phone]) body.study-room-page #slLocalStudyAnalytics .sl-tabs button.active {
-  background: linear-gradient(135deg, var(--sl-accent), var(--sl-accent-2)) !important;
-  color: #fff !important;
-}
-
-/* ================= VIEW 3: RANKS (LEADERBOARD) ================= */
-/* Preserve #leaderboardList .room-rank, .slr-podium-*, and .sl-xp-rank* EXACT appearances! */
-html:not([data-sl-phone]) body.study-room-page #leaderboardSection {
-  padding: 18px !important;
-  margin: 0 !important;
+html:not([data-sl-phone]) body.study-room-page #slLocalStudyAnalytics .sl-tabs button.active,
+html:not([data-sl-phone]) body.study-room-page #leaderboardSection .room-tab.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)) !important; color: #fff !important;
 }
 html:not([data-sl-phone]) body.study-room-page #leaderboardSection .room-panel-head {
-  padding-bottom: 12px;
-  margin-bottom: 12px !important;
-  border-bottom: 1px solid var(--sl-border);
+  padding-bottom: 12px; margin-bottom: 12px !important; border-bottom: 1px solid var(--border);
 }
-html:not([data-sl-phone]) body.study-room-page #leaderboardSection .room-tab.active {
-  background: linear-gradient(135deg, var(--sl-accent), var(--sl-accent-2)) !important;
-  color: #fff !important;
-}
-
-/* ================= VIEW 4: 3A PREP ================= */
-html:not([data-sl-phone]) body.study-room-page #slPreparationPanel {
-  padding: 18px !important;
-  margin: 0 !important;
-}
-
-/* ================= VIEW 5: PROGRESS (STREAKS + EMBLEMS + ACHIEVEMENTS) ================= */
-/* Preserve .sl-room-level-emblem, .sl-room-level-art, .sl-room-collection*, .sl-room-achievement-*! */
-html:not([data-sl-phone]) body.study-room-page #slStreakPanel {
-  padding: 18px !important;
-  margin: 0 !important;
-}
-html:not([data-sl-phone]) body.study-room-page #slStreakPanel .sl-streak-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-}
+html:not([data-sl-phone]) body.study-room-page #slStreakPanel .sl-streak-grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 @media (max-width: 720px) {
-  html:not([data-sl-phone]) body.study-room-page #slStreakPanel .sl-streak-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
+  html:not([data-sl-phone]) body.study-room-page #slStreakPanel .sl-streak-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
-html:not([data-sl-phone]) body.study-room-page #slStreakPanel .sl-streak-grid article {
-  background: var(--sl-card) !important;
-  border: 1px solid var(--sl-border) !important;
-  border-radius: 12px !important;
-}
-
-html:not([data-sl-phone]) body.study-room-page .room-footer-note {
-  margin-top: 16px !important;
-  font-size: 11px !important;
-  color: var(--sl-muted) !important;
-  opacity: 0.78;
-}
+html:not([data-sl-phone]) body.study-room-page .room-footer-note { margin-top: 16px !important; font-size: 11px !important; color: var(--muted) !important; opacity: 0.78; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sl-rd-pulse-dot,
-  .sl-rd-arc-progress,
-  html:not([data-sl-phone]) body.study-room-page[data-sl-view] .sl-room-content > * {
-    animation: none !important;
-    transition: none !important;
-  }
+  .sl-rd-pulse-dot, .sl-rd-arc-progress,
+  html:not([data-sl-phone]) body.study-room-page[data-sl-view] .sl-room-content > * { animation: none !important; transition: none !important; }
 }
