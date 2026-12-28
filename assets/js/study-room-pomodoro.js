@@ -19,8 +19,8 @@
   const join = $("joinStudy");
   const pause = $("pauseStudy");
   const end = $("leaveStudy");
-  const targetHours = $("targetHours");
-  const targetMinutes = $("targetMinutes");
+  const targetHours = $("legacyTargetHours");
+  const targetMinutes = $("legacyTargetMinutes");
   const targetHint = $("targetTimeHint");
   const targetControls = root.querySelector(".room-target-controls");
   const targetHeading = root.querySelector(".room-goal-head .room-field-label");
