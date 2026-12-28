@@ -275,7 +275,7 @@ async function changeAccountTasks(name, args, afterSave) {
     if (sameOwner()) renderTasks();
   }
 }
-function resetTaskDraft(){taskSubject.querySelector('option[data-legacy-subject="true"]')?.remove();editTaskId=null;newTaskId=null;$("taskTitle").value="";taskSubject.value="";taskDue.value="";taskPriority.value="Normal";taskSubmit.textContent="Add task";cancelEdit.hidden=true;}
+function resetTaskDraft(){taskSubject.querySelector('option[data-legacy-subject="true"]')?.remove();editTaskId=null;newTaskId=null;$("taskTitle").value="";taskSubject.value="Combined Maths";taskDue.value="";taskPriority.value="Normal";taskSubmit.textContent="Add task";cancelEdit.hidden=true;}
 cancelEdit.addEventListener("click",resetTaskDraft);
 function editTask(t){taskSubject.querySelector('option[data-legacy-subject="true"]')?.remove();editTaskId=t.id;$("taskTitle").value=t.title;if(t.subject&&![...taskSubject.options].some(o=>o.value===t.subject)){const o=new Option(t.subject,t.subject);o.hidden=true;o.dataset.legacySubject="true";taskSubject.append(o);}taskSubject.value=t.subject||"";taskDue.value=t.due||"";taskPriority.value=(t.priority||"normal").charAt(0).toUpperCase()+(t.priority||"normal").slice(1);taskSubmit.textContent="Save task";cancelEdit.hidden=false;$("taskTitle").focus();}
 taskForm.addEventListener("submit",e=>{
