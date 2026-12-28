@@ -58,7 +58,7 @@
 
   function applyTheme(mode, persist) {
     themeMode = validModes.includes(mode) ? mode : "dark";
-    if (!roomOwnsTheme) root.setAttribute("data-theme", resolveTheme(themeMode));
+    if (!roomOwnsTheme || !root.dataset.theme) root.setAttribute("data-theme", resolveTheme(themeMode));
     root.setAttribute("data-theme-mode", themeMode);
 
     if (persist) {
