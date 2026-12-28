@@ -3,7 +3,7 @@
   "use strict";
 
   const trigger = document.getElementById("slRoomMusicTrigger");
-  if (!trigger || document.getElementById("musicModal")) return;
+  if (!trigger) return;
 
   const LIBRARY_TABLE = "studylab_spotify_playlists";
   const GUEST_LIBRARY_KEY = "studylab-music-guest-playlists-v1";
@@ -53,6 +53,7 @@
   const panel = make("aside", "sl-room-music-panel");
   panel.id = "musicModal";
   panel.hidden = true;
+  panel.classList.add("hidden");
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "false");
   panel.setAttribute("aria-label", "Study Room music player");
@@ -759,7 +760,7 @@
   audio.tabIndex = -1;
 
   const progressWrap = make("div", "sl-room-music-progress-wrap");
-  const progress = make("input", "sl-room-music-progress");
+  const progress = make("input", "sl-room-music-progress sl-range");
   progress.type = "range";
   progress.min = "0";
   progress.max = "1000";
@@ -816,7 +817,7 @@
   leftControl.append(shuffleButton, repeatButton);
   centerControl.append(previousButton, playButton, nextButton);
   const volumeButton = iconButton("volume", "Mute", "sl-room-music-icon-button sl-room-music-volume-button");
-  const volume = make("input", "sl-room-music-volume-range");
+  const volume = make("input", "sl-room-music-volume-range sl-range");
   volume.type = "range";
   volume.min = "0";
   volume.max = "1";
@@ -1236,6 +1237,7 @@
     clearTimeout(musicPanelMotionTimer);
     musicPanelOpen = true;
     panel.hidden = false;
+    panel.classList.remove("hidden");
     requestAnimationFrame(() => {
       if (musicPanelOpen) panel.classList.add("is-visible");
     });
@@ -1249,6 +1251,7 @@
     clearTimeout(musicPanelMotionTimer);
     musicPanelOpen = false;
     panel.classList.remove("is-visible");
+    panel.classList.add("hidden");
     trigger.setAttribute("aria-expanded", "false");
     trigger.classList.remove("active");
     if (reducedMusicMotion()) {
@@ -1260,6 +1263,9 @@
     }
     trigger.focus({ preventScroll: true });
   }
+
+  window.openMusicModal = () => musicPanelOpen ? closePanel() : openPanel();
+  window.closeMusicModal = closePanel;
 
   for (const key of Object.keys(sections)) tabButtons[key].addEventListener("click", () => selectTab(key));
   close.addEventListener("click", closePanel);
