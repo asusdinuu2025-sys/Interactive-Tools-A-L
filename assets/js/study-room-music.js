@@ -185,6 +185,15 @@
   libraryStatus.setAttribute("aria-live", "polite");
   const libraryList = make("div", "sl-room-music-library-list");
   library.append(libraryHead, libraryStatus, libraryList);
+  const libraryToggle = button("Playlists · 0", "sl-room-music-playlists-toggle");
+  libraryToggle.setAttribute("aria-expanded", "false");
+  libraryToggle.setAttribute("aria-controls", "slRoomSpotifyPlaylistLibrary");
+  library.id = "slRoomSpotifyPlaylistLibrary";
+  library.hidden = true;
+  libraryToggle.addEventListener("click", () => {
+    library.hidden = !library.hidden;
+    libraryToggle.setAttribute("aria-expanded", String(!library.hidden));
+  });
 
   const form = make("form", "sl-room-music-browser");
   form.dataset.musicForm = "spotify";
@@ -270,6 +279,7 @@
   function renderLibrary() {
     libraryList.replaceChildren();
     libraryCount.textContent = savedPlaylists.length + " / " + MAX_PLAYLISTS;
+    libraryToggle.textContent = "Playlists · " + savedPlaylists.length;
     if (!savedPlaylists.length) {
       libraryList.append(make("p", "sl-room-music-empty", "Your saved playlists will appear here."));
       return;
@@ -299,6 +309,8 @@
           return;
         }
         writeJson(LAST_PLAYED_KEY, { id: item.spotify_playlist_id, url: item.spotify_url, title: item.playlist_name });
+        library.hidden = true;
+        libraryToggle.setAttribute("aria-expanded", "false");
         createPlayer("spotify", parsed, item.playlist_name, item.spotify_url);
         setStatus(spotifyStatus, "Playlist loaded. Press Play inside Spotify's player.", "success");
         renderLibrary();
@@ -404,7 +416,9 @@
     } finally { addButton.disabled = false; }
   });
 
-  spotifySection.append(library, form, spotifyStatus, spotifyPlayer,
+  spotifySection.append(make("p", "sl-room-music-description",
+    "Your selected playlist opens here. Use Playlists to switch between saved playlists."),
+    spotifyPlayer, libraryToggle, library, form, spotifyStatus,
     make("p", "sl-room-music-provider-note",
       "Playlist names and artwork come from Spotify's public embed metadata. StudyLab stores only playlist links and display metadata, never audio."));
 
@@ -423,6 +437,15 @@
   youtubeLibraryStatus.setAttribute("aria-live", "polite");
   const youtubeLibraryList = make("div", "sl-room-music-library-list");
   youtubeLibrary.append(youtubeLibraryHead, youtubeLibraryStatus, youtubeLibraryList);
+  const youtubeLibraryToggle = button("Playlists · 0", "sl-room-music-playlists-toggle");
+  youtubeLibraryToggle.setAttribute("aria-expanded", "false");
+  youtubeLibraryToggle.setAttribute("aria-controls", "slRoomYouTubePlaylistLibrary");
+  youtubeLibrary.id = "slRoomYouTubePlaylistLibrary";
+  youtubeLibrary.hidden = true;
+  youtubeLibraryToggle.addEventListener("click", () => {
+    youtubeLibrary.hidden = !youtubeLibrary.hidden;
+    youtubeLibraryToggle.setAttribute("aria-expanded", String(!youtubeLibrary.hidden));
+  });
 
   const youtubeForm = make("form", "sl-room-music-browser");
   youtubeForm.dataset.musicForm = "youtube";
@@ -451,6 +474,7 @@
   function renderYouTubeLibrary() {
     youtubeLibraryList.replaceChildren();
     youtubeLibraryCount.textContent = savedYouTubePlaylists.length + " / " + MAX_YOUTUBE_PLAYLISTS;
+    youtubeLibraryToggle.textContent = "Playlists · " + savedYouTubePlaylists.length;
     if (!savedYouTubePlaylists.length) {
       youtubeLibraryList.append(make("p", "sl-room-music-empty", "Your saved YouTube playlists will appear here."));
       return;
@@ -470,6 +494,8 @@
           setStatus(youtubeLibraryStatus, "This saved YouTube playlist link is no longer valid.", "error");
           return;
         }
+        youtubeLibrary.hidden = true;
+        youtubeLibraryToggle.setAttribute("aria-expanded", "false");
         createPlayer("youtube", parsed, item.playlist_name, item.youtube_url);
         setStatus(youtubeStatus, "Playlist loaded from its first item. YouTube controls the playback order.", "success");
       });
@@ -592,7 +618,9 @@
     catch (error) { setStatus(youtubeStatus, error.message || "Could not save this YouTube playlist.", "error"); }
     finally { refreshYouTubeSaveButton(); }
   });
-  youtubeSection.append(youtubeLibrary, youtubeForm, youtubeStatus, youtubePlayer,
+  youtubeSection.append(make("p", "sl-room-music-description",
+    "Your selected playlist opens here. Use Playlists to switch between saved playlists."),
+    youtubePlayer, youtubeLibraryToggle, youtubeLibrary, youtubeForm, youtubeStatus,
     make("p", "sl-room-music-provider-note", "Individual video links are temporary and are never saved. Playlist links can be saved separately. Some private, age-restricted or unavailable content may not play."));
 
   const localSection = addTab("local", "Local Audio");
