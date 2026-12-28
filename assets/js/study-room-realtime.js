@@ -22,6 +22,11 @@
   const goalBar = $('goalProgressBar');
   const goalText = $('goalProgressText');
   const people = $('peopleGrid');
+  const peerXpStats = new Map();
+  window.addEventListener('studylab:xp-changed', event => {
+    const changedId = String(event.detail?.id || '');
+    if (changedId) peerXpStats.delete(changedId);
+  });
   const board = $('leaderboardList');
   const dailyTab = $('dailyBoardTab');
   const weeklyTab = $('weeklyBoardTab');
@@ -480,7 +485,7 @@
       const gradient = gradients[index % gradients.length];
       avatar.style.background = 'linear-gradient(135deg,' + gradient[0] + ',' + gradient[1] + ')';
       const statusDot = card.querySelector('.room-person-status-dot');
-      if (statusDot) statusDot.style.background = r.session_presence_state === 'away' ? 'var(--warning)' : 'var(--success)';
+      if (statusDot) statusDot.style.background = (r.session_presence_state === 'away' || r.is_studying === false) ? 'var(--warning)' : 'var(--success)';
       if (avatar.dataset.gender !== gender) {
         avatar.classList.remove('room-avatar-female','room-avatar-male');
         setGenderIcon(avatar, r.gender);
@@ -493,6 +498,13 @@
         ? 'Away · timer continues to target' : 'Studying now';
       const badge = card.querySelector('.room-person-card-rank');
       setLiveText(badge, number ? '#' + number : '—');
+      if (number === 1) {
+        badge.style.background = 'rgba(245, 158, 11, 0.16)';
+        badge.style.color = '#f59e0b';
+      } else {
+        badge.style.background = 'var(--card-hover)';
+        badge.style.color = 'var(--muted)';
+      }
       badge.toggleAttribute('data-slr-rank-replaced', hasMetalRank);
       badge.setAttribute('aria-label', number ? 'Daily rank number ' + number : 'No daily rank');
       card.setAttribute('aria-label', (r.display_name || 'Student') + (r.session_presence_state === 'away' ? ' · paused or idle' : ' · studying now'));
@@ -508,8 +520,25 @@
       const count = document.getElementById('liveAttendanceCount');
       if (count) count.textContent = active.length + ' active peer' + (active.length === 1 ? '' : 's') + ' · scroll inside';
       const level = card.querySelector('.room-person-level'), xpValue = card.querySelector('.room-person-xp');
-      if (level) level.textContent = 'Lv. —';
-      if (xpValue) xpValue.textContent = 'XP unavailable';
+      const cachedXp = peerXpStats.get(id);
+      if (cachedXp && level && xpValue) {
+        level.textContent = 'Lv. ' + cachedXp.level;
+        xpValue.textContent = cachedXp.points + ' XP';
+      } else if (!peerXpStats.has(id) && typeof window.StudyLabXP?.profileStats === 'function') {
+        peerXpStats.set(id, false);
+        Promise.resolve(window.StudyLabXP.profileStats(id)).then(stats => {
+          if (!stats) return;
+          peerXpStats.set(id, stats);
+          const currentCard = [...people.querySelectorAll('.room-person-card[data-user-id]')].find(node => node.dataset.userId === id);
+          if (!currentCard) return;
+          const currentLevel = currentCard.querySelector('.room-person-level'), currentXp = currentCard.querySelector('.room-person-xp');
+          if (currentLevel) currentLevel.textContent = 'Lv. ' + stats.level;
+          if (currentXp) currentXp.textContent = stats.points + ' XP';
+        }).catch(() => {});
+      } else if (level && xpValue) {
+        level.textContent = 'Lv. —';
+        xpValue.textContent = 'XP unavailable';
+      }
       if (people.children[index] !== card) people.insertBefore(card, people.children[index] || null);
       window.StudyLabPlus?.decorateName?.(liveName,id);
     });
