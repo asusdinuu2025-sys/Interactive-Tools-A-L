@@ -1,14 +1,150 @@
 /* ==========================================================================
    StudyLab Live Study Room — Complete A-to-Z Redesign Controller
-   Version: 20261228-redesign-v1
-   Connects the redesigned shell (view-switching rail, sticky compact header
-   ticker, circular arc timer, Timer-view workspace placement) to the REAL
-   StudyLab scripts without altering Supabase/RPC/auth/timer logic.
+   Version: 20261228-redesign-v3
+   - Exact Light / Dark / System mode, 8 themes, and Doodles logic from
+     design-referencelive-study-room.html (replaces old theme/mode/doodle JS).
+   - Connects the redesigned shell (view-switching rail, sticky compact header
+     ticker, circular arc timer, Timer-view workspace placement) to the REAL
+     StudyLab scripts without altering Supabase/RPC/auth/timer logic.
    ========================================================================== */
 (() => {
   'use strict';
 
   const isPhone = () => document.documentElement.hasAttribute('data-sl-phone');
+
+  const STORAGE_KEYS = {
+    mode: 'sl-rd-mode',
+    theme: 'sl-rd-theme',
+    doodles: 'sl-rd-doodles'
+  };
+
+  const VALID_MODES = ['light', 'dark', 'system'];
+  const VALID_THEMES = ['charcoal', 'mint', 'midnight', 'pinky', 'forest', 'lavender', 'sand', 'ocean'];
+  const LEGACY_THEME_MAP = {
+    charcoal: 'charcoal',
+    mint: 'mint',
+    midnight: 'midnight-blue',
+    pinky: 'pinky',
+    forest: 'forest-green',
+    lavender: 'lavender',
+    sand: 'warm-sand',
+    ocean: 'ocean'
+  };
+
+  const safeRead = (key) => {
+    try { return localStorage.getItem(key); } catch (_) { return null; }
+  };
+  const safeWrite = (key, value) => {
+    try { localStorage.setItem(key, value); } catch (_) {}
+  };
+
+  /* ================= EXACT MODE / THEME / DOODLES LOGIC ================= */
+  function initThemeAndMode() {
+    const html = document.documentElement;
+    const body = document.body;
+    const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+    let currentModeChoice = safeRead(STORAGE_KEYS.mode);
+    if (!VALID_MODES.includes(currentModeChoice)) currentModeChoice = 'dark';
+
+    let currentTheme = safeRead(STORAGE_KEYS.theme);
+    if (!VALID_THEMES.includes(currentTheme)) currentTheme = 'charcoal';
+
+    let currentDoodles = safeRead(STORAGE_KEYS.doodles);
+    if (currentDoodles !== 'on' && currentDoodles !== 'off') currentDoodles = 'on';
+
+    function applyMode(choice) {
+      const validChoice = VALID_MODES.includes(choice) ? choice : 'dark';
+      currentModeChoice = validChoice;
+      safeWrite(STORAGE_KEYS.mode, validChoice);
+
+      document.querySelectorAll('#modeSwitchGroup .mode-btn').forEach((b) => {
+        const active = b.dataset.modeChoice === validChoice;
+        b.classList.toggle('tab-pill', active);
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+        b.style.color = active ? '' : 'var(--muted)';
+      });
+
+      const effective = validChoice === 'system'
+        ? (mq && mq.matches ? 'dark' : 'light')
+        : validChoice;
+
+      html.dataset.mode = effective;
+      html.dataset.theme = effective; // keep child widgets (chat, main, xp) in sync
+      html.dataset.themeMode = validChoice;
+      if (body) {
+        body.dataset.roomMode = effective;
+        body.dataset.roomModeChoice = validChoice;
+      }
+
+      document.dispatchEvent(new CustomEvent('studylab:room-mode-change', {
+        detail: { choice: validChoice, effective }
+      }));
+    }
+
+    function applyTheme(theme) {
+      const validTheme = VALID_THEMES.includes(theme) ? theme : 'charcoal';
+      currentTheme = validTheme;
+      safeWrite(STORAGE_KEYS.theme, validTheme);
+
+      html.dataset.slRdTheme = validTheme;
+      if (body) {
+        body.dataset.roomTheme = LEGACY_THEME_MAP[validTheme] || validTheme;
+      }
+
+      const select = document.getElementById('themeSelect');
+      if (select && select.value !== validTheme) {
+        select.value = validTheme;
+      }
+    }
+
+    function applyDoodles(state) {
+      const next = state === 'off' ? 'off' : 'on';
+      currentDoodles = next;
+      safeWrite(STORAGE_KEYS.doodles, next);
+
+      html.dataset.doodles = next;
+      if (body) body.dataset.roomDoodles = next;
+
+      const label = document.getElementById('doodlesLabel');
+      if (label) label.textContent = next === 'on' ? 'On' : 'Off';
+      const btn = document.getElementById('doodlesBtn');
+      if (btn) btn.setAttribute('aria-pressed', next === 'on' ? 'true' : 'false');
+    }
+
+    // Bind exact controls from design-referencelive-study-room.html
+    document.querySelectorAll('#modeSwitchGroup .mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyMode(btn.dataset.modeChoice));
+    });
+
+    const themeSelect = document.getElementById('themeSelect');
+    if (themeSelect) {
+      themeSelect.addEventListener('change', (e) => applyTheme(e.target.value));
+    }
+
+    const doodlesBtn = document.getElementById('doodlesBtn');
+    if (doodlesBtn) {
+      doodlesBtn.addEventListener('click', () => {
+        applyDoodles(html.dataset.doodles === 'on' ? 'off' : 'on');
+      });
+    }
+
+    if (mq) {
+      const onSystemChange = () => {
+        if (currentModeChoice === 'system') applyMode('system');
+      };
+      if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onSystemChange);
+      else if (typeof mq.addListener === 'function') mq.addListener(onSystemChange);
+    }
+
+    // Apply initial state immediately
+    applyTheme(currentTheme);
+    applyMode(currentModeChoice);
+    applyDoodles(currentDoodles);
+  }
+
+  /* ================= VIEW NAVIGATION ================= */
   const VIEWS = {
     timer: 'timerSection',
     tracker: 'slLocalStudyAnalytics',
@@ -32,12 +168,10 @@
     if (!body) return;
     body.dataset.slView = valid;
 
-    // Keep sidebar rail active states in sync
-    document.querySelectorAll('aside.sl-room-nav .sl-nav-link[data-room-nav]').forEach(link => {
+    document.querySelectorAll('aside.sl-room-nav .sl-nav-link[data-room-nav]').forEach((link) => {
       link.classList.toggle('active', link.dataset.roomNav === valid);
     });
 
-    // Ensure dynamically mounted 3A Prep panel is unhidden when user opens it
     const targetId = VIEWS[valid];
     const targetEl = document.getElementById(targetId);
     if (valid === 'preparation' && targetEl) {
@@ -59,7 +193,6 @@
     const initial = HASH_TO_VIEW[location.hash] || 'timer';
     setView(initial, false);
 
-    // Capture phase so analytics.js IntersectionObserver/scrollIntoView doesn't hijack view switching
     document.addEventListener('click', (event) => {
       if (isPhone()) return;
       const navLink = event.target.closest?.('aside.sl-room-nav .sl-nav-link[data-room-nav]');
@@ -102,7 +235,7 @@
       const src = document.getElementById(sourceId);
       if (!src) return;
       const text = (src.textContent || '—').trim();
-      targetIds.forEach(tid => {
+      targetIds.forEach((tid) => {
         const target = document.getElementById(tid);
         if (target && target.textContent !== text) {
           target.textContent = text;
@@ -170,35 +303,15 @@
       if (place()) obs.disconnect();
     });
     obs.observe(document.body, { childList: true, subtree: true });
-    // Safety stop after 15s
     setTimeout(() => obs.disconnect(), 15000);
   }
 
-  /* ================= SYNC MODE TO <html> FOR CSS CONSISTENCY ================= */
-  function initModeSync() {
-    document.addEventListener('studylab:room-mode-change', (event) => {
-      const effective = event?.detail?.effective;
-      if (effective === 'light' || effective === 'dark') {
-        document.documentElement.dataset.theme = effective;
-      }
-    });
-  }
-
-  /* ================= PRESERVE EXISTING SESSION CONTROL LABELS ================= */
-  function syncSubjectCaption() {
-    const select = document.getElementById('studySubject');
-    const label = document.getElementById('sessionLabel');
-    if (!select || !label) return;
-    // Let study-room-realtime.js own #sessionLabel; we only ensure wrapping stays neat.
-  }
-
   function init() {
+    initThemeAndMode();
     initViewNavigation();
     initTickerMirror();
     initCircularArc();
     initWorkspaceSlot();
-    initModeSync();
-    syncSubjectCaption();
   }
 
   if (document.readyState === 'loading') {
