@@ -76,7 +76,7 @@ function mount(){
   const rows=[...prep.querySelectorAll(".sl-prep-comparison-row")];
   const cards=[...$("view-prep").querySelectorAll(".grid.grid-cols-1.sm\\:grid-cols-3 > .sl-card")];
   rows.forEach(row=>{const name=row.querySelector("span")?.textContent||"",score=row.querySelector("strong")?.textContent||"—";const i=["Combined Maths","Physics","Chemistry"].findIndex(n=>name.includes(n==="Combined Maths"?"Mathematics":n));if(i>=0&&cards[i])set(cards[i].querySelector(".text-\\[18px\\]"),score);});
-  const toolbar=prep.querySelector(".sl-prep-toolbar"),overall=$("view-prep").querySelector(".sl-panel > div:first-child > div:first-child > span");
+  const toolbar=prep.querySelector(".sl-prep-toolbar"),overall=$("view-prep").querySelector(".sl-panel > div:first-child > span");
   const match=toolbar?.textContent.match(/Overall preparation:\s*([\d.]+%|locked)/i);if(match&&overall)set(overall,"Overall: "+match[1]);
   const list=prep.querySelector(".sl-prep-lesson-list");if(!list)return;
   const source=[...list.querySelectorAll(".sl-prep-compact-card")];syllabus.replaceChildren();
@@ -135,8 +135,8 @@ function mount(){
    const unlocked=src.filter(x=>x.dataset.state==="unlocked").length;set(achBtn,"Achievements ("+unlocked+"/"+src.length+")");
   }
  }
- if(progress)new MutationObserver(()=>{xpCache=null;void syncProgress();}).observe(progress,{childList:true,subtree:true,characterData:true,attributes:true});
- ["studylab:study-history-updated","studylab:xp-changed","studylab-profile-updated","studylab:achievement-records"].forEach(name=>window.addEventListener(name,()=>{xpCache=null;void syncProgress();}));
+ if(progress)new MutationObserver(()=>{void syncProgress();}).observe(progress,{childList:true,subtree:true,characterData:true,attributes:true});
+ ["studylab:study-history-updated","studylab:xp-changed","studylab-profile-updated","studylab:achievement-records"].forEach(name=>window.addEventListener(name,()=>{if(name==="studylab:xp-changed"||name==="studylab-profile-updated")xpCache=null;void syncProgress();}));
  void syncProgress();
  return true;
 }
