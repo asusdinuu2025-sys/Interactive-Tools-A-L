@@ -2011,3 +2011,42 @@ body.study-room-page[data-sl-prototype-layout="on"] :is(.profile-modal,.profile-
   body.study-room-page[data-sl-prototype-layout="on"] .sl-metric-card strong { font-size:.95rem; }
   body.study-room-page[data-sl-prototype-layout="on"] .sl-metric-card span { font-size:.56rem; }
 }
+
+
+/* Finish the reference skin on dialogs and floating utilities. */
+body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-left {
+  display:flex; align-items:center; min-width:0;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .sl-prototype-brand-copy {
+  display:flex; flex-direction:column; min-width:0;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .view-section { display:block; min-width:0; }
+body.study-room-page[data-sl-prototype-layout="on"] .view-section[hidden] { display:none !important; }
+body.study-room-page[data-sl-prototype-layout="on"] .sl-mini-timer {
+  border:1px solid var(--border); border-radius:14px; background:var(--panel-strong);
+  color:var(--text); box-shadow:var(--shadow); backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .profile-modal {
+  background:rgba(3,8,18,.52); backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .profile-dialog {
+  background:var(--panel-strong) !important; color:var(--text) !important;
+  border:1px solid var(--border) !important; border-radius:16px !important;
+  box-shadow:var(--shadow) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .profile-dialog::before,
+body.study-room-page[data-sl-prototype-layout="on"] .profile-dialog::after { display:none !important; }
+body.study-room-page[data-sl-prototype-layout="on"] :is(.profile-input,.profile-select) {
+  background:var(--card) !important; color:var(--text) !important; border-color:var(--border) !important;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .profile-save {
+  background:linear-gradient(135deg,var(--accent),var(--accent-2)) !important; color:#fff !important;
+  box-shadow:none !important; border-radius:10px;
+}
+body.study-room-page[data-sl-prototype-layout="on"] :is(.profile-dialog h2,.profile-field label,.profile-subtitle,.profile-hint) {
+  color:var(--text) !important;
+}
+body.study-room-page[data-sl-prototype-layout="on"] .profile-hint { color:var(--muted) !important; }
+body.study-room-page[data-sl-prototype-layout="on"] :is(.room-rank-link,.room-rank-link:hover) {
+  border-color:var(--border); background:var(--accent-soft); color:var(--accent);
+}
