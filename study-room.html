@@ -658,7 +658,7 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
 <link rel="stylesheet" href="assets/css/study-room-manual.css?v=manual-v3-switch-v1">
   <link rel="stylesheet" href="assets/css/studylab-plus-ranks.css?v=plus-13">
   <link rel="stylesheet" href="assets/css/study-room-responsive.css?v=20261226-target-selector-fix-v2">
-<link rel="stylesheet" href="assets/css/study-room-prototype.css?v=20261228-part4-v1">
+<link rel="stylesheet" href="assets/css/study-room-prototype.css?v=20261228-part5-v1">
   <link rel="stylesheet" href="assets/css/study-room-reference.css?v=20261227-reference-replacement-v2">
   <link rel="stylesheet" href="assets/css/study-room-foundation.css?v=20261228-foundation-v1">
   <link rel="stylesheet" href="assets/css/study-room-navigation.css?v=20261228-navigation-v1">
@@ -954,9 +954,60 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
 <div class="room-notice" id="roomNotice" role="status" aria-live="polite">Connecting to the shared Study Room…</div><label class="room-field-label" for="studySubject">Studying subject</label><div id="roomSubjectPills" class="room-subject-pills" role="group" aria-label="Select the subject for this study session"><p class="room-subject-loading">Loading your subjects…</p></div><div id="roomSubjectCombobox" class="room-subject-combobox" hidden><input id="studySubjectCombo" class="room-field room-subject-combo" type="text" inputmode="search" autocomplete="off" role="combobox" aria-label="Search and select a study subject" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false" aria-controls="studySubjectOptions" placeholder="Select subject to study"><div id="studySubjectOptions" class="room-subject-options" role="listbox" aria-label="Available subjects" hidden></div></div><select id="studySubject" class="room-field" required><option value="" selected disabled>Select subject to study</option><option>Combined Mathematics</option><option>Biology</option><option>Physics</option><option>Chemistry</option><option>Agricultural Science</option><option value="Information &amp; Communication Technology (ICT)">ICT</option><option value="Other">Other</option></select><div class="room-goal"><div class="room-goal-head"><label class="room-field-label" for="targetHours">Target time</label></div><div class="sl-study-mode"><div class="sl-study-mode-top"><span class="sl-study-mode-label">STUDY MODE</span><button type="button" class="sl-study-sound" aria-pressed="true">♪ Sound on</button></div><div class="sl-study-mode-pills" role="group" aria-label="Study timer mode"><button type="button" class="active" data-study-mode="target" aria-pressed="true">🎯 Target Time</button><button type="button" data-study-mode="pomodoro" aria-pressed="false">🍅 Pomodoro</button></div><p class="sl-study-mode-note" aria-live="polite">Choose how you want to track this study session.</p></div><div class="room-target-controls"><label class="room-target-part"><span>Hours</span><select id="legacyTargetHours" class="room-field" required aria-label="Target hours"><option value="" selected disabled>--</option><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></label><span class="room-target-separator" aria-hidden="true">:</span><label class="room-target-part"><span>Minutes</span><select id="legacyTargetMinutes" class="room-field" required aria-label="Target minutes"><option value="" selected disabled>--</option><option value="0">00</option><option value="1">01</option><option value="2">02</option><option value="3">03</option><option value="4">04</option><option value="5">05</option><option value="6">06</option><option value="7">07</option><option value="8">08</option><option value="9">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option></select></label></div><p class="room-target-hint" id="targetTimeHint" role="status" aria-live="polite">Choose a target from 1 minute up to 10 hours 59 minutes.</p><div class="room-goal-track"><span id="goalProgressBar"></span></div><div class="room-goal-meta"><span id="goalProgressText">Choose a target time</span><strong id="todayTotal">Today: 00:00:00</strong></div></div><div class="room-session" id="sessionPanel"><span class="room-session-kicker">YOUR SESSION</span><strong id="sessionTimer">00:00:00</strong><span id="sessionLabel">Select a subject and target to begin</span></div><div class="room-session-actions"><button id="joinStudy" class="room-action" type="button">Start</button><button id="pauseStudy" class="room-action pause" type="button" disabled>Pause</button><button id="leaveStudy" class="room-action leave" type="button" disabled>End</button></div><p class="room-timer-install-note">If your browser automatically stops the timer in the background, install the StudyLab app from the Home page menu for a more reliable experience.</p></div>
       </div>
     </div>
-    <div class="sl-attendance-column lg:col-span-7">
-<div class="sl-attendance-column"><div class="room-panel-head"><h2 id="roomAttendanceTitle">Studying now</h2><span class="room-live">Live attendance</span></div><div class="room-people-grid" id="peopleGrid" role="region" aria-labelledby="roomAttendanceTitle" tabindex="0"><p class="room-empty">Loading live attendance…</p></div></div>
+<!-- Right Column: Scrollable Live Attendance Cards + My Study Workspace (Swapped from Tracker) -->
+<div class="lg:col-span-7 flex flex-col gap-4">
+  <div class="sl-panel p-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b" style="border-color: var(--border);">
+      <div class="flex items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border" style="border-color: var(--border); background: var(--card); color: var(--muted);">
+          <span class="w-1.5 h-1.5 rounded-full" style="background: var(--accent);"></span>
+          Shared room
+        </span>
+      </div>
+      <div class="inline-flex items-center gap-1.5 text-[11.5px] font-semibold" style="color: var(--success);">
+        <span class="pulse-dot"></span> Live attendance
+      </div>
     </div>
+    <div class="flex items-center justify-between mb-2.5">
+      <h3 class="text-[13.5px] font-bold" id="roomAttendanceTitle">Studying now</h3>
+      <span class="text-[11px]" style="color: var(--muted);" id="liveAttendanceCount">Loading active peers · scroll inside</span>
+    </div>
+    <div class="sl-live-cards-scroll grid grid-cols-1 sm:grid-cols-2 gap-3 room-people-grid" id="peopleGrid" role="region" aria-labelledby="roomAttendanceTitle" tabindex="0">
+      <p class="room-empty">Loading live attendance…</p>
+    </div>
+  </div>
+  <div class="sl-panel p-4 sl-workspace-panel">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <h2 class="text-[15px] font-bold">My Study Workspace</h2>
+      <div class="flex gap-1 p-0.5 rounded-lg border" style="border-color: var(--border); background: var(--card);">
+        <button class="px-2.5 py-1 rounded-md text-[11px] font-semibold tab-pill active" type="button">Tasks</button>
+        <button onclick="showToast('Library tab preview')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold" style="color: var(--muted);" type="button">Library</button>
+        <button onclick="showToast('Recent tab preview')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold" style="color: var(--muted);" type="button">Recent</button>
+        <button onclick="showToast('Notes tab preview')" class="px-2.5 py-1 rounded-md text-[11px] font-semibold" style="color: var(--muted);" type="button">Notes</button>
+      </div>
+    </div>
+    <form id="taskForm" class="sl-card p-3 mb-3 flex flex-col gap-2">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <select id="taskSubject" class="sl-btn !justify-start !py-1.5 !text-[11.5px] outline-none">
+          <option value="Combined Maths">Combined Maths</option>
+          <option value="Physics">Physics</option>
+          <option value="Chemistry">Chemistry</option>
+        </select>
+        <input id="taskDue" type="date" class="sl-btn !justify-start !py-1.5 !text-[11.5px] outline-none" />
+        <select id="taskPriority" class="sl-btn !justify-start !py-1.5 !text-[11.5px] outline-none">
+          <option value="Normal">Priority: Normal</option>
+          <option value="High">Priority: High</option>
+          <option value="Low">Priority: Low</option>
+        </select>
+      </div>
+      <div class="flex gap-2">
+        <input id="taskTitle" type="text" placeholder="Add a task, e.g. Revise vectors past paper Q3..." class="flex-1 rounded-lg px-3 py-1.5 text-[12px] border outline-none bg-transparent" style="border-color: var(--border);" required />
+        <button type="submit" class="sl-btn sl-btn-primary !px-3.5 !py-1.5 shrink-0">Add task</button>
+      </div>
+    </form>
+    <div id="taskList" class="flex flex-col gap-2 max-h-48 overflow-y-auto no-scrollbar"></div>
+  </div>
+</div>
   </section>
 </section><section class="room-panel" id="leaderboardSection" ><div class="room-panel-head"><h2>Study leaderboard</h2><div class="sl-room-rank-controls"><div class="room-tabs sl-room-rank-scope" role="group" aria-label="Leaderboard scope"><button type="button" class="room-tab active" id="islandBoardTab" aria-pressed="true">Island</button><button type="button" class="room-tab" id="batchBoardTab" aria-pressed="false">Batch</button></div><div class="room-tabs sl-room-rank-period" role="group" aria-label="Leaderboard period"><button type="button" class="room-tab active" id="dailyBoardTab" aria-pressed="true">Today</button><button type="button" class="room-tab" id="weeklyBoardTab" aria-pressed="false">This week</button></div></div></div><p id="slRoomBatchStatus" class="sl-room-batch-status" role="status" hidden></p><div class="room-list" id="leaderboardList" role="region" aria-label="Study time rankings" tabindex="0"><p class="room-empty">Loading real study totals…</p></div></section>
 </div>
@@ -1073,7 +1124,7 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
   <script src="assets/js/live-layer.js?v=pr102-year-choice-v1-workspace-v1-phone-polish-batch-calendar-v2"></script>
 <script src="assets/js/study-room-presence.js?v=20261103-target-presence-v1"></script>
 <script src="assets/js/study-room-subject-pills.js?v=all-device-subject-buttons-v1"></script>
-<script src="assets/js/study-room-realtime.js?v=20261228-part4-v1"></script>
+<script src="assets/js/study-room-realtime.js?v=20261228-part5-v1"></script>
 <script src="assets/js/study-room-pomodoro.js?v=20261228-part4-v1"></script>
 <script src="assets/js/study-room-timer-redesign.js?v=20261228-part4-v1"></script>
 <script src="assets/js/study-room-notifications.js?v=20261226-device-push-v1"></script>
@@ -1086,13 +1137,13 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
 <script src="assets/js/study-room-enhancements.js?v=20261222-tablet-click-propagation-v1"></script>
 <script src="assets/js/studylab-preparation-catalog.js?v=pr165-v6"></script>
 <script src="assets/js/studylab-preparation.js?v=mobile-preparation-v1-prep-purchase-v1-tablet-balance-v2-score-weights-v3-legacy-rpc-safe-latest-first-v1"></script>
-<script src="assets/js/study-room-analytics.js?v=20261227-full-view-nav-v1"></script>
+<script src="assets/js/study-room-analytics.js?v=20261228-part5-v1"></script>
 <script src="assets/js/study-room-manual.js?v=20261228-part4-v1"></script>
 <script>
 (function(){
   if(window.matchMedia("(min-width: 761px)").matches){
     var s=document.createElement("script");
-    s.src="assets/js/study-room-prototype.js?v=20261228-part4-v1";
+    s.src="assets/js/study-room-prototype.js?v=20261228-part5-v1";
     document.body.appendChild(s);
   }
 })();
