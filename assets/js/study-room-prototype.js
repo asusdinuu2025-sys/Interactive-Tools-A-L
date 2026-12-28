@@ -66,6 +66,13 @@
 
     timer.classList.add("sl-panel");
     if (head) head.hidden = true;
+    attendance.classList.add("sl-card", "sl-attendance-column-card");
+    const liveGrid = attendance.querySelector("#peopleGrid");
+    if (liveGrid && !liveGrid.parentElement?.classList.contains("sl-live-cards-scroll")) {
+      const scroller = make("div", "sl-live-cards-scroll");
+      liveGrid.before(scroller);
+      scroller.append(liveGrid);
+    }
     const grid = make("div", "sl-timer-bento grid grid-cols-1 lg:grid-cols-12 gap-4 items-start");
     const right = make("div", "sl-timer-right-stack lg:col-span-7");
     const summary = analytics?.querySelector(":scope > .sl-summary");
