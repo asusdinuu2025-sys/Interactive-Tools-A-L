@@ -24,10 +24,10 @@
   };
   const viewIds = {
     timer: "view-timer",
-    tracker: "slViewTracker",
-    ranks: "slViewRanks",
-    preparation: "slViewPreparation",
-    progress: "slViewProgress"
+    tracker: "view-tracker",
+    ranks: "view-ranks",
+    preparation: "view-prep",
+    progress: "view-progress"
   };
   const navView = {
     timer: "timer",
@@ -375,6 +375,13 @@
     viewMap.preparation.append(preparation);
     viewMap.progress.append(progress);
 
+    // Keep the production modules mounted as hidden data providers. Their
+    // Supabase queries, event listeners, and XP/preparation RPCs remain active.
+    [analytics, leaderboard, preparation, progress].forEach(source => {
+      source.hidden = true;
+      source.setAttribute("aria-hidden", "true");
+    });
+
     analytics.classList.add("sl-panel");
     leaderboard.classList.add("sl-panel");
     preparation.classList.add("sl-panel");
@@ -408,10 +415,10 @@
       if (updateHash) {
         const target = {
           timer: "timerSection",
-          tracker: "slLocalStudyAnalytics",
-          ranks: "leaderboardSection",
-          preparation: "slPreparationPanel",
-          progress: "slStreakPanel"
+          tracker: "view-tracker",
+          ranks: "view-ranks",
+          preparation: "view-prep",
+          progress: "view-progress"
         }[key];
         if (target && history.replaceState) history.replaceState(null, "", "#" + target);
       }
