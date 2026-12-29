@@ -124,6 +124,17 @@
   });
   if (oldAppearance) { oldAppearance.hidden = true; header.append(oldAppearance); }
 
+  const modePlaceholders = [...header.querySelectorAll("#modeSwitchGroup button")];
+  const originalModeButtons = [...(controls?.querySelectorAll("[data-room-mode-choice]") || [])];
+  if (originalModeButtons.length === modePlaceholders.length) {
+    modePlaceholders.forEach((placeholder,index) => {
+      const actual = originalModeButtons[index];
+      actual.className = "mode-btn px-2 py-1 rounded-md text-[10.5px] font-semibold";
+      actual.dataset.modeChoice = actual.dataset.roomModeChoice;
+      actual.textContent = actual.dataset.modeChoice[0].toUpperCase() + actual.dataset.modeChoice.slice(1);
+      placeholder.replaceWith(actual);
+    });
+  }
   const modeButtons = [...header.querySelectorAll("[data-room-mode-choice]")];
   const currentMode = document.body.dataset.roomModeChoice || "system";
   modeButtons.forEach(button => {
