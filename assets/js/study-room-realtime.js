@@ -288,11 +288,11 @@
     }
     hadActiveSession = hasSession;
     join.textContent = sessionAction === 'start' ? "Starting…" :
-      document.documentElement.hasAttribute('data-sl-phone') ? "Start studying" : "Start";
+      document.documentElement.hasAttribute('data-sl-phone') ? "Start studying" : "Start session";
     pause.textContent = sessionAction === 'continue' ? "Continuing…" :
       sessionAction === 'pause' ? "Pausing…" :
-      hasSession && !isRunning && !isAway ? "Continue" : "Pause";
-    leave.textContent = "End";
+      hasSession && !isRunning && !isAway ? "Resume session" : "Take a break";
+    leave.textContent = "Finish session";
     status.textContent = isAway ? "Away" : isRunning ? "Studying" : hasSession ? "Paused" : "Not studying";
     panel.classList.toggle("is-studying", isRunning);
     if (document.documentElement.hasAttribute('data-sl-phone')) {
