@@ -135,7 +135,6 @@
     modeControl.querySelectorAll(".room-mode-option").forEach(button => {
       button.className = "mode-btn";
       button.dataset.modeChoice = button.dataset.roomModeChoice;
-      button.removeAttribute("data-room-mode-choice");
       button.textContent = button.dataset.modeChoice[0].toUpperCase() + button.dataset.modeChoice.slice(1);
       button.classList.toggle("active", button.getAttribute("aria-pressed") === "true");
     });
