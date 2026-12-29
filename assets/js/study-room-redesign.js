@@ -186,6 +186,29 @@
 
   moveInto("timerSection", slots.timer);
   moveInto("leaderboardSection", slots.ranks);
+
+  // Keep the realtime script's stable IDs; only improve the visible wording.
+  const actionLabels = [
+    ["joinStudy", "Start session"],
+    ["pauseStudy", "Take a break"],
+    ["leaveStudy", "Finish session"]
+  ];
+  actionLabels.forEach(([id, label]) => {
+    const button = document.getElementById(id);
+    if (button) button.textContent = label;
+  });
+  const subjectLabel = document.querySelector('label[for="studySubject"]');
+  if (subjectLabel) subjectLabel.textContent = "What are you studying?";
+  const targetLabel = document.querySelector('label[for="targetHours"]');
+  if (targetLabel) targetLabel.textContent = "Session target";
+  const timerHeading = document.querySelector("#timerSection > .room-panel-head h2");
+  if (timerHeading) {
+    const icon = timerHeading.querySelector("img");
+    timerHeading.textContent = "Your focus session";
+    if (icon) timerHeading.prepend(icon);
+  }
+  const rankHeading = document.querySelector("#leaderboardSection > .room-panel-head h2");
+  if (rankHeading) rankHeading.textContent = "Study rankings";
   sourceLayout.querySelector(".sl-room-nav")?.remove();
   sourceLayout.hidden = true;
 
@@ -199,10 +222,7 @@
       slots.workspace.append(tasks);
     }
     const prepNavigation = shell.querySelector('[data-view-target="prep"]');
-    const existingPrepNavigation = document.querySelector(".sl-preparation-nav");
-    if (prepNavigation) {
-      prepNavigation.hidden = !preparation || Boolean(existingPrepNavigation?.hidden);
-    }
+    if (prepNavigation) prepNavigation.hidden = !preparation;
     return Boolean(analytics || streaks || preparation);
   }
   placeAsyncPanels();
