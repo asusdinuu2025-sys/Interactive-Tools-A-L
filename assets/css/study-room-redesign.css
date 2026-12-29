@@ -515,13 +515,13 @@ html body.study-room-page {
   background-color:var(--sl-ref-bg)!important;
   color:var(--sl-ref-text);
 }
-body.study-room-page[data-room-theme="midnight"] {--sl-ref-bg:#081226;--sl-ref-panel:rgba(13,27,53,.9);--sl-ref-panel-strong:#10213f;--sl-ref-accent:#54c5f0;--sl-ref-accent-2:#777cf4;--sl-ref-accent-soft:rgba(84,197,240,.14);}
+body.study-room-page[data-room-theme="midnight-blue"] {--sl-ref-bg:#081226;--sl-ref-panel:rgba(13,27,53,.9);--sl-ref-panel-strong:#10213f;--sl-ref-accent:#54c5f0;--sl-ref-accent-2:#777cf4;--sl-ref-accent-soft:rgba(84,197,240,.14);}
 body.study-room-page[data-room-theme="charcoal"] {--sl-ref-bg:#111318;--sl-ref-panel:rgba(27,30,37,.94);--sl-ref-panel-strong:#222630;--sl-ref-accent:#a4b5ce;--sl-ref-accent-2:#7388a9;--sl-ref-accent-soft:rgba(164,181,206,.13);}
 body.study-room-page[data-room-theme="mint"] {--sl-ref-bg:#071a19;--sl-ref-panel:rgba(12,37,34,.91);--sl-ref-panel-strong:#10342f;--sl-ref-accent:#52d6b1;--sl-ref-accent-2:#28b9ae;--sl-ref-accent-soft:rgba(82,214,177,.14);}
 body.study-room-page[data-room-theme="pinky"] {--sl-ref-bg:#1b101b;--sl-ref-panel:rgba(43,23,42,.92);--sl-ref-panel-strong:#351d34;--sl-ref-accent:#f18abd;--sl-ref-accent-2:#c878e9;--sl-ref-accent-soft:rgba(241,138,189,.14);}
-body.study-room-page[data-room-theme="forest"] {--sl-ref-bg:#0a1915;--sl-ref-panel:rgba(17,40,32,.92);--sl-ref-panel-strong:#18382d;--sl-ref-accent:#6bd39c;--sl-ref-accent-2:#39bda7;--sl-ref-accent-soft:rgba(107,211,156,.14);}
+body.study-room-page[data-room-theme="forest-green"] {--sl-ref-bg:#0a1915;--sl-ref-panel:rgba(17,40,32,.92);--sl-ref-panel-strong:#18382d;--sl-ref-accent:#6bd39c;--sl-ref-accent-2:#39bda7;--sl-ref-accent-soft:rgba(107,211,156,.14);}
 body.study-room-page[data-room-theme="lavender"] {--sl-ref-bg:#151126;--sl-ref-panel:rgba(34,27,57,.92);--sl-ref-panel-strong:#292044;--sl-ref-accent:#b9a4ff;--sl-ref-accent-2:#8f83f1;--sl-ref-accent-soft:rgba(185,164,255,.15);}
-body.study-room-page[data-room-theme="sand"] {--sl-ref-bg:#1b1710;--sl-ref-panel:rgba(43,36,25,.93);--sl-ref-panel-strong:#362c1e;--sl-ref-accent:#e8b86e;--sl-ref-accent-2:#d58d54;--sl-ref-accent-soft:rgba(232,184,110,.15);}
+body.study-room-page[data-room-theme="warm-sand"] {--sl-ref-bg:#1b1710;--sl-ref-panel:rgba(43,36,25,.93);--sl-ref-panel-strong:#362c1e;--sl-ref-accent:#e8b86e;--sl-ref-accent-2:#d58d54;--sl-ref-accent-soft:rgba(232,184,110,.15);}
 body.study-room-page[data-room-theme="ocean"] {--sl-ref-bg:#071923;--sl-ref-panel:rgba(12,37,49,.92);--sl-ref-panel-strong:#103244;--sl-ref-accent:#4bd3e4;--sl-ref-accent-2:#469de4;--sl-ref-accent-soft:rgba(75,211,228,.14);}
 body.study-room-page[data-room-mode="light"] {
   --sl-ref-bg:#eef3fa;--sl-ref-panel:rgba(255,255,255,.94);--sl-ref-panel-strong:#fff;
@@ -530,13 +530,13 @@ body.study-room-page[data-room-mode="light"] {
   --sl-ref-text:#18263d;--sl-ref-muted:#64758f;--sl-ref-shadow:0 14px 40px rgba(31,53,83,.08);
   color-scheme:light;background-color:var(--sl-ref-bg)!important;
 }
-body.study-room-page[data-room-mode="light"][data-room-theme="midnight"]{--sl-ref-bg:#edf4ff;--sl-ref-accent:#167eb8;--sl-ref-accent-2:#555bd1;}
+body.study-room-page[data-room-mode="light"][data-room-theme="midnight-blue"]{--sl-ref-bg:#edf4ff;--sl-ref-accent:#167eb8;--sl-ref-accent-2:#555bd1;}
 body.study-room-page[data-room-mode="light"][data-room-theme="charcoal"]{--sl-ref-bg:#f0f2f5;--sl-ref-accent:#526b8d;--sl-ref-accent-2:#7184a2;}
 body.study-room-page[data-room-mode="light"][data-room-theme="mint"]{--sl-ref-bg:#eaf8f3;--sl-ref-accent:#168b70;--sl-ref-accent-2:#279f9b;}
 body.study-room-page[data-room-mode="light"][data-room-theme="pinky"]{--sl-ref-bg:#fff0f7;--sl-ref-accent:#c14d8b;--sl-ref-accent-2:#9954b6;}
-body.study-room-page[data-room-mode="light"][data-room-theme="forest"]{--sl-ref-bg:#edf7f0;--sl-ref-accent:#21865b;--sl-ref-accent-2:#258f83;}
+body.study-room-page[data-room-mode="light"][data-room-theme="forest-green"]{--sl-ref-bg:#edf7f0;--sl-ref-accent:#21865b;--sl-ref-accent-2:#258f83;}
 body.study-room-page[data-room-mode="light"][data-room-theme="lavender"]{--sl-ref-bg:#f3f0ff;--sl-ref-accent:#7758c8;--sl-ref-accent-2:#6555bb;}
-body.study-room-page[data-room-mode="light"][data-room-theme="sand"]{--sl-ref-bg:#fbf5e9;--sl-ref-accent:#a66c1b;--sl-ref-accent-2:#b87942;}
+body.study-room-page[data-room-mode="light"][data-room-theme="warm-sand"]{--sl-ref-bg:#fbf5e9;--sl-ref-accent:#a66c1b;--sl-ref-accent-2:#b87942;}
 body.study-room-page[data-room-mode="light"][data-room-theme="ocean"]{--sl-ref-bg:#e9f8fb;--sl-ref-accent:#087e9c;--sl-ref-accent-2:#267db8;}
 
 .sl-room-reference-shell{position:relative;z-index:2}
