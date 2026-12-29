@@ -86,13 +86,13 @@
   themeSelect.setAttribute("aria-label", "Room theme");
   themeSelect.innerHTML = `
     <option value="charcoal">Charcoal</option><option value="mint">Mint</option>
-    <option value="midnight">Midnight Blue</option><option value="pinky">Pinky</option>
-    <option value="forest">Forest Green</option><option value="lavender">Lavender</option>
-    <option value="sand">Warm Sand</option><option value="ocean">Ocean</option>`;
+    <option value="midnight-blue">Midnight Blue</option><option value="pinky">Pinky</option>
+    <option value="forest-green">Forest Green</option><option value="lavender">Lavender</option>
+    <option value="warm-sand">Warm Sand</option><option value="ocean">Ocean</option>`;
   const themeTrigger = controlSlot.querySelector(".room-appearance-trigger");
   const themeMenu = controlSlot.querySelector(".room-appearance-menu");
   const themeOptions = [...(themeMenu?.querySelectorAll("[data-room-theme-choice]") || [])];
-  const normalizeTheme = value => ({ "midnight-blue":"midnight", "forest-green":"forest", "warm-sand":"sand" }[value] || value || "charcoal");
+  const normalizeTheme = value => value || "charcoal";
   themeSelect.value = normalizeTheme(document.body.dataset.roomTheme);
   themeSelect.addEventListener("change", () => {
     themeOptions.find(option => normalizeTheme(option.dataset.roomThemeChoice) === themeSelect.value)?.click();
