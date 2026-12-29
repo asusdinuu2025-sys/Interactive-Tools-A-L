@@ -46,7 +46,7 @@
 
   const header = document.createElement("header");
   header.className = "sl-panel sticky top-3 z-30 px-3.5 py-2 mb-4 flex flex-wrap items-center justify-between gap-2.5";
-  header.innerHTML = \`
+  header.innerHTML = `
     <div class="flex items-center gap-2.5 min-w-0">
       <button type="button" id="roomLeaveButton" class="sl-btn !px-2.5 !py-1.5 text-[11px]" title="Leave Study Room">
         <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10M10 12h11m-4-4 4 4-4 4"/></svg>
@@ -99,7 +99,7 @@
         <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
         <span>Music</span>
       </button>
-    </div>\`;
+    </div>`;
   page.insertBefore(header, page.firstChild);
 
   const oldHeader = document.querySelector(".room-site-header");
@@ -155,11 +155,11 @@
   const mobileMetrics = document.createElement("div");
   mobileMetrics.className = "grid grid-cols-4 gap-2 mb-4 xl:hidden";
   mobileMetrics.id = "roomMobileMetricStrip";
-  mobileMetrics.innerHTML = \`
+  mobileMetrics.innerHTML = `
     <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="activeCount">—</div><div class="text-[10px]" style="color: var(--muted);">Online</div></div>
     <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="weeklyHours">—</div><div class="text-[10px]" style="color: var(--muted);">Week</div></div>
     <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="yourStatus" style="color: var(--muted);">Not studying</div><div class="text-[10px]" style="color: var(--muted);">Status</div></div>
-    <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="yourRank" style="color: var(--accent);">—</div><div class="text-[10px]" style="color: var(--muted);">Rank</div></div>\`;
+    <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="yourRank" style="color: var(--accent);">—</div><div class="text-[10px]" style="color: var(--muted);">Rank</div></div>`;
   if (stats) {
     ["activeCount","weeklyHours","yourStatus","yourRank"].forEach(id => {
       const value = stats.querySelector("#"+id);
