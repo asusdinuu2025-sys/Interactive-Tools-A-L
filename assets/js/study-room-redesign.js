@@ -42,10 +42,10 @@
       </button>
     </nav>`;
   document.body.insertBefore(shell, page);
-  page.classList.add("sl-ref-main");
+  page.classList.add("sl-ref-main", "main-shell");
 
   const header = document.createElement("header");
-  header.className = "sl-panel sticky top-3 z-30 px-3.5 py-2 mb-4 flex flex-wrap items-center justify-between gap-2.5";
+  header.className = "sl-panel sticky top-3 z-30 px-3.5 py-2 mb-4 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2.5";
   header.innerHTML = `
     <div class="flex items-center gap-2.5 min-w-0">
       <button type="button" id="roomLeaveButton" class="sl-btn !px-2.5 !py-1.5 text-[11px]" title="Leave Study Room">
