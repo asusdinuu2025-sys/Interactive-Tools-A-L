@@ -728,3 +728,26 @@ body.study-room-page[data-room-mode="light"][data-room-theme="ocean"]{--sl-ref-b
 @media(max-width:1279.98px){.room-page .hidden.xl\\:flex{display:none}.room-page .xl\\:hidden{display:grid}}
 @media(max-width:639.98px){.room-page .sm\\:inline{display:none}.room-page>.sl-panel{padding:8px 10px}.room-page #roomHeaderControls{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){.room-page .pulse-dot{animation:none}.room-page .sl-panel,.room-page .sl-card,.room-page .sl-btn{transition:none}}
+
+
+/* Attribute selectors cover Tailwind's punctuation-heavy class tokens verbatim. */
+.room-page [class~="gap-1.5"]{gap:6px}
+.room-page [class~="gap-2.5"]{gap:10px}
+.room-page [class~="px-2.5"]{padding-left:10px;padding-right:10px}
+.room-page [class~="px-3.5"]{padding-left:14px;padding-right:14px}
+.room-page [class~="py-0.5"]{padding-top:2px;padding-bottom:2px}
+.room-page [class~="py-1.5"]{padding-top:6px;padding-bottom:6px}
+.room-page [class~="text-[13px]"]{font-size:13px}
+.room-page [class~="text-[12px]"]{font-size:12px}
+.room-page [class~="text-[11px]"]{font-size:11px}
+.room-page [class~="text-[10px]"]{font-size:10px}
+.room-page [class~="text-[10.5px]"]{font-size:10.5px}
+.room-page [class~="text-[9.5px]"]{font-size:9.5px}
+.room-page [class~="!px-2"]{padding-left:8px!important;padding-right:8px!important}
+.room-page [class~="!px-2.5"]{padding-left:10px!important;padding-right:10px!important}
+.room-page [class~="!px-3"]{padding-left:12px!important;padding-right:12px!important}
+.room-page [class~="!py-1.5"]{padding-top:6px!important;padding-bottom:6px!important}
+@media(min-width:640px){.room-page [class~="sm:inline"]{display:inline}}
+@media(min-width:1280px){.room-page [class~="xl:flex"]{display:flex}.room-page [class~="xl:hidden"]{display:none}}
+@media(max-width:1279.98px){.room-page [class~="hidden"][class~="xl:flex"]{display:none}.room-page [class~="xl:hidden"]{display:grid}}
+@media(max-width:639.98px){.room-page [class~="sm:inline"]{display:none}}
