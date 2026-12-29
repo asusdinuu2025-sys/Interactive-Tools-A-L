@@ -654,3 +654,20 @@ body.study-room-page[data-room-mode="light"][data-room-theme="ocean"]{--sl-ref-b
 @media(prefers-reduced-motion:reduce){
   .sl-ref-view,.sl-ref-main *,.sl-ref-rail *{animation:none!important;scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* Final workspace geometry: timer and attendance sit side by side; optional tools
+   use the full-width workspace beneath them instead of leaving an empty column. */
+.sl-ref-timer-grid{grid-template-columns:minmax(0,1fr)}
+.sl-ref-timer-side:has(.sl-ref-workspace:empty){display:none}
+.sl-ref-main #timerSection{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);align-items:start}
+.sl-ref-main #timerSection>.room-panel-head{grid-column:1/-1}
+.sl-ref-main #timerSection>.sl-session-column{grid-column:1;grid-row:2}
+.sl-ref-main #timerSection>.sl-attendance-column{grid-column:2;grid-row:2}
+.sl-ref-main #timerSection>.sl-attendance-column>.room-panel-head{margin-bottom:10px}
+@media(max-width:900px){
+  .sl-ref-main #timerSection{grid-template-columns:minmax(0,1fr)}
+  .sl-ref-main #timerSection>.room-panel-head{grid-column:1}
+  .sl-ref-main #timerSection>.sl-session-column{grid-column:1;grid-row:2}
+  .sl-ref-main #timerSection>.sl-attendance-column{grid-column:1;grid-row:3}
+}
