@@ -4,6 +4,8 @@ const path = require("node:path");
 const { JSDOM } = require("jsdom");
 
 const adapter = fs.readFileSync(path.join(__dirname, "../assets/js/study-room-redesign.js"), "utf8");
+const roomHtml = fs.readFileSync(path.join(__dirname, "../study-room.html"), "utf8");
+
 const dom = new JSDOM(`<!doctype html>
   <html><body>
     <header class="room-site-header"><a class="room-back" href="index.html">Leave</a></header>
@@ -28,12 +30,21 @@ const rank = document.querySelector(".room-rank");
 dom.window.eval(adapter);
 
 async function run() {
+  assert.match(roomHtml, /id="soundToggleBtn"/, "compact session sound toggle is present");
+  assert.match(roomHtml, /id="soundLabel"/, "sound state label is preserved");
+  assert.match(roomHtml, /id="roomSubjectPills"/, "dynamic subject pills mount point is preserved");
+  assert.match(roomHtml, /id="modeTargetBtn"[^>]*data-study-mode="target"/, "target mode retains its existing handler hook");
+  assert.match(roomHtml, /id="modePomoBtn"[^>]*data-study-mode="pomodoro"/, "Pomodoro retains its existing handler hook");
+  assert.match(roomHtml, /id="targetHours"/, "target hours selector is preserved");
+  assert.match(roomHtml, /id="targetMinutes"/, "target minutes selector is preserved");
+  assert.doesNotMatch(roomHtml, /STUDY MODE|Get device notifications|Choose a target from 1 minute/, "legacy helper copy is removed");
+
   const page = document.querySelector(".room-page");
   const shell = document.getElementById("slRoomReferenceShell");
   assert.ok(shell, "reference navigation shell is created");
   const header = page.querySelector(":scope > .sl-panel");
   assert.ok(header, "compact sticky reference header is created");
-  assert.equal(header.className, "sl-panel sticky top-3 z-30 px-3.5 py-2 mb-4 flex flex-wrap items-center justify-between gap-2.5");
+  assert.equal(header.className, "sl-panel sticky top-3 z-30 px-3.5 py-2 mb-4 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2.5");
   assert.ok(page.querySelector("#roomMobileMetricStrip"), "mobile and tablet metric strip is created");
   assert.equal(header.querySelector("#themeSelect").options.length, 8, "all eight theme choices remain available");
   assert.equal(header.querySelectorAll("#modeSwitchGroup [data-room-mode-choice]").length, 3, "all appearance modes remain available");
