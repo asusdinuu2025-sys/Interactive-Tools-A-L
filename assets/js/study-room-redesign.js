@@ -142,6 +142,13 @@
     button.classList.toggle("active", selected);
     button.classList.toggle("tab-pill", selected);
     button.setAttribute("aria-pressed", String(selected));
+    const modeObserver = new MutationObserver(() => {
+      const active = button.getAttribute("aria-pressed") === "true";
+      button.classList.toggle("active", active);
+      button.classList.toggle("tab-pill", active);
+    });
+    modeObserver.observe(button, { attributes:true, attributeFilter:["aria-pressed"] });
+    window.addEventListener("pagehide", () => modeObserver.disconnect(), { once:true });
   });
 
   const stats = page.querySelector(".room-stats");
