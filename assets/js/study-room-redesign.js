@@ -191,6 +191,18 @@
     oldDoodles.title = "Toggle background doodles";
     oldDoodles.innerHTML = '<span>Doodles:</span><strong id="doodlesLabel" style="color:var(--accent)">On</strong>';
   }
+  const doodlesButton = header.querySelector("#roomDoodlesToggle");
+  const doodlesLabel = doodlesButton?.querySelector("#doodlesLabel");
+  const syncDoodles = () => {
+    const enabled = document.body.dataset.roomDoodles !== "off";
+    if (doodlesLabel) doodlesLabel.textContent = enabled ? "On" : "Off";
+    doodlesButton?.setAttribute("aria-pressed", String(enabled));
+    doodlesButton?.classList.toggle("is-selected", enabled);
+  };
+  syncDoodles();
+  const doodlesObserver = new MutationObserver(syncDoodles);
+  doodlesObserver.observe(document.body, { attributes:true, attributeFilter:["data-room-doodles"] });
+  window.addEventListener("pagehide", () => doodlesObserver.disconnect(), { once:true });
   controls?.querySelector("#roomLiveLabel")?.remove();
 
   const views = document.createElement("div");
