@@ -105,6 +105,11 @@
   const stats = page.querySelector(".room-stats");
   if (stats) {
     stats.classList.add("sl-ref-metrics");
+    const referenceLabels = ["Studying now", "This week", "Room status", "Weekly rank"];
+    [...stats.querySelectorAll(".room-stat")].forEach((item, index) => {
+      const label = item.querySelector("span");
+      if (label && referenceLabels[index]) label.textContent = referenceLabels[index];
+    });
     header.querySelector(".sl-ref-metric-slot").append(stats);
   }
   top?.remove();
