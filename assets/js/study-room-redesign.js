@@ -158,7 +158,7 @@
   mobileMetrics.innerHTML = `
     <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="activeCount">—</div><div class="text-[10px]" style="color: var(--muted);">Online</div></div>
     <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="weeklyHours">—</div><div class="text-[10px]" style="color: var(--muted);">Week</div></div>
-    <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="yourStatus" style="color: var(--muted);">Not studying</div><div class="text-[10px]" style="color: var(--muted);">Status</div></div>
+    <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" id="tickerStatusMobile" data-metric-copy="yourStatus" style="color: var(--muted);">Not studying</div><div class="text-[10px]" style="color: var(--muted);">Status</div></div>
     <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="yourRank" style="color: var(--accent);">—</div><div class="text-[10px]" style="color: var(--muted);">Rank</div></div>`;
   if (stats) {
     ["activeCount","weeklyHours","yourStatus","yourRank"].forEach(id => {
