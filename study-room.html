@@ -432,7 +432,7 @@ html:not(.sl-booting) #sl-boot-loader .sl-room-equation-boot :is(.sl-eq-fragment
 <title>Live Study Room | StudyLab</title>
   <meta name="robots" content="noindex, follow">
 <link rel="stylesheet" href="assets/css/studylab-auth-gateway.css?v=20261103-google-auth-v1-auth-controls-v1-account-focus-v1-progression-typing-v1">
-  <link rel="stylesheet" href="assets/css/main.css?v=20261221-performance-optimization-v1"><link rel="stylesheet" href="assets/css/study-room.css?v=20261101-timer-controls-v2-scroll-handoff"><link rel="stylesheet" href="assets/css/study-room-music.css?v=20261227-music-panel-ui-v3">
+  <link rel="stylesheet" href="assets/css/main.css?v=20261221-performance-optimization-v1"><link rel="stylesheet" href="assets/css/study-room.css?v=20261229-rebuild-v2"><link rel="stylesheet" href="assets/css/study-room-music.css?v=20261227-music-panel-ui-v3">
 <link rel="stylesheet" href="assets/css/study-room-pomodoro.css?v=20261226-server-cycles-v1"><link rel="stylesheet" href="assets/css/study-room-mini-timer.css?v=20261102-independent-window-v1"><link rel="stylesheet" href="assets/css/chat.css?v=pr164-light-sender-v1-sitewide-portraits-v1-name-contrast-links-viewer-v1-history-skeleton-v1"><link rel="stylesheet" href="assets/css/live-layer.css?v=pr102-year-choice-v1"><link rel="stylesheet" href="assets/css/studylab-pet.css?v=pet-layer-v1-pet-life-v2-combined-phone-render-v4-account-focus-v1" data-sl-pet-style>
 <style>
 .room-page{width:min(1100px,calc(100% - 28px));margin:34px auto 60px}.room-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.room-back{color:var(--accent-cyan);text-decoration:none;font-weight:700}.room-hero,.room-panel{border:1px solid rgba(255,255,255,.11);border-radius:24px;background:rgba(18,27,42,.55);backdrop-filter:blur(24px);box-shadow:0 20px 55px rgba(0,0,0,.18)}html[data-theme="light"] .room-hero,html[data-theme="light"] .room-panel{background:rgba(255,255,255,.68);border-color:rgba(255,255,255,.85);box-shadow:0 20px 55px rgba(35,70,105,.09)}.room-hero{padding:clamp(22px,4vw,40px);margin-bottom:20px}.room-kicker{color:#72e6c2;font-size:.76rem;font-weight:800;letter-spacing:.12em}.room-hero h1{font-size:clamp(2rem,5vw,3.2rem);letter-spacing:-.04em;margin:10px 0}.room-hero p{max-width:680px;color:var(--text-muted);line-height:1.7}.room-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:24px}.room-stat{padding:16px;border-radius:17px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08)}html[data-theme="light"] .room-stat{background:rgba(70,110,145,.045);border-color:rgba(70,110,145,.09)}.room-stat strong{display:block;font-size:clamp(1.2rem,3vw,1.8rem);font-variant-numeric:tabular-nums}.room-stat span{display:block;margin-top:5px;color:var(--text-muted);font-size:.8rem}.room-layout{display:grid;grid-template-columns:minmax(220px,.55fr) minmax(0,1.45fr);gap:18px;align-items:stretch}.room-panel{padding:22px;min-width:0}.room-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.room-panel h2{font-size:1.1rem;margin:0}.room-live{display:inline-flex;align-items:center;gap:7px;font-size:.75rem;color:#72e6c2;font-weight:800}.room-live:before{content:"";width:7px;height:7px;border-radius:50%;background:#46d9a8;box-shadow:0 0 12px rgba(70,217,168,.6)}.room-notice{padding:12px 14px;border-radius:13px;background:rgba(49,208,160,.08);border:1px solid rgba(93,230,190,.15);color:var(--text-muted);font-size:.82rem;line-height:1.5;margin-bottom:16px}.room-action{width:100%;border:0;border-radius:14px;padding:14px 18px;background:linear-gradient(135deg,#26b98d,#168b78);color:#fff;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 12px 26px rgba(24,160,125,.18);transition:transform .2s ease,opacity .2s ease}.room-action:hover{transform:translateY(-2px)}.room-action.leave{background:rgba(255,105,105,.12);border:1px solid rgba(255,105,105,.28);color:#ffb4b4;box-shadow:none}.room-session{margin:16px 0 0;padding:16px;border-radius:15px;background:rgba(255,255,255,.035);text-align:center}.room-session strong{display:block;font-size:2rem;font-variant-numeric:tabular-nums;letter-spacing:.04em}.room-session span{font-size:.8rem;color:var(--text-muted)}.room-list{display:flex;flex-direction:column;gap:9px;max-height:840px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:auto;scrollbar-gutter:stable;padding:2px 8px 2px 2px;scrollbar-width:thin;scrollbar-color:rgba(126,220,255,.72) rgba(120,135,160,.18)}
@@ -655,8 +655,17 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
 <link rel="stylesheet" href="assets/css/study-room-manual.css?v=manual-v3-switch-v1">
   <link rel="stylesheet" href="assets/css/studylab-plus-ranks.css?v=plus-13">
   <link rel="stylesheet" href="assets/css/study-room-responsive.css?v=20261226-target-selector-fix-v2">
+  <link rel="stylesheet" href="assets/css/study-room.css?v=20261229-rebuild-v2">
 </head>
-<body class="study-room-page" data-room-theme="midnight-blue" data-room-doodles="on" data-sl-neon-page="study-room">
+<body class="study-room-page" data-room-theme="charcoal" data-room-mode="dark" data-room-mode-pref="system" data-doodles="on" data-room-theme="midnight-blue" data-room-doodles="on" data-sl-neon-page="study-room">
+<div class="slr-doodles-layer" aria-hidden="true">
+  <span class="slr-doodle-item" style="top:10%;left:5%;font-size:1.35rem;transform:rotate(-8deg)">∫ f(x) dx</span>
+  <span class="slr-doodle-item" style="top:16%;right:7%;font-size:1.25rem;transform:rotate(6deg)">∑ F = ma</span>
+  <span class="slr-doodle-item" style="top:42%;right:4%;font-size:1.4rem;transform:rotate(-9deg)">E = mc²</span>
+  <span class="slr-doodle-item" style="top:66%;left:6%;font-size:1.25rem;transform:rotate(-5deg)">a² + b² = c²</span>
+  <span class="slr-doodle-item" style="bottom:14%;right:14%;font-size:1.15rem;transform:rotate(4deg)">lim x→0</span>
+</div>
+
 <!-- StudyLab boot overlay: generated by scripts/sync-page-boot.mjs -->
 <div id="sl-boot-loader" role="status" aria-live="polite" aria-label="StudyLab loading">
   <div class="sl-boot-orbits" aria-hidden="true">
@@ -742,7 +751,7 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
   <span class="slr-theme-illustration slr-theme-illustration--corner-lower-right"></span>
 </div>
 <div class="slr-room-name-watermark" aria-hidden="true"><span class="slr-room-name-brand">StudyLab</span><span class="slr-room-name-title">Live Study Room</span></div>
-<header class="site-header room-site-header" style="padding:16px 22px"><a href="index.html" class="room-back" aria-label="Leave Study Room and return to StudyLab home"><span aria-hidden="true"><svg class="sl-room-exit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11v18H5z"/><path d="M16 12h5m-3-3 3 3-3 3"/><path d="M12.5 12h.01"/></svg></span><span>Leave Study Room</span></a></header>
+<header class="site-header room-site-header slr-header"><a href="index.html" class="room-back" aria-label="Leave Study Room and return to StudyLab home"><span aria-hidden="true"><svg class="sl-room-exit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11v18H5z"/><path d="M16 12h5m-3-3 3 3-3 3"/><path d="M12.5 12h.01"/></svg></span><span>Leave Study Room</span></a></header>
 <main class="room-page">
 <div class="room-top"><div><div class="room-kicker">FOCUS TOGETHER</div><h1 style="margin:8px 0 0"><img class="sl-brand-icon" src="assets/icon/studylab-live-study-room.svg?v=sl-infinity-20261127" width="42" height="42" alt=""> Live Study Room</h1></div>
 <div class="room-dashboard-controls">
@@ -753,7 +762,7 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
     <button type="button" class="room-mode-option" data-room-mode-choice="system" aria-pressed="true"><svg class="sl-room-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg><span>System</span></button>
   </div>
   <div class="room-appearance" id="roomAppearance">
-    <button type="button" class="room-appearance-trigger" id="roomAppearanceTrigger" aria-haspopup="true" aria-expanded="false" aria-controls="roomAppearanceMenu"><span class="room-appearance-icon" aria-hidden="true">◐</span><span>Room theme</span><span class="room-appearance-current" id="roomAppearanceCurrent">Midnight Blue</span><span class="room-appearance-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
+    <button type="button" class="room-appearance-trigger" id="roomAppearanceTrigger" aria-haspopup="true" aria-expanded="false" aria-controls="roomAppearanceMenu"><span class="room-appearance-icon" aria-hidden="true">◐</span><span>Room theme</span><span class="room-appearance-current" id="roomAppearanceCurrent">Charcoal</span><span class="room-appearance-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button>
     <div class="room-appearance-menu" id="roomAppearanceMenu" role="menu" aria-label="Choose Study Room theme" hidden>
       <button type="button" class="room-theme-option" role="menuitemradio" aria-checked="false" data-room-theme-choice="charcoal"><span class="room-theme-swatches"><i></i><i></i></span><span><strong>Charcoal</strong><small>Dark gray and OLED black</small></span><span class="room-theme-check" aria-hidden="true">✓</span></button>
       <button type="button" class="room-theme-option" role="menuitemradio" aria-checked="false" data-room-theme-choice="mint"><span class="room-theme-swatches"><i></i><i></i></span><span><strong>Mint</strong><small>Existing light appearance</small></span><span class="room-theme-check" aria-hidden="true">✓</span></button>
@@ -1012,4 +1021,35 @@ body.study-room-page.profile-modal-open > :not(#profileModal):not(#studyRoomProf
 </script>
 
   <script src="/assets/js/studylab-seasonal-snow.js?v=20261221-annual-v3-mobile-tablet"></script>
+
+<div class="slr-utility-dock" aria-label="Study Room quick tools">
+  <button type="button" class="slr-dock-btn" data-slr-dock-toggle="slrMiniTimerPanel" aria-expanded="false" aria-controls="slrMiniTimerPanel">Mini Timer</button>
+  <button type="button" class="slr-dock-btn" data-slr-dock-toggle="slrMusicDockPanel" aria-expanded="false" aria-controls="slrMusicDockPanel">Music</button>
+</div>
+<aside id="slrMiniTimerPanel" class="slr-float-panel" aria-label="Mini Timer" hidden>
+  <div id="slrMiniTimerDragHandle" class="slr-float-head is-draggable">
+    <span>Mini Timer</span>
+    <button type="button" class="slr-float-close" data-slr-close-panel="slrMiniTimerPanel" aria-label="Close Mini Timer">✕</button>
+  </div>
+  <div style="padding:14px;text-align:center;">
+    <strong id="slrMiniTimerClock" style="font-family:ui-monospace,monospace;font-size:1.75rem;font-weight:800;font-variant-numeric:tabular-nums;">00:00:00</strong>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;">
+      <button type="button" id="slrMiniStartPauseBtn" class="room-action">Start / Pause</button>
+      <button type="button" id="slrMiniEndBtn" class="room-action leave">End</button>
+    </div>
+  </div>
+</aside>
+<aside id="slrMusicDockPanel" class="slr-float-panel" aria-label="Listen Music" hidden>
+  <div class="slr-float-head">
+    <span>Listen Music</span>
+    <button type="button" class="slr-float-close" data-slr-close-panel="slrMusicDockPanel" aria-label="Close Listen Music">✕</button>
+  </div>
+  <div style="padding:12px;display:flex;flex-direction:column;gap:8px;">
+    <a class="room-back" style="justify-content:center;" href="https://open.spotify.com" target="_blank" rel="noopener">Open Spotify</a>
+    <a class="room-back" style="justify-content:center;" href="https://www.youtube.com" target="_blank" rel="noopener">Open YouTube</a>
+    <button type="button" class="room-back" style="justify-content:center;cursor:pointer;" onclick="const t=document.getElementById('slRoomMusicTrigger');if(t)t.click();">View list (Local Audio)</button>
+  </div>
+</aside>
+<script src="assets/js/study-room.js?v=20261229-rebuild-v2" defer></script>
+
 </body></html>
