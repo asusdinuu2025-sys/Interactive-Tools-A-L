@@ -81,7 +81,6 @@ function init(){
     const effective=choice==='system'?(systemQuery&&systemQuery.matches?'dark':'light'):choice;
     root.dataset.roomMode=effective;
     root.dataset.roomModeChoice=choice;
-    root.dataset.roomModeChoice=choice;
     modeButtons.forEach(button=>{const selected=button.dataset.roomModeChoice===choice;button.setAttribute('aria-pressed',String(selected));button.classList.toggle('is-selected',selected);});
     if(save){try{localStorage.setItem(modeKey,choice);}catch(_){}}
     document.dispatchEvent(new CustomEvent('studylab:room-mode-change',{detail:{mode:choice,effective}}));
