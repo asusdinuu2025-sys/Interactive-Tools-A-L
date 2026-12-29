@@ -53,8 +53,8 @@ function init(){
    const legacy={dark:'charcoal',light:'mint'};
    const labels={charcoal:'Charcoal',mint:'Mint','midnight-blue':'Midnight Blue','pinky':'Pinky','forest-green':'Forest Green','lavender':'Lavender','warm-sand':'Warm Sand',ocean:'Ocean'};
    const themeKey='studylab-room-appearance-v1',modeKey='studylab-study-room-mode-choice-v2',legacySharedModeKey='studylab-room-mode-v1';
-   let savedTheme='midnight-blue',savedMode='system';
-   try{const value=localStorage.getItem(themeKey);if(allowed.has(value))savedTheme=value;else if(legacy[value])savedTheme=legacy[value];const explicitMode=localStorage.getItem(modeKey);const olderRoomMode=value?localStorage.getItem(legacySharedModeKey):null;const mode=explicitMode||olderRoomMode;if(['light','dark','system'].includes(mode))savedMode=mode;}catch(_){}
+   let savedTheme='midnight',savedMode='system';
+   try{const value=localStorage.getItem(themeKey);if(allowed.has(normalizeTheme(value)))savedTheme=normalizeTheme(value);else if(legacy[value])savedTheme=legacy[value];const explicitMode=localStorage.getItem(modeKey);const olderRoomMode=value?localStorage.getItem(legacySharedModeKey):null;const mode=explicitMode||olderRoomMode;if(['light','dark','system'].includes(mode))savedMode=mode;}catch(_){}
    const mobileRoom=document.documentElement.hasAttribute('data-sl-phone');
    if(mobileRoom){const mode=document.documentElement.dataset.themeMode;if(['light','dark','system'].includes(mode))savedMode=mode;}
    const modeButtons=[...document.querySelectorAll('[data-room-mode-choice]')];
@@ -79,13 +79,15 @@ function init(){
     const effective=choice==='system'?(systemQuery&&systemQuery.matches?'dark':'light'):choice;
     root.dataset.roomMode=effective;
     root.dataset.roomModeChoice=choice;
+    root.dataset.roomModeChoice=choice;
     modeButtons.forEach(button=>{const selected=button.dataset.roomModeChoice===choice;button.setAttribute('aria-pressed',String(selected));button.classList.toggle('is-selected',selected);});
-    if(save&&!mobileRoom){try{localStorage.setItem(modeKey,choice);}catch(_){}}
+    if(save){try{localStorage.setItem(modeKey,choice);}catch(_){}}
     document.dispatchEvent(new CustomEvent('studylab:room-mode-change',{detail:{mode:choice,effective}}));
    };
    const applyTheme=(value,announce=false)=>{
-    const theme=allowed.has(value)?value:'midnight-blue';
-    const previous=root.dataset.roomTheme||'midnight-blue';
+    const normalized=normalizeTheme(value);
+    const theme=allowed.has(normalized)?normalized:'midnight';
+    const previous=root.dataset.roomTheme||'midnight';
     root.dataset.roomTheme=theme;
     if(current)current.textContent=labels[theme];
     menu.querySelectorAll('[data-room-theme-choice]').forEach(option=>{
