@@ -10,7 +10,7 @@ const dom = new JSDOM(`<!doctype html>
     <main class="room-page">
       <div class="room-top"><div><div class="room-kicker">FOCUS</div><h1>Live Study Room</h1></div><div class="room-dashboard-controls"><span class="room-live">Live</span></div></div>
       <section class="room-hero"></section>
-      <div class="room-stats"><a class="room-rank-link" href="#leaderboardSection">Ranks</a></div>
+      <div class="room-stats"><div class="room-stat"><strong id="activeCount">4</strong><span>Online</span></div><div class="room-stat"><strong id="weeklyHours">42m</strong><span>Week</span></div><div class="room-stat"><strong id="yourStatus">Idle</strong><span>Status</span></div><div class="room-stat"><strong id="yourRank">#16</strong><span>Rank</span></div></div>
       <div class="room-layout">
         <nav class="sl-room-nav"><a class="sl-preparation-nav" href="#slPreparationPanel">Prep</a></nav>
         <div class="sl-room-content">
@@ -31,6 +31,16 @@ async function run() {
   const page = document.querySelector(".room-page");
   const shell = document.getElementById("slRoomReferenceShell");
   assert.ok(shell, "reference navigation shell is created");
+  const header = page.querySelector(":scope > .sl-panel");
+  assert.ok(header, "compact sticky reference header is created");
+  assert.equal(header.className, "sl-panel sticky top-3 z-30 px-3.5 py-2 mb-4 flex flex-wrap items-center justify-between gap-2.5");
+  assert.ok(page.querySelector("#roomMobileMetricStrip"), "mobile and tablet metric strip is created");
+  assert.equal(header.querySelector("#themeSelect").options.length, 8, "all eight theme choices remain available");
+  assert.equal(header.querySelectorAll("#modeSwitchGroup [data-room-mode-choice]").length, 3, "all appearance modes remain available");
+  assert.equal(header.querySelector("#slRoomMusicTrigger").id, "slRoomMusicTrigger", "existing music trigger ID is preserved");
+  assert.equal(header.querySelector("#roomDoodlesToggle").id, "roomDoodlesToggle", "existing doodles handler ID is preserved");
+  assert.equal(header.querySelector("#activeCount").textContent, "4", "live active count node is moved into the ticker");
+  assert.equal(page.querySelector("#roomMobileMetricStrip [data-metric-copy=\"weeklyHours\"]").textContent, "42m", "mobile metrics mirror the live weekly value");
   assert.equal(page.querySelector("#timerSection").closest("#view-timer")?.id, "view-timer");
   assert.equal(document.querySelector("#leaderboardSection").closest("#view-ranks")?.id, "view-ranks");
   assert.equal(profile.className, "room-person-card", "live profile classes remain unchanged");
@@ -48,8 +58,7 @@ async function run() {
   assert.equal(shell.querySelector('[data-view-target="ranks"]').getAttribute("aria-pressed"), "true");
 
   shell.querySelector('[data-view-target="timer"]').click();
-  document.querySelector(".room-rank-link").click();
-  assert.equal(document.getElementById("view-ranks").hidden, false, "legacy rank links open their destination view");
+  assert.equal(document.getElementById("view-ranks").hidden, false, "the Ranks navigation opens its destination view");
 
   const analytics = document.createElement("section");
   analytics.id = "slLocalStudyAnalytics";
