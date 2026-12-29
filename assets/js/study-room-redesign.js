@@ -45,111 +45,142 @@
   page.classList.add("sl-ref-main");
 
   const header = document.createElement("header");
-  header.className = "sl-ref-header";
-  header.innerHTML = `
-    <div class="sl-ref-header-left">
-      <div class="sl-ref-leave-slot"></div>
-      <div class="sl-ref-brand"></div>
+  header.className = "sl-panel sticky top-3 z-30 px-3.5 py-2 mb-4 flex flex-wrap items-center justify-between gap-2.5";
+  header.innerHTML = \`
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button type="button" id="roomLeaveButton" class="sl-btn !px-2.5 !py-1.5 text-[11px]" title="Leave Study Room">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10M10 12h11m-4-4 4 4-4 4"/></svg>
+        <span class="hidden sm:inline">Leave</span>
+      </button>
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 rounded-lg flex items-center justify-center font-extrabold text-[11px] text-white" style="background: linear-gradient(135deg, var(--accent), var(--accent-2));">SL</div>
+        <div>
+          <div class="text-[13px] font-bold leading-tight">Live Study Room</div>
+          <div class="text-[10px] leading-tight flex items-center gap-1" style="color: var(--muted);">
+            <span class="pulse-dot"></span> Shared session
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="sl-ref-metric-slot"></div>
-    <div class="sl-ref-controls"></div>`;
+    <div class="hidden xl:flex items-center gap-1 px-2 py-1 rounded-xl border" style="border-color: var(--border); background: var(--card);" id="roomHeaderMetricTicker">
+      <div class="px-2.5 py-0.5 text-center border-r" style="border-color: var(--border);">
+        <div class="text-[12px] font-bold" id="activeCount">—</div>
+        <div class="text-[9.5px]" style="color: var(--muted);">Studying now</div>
+      </div>
+      <div class="px-2.5 py-0.5 text-center border-r" style="border-color: var(--border);">
+        <div class="text-[12px] font-bold" id="weeklyHours">—</div>
+        <div class="text-[9.5px]" style="color: var(--muted);">This week</div>
+      </div>
+      <div class="px-2.5 py-0.5 text-center border-r" style="border-color: var(--border);">
+        <div class="text-[12px] font-bold" id="yourStatus" style="color: var(--muted);">Not studying</div>
+        <div class="text-[9.5px]" style="color: var(--muted);">Room status</div>
+      </div>
+      <div class="px-2.5 py-0.5 text-center">
+        <div class="text-[12px] font-bold" id="yourRank" style="color: var(--accent);">—</div>
+        <div class="text-[9.5px]" style="color: var(--muted);">Weekly rank</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 flex-wrap" id="roomHeaderControls">
+      <div class="flex items-center p-0.5 rounded-lg border" style="border-color: var(--border); background: var(--card);" id="modeSwitchGroup">
+        <button type="button" class="mode-btn px-2 py-1 rounded-md text-[10.5px] font-semibold" data-room-mode-choice="light" data-mode-choice="light" style="color: var(--muted);">Light</button>
+        <button type="button" class="mode-btn px-2 py-1 rounded-md text-[10.5px] font-semibold tab-pill active" data-room-mode-choice="dark" data-mode-choice="dark">Dark</button>
+        <button type="button" class="mode-btn px-2 py-1 rounded-md text-[10.5px] font-semibold" data-room-mode-choice="system" data-mode-choice="system" style="color: var(--muted);">System</button>
+      </div>
+      <select id="themeSelect" class="sl-btn !px-2 !py-1.5 text-[11px] outline-none" aria-label="Room theme">
+        <option value="charcoal">Charcoal</option><option value="mint">Mint</option>
+        <option value="midnight">Midnight Blue</option><option value="pinky">Pinky</option>
+        <option value="forest">Forest Green</option><option value="lavender">Lavender</option>
+        <option value="sand">Warm Sand</option><option value="ocean">Ocean</option>
+      </select>
+      <button id="roomDoodlesToggle" type="button" class="sl-btn !px-2.5 !py-1.5 text-[11px]" title="Toggle background doodles">
+        <span>Doodles:</span> <strong id="doodlesLabel" style="color: var(--accent);">On</strong>
+      </button>
+      <button id="slRoomMusicTrigger" type="button" class="sl-btn sl-btn-primary !px-3 !py-1.5 text-[11px]" aria-controls="slRoomMusicPanel" aria-expanded="false">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>Music</span>
+      </button>
+    </div>\`;
   page.insertBefore(header, page.firstChild);
 
   const oldHeader = document.querySelector(".room-site-header");
   const leaveLink = oldHeader?.querySelector(".room-back");
-  if (leaveLink) {
-    leaveLink.className = "sl-btn sl-ref-leave";
-    leaveLink.title = "Leave Study Room";
-    leaveLink.setAttribute("aria-label", "Leave Study Room");
-    leaveLink.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10M10 12h11m-4-4 4 4-4 4"/></svg><span class="sl-ref-leave-text">Leave</span>';
-    header.querySelector(".sl-ref-leave-slot").append(leaveLink);
-  }
+  header.querySelector("#roomLeaveButton")?.addEventListener("click", () => window.location.assign(leaveLink?.href || "index.html"));
   oldHeader?.remove();
 
   const top = page.querySelector(".room-top");
-  const brand = top?.querySelector("h1")?.parentElement;
-  if (brand) {
-    const brandSlot = header.querySelector(".sl-ref-brand");
-    brandSlot.innerHTML = `
-      <div class="sl-ref-brand-lockup">
-        <span class="sl-ref-brand-mark" aria-hidden="true">SL</span>
-        <span class="sl-ref-brand-copy"><strong>Live Study Room</strong><small><i class="pulse-dot"></i> Shared session</small></span>
-      </div>`;
-    brand.remove();
-  }
   const controls = top?.querySelector(".room-dashboard-controls");
-  if (controls) header.querySelector(".sl-ref-controls").append(...controls.children);
-  const controlSlot = header.querySelector(".sl-ref-controls");
-  const themeSelect = document.createElement("select");
-  themeSelect.id = "themeSelect";
-  themeSelect.className = "sl-btn sl-ref-theme-select";
-  themeSelect.setAttribute("aria-label", "Room theme");
-  themeSelect.innerHTML = `
-    <option value="charcoal">Charcoal</option><option value="mint">Mint</option>
-    <option value="midnight-blue">Midnight Blue</option><option value="pinky">Pinky</option>
-    <option value="forest-green">Forest Green</option><option value="lavender">Lavender</option>
-    <option value="warm-sand">Warm Sand</option><option value="ocean">Ocean</option>`;
-  const themeTrigger = controlSlot.querySelector(".room-appearance-trigger");
-  const themeMenu = controlSlot.querySelector(".room-appearance-menu");
-  const themeOptions = [...(themeMenu?.querySelectorAll("[data-room-theme-choice]") || [])];
-  const normalizeTheme = value => value || "charcoal";
-  themeSelect.value = normalizeTheme(document.body.dataset.roomTheme);
-  themeSelect.addEventListener("change", () => {
-    themeOptions.find(option => normalizeTheme(option.dataset.roomThemeChoice) === themeSelect.value)?.click();
-  });
+  const oldAppearance = controls?.querySelector("#roomAppearance");
+  const themeOptions = [...(oldAppearance?.querySelectorAll("[data-room-theme-choice]") || [])];
+  const themeSelect = header.querySelector("#themeSelect");
+  const themeToStored = { charcoal:"charcoal", mint:"mint", midnight:"midnight-blue", pinky:"pinky", forest:"forest-green", lavender:"lavender", sand:"warm-sand", ocean:"ocean" };
+  const storedToTheme = Object.fromEntries(Object.entries(themeToStored).map(([key,value]) => [value,key]));
+  themeSelect.value = storedToTheme[document.body.dataset.roomTheme || "midnight-blue"] || "midnight";
+  themeSelect.addEventListener("change", () => themeOptions.find(option => option.dataset.roomThemeChoice === themeToStored[themeSelect.value])?.click());
   themeOptions.forEach(option => {
     const observer = new MutationObserver(() => {
-      if (option.getAttribute("aria-checked") === "true") themeSelect.value = normalizeTheme(option.dataset.roomThemeChoice);
+      if (option.getAttribute("aria-checked") === "true") themeSelect.value = storedToTheme[option.dataset.roomThemeChoice] || "midnight";
     });
-    observer.observe(option, { attributes: true, attributeFilter: ["aria-checked"] });
+    observer.observe(option, { attributes:true, attributeFilter:["aria-checked"] });
   });
-  if (themeTrigger) themeTrigger.hidden = true;
-  if (themeMenu) themeMenu.hidden = true;
-  if (themeTrigger) themeTrigger.parentElement?.append(themeSelect);
+  if (oldAppearance) { oldAppearance.hidden = true; header.append(oldAppearance); }
+
+  const modeButtons = [...header.querySelectorAll("[data-room-mode-choice]")];
+  const currentMode = document.body.dataset.roomModeChoice || "system";
+  modeButtons.forEach(button => {
+    const selected = button.dataset.roomModeChoice === currentMode;
+    button.classList.toggle("active", selected);
+    button.classList.toggle("tab-pill", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+
   const stats = page.querySelector(".room-stats");
+  const mobileMetrics = document.createElement("div");
+  mobileMetrics.className = "grid grid-cols-4 gap-2 mb-4 xl:hidden";
+  mobileMetrics.id = "roomMobileMetricStrip";
+  mobileMetrics.innerHTML = \`
+    <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="activeCount">—</div><div class="text-[10px]" style="color: var(--muted);">Online</div></div>
+    <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="weeklyHours">—</div><div class="text-[10px]" style="color: var(--muted);">Week</div></div>
+    <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="yourStatus" style="color: var(--muted);">Not studying</div><div class="text-[10px]" style="color: var(--muted);">Status</div></div>
+    <div class="sl-card px-2.5 py-2 text-center"><div class="text-[13px] font-bold" data-metric-copy="yourRank" style="color: var(--accent);">—</div><div class="text-[10px]" style="color: var(--muted);">Rank</div></div>\`;
   if (stats) {
-    stats.classList.add("sl-ref-metrics");
-    const referenceLabels = ["Studying now", "This week", "Room status", "Weekly rank"];
-    [...stats.querySelectorAll(".room-stat")].forEach((item, index) => {
-      const label = item.querySelector("span");
-      if (label && referenceLabels[index]) label.textContent = referenceLabels[index];
+    ["activeCount","weeklyHours","yourStatus","yourRank"].forEach(id => {
+      const value = stats.querySelector("#"+id);
+      if (value) header.querySelector("#roomHeaderMetricTicker").querySelector("#"+id).replaceWith(value);
     });
-    header.querySelector(".sl-ref-metric-slot").append(stats);
+    stats.remove();
+    const syncMobileMetrics = () => ["activeCount","weeklyHours","yourStatus","yourRank"].forEach(id => {
+      const source = header.querySelector("#"+id);
+      const target = mobileMetrics.querySelector('[data-metric-copy="'+id+'"]');
+      if (source && target && target.textContent !== source.textContent) target.textContent = source.textContent;
+    });
+    syncMobileMetrics();
+    const metricObserver = new MutationObserver(syncMobileMetrics);
+    ["activeCount","weeklyHours","yourStatus","yourRank"].forEach(id => {
+      const source = header.querySelector("#"+id);
+      if (source) metricObserver.observe(source, { childList:true, characterData:true, subtree:true, attributes:true });
+    });
+    window.addEventListener("pagehide", () => metricObserver.disconnect(), { once:true });
   }
+  header.after(mobileMetrics);
   top?.remove();
   page.querySelector(".room-hero")?.remove();
 
-  const musicTrigger = document.getElementById("slRoomMusicTrigger");
-  if (musicTrigger) {
-    musicTrigger.className = "sl-btn sl-btn-primary sl-ref-music";
-    musicTrigger.innerHTML = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span>';
-    header.querySelector(".sl-ref-controls").append(musicTrigger);
+  const oldMusicTrigger = controls?.querySelector("#slRoomMusicTrigger");
+  const newMusicTrigger = header.querySelector("#slRoomMusicTrigger");
+  if (oldMusicTrigger && oldMusicTrigger !== newMusicTrigger) {
+    newMusicTrigger.replaceWith(oldMusicTrigger);
+    oldMusicTrigger.className = "sl-btn sl-btn-primary !px-3 !py-1.5 text-[11px]";
+    oldMusicTrigger.innerHTML = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span>';
   }
-  const liveLabel = document.getElementById("roomLiveLabel");
-  if (liveLabel) liveLabel.hidden = true;
-  const modeControl = header.querySelector(".room-mode-control");
-  if (modeControl) {
-    modeControl.id = "modeSwitchGroup";
-    modeControl.className = "sl-ref-mode-group";
-    modeControl.querySelector(".room-mode-label")?.remove();
-    modeControl.querySelectorAll(".room-mode-option").forEach(button => {
-      button.className = "mode-btn";
-      button.dataset.modeChoice = button.dataset.roomModeChoice;
-      button.textContent = button.dataset.modeChoice[0].toUpperCase() + button.dataset.modeChoice.slice(1);
-      button.classList.toggle("active", button.getAttribute("aria-pressed") === "true");
-    });
+  const oldDoodles = controls?.querySelector("#roomDoodlesToggle");
+  const newDoodles = header.querySelector("#roomDoodlesToggle");
+  if (oldDoodles && oldDoodles !== newDoodles) {
+    newDoodles.replaceWith(oldDoodles);
+    oldDoodles.className = "sl-btn !px-2.5 !py-1.5 text-[11px]";
+    oldDoodles.title = "Toggle background doodles";
+    oldDoodles.innerHTML = '<span>Doodles:</span><strong id="doodlesLabel" style="color:var(--accent)">On</strong>';
   }
-  const doodles = header.querySelector("#roomDoodlesToggle");
-  if (doodles) {
-    doodles.className = "sl-btn sl-ref-doodles";
-    doodles.title = "Toggle background doodles";
-    doodles.setAttribute("aria-label", "Toggle background doodles");
-    doodles.innerHTML = '<span>Doodles:</span> <strong id="doodlesLabel"></strong>';
-    const label = doodles.querySelector("#doodlesLabel");
-    const syncDoodlesLabel = () => { if (label) label.textContent = document.body.dataset.roomDoodles === "off" ? "Off" : "On"; };
-    syncDoodlesLabel();
-    new MutationObserver(syncDoodlesLabel).observe(document.body, { attributes: true, attributeFilter: ["data-room-doodles"] });
-  }
+  controls?.querySelector("#roomLiveLabel")?.remove();
 
   const views = document.createElement("div");
   views.className = "sl-ref-views";
