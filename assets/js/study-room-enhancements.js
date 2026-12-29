@@ -49,9 +49,11 @@ function init(){
    const root=document.body,wrap=document.getElementById('roomAppearance'),trigger=document.getElementById('roomAppearanceTrigger'),menu=document.getElementById('roomAppearanceMenu'),current=document.getElementById('roomAppearanceCurrent');
    if(!root||!wrap||!trigger||!menu||wrap.dataset.initialized==='true')return;
    wrap.dataset.initialized='true';
-   const allowed=new Set(['charcoal','mint','midnight-blue','pinky','forest-green','lavender','warm-sand','ocean']);
+   const aliases={'midnight-blue':'midnight','forest-green':'forest','warm-sand':'sand'};
+   const normalizeTheme=value=>aliases[value]||value;
+   const allowed=new Set(['charcoal','mint','midnight','pinky','forest','lavender','sand','ocean']);
    const legacy={dark:'charcoal',light:'mint'};
-   const labels={charcoal:'Charcoal',mint:'Mint','midnight-blue':'Midnight Blue','pinky':'Pinky','forest-green':'Forest Green','lavender':'Lavender','warm-sand':'Warm Sand',ocean:'Ocean'};
+   const labels={charcoal:'Charcoal',mint:'Mint',midnight:'Midnight Blue',pinky:'Pinky',forest:'Forest Green',lavender:'Lavender',sand:'Warm Sand',ocean:'Ocean'};
    const themeKey='studylab-room-appearance-v1',modeKey='studylab-study-room-mode-choice-v2',legacySharedModeKey='studylab-room-mode-v1';
    let savedTheme='midnight',savedMode='system';
    try{const value=localStorage.getItem(themeKey);if(allowed.has(normalizeTheme(value)))savedTheme=normalizeTheme(value);else if(legacy[value])savedTheme=legacy[value];const explicitMode=localStorage.getItem(modeKey);const olderRoomMode=value?localStorage.getItem(legacySharedModeKey):null;const mode=explicitMode||olderRoomMode;if(['light','dark','system'].includes(mode))savedMode=mode;}catch(_){}
