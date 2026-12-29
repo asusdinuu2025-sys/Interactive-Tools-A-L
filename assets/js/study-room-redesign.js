@@ -58,8 +58,10 @@
   const oldHeader = document.querySelector(".room-site-header");
   const leaveLink = oldHeader?.querySelector(".room-back");
   if (leaveLink) {
-    leaveLink.classList.add("sl-btn", "sl-ref-leave");
-    leaveLink.innerHTML = '<span aria-hidden="true">↗</span><span>Leave</span>';
+    leaveLink.className = "sl-btn sl-ref-leave";
+    leaveLink.title = "Leave Study Room";
+    leaveLink.setAttribute("aria-label", "Leave Study Room");
+    leaveLink.innerHTML = '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10M10 12h11m-4-4 4 4-4 4"/></svg><span class="sl-ref-leave-text">Leave</span>';
     header.querySelector(".sl-ref-leave-slot").append(leaveLink);
   }
   oldHeader?.remove();
@@ -71,7 +73,7 @@
     brandSlot.innerHTML = `
       <div class="sl-ref-brand-lockup">
         <span class="sl-ref-brand-mark" aria-hidden="true">SL</span>
-        <span class="sl-ref-brand-copy"><strong>Live Study Room</strong><small><i></i> Shared session</small></span>
+        <span class="sl-ref-brand-copy"><strong>Live Study Room</strong><small><i class="pulse-dot"></i> Shared session</small></span>
       </div>`;
     brand.remove();
   }
@@ -79,7 +81,8 @@
   if (controls) header.querySelector(".sl-ref-controls").append(...controls.children);
   const controlSlot = header.querySelector(".sl-ref-controls");
   const themeSelect = document.createElement("select");
-  themeSelect.className = "sl-ref-theme-select";
+  themeSelect.id = "themeSelect";
+  themeSelect.className = "sl-btn sl-ref-theme-select";
   themeSelect.setAttribute("aria-label", "Room theme");
   themeSelect.innerHTML = `
     <option value="charcoal">Charcoal</option><option value="mint">Mint</option>
@@ -89,13 +92,14 @@
   const themeTrigger = controlSlot.querySelector(".room-appearance-trigger");
   const themeMenu = controlSlot.querySelector(".room-appearance-menu");
   const themeOptions = [...(themeMenu?.querySelectorAll("[data-room-theme-choice]") || [])];
-  themeSelect.value = document.body.dataset.roomTheme || "charcoal";
+  const normalizeTheme = value => ({ "midnight-blue":"midnight", "forest-green":"forest", "warm-sand":"sand" }[value] || value || "charcoal");
+  themeSelect.value = normalizeTheme(document.body.dataset.roomTheme);
   themeSelect.addEventListener("change", () => {
-    themeOptions.find(option => option.dataset.roomThemeChoice === themeSelect.value)?.click();
+    themeOptions.find(option => normalizeTheme(option.dataset.roomThemeChoice) === themeSelect.value)?.click();
   });
   themeOptions.forEach(option => {
     const observer = new MutationObserver(() => {
-      if (option.getAttribute("aria-checked") === "true") themeSelect.value = option.dataset.roomThemeChoice;
+      if (option.getAttribute("aria-checked") === "true") themeSelect.value = normalizeTheme(option.dataset.roomThemeChoice);
     });
     observer.observe(option, { attributes: true, attributeFilter: ["aria-checked"] });
   });
@@ -117,23 +121,35 @@
 
   const musicTrigger = document.getElementById("slRoomMusicTrigger");
   if (musicTrigger) {
-    musicTrigger.classList.add("sl-btn", "sl-btn-primary");
-    musicTrigger.textContent = "♫ Music";
+    musicTrigger.className = "sl-btn sl-btn-primary sl-ref-music";
+    musicTrigger.innerHTML = '<svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>Music</span>';
     header.querySelector(".sl-ref-controls").append(musicTrigger);
   }
   const liveLabel = document.getElementById("roomLiveLabel");
   if (liveLabel) liveLabel.hidden = true;
   const modeControl = header.querySelector(".room-mode-control");
-  modeControl?.querySelector(".room-mode-label")?.remove();
-  modeControl?.querySelectorAll(".room-mode-option").forEach(button => {
-    button.querySelector("svg")?.remove();
-  });
+  if (modeControl) {
+    modeControl.id = "modeSwitchGroup";
+    modeControl.className = "sl-ref-mode-group";
+    modeControl.querySelector(".room-mode-label")?.remove();
+    modeControl.querySelectorAll(".room-mode-option").forEach(button => {
+      button.className = "mode-btn";
+      button.dataset.modeChoice = button.dataset.roomModeChoice;
+      button.removeAttribute("data-room-mode-choice");
+      button.textContent = button.dataset.modeChoice[0].toUpperCase() + button.dataset.modeChoice.slice(1);
+      button.classList.toggle("active", button.getAttribute("aria-pressed") === "true");
+    });
+  }
   const doodles = header.querySelector("#roomDoodlesToggle");
   if (doodles) {
-    const state = doodles.querySelector(".room-doodles-state");
-    if (state) state.textContent = document.body.dataset.roomDoodles === "off" ? "Off" : "On";
-    const label = doodles.querySelector(".room-doodles-label");
-    if (label) label.textContent = "Doodles:";
+    doodles.className = "sl-btn sl-ref-doodles";
+    doodles.title = "Toggle background doodles";
+    doodles.setAttribute("aria-label", "Toggle background doodles");
+    doodles.innerHTML = '<span>Doodles:</span> <strong id="doodlesLabel"></strong>';
+    const label = doodles.querySelector("#doodlesLabel");
+    const syncDoodlesLabel = () => { if (label) label.textContent = document.body.dataset.roomDoodles === "off" ? "Off" : "On"; };
+    syncDoodlesLabel();
+    new MutationObserver(syncDoodlesLabel).observe(document.body, { attributes: true, attributeFilter: ["data-room-doodles"] });
   }
 
   const views = document.createElement("div");
