@@ -14,7 +14,7 @@ const dom = new JSDOM(`<!doctype html>
       <div class="room-layout">
         <nav class="sl-room-nav"><a class="sl-preparation-nav" href="#slPreparationPanel">Prep</a></nav>
         <div class="sl-room-content">
-          <section id="timerSection" class="room-panel"><div class="sl-session-column"><div class="room-session">Timer</div></div><div class="sl-attendance-column"><div id="peopleGrid"><article class="room-person-card">Student</article></div></div></section>
+          <section id="timerSection" class="room-panel"><div class="room-panel-head"><h2>Session</h2></div><div class="sl-session-column"><label for="studySubject">Subject</label><label for="targetHours">Target</label><div class="room-session">Timer</div><div class="room-session-actions"><button id="joinStudy">Start</button><button id="pauseStudy">Pause</button><button id="leaveStudy">End</button></div></div><div class="sl-attendance-column"><div id="peopleGrid"><article class="room-person-card">Student</article></div></div></section>
           <section id="leaderboardSection" class="room-panel"><div id="leaderboardList"><article class="room-rank">Rank</article></div></section>
         </div>
       </div>
@@ -36,6 +36,11 @@ async function run() {
   assert.equal(profile.className, "room-person-card", "live profile classes remain unchanged");
   assert.equal(rank.className, "room-rank", "leaderboard row classes remain unchanged");
   assert.equal(profile.closest(".room-page"), page, "protected profile remains within its scoped page");
+  assert.equal(document.getElementById("joinStudy").textContent, "Start session", "start action receives clearer wording");
+  assert.equal(document.getElementById("pauseStudy").textContent, "Take a break", "pause action receives clearer wording");
+  assert.equal(document.getElementById("leaveStudy").textContent, "Finish session", "end action receives clearer wording");
+  assert.equal(document.querySelector('label[for="studySubject"]').textContent, "What are you studying?");
+  assert.equal(document.querySelector('label[for="targetHours"]').textContent, "Session target");
 
   shell.querySelector('[data-view-target="ranks"]').click();
   assert.equal(document.getElementById("view-ranks").hidden, false);
