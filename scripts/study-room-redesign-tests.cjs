@@ -31,6 +31,17 @@ dom.window.eval(adapter);
 
 async function run() {
   assert.match(roomHtml, /id="soundToggleBtn"/, "compact session sound toggle is present");
+  assert.match(roomHtml, /sl-session-bento-grid/, "session and attendance use the 12-column bento grid");
+  assert.match(roomHtml, /lg:col-span-5/, "session panel occupies the left five columns");
+  assert.match(roomHtml, /id="timerArc"/, "circular SVG timer arc is present");
+  assert.match(roomHtml, /id="sessionPanel"/, "live session state container is preserved");
+  assert.match(roomHtml, /id="todayTotal"/, "today total hook is preserved in the bottom row");
+  assert.match(roomHtml, /id="joinStudy"[^>]*>Start</, "Start action hook is preserved");
+  assert.match(roomHtml, /id="pauseStudy"[^>]*>Pause</, "Pause action hook is preserved");
+  assert.match(roomHtml, /id="leaveStudy"[^>]*>End</, "End action hook is preserved");
+  assert.equal((roomHtml.match(/id="slRoomMusicTrigger"/g) || []).length, 1, "only one music trigger is retained for header relocation");
+  assert.doesNotMatch(roomHtml, /class="room-session"/, "old rectangular timer block is removed");
+
   assert.match(roomHtml, /id="soundLabel"/, "sound state label is preserved");
   assert.match(roomHtml, /id="roomSubjectPills"/, "dynamic subject pills mount point is preserved");
   assert.match(roomHtml, /id="modeTargetBtn"[^>]*data-study-mode="target"/, "target mode retains its existing handler hook");
