@@ -753,3 +753,59 @@ body.study-room-page[data-room-mode="light"][data-room-theme="ocean"]{--sl-ref-b
 @media(min-width:1280px){.room-page [class~="xl:flex"]{display:flex}.room-page [class~="xl:hidden"]{display:none}}
 @media(max-width:1279.98px){.room-page [class~="hidden"][class~="xl:flex"]{display:none}.room-page [class~="xl:hidden"]{display:grid}}
 @media(max-width:639.98px){.room-page [class~="sm:inline"]{display:none}}
+
+
+/* Exact reference geometry for the outer shell and sticky header only. */
+body.study-room-page .room-page.main-shell {
+  box-sizing: border-box !important;
+  width: calc(100% - 84px) !important;
+  max-width: 1320px !important;
+  margin: 0 auto 70px 84px !important;
+  padding: 12px 12px 40px !important;
+}
+@media (min-width: 640px) {
+  body.study-room-page .room-page.main-shell { padding-right: 20px !important; padding-left: 20px !important; }
+}
+@media (max-width: 900px) {
+  body.study-room-page .room-page.main-shell {
+    width: 100% !important;
+    margin: 0 auto 90px !important;
+    padding: 12px 12px 40px !important;
+  }
+}
+body.study-room-page .room-page.main-shell > header.sl-panel {
+  position: sticky !important;
+  top: 12px !important;
+  z-index: 30 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 8px 14px !important;
+  margin: 0 0 16px !important;
+  border-radius: 16px !important;
+  box-sizing: border-box !important;
+  min-height: 0 !important;
+  height: auto !important;
+  line-height: 1.2 !important;
+  flex-wrap: wrap !important;
+  font-family: 'Inter', system-ui, sans-serif !important;
+}
+body.study-room-page .room-page.main-shell > header.sl-panel :is(button, select) {
+  box-sizing: border-box !important;
+  min-height: 0 !important;
+  height: auto !important;
+  line-height: 1.2 !important;
+  font-family: 'Inter', system-ui, sans-serif !important;
+}
+body.study-room-page .room-page.main-shell > header.sl-panel button {
+  margin-block: 0 !important;
+}
+@media (min-width: 1280px) {
+  body.study-room-page .room-page.main-shell > header.sl-panel {
+    flex-wrap: nowrap !important;
+  }
+  body.study-room-page .room-page.main-shell > header.sl-panel #roomHeaderControls {
+    flex-wrap: nowrap !important;
+  }
+}
