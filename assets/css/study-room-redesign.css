@@ -695,25 +695,25 @@ body.study-room-page[data-room-mode="light"][data-room-theme="ocean"]{--sl-ref-b
 .room-page > .sl-panel{position:sticky;top:.75rem;z-index:30;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;margin-bottom:16px}
 .room-page .flex{display:flex}.room-page .flex-wrap{flex-wrap:wrap}.room-page .items-center{align-items:center}
 .room-page .justify-center{justify-content:center}.room-page .justify-between{justify-content:space-between}
-.room-page .gap-1{gap:4px}.room-page .gap-1\\.5{gap:6px}.room-page .gap-2{gap:8px}.room-page .gap-2\\.5{gap:10px}
+.room-page .gap-1{gap:4px}.room-page .gap-1\.5{gap:6px}.room-page .gap-2{gap:8px}.room-page .gap-2\.5{gap:10px}
 .room-page .min-w-0{min-width:0}
-.room-page .px-2{padding-left:8px;padding-right:8px}.room-page .px-2\\.5{padding-left:10px;padding-right:10px}
-.room-page .px-3{padding-left:12px;padding-right:12px}.room-page .px-3\\.5{padding-left:14px;padding-right:14px}
-.room-page .py-0\\.5{padding-top:2px;padding-bottom:2px}.room-page .py-1{padding-top:4px;padding-bottom:4px}
-.room-page .py-1\\.5{padding-top:6px;padding-bottom:6px}.room-page .py-2{padding-top:8px;padding-bottom:8px}
+.room-page .px-2{padding-left:8px;padding-right:8px}.room-page .px-2\.5{padding-left:10px;padding-right:10px}
+.room-page .px-3{padding-left:12px;padding-right:12px}.room-page .px-3\.5{padding-left:14px;padding-right:14px}
+.room-page .py-0\.5{padding-top:2px;padding-bottom:2px}.room-page .py-1{padding-top:4px;padding-bottom:4px}
+.room-page .py-1\.5{padding-top:6px;padding-bottom:6px}.room-page .py-2{padding-top:8px;padding-bottom:8px}
 .room-page .mb-4{margin-bottom:16px}.room-page .w-7{width:28px}.room-page .h-7{height:28px}
 .room-page .rounded-lg{border-radius:8px}.room-page .rounded-xl{border-radius:12px}.room-page .rounded-md{border-radius:6px}
 .room-page .border{border:1px solid var(--border)}.room-page .border-r{border-right:1px solid var(--border)}
 .room-page .text-center{text-align:center}.room-page .font-bold{font-weight:700}.room-page .font-extrabold{font-weight:800}.room-page .font-semibold{font-weight:600}
 .room-page .leading-tight{line-height:1.25}.room-page .text-white{color:#fff}
-.room-page .text-\\[13px\\]{font-size:13px}.room-page .text-\\[12px\\]{font-size:12px}.room-page .text-\\[11px\\]{font-size:11px}
-.room-page .text-\\[10px\\]{font-size:10px}.room-page .text-\\[10\\.5px\\]{font-size:10.5px}.room-page .text-\\[9\\.5px\\]{font-size:9.5px}
+.room-page .text-\[13px\]{font-size:13px}.room-page .text-\[12px\]{font-size:12px}.room-page .text-\[11px\]{font-size:11px}
+.room-page .text-\[10px\]{font-size:10px}.room-page .text-\[10\.5px\]{font-size:10.5px}.room-page .text-\[9\.5px\]{font-size:9.5px}
 .room-page .outline-none{outline:none}.room-page .grid{display:grid}.room-page .grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .room-page .hidden{display:none}
-.room-page .\\!px-2{padding-left:8px!important;padding-right:8px!important}
-.room-page .\\!px-2\\.5{padding-left:10px!important;padding-right:10px!important}
-.room-page .\\!px-3{padding-left:12px!important;padding-right:12px!important}
-.room-page .\\!py-1\\.5{padding-top:6px!important;padding-bottom:6px!important}
+.room-page .\!px-2{padding-left:8px!important;padding-right:8px!important}
+.room-page .\!px-2\.5{padding-left:10px!important;padding-right:10px!important}
+.room-page .\!px-3{padding-left:12px!important;padding-right:12px!important}
+.room-page .\!py-1\.5{padding-top:6px!important;padding-bottom:6px!important}
 .room-page #roomHeaderControls{justify-content:flex-end}.room-page #modeSwitchGroup{flex:0 0 auto}
 .room-page #themeSelect{min-width:0}.room-page #roomDoodlesToggle,.room-page #slRoomMusicTrigger{white-space:nowrap}
 .room-page #roomMobileMetricStrip{width:100%}.room-page #roomMobileMetricStrip .sl-card{min-width:0}
@@ -723,10 +723,10 @@ body.study-room-page[data-room-mode="light"][data-room-theme="ocean"]{--sl-ref-b
 .room-page #modeSwitchGroup .mode-btn{border:0;background:transparent;cursor:pointer;color:var(--muted)}
 .room-page #modeSwitchGroup .mode-btn.active{color:#fff!important}
 .room-page #roomDoodlesToggle strong{color:var(--accent)}
-@media(min-width:640px){.room-page .sm\\:inline{display:inline}}
-@media(min-width:1280px){.room-page .xl\\:flex{display:flex}.room-page .xl\\:hidden{display:none}}
-@media(max-width:1279.98px){.room-page .hidden.xl\\:flex{display:none}.room-page .xl\\:hidden{display:grid}}
-@media(max-width:639.98px){.room-page .sm\\:inline{display:none}.room-page>.sl-panel{padding:8px 10px}.room-page #roomHeaderControls{justify-content:flex-start}}
+@media(min-width:640px){.room-page .sm\:inline{display:inline}}
+@media(min-width:1280px){.room-page .xl\:flex{display:flex}.room-page .xl\:hidden{display:none}}
+@media(max-width:1279.98px){.room-page .hidden.xl\:flex{display:none}.room-page .xl\:hidden{display:grid}}
+@media(max-width:639.98px){.room-page .sm\:inline{display:none}.room-page>.sl-panel{padding:8px 10px}.room-page #roomHeaderControls{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){.room-page .pulse-dot{animation:none}.room-page .sl-panel,.room-page .sl-card,.room-page .sl-btn{transition:none}}
 
 
