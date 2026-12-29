@@ -730,6 +730,8 @@ body.study-room-page[data-room-mode="light"][data-room-theme="ocean"]{--sl-ref-b
 @media(prefers-reduced-motion:reduce){.room-page .pulse-dot{animation:none}.room-page .sl-panel,.room-page .sl-card,.room-page .sl-btn{transition:none}}
 
 
+
+.room-page [class~="p-0.5"]{padding:2px}
 /* Attribute selectors cover Tailwind's punctuation-heavy class tokens verbatim. */
 .room-page [class~="gap-1.5"]{gap:6px}
 .room-page [class~="gap-2.5"]{gap:10px}
