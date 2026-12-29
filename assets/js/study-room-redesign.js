@@ -59,16 +59,49 @@
   const leaveLink = oldHeader?.querySelector(".room-back");
   if (leaveLink) {
     leaveLink.classList.add("sl-btn", "sl-ref-leave");
+    leaveLink.innerHTML = '<span aria-hidden="true">↗</span><span>Leave</span>';
     header.querySelector(".sl-ref-leave-slot").append(leaveLink);
   }
   oldHeader?.remove();
 
   const top = page.querySelector(".room-top");
   const brand = top?.querySelector("h1")?.parentElement;
-  brand?.querySelector(".room-kicker")?.remove();
-  if (brand) header.querySelector(".sl-ref-brand").append(brand);
+  if (brand) {
+    const brandSlot = header.querySelector(".sl-ref-brand");
+    brandSlot.innerHTML = `
+      <div class="sl-ref-brand-lockup">
+        <span class="sl-ref-brand-mark" aria-hidden="true">SL</span>
+        <span class="sl-ref-brand-copy"><strong>Live Study Room</strong><small><i></i> Shared session</small></span>
+      </div>`;
+    brand.remove();
+  }
   const controls = top?.querySelector(".room-dashboard-controls");
   if (controls) header.querySelector(".sl-ref-controls").append(...controls.children);
+  const controlSlot = header.querySelector(".sl-ref-controls");
+  const themeSelect = document.createElement("select");
+  themeSelect.className = "sl-ref-theme-select";
+  themeSelect.setAttribute("aria-label", "Room theme");
+  themeSelect.innerHTML = `
+    <option value="charcoal">Charcoal</option><option value="mint">Mint</option>
+    <option value="midnight">Midnight Blue</option><option value="pinky">Pinky</option>
+    <option value="forest">Forest Green</option><option value="lavender">Lavender</option>
+    <option value="sand">Warm Sand</option><option value="ocean">Ocean</option>`;
+  const themeTrigger = controlSlot.querySelector(".room-appearance-trigger");
+  const themeMenu = controlSlot.querySelector(".room-appearance-menu");
+  const themeOptions = [...(themeMenu?.querySelectorAll("[data-room-theme-choice]") || [])];
+  themeSelect.value = document.body.dataset.roomTheme || "charcoal";
+  themeSelect.addEventListener("change", () => {
+    themeOptions.find(option => option.dataset.roomThemeChoice === themeSelect.value)?.click();
+  });
+  themeOptions.forEach(option => {
+    const observer = new MutationObserver(() => {
+      if (option.getAttribute("aria-checked") === "true") themeSelect.value = option.dataset.roomThemeChoice;
+    });
+    observer.observe(option, { attributes: true, attributeFilter: ["aria-checked"] });
+  });
+  if (themeTrigger) themeTrigger.hidden = true;
+  if (themeMenu) themeMenu.hidden = true;
+  if (themeTrigger) themeTrigger.parentElement?.append(themeSelect);
   const stats = page.querySelector(".room-stats");
   if (stats) {
     stats.classList.add("sl-ref-metrics");
@@ -80,7 +113,22 @@
   const musicTrigger = document.getElementById("slRoomMusicTrigger");
   if (musicTrigger) {
     musicTrigger.classList.add("sl-btn", "sl-btn-primary");
+    musicTrigger.textContent = "♫ Music";
     header.querySelector(".sl-ref-controls").append(musicTrigger);
+  }
+  const liveLabel = document.getElementById("roomLiveLabel");
+  if (liveLabel) liveLabel.hidden = true;
+  const modeControl = header.querySelector(".room-mode-control");
+  modeControl?.querySelector(".room-mode-label")?.remove();
+  modeControl?.querySelectorAll(".room-mode-option").forEach(button => {
+    button.querySelector("svg")?.remove();
+  });
+  const doodles = header.querySelector("#roomDoodlesToggle");
+  if (doodles) {
+    const state = doodles.querySelector(".room-doodles-state");
+    if (state) state.textContent = document.body.dataset.roomDoodles === "off" ? "Off" : "On";
+    const label = doodles.querySelector(".room-doodles-label");
+    if (label) label.textContent = "Doodles:";
   }
 
   const views = document.createElement("div");
