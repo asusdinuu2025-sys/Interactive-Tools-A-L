@@ -37,6 +37,7 @@ async function run() {
   assert.match(roomHtml, /id="modePomoBtn"[^>]*data-study-mode="pomodoro"/, "Pomodoro retains its existing handler hook");
   assert.match(roomHtml, /id="targetHours"/, "target hours selector is preserved");
   assert.match(roomHtml, /id="targetMinutes"/, "target minutes selector is preserved");
+  assert.match(roomHtml, /sl-session-notification-slot/, "device notification actions remain outside the compact setup");
   assert.doesNotMatch(roomHtml, /STUDY MODE|Get device notifications|Choose a target from 1 minute/, "legacy helper copy is removed");
 
   const page = document.querySelector(".room-page");
