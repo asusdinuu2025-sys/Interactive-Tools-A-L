@@ -900,3 +900,15 @@ body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-mode-wra
   padding:0 !important; margin:0 !important; border:0 !important; background:transparent !important;
   box-shadow:none !important;
 }
+
+/* Keep device notification actions available below the compact setup controls. */
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-notification-slot {
+  display:flex; align-items:center; justify-content:flex-end; gap:7px; margin-top:-5px;
+}
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-notification-slot .sl-device-notification-controls {
+  display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap;
+}
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-notification-slot :is(.sl-device-notification-toggle,.sl-device-notification-test) {
+  min-height:0; padding:5px 8px; border-radius:8px; font-size:10px; line-height:1.2;
+}
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-notification-slot .sl-device-notification-status { display:none !important; }
