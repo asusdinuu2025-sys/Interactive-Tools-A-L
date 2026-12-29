@@ -187,7 +187,7 @@ body.study-room-page[data-room-theme] .room-page.sl-ref-main .sl-ref-controls .r
 }
 .sl-ref-main #timerSection { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 14px; }
 .sl-ref-main #timerSection > .room-panel-head { grid-column: 1 / -1; margin: 0; padding-bottom: 11px; border-bottom: 1px solid var(--sl-ref-border); }
-.sl-ref-main #timerSection > .sl-session-column { grid-column: 1; min-width: 0; padding: 12px; border: 1px solid var(--sl-ref-border); border-radius: 13px; background: var(--sl-ref-card); }
+.sl-ref-main #timerSection .sl-session-column { grid-column: 1; min-width: 0; padding: 12px; border: 1px solid var(--sl-ref-border); border-radius: 13px; background: var(--sl-ref-card); }
 .sl-ref-main #timerSection > .sl-attendance-column { grid-column: 2; min-width: 0; padding: 12px; border: 1px solid var(--sl-ref-border); border-radius: 13px; background: var(--sl-ref-card); }
 .sl-ref-main .room-panel-head h2,
 .sl-ref-main .room-panel h2,
@@ -315,7 +315,7 @@ body.study-room-page .room-page { display: block; }
   .sl-ref-timer-grid,
   .sl-ref-main #timerSection { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .sl-ref-main #timerSection > .room-panel-head,
-  .sl-ref-main #timerSection > .sl-session-column,
+  .sl-ref-main #timerSection .sl-session-column,
   .sl-ref-main #timerSection > .sl-attendance-column { grid-column: 1; }
   .sl-ref-main .room-panel,
   .sl-ref-main .sl-analytics,
@@ -812,85 +812,91 @@ body.study-room-page .room-page.main-shell > header.sl-panel button {
 
 
 /* Compact top section of the left study-session panel. */
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-compact-head {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-compact-head {
   display:flex !important; align-items:center !important; justify-content:space-between !important;
   gap:10px !important; flex-wrap:nowrap !important; padding:0 0 11px !important;
   margin:0 0 12px !important; border:0 !important; border-bottom:1px solid var(--sl-ref-border) !important;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-compact-head .sl-session-heading {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-compact-head .sl-session-heading {
   display:flex; flex-direction:column; gap:3px; min-width:0;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-compact-head h2 {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-compact-head h2 {
   display:flex; align-items:center; gap:7px; margin:0 !important; font-size:15px !important;
   line-height:1.25 !important; font-weight:750 !important; letter-spacing:-.02em !important;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-compact-head h2 img {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-compact-head h2 img {
   width:22px; height:22px; flex:0 0 22px;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-compact-head p {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-compact-head p {
   margin:0; color:var(--sl-ref-muted); font-size:11px; line-height:1.35;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-compact-head .sl-session-head-actions {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-compact-head .sl-session-head-actions {
   display:flex; align-items:center; justify-content:flex-end; gap:7px; flex:0 0 auto;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-compact-head #soundToggleBtn {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-compact-head #soundToggleBtn {
   display:inline-flex; align-items:center; justify-content:center; gap:5px;
   min-height:0 !important; padding:4px 10px !important; border-radius:8px;
   font-size:11px; line-height:1.2 !important; white-space:nowrap;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column {
   display:flex !important; flex-direction:column !important; gap:12px !important;
   width:100%; padding:14px !important; border:0 !important; border-radius:0 !important;
   background:transparent !important; box-shadow:none !important;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column .sl-session-legacy-label {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column .sl-session-legacy-label {
   position:absolute !important; width:1px !important; height:1px !important; padding:0 !important;
   margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column .sl-session-subject-label {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column .sl-session-subject-label {
   margin:0 0 -8px; color:var(--sl-ref-muted); font-size:10.5px; font-weight:650;
   letter-spacing:.08em; text-transform:uppercase;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column #roomSubjectPills {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column #roomSubjectPills {
   display:flex; flex-wrap:wrap; gap:6px;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column #roomSubjectPills button {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column #roomSubjectPills button {
   min-height:0 !important; padding:6px 10px !important; font-size:11.5px !important;
   line-height:1.2 !important; border-radius:9px !important;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column .sl-session-mode-toggle {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column .sl-session-mode-toggle {
   display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px !important;
   padding:4px; border:1px solid var(--sl-ref-border); border-radius:12px; background:var(--sl-ref-card);
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column .sl-session-mode-toggle button {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column .sl-session-mode-toggle button {
   min-height:0 !important; padding:7px 8px !important; border:0 !important; border-radius:8px !important;
   font-size:11.5px !important; line-height:1.25 !important;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column .sl-session-mode-toggle button:not(.active) {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column .sl-session-mode-toggle button:not(.active) {
   background:transparent !important; color:var(--sl-ref-muted) !important;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column .sl-session-target-grid {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column .sl-session-target-grid {
   display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px !important;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column .sl-session-target-grid .room-target-part {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column .sl-session-target-grid .room-target-part {
   display:flex; align-items:center; justify-content:space-between; gap:8px;
   min-width:0; padding:8px 12px !important; border:1px solid var(--sl-ref-border);
   border-radius:10px; background:var(--sl-ref-card); font-size:11.5px;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column .sl-session-target-grid .room-target-part > span {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column .sl-session-target-grid .room-target-part > span {
   color:var(--sl-ref-muted);
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column .sl-session-target-grid select {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column .sl-session-target-grid select {
   width:auto; min-width:38px; min-height:0 !important; padding:0 !important;
   border:0 !important; background:transparent !important; color:var(--sl-ref-text) !important;
   font-size:12px !important; font-weight:750; line-height:1.3 !important; text-align:right;
 }
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column .room-goal-track,
-body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-column .room-goal-meta {
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column .room-goal-track,
+body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-column .room-goal-meta {
   margin-top:0;
 }
 @media(max-width:560px) {
-  body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-compact-head { align-items:flex-start !important; }
-  body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-compact-head .sl-session-head-actions { gap:4px; }
-  body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-compact-head .sl-room-music-trigger { padding-inline:7px; font-size:10px; }
+  body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-compact-head { align-items:flex-start !important; }
+  body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-compact-head .sl-session-head-actions { gap:4px; }
+  body.study-room-page .room-page.sl-ref-main #timerSection .sl-session-compact-head .sl-room-music-trigger { padding-inline:7px; font-size:10px; }
+}
+
+body.study-room-page .room-page.sl-ref-main #timerSection > .sl-session-mode-wrap {
+  display:contents !important;
+  padding:0 !important; margin:0 !important; border:0 !important; background:transparent !important;
+  box-shadow:none !important;
 }
