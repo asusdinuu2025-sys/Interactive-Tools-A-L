@@ -1299,6 +1299,8 @@
     const weeklyRank = stats?.querySelector('.room-rank-stat');
     const leaderboardHeading = find('#leaderboardSection .room-panel-head');
     if (weeklyRank && leaderboardHeading) {
+      const weeklyRankLabel = weeklyRank.querySelector('span');
+      if (weeklyRankLabel) weeklyRankLabel.textContent = 'Your rank this week';
       const dailyRank = make('div', {class:'room-stat room-rank-stat'});
       dailyRank.append(dailyRankValue, make('span', {}, 'Your rank today'));
       weeklyRank.querySelector('.room-rank-link')?.remove();
