@@ -16,7 +16,7 @@ const urlCheckMigration = read("supabase/migrations/20261227140000_fix_studylab_
 const youtubeMigration = read("supabase/migrations/20261227150000_studylab_youtube_playlist_library.sql");
 
 assert.match(room, /id="slRoomMusicTrigger"/);
-assert.match(room, /assets\/js\/study-room-music\.js\?v=20261227-music-panel-ui-v3/);
+assert.match(room, /assets\/js\/study-room-music\.js\?v=20261230-music-embed-visibility-v1/);
 assert.match(room, /assets\/css\/study-room-music\.css/);
 assert.doesNotMatch(index, /study-music\.html|study-music-home-card/);
 assert.doesNotMatch(phone, /study-music\.html/);
@@ -66,6 +66,8 @@ async function createDom() {
   );
   const w = dom.window;
   w.HTMLElement.prototype.scrollTo = function () {};
+  w.requestAnimationFrame = callback => { callback(0); return 1; };
+  w.HTMLElement.prototype.scrollIntoView = function () { this.dataset.testScrolledIntoView = "true"; };
   w.HTMLMediaElement.prototype.load = function () {};
   w.URL.createObjectURL = () => "blob:https://studylablk.com/local-track";
   w.indexedDB = (() => {
@@ -157,6 +159,12 @@ function submitLink(w, provider, url) {
     /Guest library|saved only|Loading/);
 
   submitLink(w, "spotify", "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=sample");
+  const spotifyFrameFromInput = w.document.querySelector('[data-music-section="spotify"] iframe');
+  assert.ok(spotifyFrameFromInput, "submitting a Spotify playlist link immediately loads its player");
+  assert.match(spotifyFrameFromInput.src,
+    /open\.spotify\.com\/embed\/playlist\/37i9dQZF1DXcBWIGoYBM5M/);
+  assert.equal(w.document.querySelector('[data-music-section="spotify"] .sl-room-music-player').dataset.testScrolledIntoView,
+    "true", "loading a Spotify playlist scrolls its embed into view inside the panel");
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(w.document.querySelectorAll(".sl-room-music-saved-row").length, 1,
     "a public Spotify playlist can be saved to the guest device library");
@@ -198,6 +206,9 @@ function submitLink(w, provider, url) {
   const youtubePlaylistUrl = "https://www.youtube.com/playlist?list=PL1234567890123456789";
   submitLink(w, "youtube", youtubePlaylistUrl);
   const youtubePlaylistFrame = w.document.querySelector('[data-music-section="youtube"] iframe');
+  assert.ok(panel.contains(youtubePlaylistFrame), "YouTube embed stays inside the floating music panel");
+  assert.equal(w.document.querySelector('[data-music-section="youtube"] .sl-room-music-player').dataset.testScrolledIntoView,
+    "true", "loading a YouTube playlist scrolls its embed into view inside the panel");
   assert.match(youtubePlaylistFrame.src,
     /youtube-nocookie\.com\/embed\/videoseries\?list=PL1234567890123456789&index=0&rel=0/,
     "playlist embeds start at the first item and use YouTube playlist mode");

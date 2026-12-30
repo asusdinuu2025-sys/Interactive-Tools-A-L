@@ -109,6 +109,16 @@ html[data-theme="light"] .sl-room-music-provider-note,html[data-theme="light"] .
 }
 @media(prefers-reduced-motion:reduce) { .sl-room-music-trigger { transition: none; } }
 
+.sl-room-music-playlists-toggle {
+  display:flex; align-items:center; justify-content:space-between; width:100%; min-height:40px;
+  padding:.58rem .78rem; border:1px solid rgba(127,187,239,.28); border-radius:10px;
+  background:rgba(38,91,139,.18); color:#c8e8ff; font:inherit; font-size:.74rem; font-weight:800;
+  text-align:left; cursor:pointer;
+}
+.sl-room-music-playlists-toggle:hover,.sl-room-music-playlists-toggle[aria-expanded="true"] {
+  border-color:rgba(117,194,240,.62); background:rgba(49,117,169,.26);
+}
+.sl-room-music-library[hidden] { display:none !important; }
 .sl-room-music-library {
   display: grid; gap: .55rem; min-width: 0; padding: .75rem;
   border: 1px solid rgba(140,175,215,.2); border-radius: 13px;
@@ -167,7 +177,7 @@ html[data-theme="light"] .sl-room-music-local-note { color:#286b9b; background:r
 
 /* Local Audio: compact glass player, scoped to the floating music panel. */
 .sl-room-music-panel {
-  overflow: hidden;
+  overflow: auto;
   scrollbar-width: none;
 }
 .sl-room-music-panel::-webkit-scrollbar { display: none; }
