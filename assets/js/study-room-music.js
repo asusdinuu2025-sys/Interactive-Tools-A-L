@@ -373,9 +373,11 @@
     frame.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share");
     frame.setAttribute("allowfullscreen", "");
     frame.src = parsed.embedUrl;
-    spotifyEmbedMount = make("div", "sl-room-music-spotify-mount");
-    spotifyEmbedMount.append(frame);
-    spotifyPlayer.append(spotifyEmbedMount);
+    if (!spotifyEmbedMount.isConnected) {
+      spotifyEmbedMount = make("div", "sl-room-music-spotify-mount");
+      spotifyPlayer.append(spotifyEmbedMount);
+    }
+    spotifyEmbedMount.replaceChildren(frame);
     spotifyPlayerPlay.disabled = true;
     spotifyPlayerPause.disabled = true;
     frame.addEventListener("load", () => {
@@ -420,7 +422,7 @@
       } else if (state.isPaused) {
         setStatus(spotifyPlayerStatus, "Playback paused.", "info");
       } else if (state.playingURI) {
-        setStatus(spotifyPlayerStatus, "Playing a song from this playlist.", "success");
+        setStatus(spotifyPlayerStatus, "Now playing a track from this playlist.", "success");
       }
     });
 
@@ -444,12 +446,12 @@
     setStatus(spotifyPlayerStatus, "Loading the playlist and its tracks from Spotify…", "loading");
     revealEmbeddedPlayer(spotifyPlayer);
 
-    if (spotifyController && spotifyControllerReady) {
+    if (spotifyController) {
       try {
         spotifyController.loadEntity(parsed.url);
-        setStatus(spotifyPlayerStatus,
-          "Playlist loaded. Choose any song in the Spotify track list, or press Play playlist.",
-          "success");
+        setStatus(spotifyPlayerStatus, spotifyControllerReady
+          ? "Playlist loaded. Choose any song in the Spotify track list, or press Play playlist."
+          : "Switching to the selected playlist…", spotifyControllerReady ? "success" : "loading");
         applySpotifyIframePermissions();
         return;
       } catch (_) {
