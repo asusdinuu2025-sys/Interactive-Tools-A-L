@@ -16,7 +16,7 @@ const urlCheckMigration = read("supabase/migrations/20261227140000_fix_studylab_
 const youtubeMigration = read("supabase/migrations/20261227150000_studylab_youtube_playlist_library.sql");
 
 assert.match(room, /id="slRoomMusicTrigger"/);
-assert.match(room, /assets\/js\/study-room-music\.js\?v=20261230-music-embed-visibility-v1/);
+assert.match(room, /assets\/js\/study-room-music\.js\?v=20261230-music-embed-visibility-v2/);
 assert.match(room, /assets\/css\/study-room-music\.css/);
 assert.doesNotMatch(index, /study-music\.html|study-music-home-card/);
 assert.doesNotMatch(phone, /study-music\.html/);
@@ -65,7 +65,19 @@ async function createDom() {
     { url: "https://studylablk.com/study-room.html", runScripts: "outside-only", pretendToBeVisual: true }
   );
   const w = dom.window;
-  w.HTMLElement.prototype.scrollTo = function () {};
+  w.HTMLElement.prototype.scrollTo = function (options) {
+    this.scrollTop = options?.top || 0;
+    this.dataset.testPanelScrollTop = String(this.scrollTop);
+  };
+  w.HTMLElement.prototype.getBoundingClientRect = function () {
+    if (this.classList.contains("sl-room-music-panel")) {
+      return { top: 0, bottom: 240, left: 0, right: 430, width: 430, height: 240 };
+    }
+    if (this.classList.contains("sl-room-music-player")) {
+      return { top: 420, bottom: 800, left: 0, right: 400, width: 400, height: 380 };
+    }
+    return { top: 0, bottom: 40, left: 0, right: 300, width: 300, height: 40 };
+  };
   w.requestAnimationFrame = callback => { callback(0); return 1; };
   w.HTMLElement.prototype.scrollIntoView = function () { this.dataset.testScrolledIntoView = "true"; };
   w.HTMLMediaElement.prototype.load = function () {};
@@ -160,11 +172,19 @@ function submitLink(w, provider, url) {
 
   submitLink(w, "spotify", "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=sample");
   const spotifyFrameFromInput = w.document.querySelector('[data-music-section="spotify"] iframe');
-  assert.ok(spotifyFrameFromInput, "submitting a Spotify playlist link immediately loads its player");
+  assert.ok(spotifyFrameFromInput, "submitting a Spotify playlist link creates its embedded player");
   assert.match(spotifyFrameFromInput.src,
     /open\.spotify\.com\/embed\/playlist\/37i9dQZF1DXcBWIGoYBM5M/);
-  assert.equal(w.document.querySelector('[data-music-section="spotify"] .sl-room-music-player').dataset.testScrolledIntoView,
-    "true", "loading a Spotify playlist scrolls its embed into view inside the panel");
+  assert.equal(spotifyFrameFromInput.getAttribute("width"), "100%");
+  assert.equal(spotifyFrameFromInput.getAttribute("height"), "352");
+  assert.equal(spotifyFrameFromInput.getAttribute("referrerpolicy"), "strict-origin-when-cross-origin");
+  const spotifyPlayerStatus = w.document.querySelector('[data-music-section="spotify"] .sl-room-music-player-status');
+  assert.match(spotifyPlayerStatus.textContent, /Connecting to Spotify/);
+  spotifyFrameFromInput.dispatchEvent(new w.Event("load"));
+  assert.match(spotifyPlayerStatus.textContent, /Spotify returned an embedded page/);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.ok(Number(panel.dataset.testPanelScrollTop) > 0,
+    "loading a Spotify embed scrolls the music panel itself to the visible player");
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(w.document.querySelectorAll(".sl-room-music-saved-row").length, 1,
     "a public Spotify playlist can be saved to the guest device library");
@@ -191,14 +211,18 @@ function submitLink(w, provider, url) {
   w.document.querySelector('[data-music-tab="youtube"]').click();
   submitLink(w, "youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ");
   const youtubeVideoFrame = w.document.querySelector('[data-music-section="youtube"] iframe');
-  assert.match(youtubeVideoFrame.src, /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?rel=0/);
+  assert.match(youtubeVideoFrame.src, /www\.youtube\.com\/embed\/dQw4w9WgXcQ\?rel=0/);
+  assert.equal(youtubeVideoFrame.getAttribute("referrerpolicy"), "strict-origin-when-cross-origin");
+  youtubeVideoFrame.dispatchEvent(new w.Event("load"));
+  assert.match(w.document.querySelector('[data-music-section="youtube"] .sl-room-music-player-status').textContent,
+    /YouTube returned an embedded page/);
   assert.doesNotMatch(youtubeVideoFrame.src, /videoseries|[?&]list=/,
     "a direct video URL plays only that video");
   assert.equal(w.localStorage.getItem("studylab-youtube-guest-playlists-v1"), null,
     "loading a direct video never saves it");
   submitLink(w, "youtube", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=RDdQw4w9WgXcQ");
   assert.match(w.document.querySelector('[data-music-section="youtube"] iframe').src,
-    /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?rel=0/,
+    /www\.youtube\.com\/embed\/dQw4w9WgXcQ\?rel=0/,
     "a video URL remains a single video even when YouTube appends a list parameter");
   assert.equal(w.localStorage.getItem("studylab-youtube-guest-playlists-v1"), null,
     "video links with recommendation lists are not saved as playlists");
@@ -207,10 +231,10 @@ function submitLink(w, provider, url) {
   submitLink(w, "youtube", youtubePlaylistUrl);
   const youtubePlaylistFrame = w.document.querySelector('[data-music-section="youtube"] iframe');
   assert.ok(panel.contains(youtubePlaylistFrame), "YouTube embed stays inside the floating music panel");
-  assert.equal(w.document.querySelector('[data-music-section="youtube"] .sl-room-music-player').dataset.testScrolledIntoView,
-    "true", "loading a YouTube playlist scrolls its embed into view inside the panel");
+  assert.equal(youtubePlaylistFrame.getAttribute("width"), "100%");
+  assert.equal(youtubePlaylistFrame.getAttribute("height"), "315");
   assert.match(youtubePlaylistFrame.src,
-    /youtube-nocookie\.com\/embed\/videoseries\?list=PL1234567890123456789&index=0&rel=0/,
+    /www\.youtube\.com\/embed\/videoseries\?list=PL1234567890123456789&index=0&rel=0/,
     "playlist embeds start at the first item and use YouTube playlist mode");
   const youtubeInput = w.document.querySelector('[data-music-form="youtube"] input[type=url]');
   youtubeInput.dispatchEvent(new w.Event("input", { bubbles: true }));

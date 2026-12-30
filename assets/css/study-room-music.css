@@ -61,6 +61,20 @@
 .sl-room-music-status[data-state="success"] { color: #9de4c3; }
 .sl-room-music-status[data-state="error"] { color: #ffb3b3; }
 .sl-room-music-player { display: grid; gap: .5rem; min-width: 0; padding-top: .7rem; border-top: 1px solid rgba(144,177,216,.18); }
+.sl-room-music-player-status {
+  margin:0;
+  padding:.52rem .65rem;
+  border:1px solid rgba(130,178,223,.2);
+  border-radius:9px;
+  color:#abc0da;
+  background:rgba(255,255,255,.035);
+  font-size:.68rem;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+.sl-room-music-player-status[data-state="loading"] { color:#b8dfff; }
+.sl-room-music-player-status[data-state="success"] { color:#9de4c3; }
+.sl-room-music-player-status[data-state="error"] { color:#ffb3b3; }
 .sl-room-music-player[hidden] { display: none !important; }
 .sl-room-music-player-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .sl-room-music-player-head strong { min-width: 0; color: #eef6ff; font-size: .78rem; overflow-wrap: anywhere; }
@@ -93,6 +107,10 @@ html[data-theme="light"] .sl-room-music-tab.active,html[data-theme="light"] .sl-
 html[data-theme="light"] .sl-room-music-description,html[data-theme="light"] .sl-room-music-status { color: #5e738d; }
 html[data-theme="light"] .sl-room-music-status[data-state="success"] { color: #17794c; }
 html[data-theme="light"] .sl-room-music-status[data-state="error"] { color: #b33b47; }
+html[data-theme="light"] .sl-room-music-player-status { color:#5e738d; background:rgba(80,120,160,.06); }
+html[data-theme="light"] .sl-room-music-player-status[data-state="loading"] { color:#286b9b; }
+html[data-theme="light"] .sl-room-music-player-status[data-state="success"] { color:#17794c; }
+html[data-theme="light"] .sl-room-music-player-status[data-state="error"] { color:#b33b47; }
 html[data-theme="light"] .sl-room-music-browser,html[data-theme="light"] .sl-room-music-local {
   background: rgba(255,255,255,.75); border-color: rgba(78,120,160,.16);
 }

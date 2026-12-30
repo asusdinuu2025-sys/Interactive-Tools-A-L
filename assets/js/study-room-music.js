@@ -146,8 +146,8 @@
     // a list parameter for recommendations or playback context.
     const isPlaylist = playlistEndpoint;
     const embedUrl = isPlaylist
-      ? "https://www.youtube-nocookie.com/embed/videoseries?list=" + encodeURIComponent(listId) + "&index=0&rel=0"
-      : "https://www.youtube-nocookie.com/embed/" + videoId + "?rel=0";
+      ? "https://www.youtube.com/embed/videoseries?list=" + encodeURIComponent(listId) + "&index=0&rel=0"
+      : "https://www.youtube.com/embed/" + videoId + "?rel=0";
     return {
       type: isPlaylist ? "playlist" : "video",
       playlistId: isPlaylist ? listId : "",
@@ -227,34 +227,86 @@
   }
 
   function revealEmbeddedPlayer(player) {
-    window.requestAnimationFrame(() => {
-      if (panel.hidden || !player.isConnected || typeof player.scrollIntoView !== "function") return;
+    const scrollToPlayer = () => {
+      if (panel.hidden || !player.isConnected) return;
+      const panelRect = panel.getBoundingClientRect();
+      const playerRect = player.getBoundingClientRect();
+      const outsideTop = playerRect.top < panelRect.top + 8;
+      const outsideBottom = playerRect.bottom > panelRect.bottom - 8;
+      if (!outsideTop && !outsideBottom) return;
+      const targetTop = Math.max(0, panel.scrollTop + playerRect.top - panelRect.top - 8);
       const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
-      player.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest", inline: "nearest" });
-    });
+      panel.scrollTo({ top: targetTop, behavior: reduceMotion ? "auto" : "smooth" });
+    };
+    window.requestAnimationFrame(() => window.requestAnimationFrame(scrollToPlayer));
   }
 
   function createPlayer(provider, parsed, title, openUrl) {
     const player = provider === "spotify" ? spotifyPlayer : providerPlayers.youtube;
+    const providerName = provider === "spotify" ? "Spotify" : "YouTube";
     const frame = document.createElement("iframe");
     frame.className = "sl-room-music-embed-frame";
-    frame.src = parsed.embedUrl;
     frame.title = title;
+    frame.width = "100%";
+    frame.height = String(parsed.height);
+    frame.style.width = "100%";
     frame.style.height = parsed.height + "px";
+    frame.style.minHeight = parsed.height + "px";
+    frame.style.display = "block";
     frame.loading = "eager";
     frame.referrerPolicy = "strict-origin-when-cross-origin";
-    frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share";
+    frame.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture";
     frame.setAttribute("allowfullscreen", "");
+
     const playerHead = make("div", "sl-room-music-player-head");
     playerHead.append(make("strong", "", title));
-    const external = make("a", "sl-room-music-external", "Open on " + (provider === "spotify" ? "Spotify" : "YouTube"));
+    const external = make("a", "sl-room-music-external", "Open on " + providerName);
     external.href = openUrl;
     external.target = "_blank";
     external.rel = "noopener noreferrer";
     playerHead.append(external);
-    player.replaceChildren(playerHead, frame);
+
+    const playerStatus = make("p", "sl-room-music-player-status",
+      "Connecting to " + providerName + "…");
+    playerStatus.setAttribute("role", "status");
+    playerStatus.setAttribute("aria-live", "polite");
+    playerStatus.dataset.state = "loading";
+
+    let frameSettled = false;
+    let loadTimeout = 0;
+    const reportFrameLoad = () => {
+      if (frameSettled || !player.contains(frame)) return;
+      frameSettled = true;
+      window.clearTimeout(loadTimeout);
+      setStatus(playerStatus,
+        providerName + " returned an embedded page. Press Play in the player. If the player area is blank, use Open on " + providerName + ".",
+        "success");
+      revealEmbeddedPlayer(player);
+    };
+    const reportFrameFailure = () => {
+      if (frameSettled || !player.contains(frame)) return;
+      frameSettled = true;
+      window.clearTimeout(loadTimeout);
+      setStatus(playerStatus,
+        providerName + " could not load the embedded player. Use Open on " + providerName + " instead.",
+        "error");
+    };
+    frame.addEventListener("load", reportFrameLoad, { once: true });
+    frame.addEventListener("error", reportFrameFailure, { once: true });
+
+    player.replaceChildren(playerHead, playerStatus, frame);
     player.hidden = false;
+    frame.src = parsed.embedUrl;
+    loadTimeout = window.setTimeout(() => {
+      if (!frameSettled && player.contains(frame)) {
+        setStatus(playerStatus,
+          providerName + " has not responded yet. Check the embedded area or use Open on " + providerName + ".",
+          "error");
+      }
+    }, 15000);
     revealEmbeddedPlayer(player);
+
     if (provider === "spotify") {
       currentPlaylist = parsed.type === "playlist" ? { id: parsed.id, url: parsed.url, title } : null;
       if (currentPlaylist) writeJson(LAST_PLAYED_KEY, { id: parsed.id, url: parsed.url, title });
@@ -308,7 +360,7 @@
         library.hidden = true;
         spotifyLibraryToggle.setAttribute("aria-expanded", "false");
         createPlayer("spotify", parsed, item.playlist_name, item.spotify_url);
-        setStatus(spotifyStatus, "Playlist loaded. Press Play inside Spotify's player.", "success");
+        setStatus(spotifyStatus, "Selected from My Playlists.", "info");
         renderLibrary();
       });
       const actions = make("div", "sl-room-music-card-actions");
@@ -380,7 +432,7 @@
       if (!writeJson(GUEST_LIBRARY_KEY, savedPlaylists)) throw new Error("This browser could not save your playlist list.");
     }
     renderLibrary();
-    setStatus(spotifyStatus, "Added “" + metadata.title + "” to My Playlists.", "success");
+    setStatus(spotifyStatus, "Saved “" + metadata.title + "” to My Playlists. The player is shown above.", "success");
     address.value = "";
   }
 
@@ -470,6 +522,7 @@
   youtubeForm.append(youtubeLabel, youtubeAddress, youtubeControls);
   const youtubeStatus = make("p", "sl-room-music-status", "Paste a video or playlist link. Only playlist links can be saved.");
   youtubeStatus.setAttribute("role", "status");
+  youtubeStatus.setAttribute("aria-live", "polite");
   const youtubePlayer = make("div", "sl-room-music-player");
   youtubePlayer.hidden = true;
   const providerPlayers = { youtube: youtubePlayer };
@@ -500,7 +553,7 @@
         youtubeLibrary.hidden = true;
         youtubeLibraryToggle.setAttribute("aria-expanded", "false");
         createPlayer("youtube", parsed, item.playlist_name, item.youtube_url);
-        setStatus(youtubeStatus, "Playlist loaded from its first item. YouTube controls the playback order.", "success");
+        setStatus(youtubeStatus, "Selected from My YouTube Playlists.", "info");
       });
       const actions = make("div", "sl-room-music-card-actions");
       const external = make("a", "sl-room-music-open-spotify", "Open YouTube");
@@ -611,8 +664,8 @@
     }
     createPlayer("youtube", parsed, parsed.title, parsed.openUrl);
     setStatus(youtubeStatus, parsed.type === "playlist"
-      ? "Playlist loaded from its first item. Playback follows YouTube's playlist order."
-      : "Video loaded. This video link is not saved to your playlist library.", "success");
+      ? "Selected playlist. The player is shown above."
+      : "Selected video. This link is not saved to your playlist library.", "info");
   });
   youtubeSave.addEventListener("click", async () => {
     const parsed = parseYouTubeUrl(youtubeAddress.value);
