@@ -16,7 +16,7 @@ const urlCheckMigration = read("supabase/migrations/20261227140000_fix_studylab_
 const youtubeMigration = read("supabase/migrations/20261227150000_studylab_youtube_playlist_library.sql");
 
 assert.match(room, /id="slRoomMusicTrigger"/);
-assert.match(room, /assets\/js\/study-room-music\.js\?v=20261230-music-embed-visibility-v2/);
+assert.match(room, /assets\/js\/study-room-music\.js\?v=20261230-spotify-embed-player-v3/);
 assert.match(room, /assets\/css\/study-room-music\.css/);
 assert.doesNotMatch(index, /study-music\.html|study-music-home-card/);
 assert.doesNotMatch(phone, /study-music\.html/);
@@ -35,6 +35,11 @@ assert.match(youtubeMigration, /auth\.uid\(\)/i);
 assert.match(youtubeMigration, /at most 5/i);
 assert.match(youtubeMigration, /advisory_xact_lock/i);
 assert.match(script, /open\.spotify\.com\/embed/);
+assert.match(script, /embed\/iframe-api\/v1/);
+assert.match(script, /createController\(spotifyEmbedMount/);
+assert.match(script, /loadEntity\(parsed\.url\)/);
+assert.match(script, /playback_started/);
+assert.match(script, /encrypted-media/);
 assert.match(css, /\.sl-room-music-library/);
 assert.match(css, /\.sl-room-music-saved-row/);
 assert.match(script, /studylab-local-music/);
@@ -144,6 +149,38 @@ async function createDom() {
       thumbnail_url: "https://i.scdn.co/image/ab67616d00000000000000000000000000000000"
     })
   });
+  w.__studyLabSpotifyIframeAPI = {
+    createController(element, options, callback) {
+      const iframe = w.document.createElement("iframe");
+      iframe.src = "https://open.spotify.com/embed/playlist/" + options.url.split("/").pop();
+      iframe.width = String(options.width);
+      iframe.height = String(options.height);
+      iframe.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
+      element.replaceWith(iframe);
+      const listeners = Object.create(null);
+      const controller = {
+        addListener(name, listener) { listeners[name] = listener; },
+        loadEntity(url) {
+          iframe.src = "https://open.spotify.com/embed/playlist/" + url.split("/").pop();
+          listeners.ready?.();
+        },
+        play() {
+          listeners.playback_started?.({ data: { playingURI: "spotify:track:sample" } });
+          listeners.playback_update?.({ data: { isPaused: false, isBuffering: false, playingURI: "spotify:track:sample" } });
+        },
+        pause() {
+          listeners.playback_update?.({ data: { isPaused: true, isBuffering: false, playingURI: "spotify:track:sample" } });
+        },
+        destroy() {}
+      };
+      w.__studyLabSpotifyController = controller;
+      setTimeout(() => {
+        callback(controller);
+        setTimeout(() => listeners.ready?.(), 0);
+      }, 0);
+      return controller;
+    }
+  };
   w.eval(script);
   await new Promise(resolve => setTimeout(resolve, 0));
   return {dom, w};
@@ -171,17 +208,22 @@ function submitLink(w, provider, url) {
     /Guest library|saved only|Loading/);
 
   submitLink(w, "spotify", "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=sample");
+  await new Promise(resolve => setTimeout(resolve, 10));
   const spotifyFrameFromInput = w.document.querySelector('[data-music-section="spotify"] iframe');
-  assert.ok(spotifyFrameFromInput, "submitting a Spotify playlist link creates its embedded player");
+  assert.ok(spotifyFrameFromInput, "submitting a Spotify playlist link creates its official embedded player");
   assert.match(spotifyFrameFromInput.src,
     /open\.spotify\.com\/embed\/playlist\/37i9dQZF1DXcBWIGoYBM5M/);
-  assert.equal(spotifyFrameFromInput.getAttribute("width"), "100%");
   assert.equal(spotifyFrameFromInput.getAttribute("height"), "352");
-  assert.equal(spotifyFrameFromInput.getAttribute("referrerpolicy"), "strict-origin-when-cross-origin");
+  assert.match(spotifyFrameFromInput.getAttribute("allow") || "", /encrypted-media/,
+    "Spotify embed must allow encrypted media for full-song playback");
   const spotifyPlayerStatus = w.document.querySelector('[data-music-section="spotify"] .sl-room-music-player-status');
-  assert.match(spotifyPlayerStatus.textContent, /Connecting to Spotify/);
-  spotifyFrameFromInput.dispatchEvent(new w.Event("load"));
-  assert.match(spotifyPlayerStatus.textContent, /Spotify returned an embedded page/);
+  assert.match(spotifyPlayerStatus.textContent, /Playlist loaded/);
+  const playSpotifyButton = w.document.querySelector(".sl-room-music-spotify-play");
+  assert.equal(playSpotifyButton.disabled, false, "Play playlist becomes available after Spotify's player is ready");
+  playSpotifyButton.click();
+  assert.match(spotifyPlayerStatus.textContent, /Now playing a track/);
+  w.document.querySelector(".sl-room-music-spotify-pause").click();
+  assert.match(spotifyPlayerStatus.textContent, /Playback paused/);
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.ok(Number(panel.dataset.testPanelScrollTop) > 0,
     "loading a Spotify embed scrolls the music panel itself to the visible player");

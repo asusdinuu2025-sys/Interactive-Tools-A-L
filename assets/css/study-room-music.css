@@ -76,6 +76,23 @@
 .sl-room-music-player-status[data-state="success"] { color:#9de4c3; }
 .sl-room-music-player-status[data-state="error"] { color:#ffb3b3; }
 .sl-room-music-player[hidden] { display: none !important; }
+.sl-room-music-spotify-mount {
+  width:100%; min-width:280px; min-height:352px; overflow:hidden;
+  border-radius:12px; background:#050e1b;
+}
+.sl-room-music-spotify-mount iframe {
+  display:block; width:100% !important; min-width:280px; height:352px !important;
+  border:0; border-radius:12px;
+}
+.sl-room-music-spotify-controls { display:flex; align-items:center; gap:.45rem; }
+.sl-room-music-spotify-play,.sl-room-music-spotify-pause {
+  min-height:36px; padding:.48rem .78rem; border:1px solid rgba(127,187,239,.3);
+  border-radius:9px; color:#eff8ff; background:rgba(35,105,153,.34);
+  font:inherit; font-size:.72rem; font-weight:800; cursor:pointer;
+}
+.sl-room-music-spotify-play { background:linear-gradient(135deg,#1d9667,#168657); }
+.sl-room-music-spotify-play:disabled,.sl-room-music-spotify-pause:disabled { opacity:.45; cursor:wait; }
+
 .sl-room-music-player-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 .sl-room-music-player-head strong { min-width: 0; color: #eef6ff; font-size: .78rem; overflow-wrap: anywhere; }
 .sl-room-music-external { color: #91c9f3; font-size: .7rem; white-space: nowrap; }
@@ -122,7 +139,9 @@ html[data-theme="light"] .sl-room-music-provider-note,html[data-theme="light"] .
     left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom,0px) + 82px);
     width: auto; max-height: calc(100dvh - 118px); padding: .85rem; border-radius: 16px;
   }
-  .sl-room-music-embed-frame { height: min(352px,48dvh); }
+  .sl-room-music-embed-frame { height:352px; min-height:352px; }
+  .sl-room-music-spotify-mount { min-height:352px; }
+  .sl-room-music-panel { left:8px; right:8px; padding:.65rem; }
   .sl-room-music-trigger { padding-inline: .65rem; }
 }
 @media(prefers-reduced-motion:reduce) { .sl-room-music-trigger { transition: none; } }
