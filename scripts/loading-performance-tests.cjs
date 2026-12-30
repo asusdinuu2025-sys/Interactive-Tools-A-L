@@ -454,6 +454,54 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     assert.ok(room.indexOf('assets/css/study-room-manual.css') < room.indexOf('</head>'),
       'manual study panel is styled before the room paints');
 
+    // The Study Room requests the redesigned core only on tablet/laptop/desktop.
+    // Phone devices use the archived phone core/theme stack instead, without
+    // downloading both style systems or changing the phone runtime.
+    const roomStyleRegistrationScripts = [...room.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
+      .map(match => match[1])
+      .filter(source => source.includes('StudyLabRoomStyleGroup('));
+    assert.equal(roomStyleRegistrationScripts.length,4,'four device-specific Study Room style groups are registered');
+    function roomStylesFor(layout) {
+      const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>',
+        {url:'https://example.org/study-room.html',runScripts:'dangerously'});
+      const {window} = dom;
+      window.document.documentElement.dataset.slLayout = layout;
+      for (const source of roomStyleRegistrationScripts) {
+        const script = window.document.createElement('script');
+        script.textContent = source;
+        window.document.head.append(script);
+        script.remove();
+      }
+      const styles = [...window.document.querySelectorAll('link[data-sl-room-device-style]')]
+        .map(link => ({group:link.dataset.slRoomDeviceStyle,path:new URL(link.href).pathname}));
+      return {dom,window,styles};
+    }
+    const phoneStyles = roomStylesFor('phone');
+    const phonePaths = phoneStyles.styles.map(item => item.path);
+    assert.ok(phonePaths.includes('/assets/css/study-room-phone-core.css'));
+    assert.ok(phonePaths.includes('/assets/css/study-room-illustrated-glass.css'));
+    assert.ok(phonePaths.includes('/assets/css/study-room-mini-glass.css'));
+    assert.ok(!phonePaths.includes('/assets/css/study-room.css'),
+      'phone must not request the redesigned Study Room core');
+    phoneStyles.dom.window.close();
+
+    for (const layout of ['tablet','laptop','desktop']) {
+      const deviceStyles = roomStylesFor(layout);
+      const paths = deviceStyles.styles.map(item => item.path);
+      assert.deepEqual(paths,['/assets/css/study-room.css'],
+        layout + ' requests only the redesigned Study Room core');
+      deviceStyles.dom.window.close();
+    }
+
+    const resizeStyles = roomStylesFor('phone');
+    resizeStyles.window.document.documentElement.dataset.slLayout = 'tablet';
+    resizeStyles.window.dispatchEvent(new resizeStyles.window.CustomEvent('studylab:layout-change'));
+    const tabletAfterResize = [...resizeStyles.window.document.querySelectorAll('link[data-sl-room-device-style]')]
+      .map(link => new URL(link.href).pathname);
+    assert.deepEqual(tabletAfterResize,['/assets/css/study-room.css'],
+      'phone-to-tablet changes unload phone CSS and load the redesigned core');
+    resizeStyles.dom.window.close();
+
   } finally {fs.rmSync(temp,{recursive:true,force:true});}
   console.log('PASS: early themes, slow/failed startup recovery, disabled/hidden pet suspension and restart, repeat splash, CSS cascade/content preservation and bundle idempotence.');
 })().then(()=>{
