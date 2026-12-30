@@ -381,3 +381,54 @@ body.sl-community-open .studylab-ai-tools-row .studylab-ai-launcher {
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Homepage floating shortcuts: keep the Feedback, Social and Quick row clear
+   of the injected Netlify badge. The three launchers are individually fixed
+   in the existing markup, so their right offsets preserve a 10px visual gap. */
+@media (min-width: 721px) {
+  body:not(.study-room-page) .study-quick-button {
+    right: 20px !important;
+    bottom: 64px !important;
+    z-index: 9999 !important;
+  }
+
+  body:not(.study-room-page) .sl-feed-floating-shortcut {
+    right: 142px !important;
+    bottom: 64px !important;
+    z-index: 9999 !important;
+  }
+
+  body:not(.study-room-page) .study-feedback-button {
+    right: 264px !important;
+    bottom: 64px !important;
+    z-index: 9999 !important;
+  }
+}
+
+@media (max-width: 720px) {
+  body:not(.study-room-page) .study-quick-button {
+    right: 12px !important;
+    bottom: 64px !important;
+    z-index: 9999 !important;
+  }
+
+  body:not(.study-room-page) .sl-feed-floating-shortcut {
+    right: 68px !important;
+    bottom: 64px !important;
+    z-index: 9999 !important;
+  }
+
+  body:not(.study-room-page) .study-feedback-button {
+    right: 124px !important;
+    bottom: 64px !important;
+    z-index: 9999 !important;
+  }
+}
+
+@media (max-width: 640px) {
+  body:not(.study-room-page) .study-quick-button,
+  body:not(.study-room-page) .sl-feed-floating-shortcut,
+  body:not(.study-room-page) .study-feedback-button {
+    bottom: 68px !important;
+  }
+}
