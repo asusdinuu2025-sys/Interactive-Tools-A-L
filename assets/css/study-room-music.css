@@ -753,3 +753,68 @@ html[data-theme] .sl-room-music-panel {
   .sl-room-music-panel .sl-room-music-local-toolbar { grid-template-columns:minmax(0,1fr); }
   .sl-room-music-panel .sl-room-music-local-toolbar .sl-room-music-add { grid-column:auto; }
 }
+
+/* ── V6 Fix: Prevent flex-shrink collapse of embedded Spotify/YouTube players ── */
+.sl-room-music-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.sl-room-music-panel > *,
+.sl-room-music-panel .sl-room-music-section:not([hidden]),
+.sl-room-music-panel .sl-room-music-section > *,
+.sl-room-music-panel .sl-room-music-library,
+.sl-room-music-panel .sl-room-music-browser,
+.sl-room-music-panel .sl-room-music-status,
+.sl-room-music-panel .sl-room-music-provider-note,
+.sl-room-music-panel .sl-room-music-footnote {
+  flex: 0 0 auto !important;
+  min-height: min-content !important;
+}
+.sl-room-music-panel .sl-room-music-section:not([hidden]) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+.sl-room-music-panel .sl-room-music-player:not([hidden]) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-height: 200px !important;
+  height: auto !important;
+  overflow: visible !important;
+  padding: 10px !important;
+  box-sizing: border-box !important;
+}
+.sl-room-music-panel .sl-room-music-player-head {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 0 2px !important;
+}
+.sl-room-music-panel .sl-room-music-embed-frame {
+  display: block !important;
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  min-height: 152px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: #050e1b !important;
+}
+/* Remove any external-link arrows (↗) on Open Spotify / Open YouTube buttons */
+.sl-room-music-open-spotify::before,
+.sl-room-music-open-spotify::after,
+.sl-room-music-external::before,
+.sl-room-music-external::after {
+  content: none !important;
+}
