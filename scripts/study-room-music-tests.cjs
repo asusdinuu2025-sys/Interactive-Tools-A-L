@@ -217,8 +217,14 @@ function submitLink(w, provider, url) {
   assert.match(spotifyFrameFromInput.getAttribute("allow") || "", /encrypted-media/,
     "Spotify embed must allow encrypted media for full-song playback");
   const spotifyPlayerStatus = w.document.querySelector('[data-music-section="spotify"] .sl-room-music-player-status');
-  assert.match(spotifyPlayerStatus.textContent, /Playlist loaded/);
   const playSpotifyButton = w.document.querySelector(".sl-room-music-spotify-play");
+  const spotifyReadyDeadline = Date.now() + 3000;
+  while (Date.now() < spotifyReadyDeadline &&
+      (!/Playlist loaded/.test(spotifyPlayerStatus.textContent) || playSpotifyButton.disabled)) {
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.match(spotifyPlayerStatus.textContent, /Playlist loaded/,
+    "Spotify's ready event must finish loading the playlist");
   assert.equal(playSpotifyButton.disabled, false, "Play playlist becomes available after Spotify's player is ready");
   playSpotifyButton.click();
   assert.match(spotifyPlayerStatus.textContent, /Now playing a track/);
