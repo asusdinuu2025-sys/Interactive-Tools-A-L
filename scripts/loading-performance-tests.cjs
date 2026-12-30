@@ -373,7 +373,11 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
       'running loader injection twice must never duplicate markup');
     const syncedRoom=read(path.join(temp,'study-room.html'));
     const bootOverlay=source=>source.match(/<!-- StudyLab boot overlay:[\s\S]*?<!-- \/StudyLab boot overlay -->/)?.[0];
-    assert.equal(bootOverlay(syncedRoom),bootOverlay(read('study-room.html')),'same room loader in source and deployment');
+    const generatedRoomOverlay=bootOverlay(syncedRoom);
+    const approvedRoomScene=read('assets/html/study-room-equation-boot.html').trimEnd();
+    assert.ok(generatedRoomOverlay,'build output contains the generated Study Room loader');
+    assert.ok(generatedRoomOverlay.includes(approvedRoomScene),
+      'generated room loader includes the approved equation-scene template');
     assert.equal((syncedRoom.match(/class="sl-room-equation-boot"/g)||[]).length,1);
     assert.equal((syncedRoom.match(/id="sl-room-equation-boot-style"/g)||[]).length,1);
     assert.equal((syncedRoom.match(/id="sl-boot-loader"/g)||[]).length,1);
