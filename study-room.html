@@ -65,6 +65,7 @@
   <!-- Functional stylesheets (legacy frosting/theme sheets intentionally removed) -->
   <link rel="stylesheet" href="assets/css/studylab-auth-gateway.css?v=20261103-google-auth-v1-auth-controls-v1-account-focus-v1-progression-typing-v1">
   <link rel="stylesheet" href="assets/css/main.css?v=20261221-performance-optimization-v1">
+  <link rel="stylesheet" href="assets/css/study-room-phone-core.css?v=20261231-phone-legacy-core-v1" media="not all" blocking="render" data-sl-phone-legacy-style>
   <link rel="stylesheet" href="assets/css/study-room-music.css?v=20261231-music-v3">
   <link rel="stylesheet" href="assets/css/study-room-pomodoro.css?v=20261226-server-cycles-v1">
   <link rel="stylesheet" href="assets/css/study-room-mini-timer.css?v=20261102-independent-window-v1">
@@ -72,7 +73,13 @@
   <link rel="stylesheet" href="assets/css/live-layer.css?v=pr102-year-choice-v1">
   <link rel="stylesheet" href="assets/css/studylab-pet.css?v=pet-layer-v1-pet-life-v2-combined-phone-render-v4-account-focus-v1" data-sl-pet-style>
   <link rel="stylesheet" href="assets/css/floating-controls.css?v=20261027-chatfix">
+  <link rel="stylesheet" href="assets/css/study-room-enhancements.css?v=20261027-premium-additions-batch-scope-v1" media="not all" blocking="render" data-sl-phone-legacy-style>
+  <link rel="stylesheet" href="assets/css/study-room-themes.css?v=20261222-desktop-light-mode-fix-v3" media="not all" blocking="render" data-sl-phone-legacy-style>
+  <link rel="stylesheet" href="assets/css/study-room-liquid-glass.css?v=20261113-liquid-glass-v1" media="not all" blocking="render" data-sl-phone-legacy-style>
+  <link rel="stylesheet" href="assets/css/study-room-illustrated-glass.css?v=20261115-room-watermark-v7-crown-nav-metal-rank-text-v3-rank-movement-v1" media="not all" blocking="render" data-sl-phone-legacy-style>
   <link rel="stylesheet" href="assets/css/study-room-subject-picker.css?v=mobile-subject-buttons-v1">
+  <link rel="stylesheet" href="assets/css/study-room-mini-glass.css?v=20261115-midnight-indigo-v2" media="not all" blocking="render" data-sl-phone-legacy-style>
+  <link rel="stylesheet" href="assets/css/interior-neon-glass.css?v=20261114-neon-v1" media="not all" blocking="render" data-sl-phone-legacy-style>
   <link rel="stylesheet" href="assets/css/studylab-name-mark.css?v=20261114-selected-v1-study-metrics">
   <link rel="stylesheet" href="assets/css/studylab-profile-subjects.css?v=subjects-v1">
   <link rel="stylesheet" href="assets/css/studylab-profile-view.css?v=20261114-glass-profile-v1-rank-profile-v1">
@@ -88,7 +95,21 @@
   <link rel="stylesheet" href="assets/css/studylab-plus-ranks.css?v=plus-13">
   <link rel="stylesheet" href="assets/css/study-room-responsive.css?v=20261226-target-selector-fix-v2">
   <!-- Refactored Study Room Core Stylesheet (loaded last to override legacy backgrounds/frosting) -->
-  <link rel="stylesheet" href="assets/css/study-room.css?v=20261231-redesign-v21">
+  <link id="sl-study-room-redesign-css" rel="stylesheet" href="assets/css/study-room.css?v=20261231-redesign-v21" media="not all" blocking="render">
+  <script>
+  (function () {
+    var root = document.documentElement;
+    var legacy = document.querySelectorAll("[data-sl-phone-legacy-style]");
+    var redesign = document.getElementById("sl-study-room-redesign-css");
+    function syncRoomStyles() {
+      var phoneLayout = root.dataset.slLayout === "phone" || root.hasAttribute("data-sl-phone");
+      legacy.forEach(function (link) { link.media = phoneLayout ? "all" : "not all"; });
+      if (redesign) redesign.media = phoneLayout ? "not all" : "all";
+    }
+    syncRoomStyles();
+    window.addEventListener("studylab:layout-change", syncRoomStyles);
+  })();
+  </script>
 
   <script src="assets/js/studylab-admin-config.js"></script>
 </head>
