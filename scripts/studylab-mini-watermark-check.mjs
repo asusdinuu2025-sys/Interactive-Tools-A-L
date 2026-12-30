@@ -21,12 +21,24 @@ assert.match(roomRuntime,/doodlesBtn\?\.addEventListener\('click', \(\) => apply
 
 assert.match(room,/study-room\.css\?v=20261231-redesign-v21/);
 assert.match(room,/study-room\.js\?v=20261231-redesign-v21/);
-assert.doesNotMatch(room,/<link\b[^>]*href="[^"]*study-room-illustrated-glass\.css/);
-assert.doesNotMatch(room,/interior-neon-glass\.css/);
-assert.match(room,/StudyLabRoomStyleGroup\("phone-theme"[\s\S]*?study-room-illustrated-glass\.css[\s\S]*?\], true, document\.currentScript\)/,
+const roomLinkTags = [...room.matchAll(/<link\b[^>]*>/g)].map(match => match[0]);
+assert.ok(!roomLinkTags.some(tag => tag.includes("study-room-illustrated-glass.css")),
+  "Legacy illustrated CSS must not be loaded by a static link");
+assert.ok(!room.includes("interior-neon-glass.css"),
+  "Legacy neon CSS must stay out of Study Room");
+const phoneThemeGroup = room.slice(
+  room.indexOf('window.StudyLabRoomStyleGroup("phone-theme"'),
+  room.indexOf('window.StudyLabRoomStyleGroup("phone-details"')
+);
+assert.ok(phoneThemeGroup.includes("assets/css/study-room-illustrated-glass.css"),
+  "Phone-only theme group preserves the legacy illustrated style");
+assert.ok(phoneThemeGroup.includes("], true, document.currentScript);"),
   "Legacy illustrated styling is requested only by the phone layout group");
-assert.doesNotMatch(room,/<link\b[^>]*href="[^"]*assets\/css\/study-room\.css/);
-assert.match(room,/StudyLabRoomStyleGroup\("redesign"[\s\S]*?assets\/css\/study-room\.css[\s\S]*?\], false, document\.currentScript\)/,
+assert.ok(!roomLinkTags.some(tag => tag.includes("assets/css/study-room.css")),
+  "Redesigned Study Room CSS must not be loaded by a static link");
+const redesignGroup = room.slice(room.indexOf('window.StudyLabRoomStyleGroup("redesign"'));
+assert.ok(redesignGroup.includes("assets/css/study-room.css?v=20261231-redesign-v21"));
+assert.ok(redesignGroup.includes("], false, document.currentScript);"),
   "Redesigned Study Room CSS is requested only outside phone layouts");
 
 const themes=["charcoal","mint","midnight-blue","pinky","forest-green","lavender","warm-sand","ocean"];
