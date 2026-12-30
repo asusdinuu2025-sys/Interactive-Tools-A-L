@@ -18,7 +18,7 @@ assert.ok(account.includes("Array.isArray(details.study_subjects) && studySubjec
 assert.ok(account.includes("study_stream,gender"));
 assert.ok(account.includes('PROFILE_COLUMNS.replace(",gender", ",study_subjects,gender")'),
   "the subject-aware profile column list is derived from the legacy column list");
-assert.ok(room.includes('id="roomSassert.ok(room.includes('id="slSubjectPills"'), "The active Study Room subject-pill container must exist");
+assert.ok(room.includes('id="slSubjectPills"'), "The active Study Room subject-pill container must exist");
 assert.ok(room.includes("assets/js/study-room.js?v=20261231-redesign-v21"), "The unified Study Room runtime must be loaded");
 const pillRuntimeStart = roomRuntime.indexOf("/* 2) Clickable Subject Pills");
 const pillRuntimeEnd = roomRuntime.indexOf("/* 3) V13:", pillRuntimeStart);
@@ -34,7 +34,7 @@ assert.ok(roomCss.includes("body.study-room-page #timerSection .sl-subject-pills
 assert.ok(roomCss.includes("body.study-room-page #timerSection .sl-subject-pill"));
 assert.ok(roomCss.includes("flex-wrap: wrap !important"), "Subject pills must wrap naturally across viewport sizes");
 assert.ok(!room.includes("study-room-subject-pills.js"), "The obsolete standalone subject-pills script must not be required");
-assert.ok(!room.includes("study-room-subject-picker.js"), "The obsolete standalone searchable dropdown script must not run");ofileQuery"));
+assert.ok(!room.includes("study-room-subject-picker.js"), "The obsolete standalone searchable dropdown script must not run");
 assert.ok(account.includes("isMissingStudySubjectsColumn"));
 assert.ok(account.includes("supportsStudySubjects"));
 assert.ok(migration.includes("add column if not exists study_subjects text[] not null default '{}'"));
