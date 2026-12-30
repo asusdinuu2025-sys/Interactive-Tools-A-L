@@ -17,8 +17,7 @@ const pages = {
   "generalenglish.html":"english",
   "generalknowledge.html":"gct",
   "git.html":"git",
-  "Telegram_Channels.html":"telegram",
-  "study-room.html":"study-room"
+  "Telegram_Channels.html":"telegram"
 };
 const js = readFileSync("assets/js/interior-neon-doodles.js","utf8");
 const css = readFileSync("assets/css/interior-neon-glass.css","utf8");
@@ -76,8 +75,33 @@ for (const [file,page] of Object.entries(pages)) {
 assert.equal(simulate("")[0],undefined,"Home should not get a decorative interior layer");
 assert.ok(!readFileSync("index.html","utf8").includes(expectedScriptRef),"Home must stay unchanged");
 assert.ok(!readFileSync("study-room-mini.html","utf8").includes(expectedScriptRef),"Mini timer must stay unchanged");
-assert.ok(css.includes('body.study-room-page[data-room-doodles="off"] .sl-neon-layer'),"Room doodles off must hide new icons");
-assert.ok(css.includes('data-sl-neon-page="study-room"'),"Room theme palette must be supported");
+// Study Room no longer opts into the legacy neon renderer. Its replacement
+// is the native formula-doodle layer and toggle in the redesigned room shell.
+const roomHtml=readFileSync("study-room.html","utf8");
+const roomCss=readFileSync("assets/css/study-room.css","utf8");
+const roomJs=readFileSync("assets/js/study-room.js","utf8");
+assert.ok(roomHtml.includes('<div class="sl-doodles-layer" aria-hidden="true"></div>'),
+  "Redesigned Study Room native doodle layer missing");
+assert.ok(roomHtml.includes('id="roomDoodlesToggle"'),
+  "Study Room doodle toggle missing");
+assert.ok(!roomHtml.includes(expectedCssRef),
+  "Study Room must not load the legacy interior neon stylesheet");
+assert.ok(!roomHtml.includes(expectedScriptRef),
+  "Study Room must not load the legacy interior neon renderer");
+assert.ok(!roomHtml.includes('data-sl-neon-page="study-room"'),
+  "Study Room must not opt into the legacy neon page contract");
+assert.ok(roomHtml.includes("assets/css/study-room.css?v=20261231-redesign-v21"),
+  "Redesigned Study Room core stylesheet missing");
+assert.ok(roomHtml.includes("assets/js/study-room.js?v=20261231-redesign-v21"),
+  "Unified Study Room runtime missing");
+assert.ok(roomCss.includes(".sl-doodles-layer {"),
+  "Native Study Room doodle styles missing");
+assert.ok(roomCss.includes('body.study-room-page[data-room-doodles="off"] .sl-doodles-layer'),
+  "Doodles-off preference must hide the native layer");
+assert.ok(roomJs.includes("const DOODLES_KEY = 'studylab-room-doodles-v1';"),
+  "Native doodle preference key missing");
+assert.ok(roomJs.includes("doodlesBtn?.addEventListener('click', () => applyDoodles(body.dataset.roomDoodles !== 'on', true));"),
+  "Native doodle toggle must update and persist its state");
 assert.ok(css.includes('@media(prefers-reduced-motion:reduce)'),"Reduced motion support missing");
 assert.ok(css.includes('[data-theme="light"]'),"Light-mode neon palette missing");
 assert.ok(css.includes('data-sl-performance="lite"'),"Lite performance fallback missing");
@@ -86,4 +110,4 @@ for(const [page,icons] of Object.entries(observed)){
   assert.ok(icons.every(Boolean),page+" has empty icon name");
 }
 assert.equal((css.match(/\{/g)||[]).length,(css.match(/\}/g)||[]).length,"CSS braces unbalanced");
-console.log("Interior neon glass checks passed for 14 page hubs and 13 original icon configurations.");
+console.log(`Interior neon glass passed for ${Object.keys(pages).length} legacy page hubs and ${Object.keys(observed).length} icon configurations; native Study Room doodles passed separately.`);
