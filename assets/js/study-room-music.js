@@ -223,20 +223,31 @@
     frame.className = "sl-room-music-embed-frame";
     frame.src = parsed.embedUrl;
     frame.title = title;
+    frame.style.display = "block";
+    frame.style.width = "100%";
     frame.style.height = parsed.height + "px";
+    frame.style.minHeight = parsed.height + "px";
     frame.loading = "eager";
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share";
     frame.setAttribute("allowfullscreen", "");
     const playerHead = make("div", "sl-room-music-player-head");
     playerHead.append(make("strong", "", title));
-    const external = make("a", "sl-room-music-external", "Open on " + (provider === "spotify" ? "Spotify" : "YouTube"));
+    const external = make("a", "sl-room-music-external", "Open " + (provider === "spotify" ? "Spotify" : "YouTube"));
     external.href = openUrl;
     external.target = "_blank";
     external.rel = "noopener noreferrer";
     playerHead.append(external);
     player.replaceChildren(playerHead, frame);
     player.hidden = false;
+    player.style.display = "flex";
+    player.style.flexDirection = "column";
+    player.style.flex = "0 0 auto";
+    if (typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(() => {
+        try { player.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {}
+      });
+    }
     if (provider === "spotify") {
       currentPlaylist = parsed.type === "playlist" ? { id: parsed.id, url: parsed.url, title } : null;
       if (currentPlaylist) writeJson(LAST_PLAYED_KEY, { id: parsed.id, url: parsed.url, title });
