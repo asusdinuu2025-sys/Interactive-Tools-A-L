@@ -2226,3 +2226,18 @@ html[data-sl-phone][data-theme="light"]:not([data-sl-lite="on"]):not([data-sl-pe
     inset 0 1px 0 rgba(255,255,255,.72),
     inset 0 -1px 0 rgba(76,103,145,.045) !important;
 }
+
+/* Keep the mobile bottom navigation clear of the injected Netlify badge. */
+@media (max-width: 640px) {
+  html[data-sl-phone] .sl-phone-nav:not([hidden]) {
+    bottom: 64px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    z-index: 9998 !important;
+  }
+
+  html[data-sl-phone] body {
+    padding-bottom: 132px !important;
+  }
+}
