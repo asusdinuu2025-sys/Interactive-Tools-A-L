@@ -66,6 +66,31 @@ jobs:
         run: npm run test:admin
       - name: Verify in-room music link embeds and local playback
         run: node scripts/study-room-music-tests.cjs
+      - name: Check Netlify preview access before browser setup
+        id: music_preview_access
+        if: github.event_name == 'pull_request'
+        env:
+          PREVIEW_URL: https://deploy-preview-${{ github.event.pull_request.number }}--studylablk.netlify.app
+        run: |
+          status=$(curl --location --silent --show-error --output /dev/null --max-time 20 --write-out "%{http_code}" "$PREVIEW_URL/study-room.html" || true)
+          echo "http_status=$status" >> "$GITHUB_OUTPUT"
+          if [ "$status" = "200" ]; then
+            echo "accessible=true" >> "$GITHUB_OUTPUT"
+            echo "Netlify deploy preview is accessible; browser diagnostics will run."
+          else
+            echo "accessible=false" >> "$GITHUB_OUTPUT"
+            echo "Spotify/YouTube live browser diagnostics skipped: Netlify preview returned HTTP $status."
+          fi
+      - name: Install Chromium for live embed diagnostics
+        if: github.event_name == 'pull_request' && steps.music_preview_access.outputs.accessible == 'true'
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Test Spotify and YouTube inside the deployed Netlify preview
+        if: github.event_name == 'pull_request' && steps.music_preview_access.outputs.accessible == 'true'
+        env:
+          PREVIEW_URL: https://deploy-preview-${{ github.event.pull_request.number }}--studylablk.netlify.app
+        run: node scripts/study-room-music-live-smoke.cjs
       - name: Verify Study Room device notifications and Web Push
         run: node scripts/study-room-device-notification-tests.cjs
       - name: Verify Target Time selector persistence and mobile controls
