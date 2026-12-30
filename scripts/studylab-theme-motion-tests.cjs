@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {JSDOM}=require("jsdom");
 const read=p=>fs.readFileSync(p,"utf8");
-const main=read("assets/js/main.js"),room=read("assets/js/study-room-enhancements.js");
+const main=read("assets/js/main.js"),room=read("assets/js/study-room.js");
 const themeKey="studylab-room-mode-v1",roomKey="studylab-study-room-mode-choice-v2",paletteKey="studylab-room-appearance-v1";
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function setup({phone=false,tablet=false,roomPage=false,reduce=false,lite=false,normal=false,boot=false,native=false,systemDark=true}={}){
@@ -138,14 +138,18 @@ test("System changes use fallback and retain saved choice",()=>{
   assert.equal(h.w.localStorage.getItem(themeKey),"system");assert.ok(h.root.classList.contains("sl-theme-colors"));
  }finally{h.dom.window.close();}
 });
-test("Study Room first-paint failure reveals the room instead of disabling every control",()=>{
+test("Study Room first paint uses the immediate ready contract without a retry gate",()=>{
  const html=read("study-room.html");
- const match=html.match(/function showRetry\(\)\{([\s\S]*?)\n  \}\n  async function afterLayout/);
- assert.ok(match,"Study Room first-paint fallback handler must exist");
- const roomFallback=match[1].match(/if\(root\.hasAttribute\('data-studylab-room'\)\)\{([\s\S]*?)\n    \}/);
- assert.ok(roomFallback,"Study Room must have its own fail-open branch");
- assert.match(roomFallback[1],/finish\(\)/,"fallback must release the first-paint interaction gate");
- assert.doesNotMatch(roomFallback[1],/data-sl-first-paint-delayed|sl-first-paint-retry/,"Study Room fallback must not leave an interaction-blocking retry overlay");
+ assert.match(html,/window\.StudyLabFirstPaintReady\s*=\s*Promise\.resolve\(['"]ready['"]\)/,
+  "Study Room must resolve its first-paint readiness immediately");
+ assert.match(html,/<html\b(?=[^>]*\bdata-studylab-room(?:\s|>))/,
+  "Study Room page identity must remain present");
+ assert.match(html,/assets\/js\/study-room\.js\?v=20261231-redesign-v21/,
+  "Study Room must load the current unified runtime");
+ assert.doesNotMatch(html,/data-sl-first-paint-pending|data-sl-first-paint-delayed|sl-first-paint-retry|function showRetry/,
+  "The removed retry overlay and interaction gate must not return");
+ assert.doesNotMatch(html,/assets\/js\/study-room-enhancements\.js/,
+  "The obsolete Study Room enhancements script must not be reintroduced");
 });
 test("Transitions target paint properties, not page navigation or layout",()=>{
  const css=read("assets/css/main.css"),nav=read("assets/css/page-transitions.css");
