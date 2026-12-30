@@ -131,14 +131,9 @@ function mount(progress){
     const save=B(s.subject?"Edit subject":"Add subject",()=>{const v=input.value.trim();if(!v||view.subjects.some((x,k)=>k!==i&&x.subject?.toLowerCase()===v.toLowerCase())){input.setCustomValidity("Enter a different subject name");input.reportValidity();return;}input.setCustomValidity("");dirty=false;selectSubject(i,v);});
     if(settings){const label=E("label","sl-prep-mobile-field","Subject "+(i+1)+" name");label.append(input);settings.append(label,save);}
     else wrap.append(input,save);
-   }else if(view.stream!=="Other"&&i===2){
-    const opt=E("select","room-field");opt.setAttribute("aria-label","Choose third subject");opt.add(new Option("Choose third subject",""));const options=view.stream==="Physical Science"?["Chemistry","Information & Communication Technology (ICT)"]:["Physics","Agricultural Science"];
-    for(const value of options)opt.add(new Option(name(value),value));opt.value=s.subject||"";opt.disabled=busy;opt.onchange=()=>{if(opt.value)selectSubject(i,opt.value);};
-    if(settings){const label=E("label","sl-prep-mobile-field","Third subject");label.append(opt);settings.append(label);}
-    else wrap.append(opt);
    }
    emblems.append(wrap);
-  });content.append(E("p","sl-prep-muted",locked?"Example subject combination · Your profile determines your subjects with Plus.":view.stream+" · Stream from profile. Third subject is suggested from confirmed study activity; change it using the dropdown."),overview);
+  });content.append(E("p","sl-prep-muted",locked?"Example subject combination · Your profile determines your subjects with Plus.":view.stream==="Other"?"Other-stream subjects can be managed here. Standard-stream subjects follow Edit Profile; change the third subject there.":"Your three subjects are taken directly from Edit Profile. To change the third subject, use Edit Profile."),overview);
   overview.append(emblems);
   if(settings?.childElementCount)overview.append(settings);
   if(phone&&!locked){
@@ -285,8 +280,24 @@ function mount(progress){
   last=Date.now();const token=++version;try{
    const status=await rpc("studylab_plus_status");if(token!==version||protectedUser()!==id||!eligible())return;
    if(!status?.active){state=null;dirty=false;mode="locked";render();return;}
-   const data=await rpc("studylab_preparation_get");if(token!==version||protectedUser()!==id||!eligible())return;
+   let data=await rpc("studylab_preparation_get");if(token!==version||protectedUser()!==id||!eligible())return;
    if(!Array.isArray(data?.subjects))throw Error("Preparation unavailable");
+   // Keep the 3A elective aligned with the exact third subject saved in Edit Profile.
+   // The existing subject RPC updates only the elective preference; preparation
+   // records for every subject remain keyed by their original subject names.
+   const profile=await account()?.getProfile?.(true);
+   if(token!==version||protectedUser()!==id||!eligible())return;
+   const profileSubjects=Array.isArray(profile?.study_subjects)?profile.study_subjects:[];
+   const preferredThird=profileSubjects[2];
+   const validThird=data.stream==="Physical Science"
+     ? ["Chemistry","Information & Communication Technology (ICT)"].includes(preferredThird)
+     : data.stream==="Biological Science"
+       ? ["Physics","Agricultural Science"].includes(preferredThird)
+       : false;
+   if(validThird&&data.subjects[2]?.subject!==preferredThird){
+    data=await rpc("studylab_preparation_subject",{p_slot:3,p_subject:preferredThird});
+    if(token!==version||protectedUser()!==id||!eligible())return;
+   }
    if(!dirty||mode!=="active"){state=data;mode="active";render();}
   }catch(_){if(token===version&&protectedUser()===id){state=null;mode="error";render();}}
  }
