@@ -400,9 +400,37 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
       const syncedPage = read(path.join(temp, page)).replace(/\r\n/g, '\n');
       if (source.includes('assets/js/main.js')) {
         const bootBlock = html => html.match(/<!-- StudyLab early appearance\/loading:[\s\S]*?<!-- \/StudyLab early appearance\/loading -->/)?.[0];
-        assert.ok(bootBlock(source), page + ' has early boot in its source');
-        assert.equal(bootBlock(source), bootBlock(syncedPage), page + ' uses the same boot code locally and in deploys');
-        assert.equal((source.match(/id="sl-boot-loader"/g) || []).length, 1, page + ' has one loader before build');
+        if (page === 'study-room.html') {
+          // Study Room keeps its own synchronous theme/mode hydration in source.
+          // The shared loader/first-paint block is added to its deploy output by
+          // sync-page-boot.mjs, so it must be checked after generation instead.
+          const roomHydration = source.match(/<!-- Early theme\/mode\/boot hydration \(runs before styles paint to prevent FOUC\) -->[\s\S]*?<\/script>/)?.[0];
+          assert.ok(roomHydration, page + ' keeps its source-specific early theme/mode hydration');
+          assert.ok(roomHydration.includes('window.StudyLabFirstPaintReady = Promise.resolve'),
+            page + ' marks the initial room layout ready before shared scripts');
+          const firstStyle = source.search(/<link\b[^>]*rel="stylesheet"/i);
+          assert.ok(firstStyle >= 0 && source.indexOf(roomHydration) < firstStyle,
+            page + ' resolves its initial theme before stylesheets');
+
+          const generatedBoot = bootBlock(syncedPage);
+          assert.ok(generatedBoot, page + ' receives the shared early boot block in build output');
+          for (const [asset, label] of [
+            ['assets/css/page-boot.css', 'shared boot styles'],
+            ['assets/css/page-first-paint.css', 'first-paint styles'],
+            ['assets/js/page-boot.js', 'shared boot runtime'],
+            ['assets/js/page-first-paint.js', 'first-paint runtime']
+          ]) {
+            assert.ok(generatedBoot.includes(read(asset).trimEnd()), page + ' injects ' + label);
+          }
+          assert.ok(generatedBoot.includes('id="sl-room-equation-boot-style"'),
+            page + ' injects the Study Room equation-scene styles');
+          assert.equal((syncedPage.match(/id="sl-boot-loader"/g) || []).length, 1,
+            page + ' has one generated loader in build output');
+        } else {
+          assert.ok(bootBlock(source), page + ' has early boot in its source');
+          assert.equal(bootBlock(source), bootBlock(syncedPage), page + ' uses the same boot code locally and in deploys');
+          assert.equal((source.match(/id="sl-boot-loader"/g) || []).length, 1, page + ' has one loader before build');
+        }
       }
       if (/src="assets\/js\/studylab-pet(?:-room)?\.js\b/.test(source)) {
         assert.equal((head.match(/data-sl-pet-style/g) || []).length, 1, page + ' loads pet CSS before paint');
