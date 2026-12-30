@@ -856,8 +856,12 @@ async function checkSharedPopup() {
       assert.equal(roomDoc.querySelectorAll('#sessionTimer').length,1);
       const people=roomDoc.getElementById('peopleGrid');
       assert.equal(people.parentElement.className,'sl-phone-timer-people');
-      assert.equal(roomDoc.querySelectorAll('#phone-attendance .room-stat').length,4);
-      assert.equal(roomDoc.querySelector('.sl-phone-today-stat span').textContent,'Your study time today');
+      // The redesigned Study Room metrics strip is scoped to tablet and larger
+      // layouts. Phone-only People view must not inherit or duplicate those tiles.
+      assert.equal(roomDoc.querySelectorAll('#phone-attendance .room-stat').length,0,
+        'phone People view does not receive desktop/tablet metric tiles');
+      assert.equal(roomDoc.querySelector('.sl-phone-today-stat'),null,
+        'phone shell does not synthesize a daily tile from the desktop/tablet metrics strip');
       segments.querySelector('[href="#phone-attendance"]').click();
       assert.equal(people.parentElement.id,'phone-attendance');
       segments.querySelector('[href="#timerSection"]').click();
