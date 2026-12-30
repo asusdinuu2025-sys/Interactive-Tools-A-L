@@ -21,12 +21,12 @@ assert.match(roomRuntime,/doodlesBtn\?\.addEventListener\('click', \(\) => apply
 
 assert.match(room,/study-room\.css\?v=20261231-redesign-v21/);
 assert.match(room,/study-room\.js\?v=20261231-redesign-v21/);
-assert.doesNotMatch(room,/<link\\b[^>]*href="[^"]*study-room-illustrated-glass\\.css/);
-assert.doesNotMatch(room,/interior-neon-glass\\.css/);
-assert.match(room,/StudyLabRoomStyleGroup\\("phone-theme"[\\s\\S]*?study-room-illustrated-glass\\.css[\\s\\S]*?\\], true, document\\.currentScript\\)/,
+assert.doesNotMatch(room,/<link\b[^>]*href="[^"]*study-room-illustrated-glass\.css/);
+assert.doesNotMatch(room,/interior-neon-glass\.css/);
+assert.match(room,/StudyLabRoomStyleGroup\("phone-theme"[\s\S]*?study-room-illustrated-glass\.css[\s\S]*?\], true, document\.currentScript\)/,
   "Legacy illustrated styling is requested only by the phone layout group");
-assert.doesNotMatch(room,/<link\\b[^>]*href="[^"]*assets\\/css\\/study-room\\.css/);
-assert.match(room,/StudyLabRoomStyleGroup\\("redesign"[\\s\\S]*?assets\\/css\\/study-room\\.css[\\s\\S]*?\\], false, document\\.currentScript\\)/,
+assert.doesNotMatch(room,/<link\b[^>]*href="[^"]*assets\/css\/study-room\.css/);
+assert.match(room,/StudyLabRoomStyleGroup\("redesign"[\s\S]*?assets\/css\/study-room\.css[\s\S]*?\], false, document\.currentScript\)/,
   "Redesigned Study Room CSS is requested only outside phone layouts");
 
 const themes=["charcoal","mint","midnight-blue","pinky","forest-green","lavender","warm-sand","ocean"];
