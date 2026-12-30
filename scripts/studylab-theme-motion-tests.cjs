@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {JSDOM}=require("jsdom");
 const read=p=>fs.readFileSync(p,"utf8");
-const main=read("assets/js/main.js"),room=read("assets/js/study-room.js");
+const main=read("assets/js/main.js"),room=read("assets/js/study-room-enhancements.js");
 const themeKey="studylab-room-mode-v1",roomKey="studylab-study-room-mode-choice-v2",paletteKey="studylab-room-appearance-v1";
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function setup({phone=false,tablet=false,roomPage=false,reduce=false,lite=false,normal=false,boot=false,native=false,systemDark=true}={}){
