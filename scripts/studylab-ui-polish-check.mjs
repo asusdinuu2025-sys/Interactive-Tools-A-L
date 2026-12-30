@@ -68,7 +68,7 @@ assert.match(roomHtml,/id="roomDoodlesToggle"/);
 assert.doesNotMatch(roomHtml,/class="slr-theme-illustrations"|class="slr-room-name-watermark"|data-sl-neon-page="study-room"/);
 assert.match(roomCss,/\.sl-doodles-layer\s*\{/);
 assert.match(roomCss,/body\.study-room-page\[data-room-doodles="off"\] \.sl-doodles-layer/);
-assert.match(roomCss,/body\.study-room-page \.slr-theme-illustrations,[\s\S]*?body\.study-room-page \.slr-room-name-watermark,[\s\S]*?display:none !important;/);
+assert.match(roomCss,/body\.study-room-page \.slr-theme-illustrations,[\s\S]*?body\.study-room-page \.slr-room-name-watermark,[\s\S]*?display:\s*none !important;/);
 assert.match(roomJs,/const DOODLES_KEY = 'studylab-room-doodles-v1'/);
 assert.match(roomJs,/body\.dataset\.roomDoodles = enabled \? 'on' : 'off'/);
 assert.match(roomJs,/doodlesBtn\?\.addEventListener\('click', \(\) => applyDoodles\(body\.dataset\.roomDoodles !== 'on', true\)\)/);
