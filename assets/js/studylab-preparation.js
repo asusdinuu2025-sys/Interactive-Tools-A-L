@@ -285,10 +285,12 @@ function mount(progress){
    // Keep the 3A elective aligned with the exact third subject saved in Edit Profile.
    // The existing subject RPC updates only the elective preference; preparation
    // records for every subject remain keyed by their original subject names.
-   const profile=await account()?.getProfile?.(true);
+   let profile=null;
+   try{profile=await account()?.getProfile?.(true);}catch(_){}
    if(token!==version||protectedUser()!==id||!eligible())return;
    const profileSubjects=Array.isArray(profile?.study_subjects)?profile.study_subjects:[];
-   const preferredThird=profileSubjects[2];
+   const preferredThird=profileSubjects[2]||
+     (data.stream==="Physical Science"?"Chemistry":data.stream==="Biological Science"?"Physics":null);
    const validThird=data.stream==="Physical Science"
      ? ["Chemistry","Information & Communication Technology (ICT)"].includes(preferredThird)
      : data.stream==="Biological Science"
