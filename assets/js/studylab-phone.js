@@ -1280,6 +1280,10 @@
     rail?.remove();
     const top = find('.room-top');
     if (top) top.hidden = true;
+    // The redesigned desktop header uses an extra visual class. Remove that
+    // class from the hidden phone shell so legacy phone selectors stay exact.
+    const sessionHeading = find('#timerSection > .room-panel-head.sl-session-head');
+    sessionHeading?.classList.remove('sl-session-head');
     const stats = find('.room-stats');
     const hero = find('.room-hero');
     if (stats && hero) hero.replaceChildren(stats);
