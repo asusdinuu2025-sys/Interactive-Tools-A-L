@@ -27,7 +27,7 @@ assert.match(script, /studylab-music-last-playlist-v1/);
 assert.match(script, /MAX_PLAYLISTS = 10/);
 assert.match(script, /is_anonymous/);
 assert.match(script, /URL\.createObjectURL/);
-assert.match(script, /youtube-nocookie\.com\/embed/);
+assert.match(script, /www\.youtube\.com\/embed/);
 assert.match(script, /MAX_YOUTUBE_PLAYLISTS = 5/);
 assert.match(script, /studylab_youtube_playlists/);
 assert.match(youtubeMigration, /enable row level security/i);
