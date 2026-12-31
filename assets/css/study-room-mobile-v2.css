@@ -274,12 +274,6 @@
     grid-template-columns:repeat(2,minmax(0,1fr));
     gap:8px;
   }
-  /* Preserve production live-study card internals, badges, emblems and progress. */
-  .room-page .room-person-card{
-    min-width:0;
-    min-height:0;
-    aspect-ratio:auto;
-  }
   #leaderboardSection .room-panel-head{
     align-items:flex-start;
     flex-direction:column;
