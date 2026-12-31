@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 
 const read = path => fs.readFileSync(path, "utf8");
 const sw = read("service-worker.js");
-const client = read("assets/js/study-room-notifications.js");
+const client = read("assets/js/study-room.js");
 const migration = read("supabase/migrations/20261226160000_study_room_device_notifications.sql");
 const dispatcher = read("supabase/functions/study-room-push-dispatch/index.ts");
 const config = read("supabase/functions/study-room-push-config/index.ts");
@@ -28,7 +28,8 @@ assert.match(migration, /tg_op = 'INSERT'\s+or old\.phase in \('idle',\s*'comple
 assert.match(dispatcher, /webpush\.sendNotification/);
 assert.match(dispatcher, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.match(config, /STUDY_ROOM_PUSH_PUBLIC_KEY/);
-assert.match(room, /study-room-notifications\.js/);
+assert.match(room, /assets\/js\/study-room\.js\?v=20261231-redesign-v21/);
+assert.doesNotMatch(room, /assets\/js\/study-room-notifications\.js/);
 assert.match(realtime, /getClient:\s*\(\)\s*=>\s*client/);
 assert.match(realtime, /studylab:study-room-member-state/);
 assert.doesNotMatch(client, /SUPABASE_SERVICE_ROLE_KEY|STUDY_ROOM_PUSH_PRIVATE_KEY/);

@@ -24,10 +24,10 @@ for(const phone of [false,true])test("Free "+(phone?"phone":"desktop")+" opens t
  const f=await fixture({phone});
  try{
  const {d,w,calls}=f,location=w.location.href;
- const cta=d.querySelector(".sl-prep-lock-banner button");
+ const cta=d.querySelector(".slp-locked-banner button");
  assert.equal(cta.textContent,"Get StudyLab Plus");
- assert.equal(d.querySelector(".sl-prep-lock-banner a"),null);
- assert.equal(d.querySelector(".sl-prep-lock-shell .sl-prep-content").inert,true);
+ assert.equal(d.querySelector(".slp-locked-banner a"),null);
+ assert.equal(d.querySelector(".slp-lock-shell .slp-body-wrap").inert,true);
  assert.equal(calls.includes("studylab_preparation_get"),false);
  cta.click();await settle();
  let dialog=d.querySelector(".sl-plus-plans[open]");
@@ -39,7 +39,7 @@ for(const phone of [false,true])test("Free "+(phone?"phone":"desktop")+" opens t
  assert.equal(calls.some(name=>/checkout|purchase/.test(name)),false);
  dialog.close();
  if(!phone){
- const overlay=d.querySelector("button.sl-prep-lock-overlay");
+ const overlay=d.querySelector("button.slp-lock-overlay");
  assert.ok(overlay);overlay.click();await settle();
  assert.ok(d.querySelector(".sl-plus-plans[open]"));
  }else assert.equal(d.querySelector(".sl-prep-lock-overlay"),null);
@@ -48,7 +48,7 @@ for(const phone of [false,true])test("Free "+(phone?"phone":"desktop")+" opens t
 test("Guests retain account requirement and cannot fetch private preparation",async()=>{
  const f=await fixture({guest:true,phone:true});
  try{
- f.d.querySelector(".sl-prep-lock-banner button").click();await settle();
+ f.d.querySelector(".slp-locked-banner button").click();await settle();
  const dialog=f.d.querySelector(".sl-plus-plans[open]");
  assert.ok(dialog);
  assert.match(dialog.querySelector(".sl-plus-plan.is-plus .sl-plus-action").textContent,/Sign in or create account/);
@@ -58,7 +58,7 @@ test("Guests retain account requirement and cannot fetch private preparation",as
 test("Active Plus opens private preparation without an upgrade prompt",async()=>{
  const f=await fixture({active:true,phone:true});
  try{
- assert.ok(f.d.querySelector(".sl-prep-emblems"));
+ assert.ok(f.d.querySelector(".slp-subjects-grid"));
  assert.equal(f.d.querySelector(".sl-prep-lock-banner"),null);
  assert.equal(f.d.querySelector(".sl-plus-plans"),null);
  assert.ok(f.calls.includes("studylab_preparation_get"));

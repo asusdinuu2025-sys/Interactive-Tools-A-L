@@ -10,7 +10,7 @@ const room=read("assets/js/study-room-realtime.js");
 const roomHtml=read("study-room.html");
 const homeHtml=read("index.html");
 const themeCss=read("assets/css/studylab-follow.css");
-const pip=read("assets/js/study-room-mini-timer.js");
+const roomRuntime=read("assets/js/study-room.js");
 const popup=read("study-room-mini.html");
 
 // 1. Owner Bio is editable only in existing View Profile, visitors read it.
@@ -63,18 +63,34 @@ assert.ok(themeCss.includes("body.study-room-page[data-room-mode=\"light\"] .sl-
 assert.match(themeCss,/body\.study-room-page\[data-room-theme\] \.sl-follow-btn\s*\{[^}]*--following-background:[^}]*--follow-back-background:/,
   "Every follow state must use the active Study Room palette");
 
-// 5. Mini timer: never show the pre-glass fallback UI during first paint.
-assert.ok(pip.includes('doc.body.style.visibility="hidden"'));
-assert.ok(pip.includes('glassLink.addEventListener("load"'));
-assert.ok(pip.includes('doc.body.style.visibility="visible"'));
-assert.ok(pip.indexOf('doc.body.style.visibility="hidden"') <
-  pip.indexOf('doc.body.innerHTML='),"PiP document must be hidden before timer markup");
-assert.ok(popup.includes("html:not(.sl-mini-glass-ready) body.sl-mini-window{visibility:hidden}"));
-assert.ok(popup.indexOf("sl-mini-glass-ready")<popup.indexOf('<body class="sl-mini-window"'));
-assert.ok(popup.includes('document.documentElement.classList.add("sl-mini-glass-ready")'));
-assert.ok(pip.includes("window.StudyRoomPresenceController?.addWindow(pipWindow)"),
-  "Mini timer presence logic must remain unchanged");
+// 5. Mini timer: the standalone page has its complete inline theme CSS and
+// hydration script before <body>, so it does not depend on the removed
+// sl-mini-glass-ready stylesheet gate.
+const inlineStyleStart=popup.indexOf("<style>");
+const inlineStyleEnd=popup.indexOf("</style>",inlineStyleStart);
+const bodyStart=popup.indexOf('<body class="sl-mini-window">');
+assert.ok(inlineStyleStart>=0&&inlineStyleEnd>inlineStyleStart&&inlineStyleEnd<bodyStart,
+  "Standalone mini timer styles must be available before first body paint");
+assert.ok(popup.slice(inlineStyleStart,inlineStyleEnd).includes("body.sl-mini-window"),
+  "Standalone mini timer inline styles must target its page shell");
+assert.ok(popup.indexOf("function apply()")<bodyStart,
+  "Standalone timer theme hydration must run before body paint");
+assert.ok(popup.includes("root.dataset.roomTheme = theme;"));
+assert.ok(popup.includes("root.dataset.roomMode = effective;"));
+
+// Picture-in-Picture uses a self-contained stylesheet, synchronously attached
+// before timer markup is inserted. No external CSS load gate is required.
+const pipOpen=roomRuntime.indexOf("async function openPictureInPicture()");
+const pipStyle=roomRuntime.indexOf("doc.head.append(style);",pipOpen);
+const pipMarkup=roomRuntime.indexOf("doc.body.innerHTML =",pipOpen);
+assert.ok(roomRuntime.includes("const PIP_CSS = `"),"Inline PiP timer stylesheet missing");
+assert.ok(pipOpen>=0&&pipStyle>pipOpen&&pipMarkup>pipStyle,
+  "PiP stylesheet must be attached before timer markup is rendered");
+assert.ok(roomRuntime.includes("window.StudyRoomPresenceController?.addWindow(pipWindow)"),
+  "Mini timer presence logic must remain connected");
+assert.ok(roomRuntime.includes("api.getState()"),
+  "Mini timer must continue reading the authoritative room timer state");
 assert.ok(popup.includes('src="assets/js/study-room-mini-standalone.js?v=20261103-target-away-v1-plus-9"'),
   "Standalone heartbeat timer must remain intact");
 
-console.log("StudyLab Bio, gender, room profiles, palette adaptation and mini first-paint checks passed.");
+console.log("StudyLab Bio, gender, room profiles and redesigned mini timer first-paint checks passed.");

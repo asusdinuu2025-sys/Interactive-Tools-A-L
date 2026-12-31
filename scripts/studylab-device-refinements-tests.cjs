@@ -103,7 +103,9 @@ test("Shared styles preserve native disclosure/checkbox semantics and respect mo
  assert.match(css,/input\[type="checkbox"\]\[role="switch"\]:checked::before/);
  assert.match(css,/prefers-reduced-motion:no-preference/);
  assert.match(css,/sl-empty-arrive 220ms/);
- assert.match(read("study-room.html"),/class="sl-room-mode-icon"/);
+ const roomHtml=read("study-room.html");
+ assert.match(roomHtml,/<div class="room-mode-control" role="group" aria-label="Study Room appearance mode">/);
+ for(const mode of ["light","dark","system"]) assert.match(roomHtml,new RegExp(`data-room-mode-choice="${mode}"`));
  assert.match(read("assets/js/studylab-profile-view.js"),/avatarNode\.toggleAttribute\("data-sl-zoom-photo",hasPhoto\)/);
  assert.doesNotMatch(read("assets/js/studylab-profile-view.js"),/sl-pv-zoom-photo/);
  assert.match(read("assets/js/study-room-realtime.js"),/StudyLabPullRefresh\?\.register\('room'/);

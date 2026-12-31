@@ -172,8 +172,7 @@
   }
 
   const spotifySection = addTab("spotify", "Spotify");
-  spotifySection.append(make("p", "sl-room-music-description",
-    "Save up to 10 public Spotify playlists to your StudyLab account and open any playlist in the official player."));
+
 
   const library = make("section", "sl-room-music-library");
   const libraryHead = make("div", "sl-room-music-library-head");
@@ -204,12 +203,22 @@
   addButton.type = "submit";
   addControls.append(addButton);
   form.append(addressLabel, address, addControls);
-  const spotifyStatus = make("p", "sl-room-music-status", "Paste a public playlist link to add it to your library.");
+  const spotifyStatus = make("p", "sl-room-music-status", "");
   spotifyStatus.setAttribute("role", "status");
   spotifyStatus.setAttribute("aria-live", "polite");
 
   const spotifyPlayer = make("div", "sl-room-music-player");
-  spotifyPlayer.hidden = true;
+  function renderPlayerPlaceholder(target, icon, heading, hint) {
+    const box = make("div", "sl-room-music-player-placeholder");
+    box.append(
+      make("div", "sl-room-music-placeholder-icon", icon),
+      make("strong", "", heading),
+      make("span", "", hint)
+    );
+    target.replaceChildren(box);
+    target.hidden = false;
+  }
+  renderPlayerPlaceholder(spotifyPlayer, "♫", "No Spotify playlist loaded", "Select a saved playlist below or paste a public link.");
 
   function setStatus(node, message, state) {
     node.textContent = message;
@@ -223,20 +232,31 @@
     frame.className = "sl-room-music-embed-frame";
     frame.src = parsed.embedUrl;
     frame.title = title;
+    frame.style.display = "block";
+    frame.style.width = "100%";
     frame.style.height = parsed.height + "px";
+    frame.style.minHeight = parsed.height + "px";
     frame.loading = "eager";
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share";
     frame.setAttribute("allowfullscreen", "");
     const playerHead = make("div", "sl-room-music-player-head");
     playerHead.append(make("strong", "", title));
-    const external = make("a", "sl-room-music-external", "Open on " + (provider === "spotify" ? "Spotify" : "YouTube"));
+    const external = make("a", "sl-room-music-external", "Open " + (provider === "spotify" ? "Spotify" : "YouTube"));
     external.href = openUrl;
     external.target = "_blank";
     external.rel = "noopener noreferrer";
     playerHead.append(external);
     player.replaceChildren(playerHead, frame);
     player.hidden = false;
+    player.style.display = "flex";
+    player.style.flexDirection = "column";
+    player.style.flex = "0 0 auto";
+    if (typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(() => {
+        try { panel.scrollTo({ top: 0, behavior: "smooth" }); } catch (_) {}
+      });
+    }
     if (provider === "spotify") {
       currentPlaylist = parsed.type === "playlist" ? { id: parsed.id, url: parsed.url, title } : null;
       if (currentPlaylist) writeJson(LAST_PLAYED_KEY, { id: parsed.id, url: parsed.url, title });
@@ -315,7 +335,7 @@
     } else {
       savedPlaylists = readJson(GUEST_LIBRARY_KEY, []);
       if (!Array.isArray(savedPlaylists)) savedPlaylists = [];
-      setStatus(libraryStatus, "Guest library is saved only on this device. Sign in to sync across devices.", "info");
+      setStatus(libraryStatus, "Saved on this device (sign in to sync).", "info");
     }
     renderLibrary();
   }
@@ -391,13 +411,10 @@
     } finally { addButton.disabled = false; }
   });
 
-  spotifySection.append(library, form, spotifyStatus, spotifyPlayer,
-    make("p", "sl-room-music-provider-note",
-      "Playlist names and artwork come from Spotify's public embed metadata. StudyLab stores only playlist links and display metadata, never audio."));
+  spotifySection.append(spotifyPlayer, form, spotifyStatus, library);
 
   const youtubeSection = addTab("youtube", "YouTube");
-  youtubeSection.append(make("p", "sl-room-music-description",
-    "Save up to 5 YouTube playlists to your StudyLab account. Individual video links play directly and are never saved."));
+
   const youtubeLibrary = make("section", "sl-room-music-library");
   const youtubeLibraryHead = make("div", "sl-room-music-library-head");
   youtubeLibraryHead.append(
@@ -429,10 +446,10 @@
   youtubeSave.disabled = true;
   youtubeControls.append(youtubeLoad, youtubeSave);
   youtubeForm.append(youtubeLabel, youtubeAddress, youtubeControls);
-  const youtubeStatus = make("p", "sl-room-music-status", "Paste a video or playlist link. Only playlist links can be saved.");
+  const youtubeStatus = make("p", "sl-room-music-status", "");
   youtubeStatus.setAttribute("role", "status");
   const youtubePlayer = make("div", "sl-room-music-player");
-  youtubePlayer.hidden = true;
+  renderPlayerPlaceholder(youtubePlayer, "▶", "No YouTube video or playlist loaded", "Paste a YouTube link below or pick a saved playlist.");
   const providerPlayers = { youtube: youtubePlayer };
 
   function renderYouTubeLibrary() {
@@ -486,7 +503,7 @@
     } else {
       savedYouTubePlaylists = readJson(YOUTUBE_GUEST_LIBRARY_KEY, []);
       if (!Array.isArray(savedYouTubePlaylists)) savedYouTubePlaylists = [];
-      setStatus(youtubeLibraryStatus, "Guest library is saved only on this device. Sign in to sync across devices.", "info");
+      setStatus(youtubeLibraryStatus, "Saved on this device (sign in to sync).", "info");
     }
     renderYouTubeLibrary();
   }
@@ -563,8 +580,7 @@
     const parsed = parseYouTubeUrl(youtubeAddress.value);
     if (!parsed) {
       setStatus(youtubeStatus, "Use a valid YouTube video or playlist link.", "error");
-      youtubePlayer.replaceChildren();
-      youtubePlayer.hidden = true;
+      renderPlayerPlaceholder(youtubePlayer, "▶", "No YouTube video or playlist loaded", "Paste a valid YouTube video or playlist link.");
       return;
     }
     createPlayer("youtube", parsed, parsed.title, parsed.openUrl);
@@ -579,12 +595,10 @@
     catch (error) { setStatus(youtubeStatus, error.message || "Could not save this YouTube playlist.", "error"); }
     finally { refreshYouTubeSaveButton(); }
   });
-  youtubeSection.append(youtubeLibrary, youtubeForm, youtubeStatus, youtubePlayer,
-    make("p", "sl-room-music-provider-note", "Individual video links are temporary and are never saved. Playlist links can be saved separately. Some private, age-restricted or unavailable content may not play."));
+  youtubeSection.append(youtubePlayer, youtubeForm, youtubeStatus, youtubeLibrary);
 
   const localSection = addTab("local", "Local Audio");
-  localSection.append(make("p", "sl-room-music-description",
-    "Build your own music library. Audio files stay in this browser on this device and are never uploaded."));
+
   const LOCAL_DB_NAME = "studylab-local-music";
   const LOCAL_DB_VERSION = 1;
   const LOCAL_STORE = "tracks";
@@ -1155,14 +1169,10 @@
     } else void playNextTrack(true);
   });
 
-  localSection.append(localCard, player, localStatus,
-    make("p", "sl-room-music-provider-note",
-      "Files stay in IndexedDB on this device. They are never uploaded or synced. Clearing browser site data can delete them."));
+  localSection.append(localCard, player, localStatus);
   void loadLocalTracks();
 
-  const footnote = make("p", "sl-room-music-footnote",
-    "Spotify and YouTube provide their own embedded players. Their availability, ads and account restrictions still apply.");
-  panel.append(header, tabs, spotifySection, youtubeSection, localSection, footnote);
+  panel.append(header, tabs, spotifySection, youtubeSection, localSection);
   document.body.append(panel);
 
   function openPanel() {

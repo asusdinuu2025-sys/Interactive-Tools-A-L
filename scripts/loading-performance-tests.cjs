@@ -373,7 +373,11 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
       'running loader injection twice must never duplicate markup');
     const syncedRoom=read(path.join(temp,'study-room.html'));
     const bootOverlay=source=>source.match(/<!-- StudyLab boot overlay:[\s\S]*?<!-- \/StudyLab boot overlay -->/)?.[0];
-    assert.equal(bootOverlay(syncedRoom),bootOverlay(read('study-room.html')),'same room loader in source and deployment');
+    const generatedRoomOverlay=bootOverlay(syncedRoom);
+    const approvedRoomScene=read('assets/html/study-room-equation-boot.html').trimEnd();
+    assert.ok(generatedRoomOverlay,'build output contains the generated Study Room loader');
+    assert.ok(generatedRoomOverlay.includes(approvedRoomScene),
+      'generated room loader includes the approved equation-scene template');
     assert.equal((syncedRoom.match(/class="sl-room-equation-boot"/g)||[]).length,1);
     assert.equal((syncedRoom.match(/id="sl-room-equation-boot-style"/g)||[]).length,1);
     assert.equal((syncedRoom.match(/id="sl-boot-loader"/g)||[]).length,1);
@@ -396,9 +400,37 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
       const syncedPage = read(path.join(temp, page)).replace(/\r\n/g, '\n');
       if (source.includes('assets/js/main.js')) {
         const bootBlock = html => html.match(/<!-- StudyLab early appearance\/loading:[\s\S]*?<!-- \/StudyLab early appearance\/loading -->/)?.[0];
-        assert.ok(bootBlock(source), page + ' has early boot in its source');
-        assert.equal(bootBlock(source), bootBlock(syncedPage), page + ' uses the same boot code locally and in deploys');
-        assert.equal((source.match(/id="sl-boot-loader"/g) || []).length, 1, page + ' has one loader before build');
+        if (page === 'study-room.html') {
+          // Study Room keeps its own synchronous theme/mode hydration in source.
+          // The shared loader/first-paint block is added to its deploy output by
+          // sync-page-boot.mjs, so it must be checked after generation instead.
+          const roomHydration = source.match(/<!-- Early theme\/mode\/boot hydration \(runs before styles paint to prevent FOUC\) -->[\s\S]*?<\/script>/)?.[0];
+          assert.ok(roomHydration, page + ' keeps its source-specific early theme/mode hydration');
+          assert.ok(roomHydration.includes('window.StudyLabFirstPaintReady = Promise.resolve'),
+            page + ' marks the initial room layout ready before shared scripts');
+          const firstStyle = source.search(/<link\b[^>]*rel="stylesheet"/i);
+          assert.ok(firstStyle >= 0 && source.indexOf(roomHydration) < firstStyle,
+            page + ' resolves its initial theme before stylesheets');
+
+          const generatedBoot = bootBlock(syncedPage);
+          assert.ok(generatedBoot, page + ' receives the shared early boot block in build output');
+          for (const [asset, label] of [
+            ['assets/css/page-boot.css', 'shared boot styles'],
+            ['assets/css/page-first-paint.css', 'first-paint styles'],
+            ['assets/js/page-boot.js', 'shared boot runtime'],
+            ['assets/js/page-first-paint.js', 'first-paint runtime']
+          ]) {
+            assert.ok(generatedBoot.includes(read(asset).trimEnd()), page + ' injects ' + label);
+          }
+          assert.ok(generatedBoot.includes('id="sl-room-equation-boot-style"'),
+            page + ' injects the Study Room equation-scene styles');
+          assert.equal((syncedPage.match(/id="sl-boot-loader"/g) || []).length, 1,
+            page + ' has one generated loader in build output');
+        } else {
+          assert.ok(bootBlock(source), page + ' has early boot in its source');
+          assert.equal(bootBlock(source), bootBlock(syncedPage), page + ' uses the same boot code locally and in deploys');
+          assert.equal((source.match(/id="sl-boot-loader"/g) || []).length, 1, page + ' has one loader before build');
+        }
       }
       if (/src="assets\/js\/studylab-pet(?:-room)?\.js\b/.test(source)) {
         assert.equal((head.match(/data-sl-pet-style/g) || []).length, 1, page + ' loads pet CSS before paint');
@@ -421,6 +453,54 @@ async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
     const room = read('study-room.html');
     assert.ok(room.indexOf('assets/css/study-room-manual.css') < room.indexOf('</head>'),
       'manual study panel is styled before the room paints');
+
+    // The Study Room requests the redesigned core only on tablet/laptop/desktop.
+    // Phone devices use the archived phone core/theme stack instead, without
+    // downloading both style systems or changing the phone runtime.
+    const roomStyleRegistrationScripts = [...room.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
+      .map(match => match[1])
+      .filter(source => source.includes('StudyLabRoomStyleGroup('));
+    assert.equal(roomStyleRegistrationScripts.length,4,'four device-specific Study Room style groups are registered');
+    function roomStylesFor(layout) {
+      const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>',
+        {url:'https://example.org/study-room.html',runScripts:'dangerously'});
+      const {window} = dom;
+      window.document.documentElement.dataset.slLayout = layout;
+      for (const source of roomStyleRegistrationScripts) {
+        const script = window.document.createElement('script');
+        script.textContent = source;
+        window.document.head.append(script);
+        script.remove();
+      }
+      const styles = [...window.document.querySelectorAll('link[data-sl-room-device-style]')]
+        .map(link => ({group:link.dataset.slRoomDeviceStyle,path:new URL(link.href).pathname}));
+      return {dom,window,styles};
+    }
+    const phoneStyles = roomStylesFor('phone');
+    const phonePaths = phoneStyles.styles.map(item => item.path);
+    assert.ok(phonePaths.includes('/assets/css/study-room-phone-core.css'));
+    assert.ok(phonePaths.includes('/assets/css/study-room-illustrated-glass.css'));
+    assert.ok(phonePaths.includes('/assets/css/study-room-mini-glass.css'));
+    assert.ok(!phonePaths.includes('/assets/css/study-room.css'),
+      'phone must not request the redesigned Study Room core');
+    phoneStyles.dom.window.close();
+
+    for (const layout of ['tablet','laptop','desktop']) {
+      const deviceStyles = roomStylesFor(layout);
+      const paths = deviceStyles.styles.map(item => item.path);
+      assert.deepEqual(paths,['/assets/css/study-room.css'],
+        layout + ' requests only the redesigned Study Room core');
+      deviceStyles.dom.window.close();
+    }
+
+    const resizeStyles = roomStylesFor('phone');
+    resizeStyles.window.document.documentElement.dataset.slLayout = 'tablet';
+    resizeStyles.window.dispatchEvent(new resizeStyles.window.CustomEvent('studylab:layout-change'));
+    const tabletAfterResize = [...resizeStyles.window.document.querySelectorAll('link[data-sl-room-device-style]')]
+      .map(link => new URL(link.href).pathname);
+    assert.deepEqual(tabletAfterResize,['/assets/css/study-room.css'],
+      'phone-to-tablet changes unload phone CSS and load the redesigned core');
+    resizeStyles.dom.window.close();
 
   } finally {fs.rmSync(temp,{recursive:true,force:true});}
   console.log('PASS: early themes, slow/failed startup recovery, disabled/hidden pet suspension and restart, repeat splash, CSS cascade/content preservation and bundle idempotence.');

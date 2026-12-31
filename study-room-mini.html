@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" data-room-theme="midnight-blue" data-room-mode="dark">
+<html lang="en" data-room-theme="charcoal" data-room-mode="dark" data-room-mode-choice="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script src="assets/js/studylab-layout.js?v=2" data-sl-layout-standalone></script>
-  <meta name="theme-color" content="#101a2b">
+  <meta name="theme-color" content="#0a0b0e">
   <title>StudyLab Mini Timer</title>
   <!-- StudyLab favicons -->
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icon/studylab-study-timer-32.png?v=sl-infinity-20261127">
@@ -12,42 +12,227 @@
   <!-- /StudyLab favicons -->
   <meta name="robots" content="noindex, follow">
   <style>
-    *{box-sizing:border-box}
-    /* Don't paint the legacy fallback timer while the glass theme is loading. */
-    :root{background:var(--mini-base,#0b1220)}
-    html:not(.sl-mini-glass-ready) body.sl-mini-window{visibility:hidden}
-    :root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:14px;background:radial-gradient(circle at 15% 0%,rgba(45,115,150,.2),transparent 48%),#0c1422;color:#edf5ff}
-    .mini{width:100%;max-width:420px;padding:17px;border:1px solid rgba(126,220,255,.2);border-radius:19px;background:rgba(20,34,54,.96);box-shadow:0 18px 48px rgba(0,0,0,.3)}
-    header{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;font-weight:850}
-    header .sl-brand-icon{vertical-align:middle;margin-inline-end:3px}
-    header button{width:28px;height:28px;border:0;border-radius:9px;background:rgba(120,135,160,.15);color:inherit;font-size:19px;cursor:pointer}
-    #clock{text-align:center;margin:13px 0 3px;font-size:clamp(2.1rem,10vw,2.8rem);font-weight:900;letter-spacing:.025em;font-variant-numeric:tabular-nums}
-    #status{text-align:center;min-height:18px;color:#9aabc3;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:15px}
-    .actions button{min-height:39px;border:1px solid rgba(126,220,255,.2);border-radius:10px;background:rgba(126,220,255,.08);color:inherit;font:inherit;font-size:12px;font-weight:850;cursor:pointer}
-    .actions button:first-child{background:linear-gradient(135deg,#26b98d,#168b78);border-color:transparent;color:white}
-    .actions button:disabled{opacity:.35;cursor:not-allowed}
-    .hint{margin:11px 0 0;text-align:center;color:#8092ac;font-size:10px;line-height:1.5}
-    body.light{color-scheme:light;background:#edf2f8;color:#17233b}
-    body.light .mini{background:rgba(255,255,255,.97);border-color:rgba(60,90,130,.18)}
-    body.light #status,body.light .hint{color:#68758b}
-    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+    /* All 8 Room Themes + Light/Dark/System Tokens · Clear translucent 1px border · ZERO frosting */
+    :root,
+    html[data-room-theme="charcoal"] {
+      --sl-bg-base: #0a0b0e;
+      --sl-panel-strong: rgba(17, 18, 23, 0.97);
+      --sl-card: rgba(18, 20, 26, 0.56);
+      --sl-border: rgba(255, 255, 255, 0.12);
+      --sl-border-strong: rgba(255, 255, 255, 0.24);
+      --sl-text: #f4f6fa;
+      --sl-muted: #94a3b8;
+      --sl-accent: #f8fafc;
+      --sl-accent-2: #e2e8f0;
+      --sl-button-text: #0a0b0e;
+      color-scheme: dark;
+    }
+    html[data-room-theme="mint"] {
+      --sl-bg-base: #071318; --sl-panel-strong: rgba(11, 28, 36, 0.96); --sl-card: rgba(10, 26, 34, 0.52);
+      --sl-border: rgba(186, 230, 253, 0.15); --sl-border-strong: rgba(186, 230, 253, 0.30);
+      --sl-accent: #bae6fd; --sl-accent-2: #7dd3fc; --sl-button-text: #062130;
+    }
+    html[data-room-theme="midnight-blue"] {
+      --sl-bg-base: #070d1f; --sl-panel-strong: rgba(13, 22, 47, 0.96); --sl-card: rgba(13, 22, 46, 0.50);
+      --sl-border: rgba(148, 197, 255, 0.14); --sl-border-strong: rgba(148, 197, 255, 0.28);
+      --sl-accent: #60a5fa; --sl-accent-2: #6366f1; --sl-button-text: #071226;
+    }
+    html[data-room-theme="pinky"] {
+      --sl-bg-base: #160912; --sl-panel-strong: rgba(34, 15, 28, 0.96); --sl-card: rgba(33, 14, 27, 0.52);
+      --sl-border: rgba(244, 114, 182, 0.18); --sl-border-strong: rgba(244, 114, 182, 0.34);
+      --sl-accent: #f472b6; --sl-accent-2: #ec4899; --sl-button-text: #270718;
+    }
+    html[data-room-theme="forest-green"] {
+      --sl-bg-base: #071310; --sl-panel-strong: rgba(12, 29, 24, 0.96); --sl-card: rgba(11, 27, 22, 0.52);
+      --sl-border: rgba(110, 231, 183, 0.16); --sl-border-strong: rgba(110, 231, 183, 0.32);
+      --sl-accent: #34d399; --sl-accent-2: #059669; --sl-button-text: #041d15;
+    }
+    html[data-room-theme="lavender"] {
+      --sl-bg-base: #0f0b1a; --sl-panel-strong: rgba(25, 18, 40, 0.96); --sl-card: rgba(24, 17, 39, 0.52);
+      --sl-border: rgba(196, 181, 253, 0.17); --sl-border-strong: rgba(196, 181, 253, 0.32);
+      --sl-accent: #a78bfa; --sl-accent-2: #8b5cf6; --sl-button-text: #16092f;
+    }
+    html[data-room-theme="warm-sand"] {
+      --sl-bg-base: #14100b; --sl-panel-strong: rgba(32, 25, 18, 0.96); --sl-card: rgba(30, 23, 16, 0.52);
+      --sl-border: rgba(251, 191, 36, 0.18); --sl-border-strong: rgba(251, 191, 36, 0.34);
+      --sl-accent: #fbbf24; --sl-accent-2: #d97706; --sl-button-text: #271704;
+    }
+    html[data-room-theme="ocean"] {
+      --sl-bg-base: #06131a; --sl-panel-strong: rgba(10, 30, 41, 0.96); --sl-card: rgba(10, 28, 38, 0.52);
+      --sl-border: rgba(103, 232, 249, 0.16); --sl-border-strong: rgba(103, 232, 249, 0.32);
+      --sl-accent: #22d3ee; --sl-accent-2: #0284c7; --sl-button-text: #041d26;
+    }
+
+    html[data-room-mode="light"] {
+      --sl-bg-base: #f4f6f9;
+      --sl-panel-strong: rgba(255, 255, 255, 0.97);
+      --sl-card: rgba(255, 255, 255, 0.65);
+      --sl-border: rgba(15, 23, 42, 0.11);
+      --sl-border-strong: rgba(15, 23, 42, 0.22);
+      --sl-text: #0f172a;
+      --sl-muted: #55647a;
+      color-scheme: light;
+    }
+    html[data-room-mode="light"][data-room-theme="charcoal"] { --sl-bg-base: #f4f5f7; --sl-accent: #0f172a; --sl-accent-2: #1e293b; --sl-button-text: #ffffff; }
+    html[data-room-mode="light"][data-room-theme="mint"] { --sl-bg-base: #f0f9ff; --sl-border: rgba(14, 116, 144, 0.14); --sl-accent: #38bdf8; --sl-accent-2: #0284c7; --sl-button-text: #06283d; }
+    html[data-room-mode="light"][data-room-theme="midnight-blue"] { --sl-bg-base: #eef3ff; --sl-accent: #2563eb; --sl-accent-2: #4f46e5; --sl-button-text: #ffffff; }
+    html[data-room-mode="light"][data-room-theme="pinky"] { --sl-bg-base: #fdf2f8; --sl-accent: #db2777; --sl-accent-2: #be185d; --sl-button-text: #ffffff; }
+    html[data-room-mode="light"][data-room-theme="forest-green"] { --sl-bg-base: #eff7f4; --sl-accent: #059669; --sl-accent-2: #047857; --sl-button-text: #ffffff; }
+    html[data-room-mode="light"][data-room-theme="lavender"] { --sl-bg-base: #f5f3ff; --sl-accent: #7c3aed; --sl-accent-2: #6d28d9; --sl-button-text: #ffffff; }
+    html[data-room-mode="light"][data-room-theme="warm-sand"] { --sl-bg-base: #fcf8f0; --sl-accent: #d97706; --sl-accent-2: #b45309; --sl-button-text: #ffffff; }
+    html[data-room-mode="light"][data-room-theme="ocean"] { --sl-bg-base: #ecfeff; --sl-accent: #0891b2; --sl-accent-2: #0284c7; --sl-button-text: #ffffff; }
+
+    * { box-sizing: border-box; }
+    html { background: var(--sl-bg-base); font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+    body.sl-mini-window {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      background: var(--sl-bg-base);
+      color: var(--sl-text);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    .mini {
+      width: 100%;
+      max-width: 420px;
+      padding: 15px;
+      border: 1px solid var(--sl-border-strong);
+      border-radius: 16px;
+      background: var(--sl-panel-strong);
+      color: var(--sl-text);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--sl-border);
+    }
+    header strong { display: inline-flex; align-items: center; gap: 6px; }
+    header .sl-brand-icon { vertical-align: middle; }
+    header button {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--sl-border);
+      border-radius: 8px;
+      background: var(--sl-card);
+      color: var(--sl-text);
+      font-size: 17px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .sl-mini-clock-glass {
+      margin: 12px 0 8px;
+      padding: 10px;
+      border: 1px solid var(--sl-border);
+      border-radius: 12px;
+      background: var(--sl-card);
+    }
+    #clock {
+      text-align: center;
+      font-size: clamp(2rem, 10vw, 2.7rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    #status {
+      text-align: center;
+      min-height: 18px;
+      color: var(--sl-muted);
+      font-size: 11px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+      margin-top: 12px;
+    }
+    .actions button {
+      min-height: 38px;
+      border: 1px solid var(--sl-border);
+      border-radius: 10px;
+      background: var(--sl-card);
+      color: var(--sl-text);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .actions button:first-child {
+      background: linear-gradient(135deg, var(--sl-accent), var(--sl-accent-2));
+      border-color: transparent;
+      color: var(--sl-button-text);
+    }
+    .actions button:disabled { opacity: 0.38; cursor: not-allowed; }
+    .hint {
+      margin: 10px 0 0;
+      text-align: center;
+      color: var(--sl-muted);
+      font-size: 10px;
+      line-height: 1.45;
+    }
+    /* Plus sizes */
+    html[data-plus-timer="compact"] .mini { padding: 11px; }
+    html[data-plus-timer="compact"] #clock { font-size: 1.85rem; }
+    html[data-plus-timer="micro"] .mini { padding: 9px; border-radius: 13px; }
+    html[data-plus-timer="micro"] .hint, html[data-plus-timer="micro"] #status { display: none; }
+    html[data-plus-timer="micro"] #clock { font-size: 1.45rem; }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
   </style>
-<link rel="stylesheet" href="assets/css/studylab-auth-gateway.css?v=20261103-google-auth-v1-auth-controls-v1-account-focus-v1">
-<script src="assets/js/study-room-mini-appearance.js?v=1"></script>
-<link rel="stylesheet" href="assets/css/study-room-mini-glass.css?v=20261115-midnight-indigo-v2">
-<link rel="stylesheet" href="assets/css/studylab-plus.css?v=profile-wallpapers-v2-rings-dec1-contrast-study-metrics-stable-robot-models-companions-bot-customizations-studio-fast-combined-studio-art-v1">
-<script>
-  // This runs after the render-blocking current-theme stylesheet has loaded,
-  // but before the timer body is parsed and shown to the user.
-  document.documentElement.classList.add("sl-mini-glass-ready");
-</script>
+  <script>
+  /* Hydrate 8 themes + Light/Dark/System mode immediately to match main Study Room */
+  (function () {
+    'use strict';
+    var root = document.documentElement;
+    var allowed = ['charcoal', 'mint', 'midnight-blue', 'pinky', 'forest-green', 'lavender', 'warm-sand', 'ocean'];
+    var aliases = { dark: 'charcoal', light: 'mint', midnight: 'midnight-blue', forest: 'forest-green', sand: 'warm-sand' };
+    var modes = ['light', 'dark', 'system'];
+    var read = function (k) { try { return localStorage.getItem(k); } catch (_) { return null; } };
+    var media = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+
+    function apply() {
+      var rawTheme = read('studylab-room-appearance-v1');
+      var theme = allowed.indexOf(rawTheme) !== -1 ? rawTheme : (aliases[rawTheme] || 'charcoal');
+      var rawMode = read('studylab-study-room-mode-choice-v2') || read('studylab-room-mode-v1');
+      var choice = modes.indexOf(rawMode) !== -1 ? rawMode : 'dark';
+      var effective = choice === 'system' ? (media && media.matches ? 'dark' : 'light') : choice;
+      root.dataset.roomTheme = theme;
+      root.dataset.roomModeChoice = choice;
+      root.dataset.roomMode = effective;
+      root.dataset.theme = effective;
+      document.body && document.body.classList.toggle('light', effective === 'light');
+    }
+    apply();
+    window.addEventListener('storage', apply);
+    if (media) {
+      if (media.addEventListener) media.addEventListener('change', apply);
+      else if (media.addListener) media.addListener(apply);
+    }
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') window.close(); });
+  })();
+  </script>
+  <link rel="stylesheet" href="assets/css/studylab-auth-gateway.css?v=20261103-google-auth-v1-auth-controls-v1-account-focus-v1">
+  <link rel="stylesheet" href="assets/css/studylab-plus.css?v=profile-wallpapers-v2-rings-dec1-contrast-study-metrics-stable-robot-models-companions-bot-customizations-studio-fast-combined-studio-art-v1">
   <link rel="stylesheet" href="assets/css/studylab-plus-ranks.css?v=plus-13">
 </head>
 <body class="sl-mini-window">
   <main class="mini" aria-label="Independent StudyLab timer">
-    <header><strong><img class="sl-brand-icon" src="assets/icon/studylab-study-timer.svg?v=sl-infinity-20261127" width="24" height="24" alt=""> StudyLab · Live Study Timer</strong><button id="close" type="button" aria-label="Close mini timer">×</button></header>
+    <header>
+      <strong><img class="sl-brand-icon" src="assets/icon/studylab-study-timer.svg?v=sl-infinity-20261127" width="22" height="22" alt=""> StudyLab · Live Study Timer</strong>
+      <button id="close" type="button" aria-label="Close mini timer">×</button>
+    </header>
     <div class="sl-mini-clock-glass"><div id="clock" role="timer">00:00:00</div></div>
     <div id="status" role="status" aria-live="polite">Connecting to your Study Room…</div>
     <div class="actions">
@@ -64,7 +249,6 @@
   <script src="assets/js/study-room-presence.js?v=20261103-target-presence-v1"></script>
   <script src="assets/js/studylab-plus.js?v=profile-wallpapers-v2-rings-dec1-study-metrics-applied-stable-robot-models-companions-bot-customizations-studio-fast-early-ranks-v1-combined-studio-art-v1"></script>
   <script src="assets/js/study-room-mini-standalone.js?v=20261103-target-away-v1-plus-9"></script>
-
   <script src="/assets/js/studylab-seasonal-snow.js?v=20261221-annual-v2"></script>
 </body>
 </html>

@@ -40,7 +40,11 @@ const oldOverlay = /<!-- StudyLab boot overlay:[\s\S]*?<!-- \/StudyLab boot over
 for (const file of readdirSync('.').filter(x => x.endsWith('.html'))) {
   let html = readText(file);
   if (!html.includes('assets/js/main.js')) continue;
-  const pageBlock = file === 'study-room.html' ? roomBlock : file === 'index.html' ? fastBlock : block;
+  // The phone-only Study Room uses the shared first-paint gate but never the
+  // wide-layout equation scene. Keep its boot block identical in source/build.
+  const phoneRoom = file === 'study-room-phone.html';
+  const pageBlock = file === 'study-room.html' ? roomBlock :
+    (file === 'index.html' || phoneRoom) ? fastBlock : block;
   const pageVisual = file === 'study-room.html' ? roomVisual : visual;
   html = oldHead.test(html)
     ? html.replace(oldHead, pageBlock)
