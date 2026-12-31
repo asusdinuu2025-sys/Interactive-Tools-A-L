@@ -32,6 +32,16 @@
 
   <script src="assets/js/studylab-layout.js?v=20261227-phone-dock-social-hide-v1" data-sl-layout-stable-shell></script>
   <script>
+  /* Keep the PR #207 redesign off phones: use the complete legacy phone page. */
+  (function () {
+    if (!document.documentElement.hasAttribute('data-sl-phone')) return;
+    var phonePage = new URL('study-room-phone.html', window.location.href);
+    phonePage.search = window.location.search;
+    phonePage.hash = window.location.hash;
+    window.location.replace(phonePage.href);
+  })();
+  </script>
+  <script>
   /* Mobile room inherits Home mode before styles and body paint. */
   (function () {
     var root = document.documentElement;
