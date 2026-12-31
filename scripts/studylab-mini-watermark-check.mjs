@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=p=>readFileSync(p,"utf8");
 const room=read("study-room.html");
+const phoneRoom=read("study-room-phone.html");
 const standalone=read("study-room-mini.html");
 const roomRuntime=read("assets/js/study-room.js");
 const roomCss=read("assets/css/study-room.css");
@@ -40,6 +41,37 @@ const redesignGroup = room.slice(room.indexOf('window.StudyLabRoomStyleGroup("re
 assert.ok(redesignGroup.includes("assets/css/study-room.css?v=20261231-redesign-v21"));
 assert.ok(redesignGroup.includes("], false, document.currentScript);"),
   "Redesigned Study Room CSS is requested only outside phone layouts");
+
+/* PR #207 must leave phones on the complete pre-redesign Study Room page. */
+const layoutLoader=room.indexOf("studylab-layout.js");
+const phoneRedirect=room.indexOf("new URL('study-room-phone.html'");
+assert.ok(layoutLoader>=0&&phoneRedirect>layoutLoader,
+  "Phone routing must run after the shared device classifier");
+assert.match(room,/if \(!document\.documentElement\.hasAttribute\('data-sl-phone'\)\) return;/,
+  "Only the phone device class may enter the legacy phone route");
+assert.match(room,/phonePage\.search = window\.location\.search/);
+assert.match(room,/phonePage\.hash = window\.location\.hash/);
+assert.match(room,/window\.location\.replace\(phonePage\.href\)/);
+assert.match(phoneRoom,/study-room-phone-core\.css/,
+  "Phone route must use the pre-redesign Study Room core styles");
+assert.match(phoneRoom,/assets\/js\/study-room-realtime\.js/,
+  "Phone route must keep the pre-redesign Study Room runtime");
+assert.match(phoneRoom,/assets\/js\/studylab-phone-legacy\.js/,
+  "Phone route must keep the pre-redesign phone shell runtime");
+assert.doesNotMatch(phoneRoom,/assets\/css\/study-room\.css/,
+  "Phone route must not load the PR #207 redesigned stylesheet");
+assert.doesNotMatch(phoneRoom,/assets\/js\/study-room\.js/,
+  "Phone route must not load the PR #207 consolidated runtime");
+for(const asset of [
+  "studylab-preparation-phone-legacy.css",
+  "studylab-workspace-phone-legacy.css",
+  "study-room-music-phone-legacy.css",
+  "studylab-preparation-phone-legacy.js",
+  "studylab-workspace-phone-legacy.js",
+  "study-room-music-phone-legacy.js"
+]){
+  assert.ok(phoneRoom.includes(asset),"Phone route must pin legacy support asset: "+asset);
+}
 
 const themes=["charcoal","mint","midnight-blue","pinky","forest-green","lavender","warm-sand","ocean"];
 for(const theme of themes){
