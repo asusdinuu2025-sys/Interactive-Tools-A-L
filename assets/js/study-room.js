@@ -381,8 +381,8 @@
   "use strict";
   const PREFIX = "studylab:study-room-presence:";
   const RECORD_TTL_MS = 30000;
-  const AWAY_GRACE_MS = 60000;
-  const PULSE_MS = 20000;
+  const AWAY_GRACE_MS = 90000;
+  const PULSE_MS = 60000;
 
   function start({ userId, onPresenceChange, onPulse, onUnloadAway } = {}) {
     if (!userId || typeof onPresenceChange !== "function") return null;
@@ -1217,13 +1217,16 @@
         if (followButton) card.querySelector('.room-person-follow-slot')?.append(followButton);
       }
       const avatar = card.querySelector('.room-avatar');
-      const gender = r.gender === 'female' ? 'female' : 'male';
-      if (avatar.dataset.gender !== gender) {
-        avatar.classList.remove('room-avatar-female','room-avatar-male');
-        setGenderIcon(avatar, r.gender);
-        avatar.dataset.gender = gender;
+      const isNewCard = !avatar.dataset.slAvatarUser;
+      if (isNewCard) {
+        const gender = r.gender === 'female' ? 'female' : 'male';
+        if (avatar.dataset.gender !== gender) {
+          avatar.classList.remove('room-avatar-female','room-avatar-male');
+          setGenderIcon(avatar, r.gender);
+          avatar.dataset.gender = gender;
+        }
+        window.StudyLabAvatar?.decorate(avatar,id);
       }
-      window.StudyLabAvatar?.decorate(avatar,id);
       const number = dailyPositions.get(id);
       const hasMetalRank = updateMetalRank(avatar, number, rankedToday[number-1]?.score, 'Daily');
       if (!hasMetalRank) avatar.title = r.session_presence_state === 'away'
@@ -1234,17 +1237,19 @@
       badge.setAttribute('aria-label', number ? 'Daily rank number ' + number : 'No daily rank');
       setLiveText(card.querySelector('.room-person-status'),
         r.session_presence_state === 'away' ? 'Away' : 'Studying now');
-      window.StudyLabProfileView?.bindTarget?.(card,id,r.display_name,{keyboard:false});
       const liveName = card.querySelector('.room-person-card-name');
-      setLiveText(liveName, r.display_name || 'Student');
-      liveName.setAttribute('aria-label','View profile of '+(r.display_name||'Student'));
-      liveName.title=r.display_name||'Student';
-      window.StudyLabNameMark?.decorate(liveName, id);
-      setLiveText(card.querySelector('.room-person-card-subject'), r.subject || '—');
+      if (isNewCard) {
+        window.StudyLabProfileView?.bindTarget?.(card,id,r.display_name,{keyboard:false});
+        setLiveText(liveName, r.display_name || 'Student');
+        liveName.setAttribute('aria-label','View profile of '+(r.display_name||'Student'));
+        liveName.title=r.display_name||'Student';
+        window.StudyLabNameMark?.decorate(liveName, id);
+        setLiveText(card.querySelector('.room-person-card-subject'), r.subject || '—');
+      }
       const saved = r.today_date === today ? Number(r.today_seconds) || 0 : 0;
       setLiveText(card.querySelector('.room-person-card-time'), profileDuration(saved + pendingSeconds(r, boundary)));
       if (people.children[index] !== card) people.insertBefore(card, people.children[index] || null);
-      window.StudyLabPlus?.decorateName?.(liveName,id);
+      if (isNewCard) window.StudyLabPlus?.decorateName?.(liveName,id);
     });
     for (const card of [...people.querySelectorAll('.room-person-card')]) {
       if (!visible.has(card.dataset.userId)) card.remove();
@@ -1797,7 +1802,7 @@
       if (pomodoroRefreshInterval) clearInterval(pomodoroRefreshInterval);
       pomodoroRefreshInterval = setInterval(() => {
         if (!document.hidden && window.StudyRoomPomodoro?.getMode?.() === 'pomodoro') refreshPomodoroState();
-      }, 10000);
+      }, 60000);
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) refreshPomodoroState();
       });
@@ -1877,16 +1882,14 @@
         updatePersonal();
         if (selectedTargetSeconds() > 0) reactToPetAction('study-target');
       }));
-      if (!window.StudyRoomPresence) heartbeatInterval = setInterval(heartbeat, 20000);
-      // Re-fetch the shared rows once per minute even if Realtime drops an event.
-      // This keeps both daily and weekly rankings fresh for paused and active members.
+      if (!window.StudyRoomPresence) heartbeatInterval = setInterval(heartbeat, 60000);
+      // Realtime handles ordinary updates. This is only a recovery fallback for missed events.
+      // Keep it slow and run it only while the shared board is actually visible.
       rankRefreshInterval = setInterval(() => {
-        // The normal heartbeat refreshes active members; this fallback covers
-        // paused members and cases where a Realtime event was missed.
-        if (!heartbeatPromise) {
+        if (!document.hidden && boardVisible && !heartbeatPromise) {
           loadRows().catch(error => console.error('Could not refresh Study Room rankings', error));
         }
-      }, 60000);
+      }, 240000);
       // Refresh visible ranks from already-cached session scores; no new DB calls.
       let lastRankUiRefresh = 0;
       uiInterval = setInterval(() => {
@@ -2653,14 +2656,23 @@ function refreshCloudHistory(){
  return cloudRefreshQueue;
 }
 function refreshAccountData(){
-  void refreshCloudHistory();
+  // Tasks load once on entry and after an explicit reconnect; history is loaded
+  // only when its panel is opened or a study session is committed.
   void refreshAccountTasks();
 }
 window.addEventListener("studylab:manual-study-updated",()=>{if(!sameOwner())return;render(false);renderSessionHistory();});
 window.addEventListener("online",refreshAccountData);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAccountData();});
-setInterval(refreshAccountData,60000);
 refreshAccountData();
+const historyTarget=$("slSessionHistory");
+if(historyTarget && "IntersectionObserver" in window){
+  const historyObserver=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting)){
+      void refreshCloudHistory();
+      historyObserver.disconnect();
+    }
+  },{threshold:0.05});
+  historyObserver.observe(historyTarget);
+}
 })();
 
 /* ── 7. Listen Music Panel (Spotify, YouTube, Local Audio IndexedDB) ── */
