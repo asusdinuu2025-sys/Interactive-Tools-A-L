@@ -31,13 +31,15 @@
   const settingsClient = window.StudyLabAccount?.client;
   if (utilityCards.length && settingsClient) {
     let pending = false;
-    async function refreshCardVisibility() {
-      if (pending) return;
+    let lastStatusCheck = 0;
+    async function refreshCardVisibility(force = false) {
+      if (pending || (!force && Date.now() - lastStatusCheck < 300000)) return;
       pending = true;
       try {
         const { data, error } = await settingsClient.rpc("studylab_platform_status");
         // Keep the current layout on a failed read, including the visible HTML defaults.
         if (error || !Array.isArray(data)) return;
+        lastStatusCheck = Date.now();
         const hidden = new Set(data.filter(setting => setting?.enabled === false)
           .map(setting => setting.feature));
         for (const card of utilityCards) card.hidden = hidden.has(card.dataset.homeCard);
@@ -54,12 +56,10 @@
     window.addEventListener("pageshow", event => {
       if (event.persisted) void refreshCardVisibility();
     });
-    window.addEventListener("focus", refreshCardVisibility);
-    function refreshVisiblePage() {
+    window.addEventListener("focus", () => { if (!document.hidden) void refreshCardVisibility(); });
+    document.addEventListener("visibilitychange", () => {
       if (!document.hidden) void refreshCardVisibility();
-    }
-    document.addEventListener("visibilitychange", refreshVisiblePage);
-    window.setInterval(refreshVisiblePage, 60000);
+    });
   }
 
   const rankRoot = document.querySelector("[data-home-room-ranks]");
@@ -317,7 +317,6 @@
           const { data, error } = await client.from("study_room_live").select(columns);
           if (error) throw error;
           render(data || []);
-          await refreshPomodoro();
         } catch (error) {
           console.warn("Could not refresh Home Study Room rankings", error);
           showUnavailable("Live ranking unavailable right now");
@@ -328,16 +327,25 @@
       window.StudyLabPullRefresh?.register('home',refresh,target=>document.documentElement.dataset.slPhoneView==='home'||(!document.documentElement.hasAttribute('data-sl-phone')&&!target?.closest?.('.sl-feed-panel[aria-hidden="false"]')));
       await refresh();
       try {
-        client.channel("home-study-room-leaderboard")
-          .on("postgres_changes", { event: "*", schema: "public", table: "study_room_members" }, refresh)
-          .subscribe();
+        let signalSupported = false;
+        try {
+          const capability = await client.from("study_room_change_signals").select("user_id").limit(1);
+          signalSupported = !capability.error;
+        } catch (_) {}
+        const channel = client.channel("home-study-room-leaderboard");
+        channel.on("postgres_changes", signalSupported
+          ? { event: "*", schema: "public", table: "study_room_change_signals" }
+          : { event: "*", schema: "public", table: "study_room_members" }, refresh);
+        channel.subscribe();
       } catch (error) {
         console.warn("Home leaderboard realtime subscription unavailable", error);
       }
-      window.setInterval(refresh, 60000);
+      window.setInterval(() => {
+        if (!document.hidden && rankRoot && rankRoot.getClientRects().length) void refresh();
+      }, 240000);
       window.setInterval(() => {
         if (!document.hidden) void refreshPomodoro();
-      }, 10000);
+      }, 60000);
       window.addEventListener("focus", refreshPomodoro);
       document.addEventListener("visibilitychange", () => {
         if (!document.hidden) refreshPomodoro();
