@@ -1076,9 +1076,9 @@
         field.disabled = true;
         try {
           const commenter = await requireBasicProfile();
-          await window.StudyLabGuardianCheck(client,"comments",body);
-          const { error } = await client.from("studylab_social_comments")
-            .insert({ post_id: post.id, author_id: commenter.id, body });
+          const { error } = await window.StudyLabGuardianInsert(client,"comments",body,()=>
+            client.from("studylab_social_comments")
+              .insert({ post_id: post.id, author_id: commenter.id, body }));
           if (error) throw error;
           adjustCommentCount(card, 1);
           field.value = "";
@@ -1697,12 +1697,12 @@
       const preview=document.createElement("div");preview.innerHTML=renderFormattedText(body);
       if(!await socialTools?.preview(preview,files))return;
       if(account.getUser()?.id!==user.id)throw Error("Account changed. Reload before publishing.");
-      setStatus(files.length?"Preparing your post…":"Checking your post…");
+      setStatus("Preparing your post…");
       if(socialTools)files=await Promise.all(files.map(socialTools.compress));
       validFiles(files);
-      await window.StudyLabGuardianCheck(account.client,"posts",body);
-      const { data: post, error: postError } = await account.client.from("studylab_social_posts")
-        .insert({ author_id: user.id, body }).select("id").single();
+      const { data: post, error: postError } = await window.StudyLabGuardianInsert(account.client,"posts",body,()=>
+        account.client.from("studylab_social_posts")
+          .insert({ author_id: user.id, body }).select("id").single());
       if (postError) throw postError;
 
       const uploaded = [];
