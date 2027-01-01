@@ -76,6 +76,6 @@ try{
  assert.equal((await db.query("select (settings->>'enabled')::boolean v from studylab_private.guardian_settings where singleton")).rows[0].v,false,"migration must force Guardian OFF");
  assert.equal((await db.query("select (settings->>'chat')::boolean v from studylab_private.guardian_settings where singleton")).rows[0].v,true,"migration must preserve per-surface preferences");
  assert.equal((await db.query("select ready from studylab_private.guardian_post_worker_state where singleton")).rows[0].ready,false);
- console.log("PASS: Guardian OFF bypasses chat/posts/comments; ON requires synchronous approval; production migration unschedules polling and preserves Guardian OFF.");
+ console.log("PASS: Guardian OFF bypasses chat/posts/comments; ON requires synchronous approval; production migration unschedules polling and forces Guardian OFF.");
 }finally{await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
