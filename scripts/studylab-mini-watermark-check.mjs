@@ -27,8 +27,14 @@ assert.ok(room.includes("assets/js/study-room.js?v="),
   "Desktop Study Room runtime missing");
 assert.ok(room.includes("assets/js/studylab-phone-room.js?v="),
   "Dedicated phone Study Room runtime missing");
-assert.ok(roomLinkTags.some(tag => tag.includes("assets/css/study-room.css")),
-  "Redesigned Study Room CSS must be present on the shared page");
+const redesignStyleGroup = [...room.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/g)]
+  .some(match => /StudyLabRoomStyleGroup\\(["']redesign["']/.test(match[1]) &&
+    /assets\\/css\\/study-room\\.css\\?v=/.test(match[1]) &&
+    /,\\s*false\\s*,\\s*document\\.currentScript/.test(match[1]));
+assert.ok(redesignStyleGroup,
+  "Redesigned Study Room CSS must be registered for tablet/laptop/desktop");
+assert.ok(!roomLinkTags.some(tag => tag.includes("assets/css/study-room.css")),
+  "Redesigned Study Room CSS must not load unconditionally on phones");
 assert.ok(!roomLinkTags.some(tag => tag.includes("study-room-illustrated-glass.css")),
   "Legacy illustrated CSS must not be loaded by a static link");
 assert.ok(!room.includes("interior-neon-glass.css"),
