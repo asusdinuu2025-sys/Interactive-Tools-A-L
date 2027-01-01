@@ -13,7 +13,7 @@ try{
  await db.exec(read("supabase/guardian-preview/guardian_chat_mode.sql"));
  await db.exec(read("supabase/guardian-preview/guardian_post_moderation.sql"));
  await db.exec(read("supabase/guardian-preview/guardian_post_runtime.sql"));
- await db.query("insert into auth.users values($1,'{\\"role\\":\\"admin\\"}')",[actor]);
+ await db.query("insert into auth.users values($1,jsonb_build_object('role','admin'))",[actor]);
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[actor]);
  await db.exec("select public.studylab_guardian_words(true,array['exampleblocked'],0)");
  const settings=enabled=>db.query("update studylab_private.guardian_settings set settings=jsonb_build_object('enabled',$1,'chat',true,'posts',true,'comments',true,'ai',true,'spam',true,'links',true)",[enabled]);
