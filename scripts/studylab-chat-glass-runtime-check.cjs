@@ -242,12 +242,11 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    track:async()=>({}),presenceState:()=>({})
  };
  const legacyClient={
-   rpc:async(name)=>({
-     data:name==="studylab_guardian_filter_state"
-       ?{ai:false,spam:false,links:false,custom_words:false}
-       :false,
-     error:null
-   }),
+   // Older production schema: Guardian's state RPC is absent, but the
+   // database trigger remains authoritative and Guardian master is OFF.
+   rpc:async(name)=>name==="studylab_guardian_filter_state"
+     ?{data:null,error:{code:"PGRST202",message:"Could not find the function public.studylab_guardian_filter_state(p_surface) in the schema cache"}}
+     :{data:false,error:null},
    channel:()=>legacyChannel,
    from(table){
      if(table==="studylab_chat_messages")return{
