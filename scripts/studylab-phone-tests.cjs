@@ -239,24 +239,26 @@ assert.ok([...batchRanks.querySelectorAll('small')].every(n=>n.textContent==='Si
 assert.equal(document.querySelector('#homeGreetingName').textContent,'Student');
 assert.equal(document.querySelector('#homeGreetingTime').textContent,'Good morning');
 const homePanel = document.querySelector('#home-overview .homepage-overview-panel');
-assert.deepEqual([...homePanel.children].map(node => node.id || node.classList[0]), ['sl-phone-study-card','slDiscoveryCarousel','live-study-room','sl-home-intro-row','sl-phone-quick-tools','sl-phone-dashboard']);
-const profileCard = homePanel.firstElementChild;
-assert.deepEqual([...profileCard.children].slice(1).map(node => node.classList[0]), [
-  'sl-phone-home-banner','sl-phone-study-time','sl-phone-home-goal','sl-phone-primary','sl-phone-home-footer','sl-phone-home-progress'
+assert.deepEqual([...homePanel.children].map(node => node.id || node.classList[0]), ['sl-phone-home-hero-group','slDiscoveryCarousel','live-study-room','sl-home-intro-row','sl-phone-quick-tools','sl-phone-dashboard']);
+const heroGroup = homePanel.firstElementChild;
+assert.deepEqual([...heroGroup.children].map(node => node.classList[0]), ['sl-phone-study-card','sl-phone-home-progress']);
+const profileCard = heroGroup.querySelector('.sl-phone-study-card');
+assert.deepEqual([...profileCard.children].map(node => node.classList[0]), [
+  'sr-only','sl-phone-home-banner','sl-phone-today-strip','sl-phone-hero-cta-row'
 ]);
 assert.equal(profileCard.querySelector('[data-sl-phone-start]').textContent, 'Start studying now');
-assert.equal(profileCard.querySelector('.sl-phone-home-footer [data-sl-phone-room-occupancy]').textContent,'Checking live room…');
+assert.equal(profileCard.querySelector('.sl-phone-home-identity [data-sl-phone-room-occupancy]').textContent,'Checking live room…');
 const phonePlusButton=profileCard.querySelector('.sl-phone-home-plus-link');
 assert.equal(phonePlusButton.textContent,'Try StudyLab Plus');
 let phoneStudioTab=null;
 window.StudyLabPlus={openStudio:tab=>{phoneStudioTab=tab;}};
 phonePlusButton.click();assert.equal(phoneStudioTab,'cover');
-assert.equal(profileCard.querySelector('.sl-phone-home-progress h2').textContent, 'Profile progress');
+assert.equal(heroGroup.querySelector('.sl-phone-home-progress h2').textContent, 'Profile progress');
 assert.equal(profileCard.querySelector('details, summary'), null);
 assert.equal(homePanel.querySelector('.sl-phone-dashboard').open, true);
 let profileAuthRequests = 0;
 window.StudyLabAuthGateway = {open: () => profileAuthRequests++};
-const guestMetrics = [...profileCard.querySelectorAll('.sl-phone-home-metrics > div:not([hidden])')];
+const guestMetrics = [...heroGroup.querySelectorAll('.sl-phone-home-metrics > div:not([hidden])')];
 assert.deepEqual(guestMetrics.map(metric => metric.querySelector('dt').textContent), ['Total XP','Followers','Following']);
 for (const metric of guestMetrics) {
   const button = metric.querySelector('.sl-phone-home-sign-in');
