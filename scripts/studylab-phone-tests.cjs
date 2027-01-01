@@ -860,8 +860,10 @@ async function checkSharedPopup() {
       assert.equal(roomDoc.querySelectorAll('#sessionTimer').length,1);
       const people=roomDoc.getElementById('peopleGrid');
       assert.equal(people.parentElement.className,'sl-phone-timer-people');
-      assert.equal(roomDoc.querySelectorAll('#phone-attendance .room-stat').length,4);
-      assert.equal(roomDoc.querySelector('.sl-phone-today-stat span').textContent,'Your study time today');
+      assert.equal(roomDoc.querySelectorAll('#phone-attendance .room-stat').length,0);
+      assert.equal(roomDoc.querySelector('#phone-attendance #roomAttendanceTitle').textContent,'Studying now');
+      assert.equal(roomDoc.querySelector('#phone-attendance .room-live').textContent,'Live attendance');
+      assert.match(roomDoc.getElementById('todayTotal').textContent,/^Today:/);
       segments.querySelector('[href="#phone-attendance"]').click();
       assert.equal(people.parentElement.id,'phone-attendance');
       segments.querySelector('[href="#timerSection"]').click();
