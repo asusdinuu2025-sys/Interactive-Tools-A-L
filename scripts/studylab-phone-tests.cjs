@@ -890,17 +890,15 @@ async function checkSharedPopup() {
       assert.ok(timerPanel.hasAttribute('data-sl-phone-inactive'));
       assert.equal(segments.querySelector('[aria-current]').textContent,'Ranks');
       assert.equal(roomDoc.querySelector('#leaderboardSection .room-rank-link'),null);
-      const summary = roomDoc.querySelector('#leaderboardSection .sl-phone-rank-summary');
-      assert.deepEqual([...summary.querySelectorAll('span')].map(node=>node.textContent),['Your rank today','Your rank this week']);
-      const ranks = () => [...summary.querySelectorAll('strong')].map(node=>node.textContent);
-      assert.deepEqual(ranks(),['#4','#2']);
+      assert.equal(roomDoc.querySelector('#leaderboardSection .sl-phone-rank-summary'),null);
+      assert.ok(roomDoc.querySelector('#leaderboardSection .sl-room-rank-controls'));
 
       const weeklyTab = roomDoc.getElementById('weeklyBoardTab');
       const dailyTab = roomDoc.getElementById('dailyBoardTab');
       weeklyTab.click();
       assert.equal(weeklyTab.getAttribute('aria-pressed'),'true');
-      assert.deepEqual(ranks(),['#4','#2']);
       dailyTab.click();
+      assert.equal(dailyTab.getAttribute('aria-pressed'),'true');
       assert.equal(roomDoc.querySelector('#leaderboardList [data-user-id="own"] .room-rank-number').textContent,'4');
       segments.querySelector('[href="#timerSection"]').click();
       assert.equal(timerPanel.hasAttribute('data-sl-phone-inactive'),false);
