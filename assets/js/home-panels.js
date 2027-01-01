@@ -242,7 +242,7 @@
       const own = user && !user.is_anonymous && rows.find(row => row.user_id === user.id);
       const day = dayKey(new Date());
       const tracked = own ? (own.today_date === day ? Number(own.today_seconds) || 0 : 0) + pendingSeconds(own, startOfDay(day)) : 0;
-      personalTime.textContent = user && !user.is_anonymous ? duration(tracked) : "0m";
+      personalTime.textContent = user && !user.is_anonymous ? duration(tracked) : "—";
       latestHomeRow = own || null;
       publishHomeProgress();
       const start = document.querySelector("[data-sl-phone-start]");
