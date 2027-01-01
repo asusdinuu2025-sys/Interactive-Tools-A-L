@@ -122,4 +122,8 @@ update studylab_private.guardian_post_worker_state
 set ready=false, ticket_hash=null, ticket_expires=null
 where singleton;
 
+update studylab_private.guardian_chat_preferences
+set mode='instant'
+where singleton and mode='public';
+
 commit;
