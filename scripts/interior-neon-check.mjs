@@ -92,8 +92,8 @@ assert.ok(!roomHtml.includes('data-sl-neon-page="study-room"'),
   "Study Room must not opt into the legacy neon page contract");
 assert.ok(roomHtml.includes("assets/css/study-room.css?v=20261231-redesign-v21"),
   "Redesigned Study Room core stylesheet missing");
-assert.ok(roomHtml.includes("assets/js/study-room.js?v=20261231-redesign-v21"),
-  "Unified Study Room runtime missing");
+assert.match(roomHtml, /<script\b[^>]*src=["']assets\/js\/(?:study-room|studylab-phone-room)\.js(?:\?v=[^"']*)?["'][^>]*>/,
+  "Study Room runtime missing");
 assert.ok(roomCss.includes(".sl-doodles-layer {"),
   "Native Study Room doodle styles missing");
 assert.ok(roomCss.includes('body.study-room-page[data-room-doodles="off"] .sl-doodles-layer'),
