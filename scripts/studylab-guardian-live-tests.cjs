@@ -2,6 +2,15 @@ const assert=require("node:assert/strict");
 const {readFileSync}=require("node:fs");
 (async()=>{
  const source=readFileSync("assets/js/studylab-guardian-check.js","utf8");
+ const chatSource=readFileSync("assets/js/chat.js","utf8");
+ const socialSource=readFileSync("assets/js/studylab-social.js","utf8");
+ const adminSource=readFileSync("assets/js/studylab-admin-guardian.js","utf8");
+ assert.doesNotMatch(chatSource,/publicChatMode/);
+ assert.doesNotMatch(chatSource,/StudyLabGuardianCheck\s*\(/);
+ assert.match(chatSource,/StudyLabGuardianInsert/);
+ assert.doesNotMatch(socialSource,/StudyLabGuardianCheck\s*\(/);
+ assert.match(socialSource,/StudyLabGuardianInsert/);
+ assert.doesNotMatch(adminSource,/Instant Public|publicModeNote/);
  let seen=false,calls=0;
  const {JSDOM}=require("jsdom");const dom=new JSDOM("<!doctype html><body></body>",{url:"https://example.test/"});const window=dom.window;window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
  const storage={getItem:()=>seen?"yes":null,setItem:()=>{seen=true}};
