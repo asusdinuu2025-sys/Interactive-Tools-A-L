@@ -1,6 +1,5 @@
 -- Retire Guardian's experimental post-check polling lane.
--- Guardian remains controlled by the existing master switch. This migration
--- does not enable Guardian or change any per-surface settings.
+-- Guardian must remain OFF during this rollout. Per-surface preferences are preserved.
 begin;
 
 do $retire$
@@ -117,6 +116,10 @@ end
 $fn$;
 revoke all on function public.studylab_guardian_post_status() from public,anon,authenticated;
 grant execute on function public.studylab_guardian_post_status() to authenticated;
+
+update studylab_private.guardian_settings
+set settings=jsonb_set(settings,'{enabled}','false'::jsonb,true)
+where singleton;
 
 update studylab_private.guardian_post_worker_state
 set ready=false, ticket_hash=null, ticket_expires=null
