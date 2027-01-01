@@ -2630,6 +2630,7 @@ function getAchievementFacts(){
  return facts;
 }
 window.StudyRoomHistory={getStreakSummary,refresh:refreshCloudHistory,getAchievementFacts};
+let cloudHistoryLoadedAt=0;
 async function pullCloudHistory(){
  try{
   const account=window.StudyLabAccount;
@@ -2643,7 +2644,7 @@ async function pullCloudHistory(){
   ]);
   if(daily.error)throw daily.error;if(sessions.error)throw sessions.error;
   const days={};for(const row of daily.data||[]){days[row.local_day]||={};days[row.local_day][row.subject]=(Number(days[row.local_day][row.subject])||0)+(Number(row.seconds)||0);}
-  cloudDays=days;cloudSessions=sessions.data||[];cloudEnabled=true;
+  cloudDays=days;cloudSessions=sessions.data||[];cloudEnabled=true;cloudHistoryLoadedAt=Date.now();
   const note=$("slHistoryStorageNote");if(note)note.textContent="Confirmed study time and subject history sync to your StudyLab account. Existing older browser-only study history stays on this device.";
   const marker=panel.querySelector(".sl-local");if(marker)marker.textContent="● CLOUD TIME";
   render(false);renderStreaks();renderSessionHistory();
@@ -2673,6 +2674,10 @@ if(historyTarget && "IntersectionObserver" in window){
   },{threshold:0.05});
   historyObserver.observe(historyTarget);
 }
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden && historyTarget?.getClientRects().length && Date.now()-cloudHistoryLoadedAt>5*60*1000)
+    void refreshCloudHistory();
+});
 })();
 
 /* ── 7. Listen Music Panel (Spotify, YouTube, Local Audio IndexedDB) ── */
