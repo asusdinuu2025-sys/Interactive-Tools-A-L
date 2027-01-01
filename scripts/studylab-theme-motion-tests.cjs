@@ -62,20 +62,17 @@ for(const flag of ["reduce","boot"])test("No extra theme animation in "+flag+" m
   assert.ok(!h.root.classList.contains("sl-theme-colors"));assert.ok(!h.root.classList.contains("sl-theme-crossfade"));
  }finally{h.dom.window.close();}
 });
-test("Phone performance optimization preserves motion and removes Lite mode",()=>{
- const h=setup({native:true,phone:true,lite:true});try{
-  const button=h.d.querySelector("[data-performance-toggle]");
-  assert.ok(button);
-  assert.equal(h.root.dataset.slPerformance,"optimized");
-  assert.match(button.textContent,/Performance on/);
-  assert.doesNotMatch(button.textContent,/Lite/i);
-  h.click();
-  assert.ok(h.root.classList.contains("sl-theme-colors"),"theme color motion remains enabled");
-  button.click();
-  assert.equal(h.root.dataset.slPerformance,undefined);
-  assert.match(button.textContent,/Performance off/);
- }finally{h.dom.window.close();}
-});
+test("Phone performance optimization stays enabled without a Lite or manual toggle",()=>{
+  const h=setup({native:true,phone:true,lite:true});try{
+   const button=h.d.querySelector("[data-performance-toggle]");
+   assert.equal(button,null,"Phone performance mode is automatic and has no toggle");
+   assert.equal(h.root.dataset.slPerformance,"optimized");
+   assert.doesNotMatch(h.d.body.textContent,/Lite/i);
+   h.click();
+   assert.ok(h.root.classList.contains("sl-theme-colors"),"theme color motion remains enabled");
+   assert.equal(h.w.StudyLabPerformanceMode.isEnabled(),true);
+  }finally{h.dom.window.close();}
+ });
 test("Tablet Performance toggle preserves Normal preference and applies reversible optimization",()=>{
  const h=setup({tablet:true,normal:true});try{
   const button=h.d.querySelector("[data-performance-toggle]");
