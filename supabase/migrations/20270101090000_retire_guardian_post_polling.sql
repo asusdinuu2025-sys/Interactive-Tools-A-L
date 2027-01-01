@@ -129,4 +129,53 @@ update studylab_private.guardian_chat_preferences
 set mode='instant'
 where singleton and mode='public';
 
+-- The custom-word filter is an independent community rule. It remains active
+-- for its selected surfaces even while the Guardian master/AI switch is OFF.
+create or replace function studylab_private.guardian_custom_word_check()
+returns trigger language plpgsql security definer set search_path='' as $word$
+declare surface text; message_body text; cfg jsonb; word_cfg studylab_private.guardian_word_settings%rowtype; clean_body text;
+begin
+ case tg_table_name
+  when 'studylab_chat_messages' then surface:='chat';message_body:=new.message;
+  when 'studylab_social_posts' then surface:='posts';message_body:=new.body;
+  when 'studylab_social_comments' then surface:='comments';message_body:=new.body;
+  else return new;
+ end case;
+ select settings into cfg from studylab_private.guardian_settings where singleton;
+ if not coalesce(cfg->>surface,'false')::boolean then return new; end if;
+ select * into word_cfg from studylab_private.guardian_word_settings where singleton;
+ if not coalesce(word_cfg.enabled,false) or coalesce(cardinality(word_cfg.words),0)=0 then return new; end if;
+ clean_body:=' '||studylab_private.guardian_word_normalize(message_body)||' ';
+ if exists(select 1 from unnest(word_cfg.words) as word(term) where strpos(clean_body,' '||word.term||' ')>0) then
+   raise exception 'Guardian: this message matches a community word filter. Please revise it or contact a moderator.' using errcode='23514';
+ end if;
+ return new;
+end $word$;
+revoke all on function studylab_private.guardian_custom_word_check() from public,anon,authenticated;
+
+-- Tell the client which independent filters are active so it can show the
+-- checking preview only when a submission will actually be screened.
+create or replace function public.studylab_guardian_filter_state(p_surface text)
+returns jsonb language plpgsql stable security definer set search_path='' as $state$
+declare cfg jsonb; surface_on boolean; master_on boolean; words_on boolean;
+begin
+ if (select auth.uid()) is null then raise exception 'Sign in required' using errcode='42501'; end if;
+ if p_surface not in ('chat','posts','comments') then raise exception 'Invalid Guardian surface'; end if;
+ select settings into cfg from studylab_private.guardian_settings where singleton;
+ surface_on:=coalesce((cfg->>p_surface)::boolean,false);
+ master_on:=coalesce((cfg->>'enabled')::boolean,false);
+ select coalesce(enabled,false) and coalesce(cardinality(words),0)>0 into words_on
+ from studylab_private.guardian_word_settings where singleton;
+ return jsonb_build_object(
+   'ai',master_on and surface_on and coalesce((cfg->>'ai')::boolean,false),
+   'spam',master_on and surface_on and coalesce((cfg->>'spam')::boolean,false),
+   'links',master_on and surface_on and coalesce((cfg->>'links')::boolean,false),
+   'custom_words',surface_on and coalesce(words_on,false)
+ );
+end
+$state$;
+revoke all on function public.studylab_guardian_filter_state(text) from public,anon,authenticated;
+grant execute on function public.studylab_guardian_filter_state(text) to authenticated;
+
+
 commit;
