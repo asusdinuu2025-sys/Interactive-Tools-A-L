@@ -13,7 +13,7 @@
       const pending=new Promise(resolve=>{
         const d=window.document,dialog=d.createElement("dialog");dialog.className="sl-guardian-notice";dialog.setAttribute("aria-label","Community safety notice");
         const h=d.createElement("h2");h.textContent=filterState.ai?"A quick privacy reminder":"Community safety check";
-        const p=d.createElement("p");p.textContent=filterState.ai?"StudyLab uses automated safety screening for public messages and posts. Submitted text is sent to OpenAI for moderation. Please do not include private contact details or sensitive personal information.":"StudyLab applies community safety filters, including configured custom words and basic spam or link checks. Text is checked before publication and is not sent to OpenAI while AI moderation is off.";
+        const p=d.createElement("p");const active=[];if(filterState.custom_words)active.push("the custom word filter");if(filterState.spam)active.push("spam protection");if(filterState.links)active.push("suspicious-link protection");p.textContent=filterState.ai?"StudyLab uses automated safety screening for public messages and posts. Submitted text is sent to OpenAI for moderation. Please do not include private contact details or sensitive personal information.":"StudyLab applies "+(active.join(", ")||"community safety")+" before publication. Your text is not sent to OpenAI while AI moderation is off.";
         const buttons=d.createElement("div");buttons.className="sl-guardian-notice-actions";
         const cancel=d.createElement("button"),ok=d.createElement("button");cancel.type=ok.type="button";cancel.textContent="Cancel";ok.textContent="Continue";ok.className="is-primary";
         let done=false;const prior=d.activeElement;
