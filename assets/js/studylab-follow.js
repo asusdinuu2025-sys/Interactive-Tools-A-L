@@ -238,6 +238,7 @@
     }catch(error){console.warn("StudyLab follow realtime unavailable:",error);}
   }
   void startRealtime();
+  window.setInterval(refreshMountedButtons, 10 * 60 * 1000);
   async function lookup(ids) {
     const selected=[...new Set((ids||[]).filter(valid))].slice(0,40);
     if(!selected.length)return [];
