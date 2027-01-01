@@ -66,7 +66,7 @@ try{
  assert.doesNotMatch(scheduler,/cron\.schedule\s*\(/i);
  assert.match(scheduler,/cron\.unschedule/i);
  const migration=read("supabase/migrations/20270101090000_retire_guardian_post_polling.sql");
- assert.match(migration,/jsonb_set\\(settings,'\\{enabled\\}','false'::jsonb,true\\)/,"migration must force Guardian OFF during rollout");
+ assert.match(migration,/jsonb_set\(settings,'\{enabled\}','false'::jsonb,true\)/,"migration must force Guardian OFF during rollout");
  // Execute the actual production migration against isolated Cron fixtures.
  await settings(true);
  await db.exec("update studylab_private.guardian_chat_preferences set mode='public'; create schema cron; create table cron.job(jobid bigint primary key,jobname text); create function cron.unschedule(p_jobid bigint) returns boolean language plpgsql as $q$ begin delete from cron.job where jobid=p_jobid; return found; end $q$; insert into cron.job values(15,'studylab-guardian-post-watchdog'),(16,'studylab-guardian-post-worker');");
