@@ -100,7 +100,7 @@ jobs:
           for (const file of cases) {
             if (!existsSync(file)) throw new Error(`Regression script not found: ${file}`);
           }
-          console.log(`Running ${cases.length} regression scripts (4 at a time; 3-minute per-test limit).`);
+          console.error(`Running ${cases.length} regression scripts (4 at a time; 3-minute per-test limit).`);
           process.stdout.write(cases.map(file => `${file}\0`).join(''));
           NODE
       - name: Verify Study Room device notifications and Web Push
