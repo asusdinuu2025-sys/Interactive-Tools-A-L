@@ -10,7 +10,7 @@ const {readFileSync}=require("node:fs");
  assert.match(chatSource,/StudyLabGuardianInsert/);
  assert.doesNotMatch(socialSource,/StudyLabGuardianCheck\s*\(/);
  assert.match(socialSource,/StudyLabGuardianInsert/);
- assert.doesNotMatch(adminSource,/Instant Public|publicModeNote/);
+ assert.doesNotMatch(adminSource,/publicModeNote|\["public",/);
  let seen=false,calls=0;
  const {JSDOM}=require("jsdom");const dom=new JSDOM("<!doctype html><body></body>",{url:"https://example.test/"});const window=dom.window;window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
  const storage={getItem:()=>seen?"yes":null,setItem:()=>{seen=true}};
