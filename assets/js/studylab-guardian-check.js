@@ -5,13 +5,13 @@
   const modeCache=new WeakMap();
   const approvalRequired=error=>String(error?.code||"")==="23514"&&String(error?.message||"").startsWith("Guardian: moderation approval required.");
   function invalidateMode(client,surface){const cached=modeCache.get(client);cached?.delete(surface);}
-  window.StudyLabGuardianNotice=async function(){
+  window.StudyLabGuardianNotice=async function(filterState={}){
     let seen=accepted;try{seen=seen||sessionStorage.getItem("studylab-guardian-notice-v1")==="yes";}catch(_){}
     if(seen)return;
     if(!noticePending)noticePending=new Promise(resolve=>{
       const d=window.document,dialog=d.createElement("dialog");dialog.className="sl-guardian-notice";dialog.setAttribute("aria-label","Community safety notice");
       const h=d.createElement("h2");h.textContent="A quick privacy reminder";
-      const p=d.createElement("p");p.textContent="StudyLab uses automated safety screening for public messages and posts. Submitted text is sent to OpenAI for moderation. Please do not include private contact details or sensitive personal information.";
+      const p=d.createElement("p");p.textContent=filterState.ai?"StudyLab uses automated safety screening for public messages and posts. Submitted text is sent to OpenAI for moderation. Please do not include private contact details or sensitive personal information.":"StudyLab applies community safety filters, including configured custom words and basic spam or link checks. Text is checked before publication and is not sent to OpenAI while AI moderation is off.";
       const buttons=d.createElement("div");buttons.className="sl-guardian-notice-actions";
       const cancel=d.createElement("button"),ok=d.createElement("button");cancel.type=ok.type="button";cancel.textContent="Cancel";ok.textContent="Continue";ok.className="is-primary";
       let done=false;const prior=d.activeElement;
@@ -24,17 +24,21 @@
     }).then(value=>{if(value){accepted=true;try{sessionStorage.setItem("studylab-guardian-notice-v1","yes");}catch(_){}}return value;}).finally(()=>{noticePending=null;});
     if(!await noticePending)throw Error("Guardian: message not submitted.");
   };
-  window.StudyLabGuardianCheck=async function(client,surface,text,forceRefresh=false){
+  window.StudyLabGuardianCheck=async function(client,surface,text,forceRefresh=false,onChecking){
     if(!client||!['chat','posts','comments'].includes(surface))throw Error("Guardian: invalid moderation request.");
     let surfaces=modeCache.get(client);if(!surfaces){surfaces=new Map();modeCache.set(client,surfaces);}
-    let enabled=surfaces.get(surface);
-    if(forceRefresh||!enabled||enabled.expiresAt<Date.now()){
-      const mode=await client.rpc("studylab_guardian_mode",{p_surface:surface});
-      if(mode.error)throw Error("Guardian: safety service unavailable. Please retry.");
-      enabled={value:mode.data===true,expiresAt:Date.now()+5000};surfaces.set(surface,enabled);
+    let cached=surfaces.get(surface);
+    if(forceRefresh||!cached||cached.expiresAt<Date.now()){
+      const result=await client.rpc("studylab_guardian_filter_state",{p_surface:surface});
+      if(result.error||!result.data||typeof result.data!=="object")throw Error("Guardian: safety settings unavailable. Please retry.");
+      cached={value:result.data,expiresAt:Date.now()+5000};surfaces.set(surface,cached);
     }
-    if(!enabled.value)return false;
-    await window.StudyLabGuardianNotice();
+    const state=cached.value;
+    const filtersActive=state.ai===true||state.spam===true||state.links===true||state.custom_words===true;
+    if(!filtersActive)return false;
+    if(typeof onChecking==="function")onChecking();
+    await window.StudyLabGuardianNotice(state);
+    if(state.ai!==true)return false;
     const result=await client.functions.invoke("studylab-guardian-live",{body:{surface,text}});
     if(result.error)throw Error("Guardian: safety service unavailable. Please retry.");
     if(result.data?.status==="blocked")throw Error("Guardian: this text was flagged by safety checks. Edit it or contact a moderator if you believe this is a mistake.");
@@ -45,13 +49,13 @@
   };
   // Retry only when PostgreSQL explicitly confirms that Guardian became active
   // after a cached OFF check. Unknown writes are never retried.
-  window.StudyLabGuardianInsert=async function(client,surface,text,write){
+  window.StudyLabGuardianInsert=async function(client,surface,text,write,onChecking){
     if(typeof write!=="function")throw Error("Guardian: invalid write operation.");
-    await window.StudyLabGuardianCheck(client,surface,text);
+    await window.StudyLabGuardianCheck(client,surface,text,false,onChecking);
     let result=await write();
     if(approvalRequired(result?.error)){
       invalidateMode(client,surface);
-      const checked=await window.StudyLabGuardianCheck(client,surface,text,true);
+      const checked=await window.StudyLabGuardianCheck(client,surface,text,true,onChecking);
       if(!checked)return result;
       result=await write();
     }
