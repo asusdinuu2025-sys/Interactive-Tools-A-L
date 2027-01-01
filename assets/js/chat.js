@@ -1808,7 +1808,7 @@
           if(fileSharingAvailable && uploadedFiles.length)
             values.file_attachments=uploadedFiles;
           if(replyTarget && messagesById.has(replyTarget))values.reply_to=replyTarget;
-          ({error}=await window.StudyLabGuardianInsert(client,"chat",values.message,() => writeChatMessage(() => client.from(CONFIG.table).insert(values))));
+          ({error}=await window.StudyLabGuardianInsert(client,"chat",values.message,() => writeChatMessage(() => client.from(CONFIG.table).insert(values)),()=>chatFeedback("Checking community filters…")));
           if(error)throw error;
           lastQueueWrite=Date.now();
           // A successful server insert must be visible to its author even if
