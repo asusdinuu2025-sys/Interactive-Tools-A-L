@@ -146,7 +146,6 @@ test("Study Room first paint uses the immediate ready contract without a retry g
   "Study Room page identity must remain present");
  assert.ok(html.includes("assets/js/study-room.js?v="),
    "Study Room must load the current unified runtime");
-  "Study Room must load the current unified runtime");
  assert.doesNotMatch(html,/data-sl-first-paint-pending|data-sl-first-paint-delayed|sl-first-paint-retry|function showRetry/,
   "The removed retry overlay and interaction gate must not return");
  assert.doesNotMatch(html,/assets\/js\/study-room-enhancements\.js/,
