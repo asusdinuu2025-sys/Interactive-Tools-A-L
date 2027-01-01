@@ -99,7 +99,7 @@
     const chatModeActions=e("div",undefined,"slg-save");chatModeActions.append(modeFeedback,chatModeSave);
     chatModeCard.append(
       field("Text chat delivery",modeSelect),
-      e("p","When Guardian is OFF, chat messages, Social posts and comments are submitted without Guardian moderation. When Guardian is ON for a surface, its text is checked synchronously before publication. The experimental Instant Public post-check mode and its polling worker have been retired.","slg-note"),
+      e("p","When Guardian is OFF, chat messages, Social posts and comments are submitted without Guardian moderation. When Guardian is ON for a surface, its text is checked synchronously before publication. The experimental post-check mode and its polling worker have been retired.","slg-note"),
       chatModeActions
     );
     wrap.append(chatModeCard);
