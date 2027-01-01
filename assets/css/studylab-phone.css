@@ -737,9 +737,45 @@ html[data-sl-phone] .study-chat-panel .study-chat-list {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  padding-bottom: calc(116px + env(safe-area-inset-bottom)) !important;
 }
-html[data-sl-phone] .study-chat-panel :is(.study-chat-head,.study-chat-compose) {
+html[data-sl-phone] .study-chat-panel .study-chat-head {
   flex: none;
+}
+html[data-sl-phone] .study-chat-panel .study-chat-compose {
+  position: absolute !important;
+  left: 10px !important;
+  right: 10px !important;
+  bottom: calc(44px + env(safe-area-inset-bottom)) !important;
+  z-index: 6 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-top: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  pointer-events: none;
+}
+html[data-sl-phone] .study-chat-panel .study-chat-compose > * {
+  pointer-events: auto;
+}
+html[data-sl-phone][data-sl-phone-keyboard] .study-chat-panel .study-chat-compose {
+  bottom: calc(8px + env(safe-area-inset-bottom)) !important;
+}
+html[data-sl-phone] .study-chat-panel .study-chat-editorline {
+  border-radius: 999px !important;
+  border: 1px solid rgba(150, 207, 249, 0.34) !important;
+  background: linear-gradient(135deg, rgba(16, 28, 46, 0.86), rgba(11, 20, 34, 0.9)) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(145%) !important;
+  backdrop-filter: blur(18px) saturate(145%) !important;
+}
+html[data-sl-phone][data-theme="light"] .study-chat-panel .study-chat-editorline {
+  border-color: rgba(68, 135, 193, 0.32) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(236, 244, 255, 0.92)) !important;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
 }
 html[data-sl-phone] .study-chat-panel [data-chat-expand] {
   display: none;
@@ -2225,4 +2261,1476 @@ html[data-sl-phone][data-theme="light"]:not([data-sl-lite="on"]):not([data-sl-pe
     0 8px 24px rgba(38,62,99,.13),
     inset 0 1px 0 rgba(255,255,255,.72),
     inset 0 -1px 0 rgba(76,103,145,.045) !important;
+}
+
+/* =========================================================================
+   MOBILE HOME REDESIGN (2026-12-31) — Strictly scoped to phones only.
+   Applies studylab home page for mobiles.html prototype while preserving
+   all existing backend data bindings, Plus wallpapers, CMS ordering, and
+   desktop/tablet/Study Room layouts.
+   ========================================================================= */
+html[data-sl-phone] {
+  --hm-bg: #0e121a;
+  --hm-surface: rgba(255, 255, 255, 0.045);
+  --hm-surface-strong: rgba(20, 26, 37, 0.9);
+  --hm-surface-elev: rgba(28, 36, 51, 0.96);
+  --hm-border: rgba(255, 255, 255, 0.085);
+  --hm-border-strong: rgba(255, 255, 255, 0.15);
+  --hm-text: #f3f6fb;
+  --hm-muted: #98a4ba;
+  --hm-soft: #6c7890;
+  --hm-accent-2: #60a5fa;
+  --hm-accent-2-rgb: 96, 165, 250;
+  --hm-cta: #4f6ef7;
+  --hm-live: #22c55e;
+  --hm-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+  --hm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+html[data-sl-phone][data-theme="light"] {
+  --hm-bg: #f3f6fb;
+  --hm-surface: rgba(255, 255, 255, 0.84);
+  --hm-surface-strong: rgba(255, 255, 255, 0.95);
+  --hm-surface-elev: #ffffff;
+  --hm-border: rgba(15, 23, 42, 0.085);
+  --hm-border-strong: rgba(15, 23, 42, 0.14);
+  --hm-text: #0f172a;
+  --hm-muted: #526079;
+  --hm-soft: #7c8aa3;
+  --hm-accent-2: #3b5bdb;
+  --hm-accent-2-rgb: 59, 91, 219;
+  --hm-cta: #3b5bdb;
+  --hm-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
+}
+
+html[data-sl-phone][data-sl-phone-view="home"] body {
+  background:
+    radial-gradient(360px 220px at 50% -40px, rgba(79, 110, 247, 0.18), transparent 72%),
+    var(--hm-bg) !important;
+  background-repeat: no-repeat !important;
+  color: var(--hm-text) !important;
+}
+html[data-sl-phone][data-sl-phone-view="home"] body::before,
+html[data-sl-phone][data-sl-phone-view="home"] body::after {
+  content: none !important;
+  display: none !important;
+}
+/* Remove decorative background orbit/border lines behind Home panels on mobile */
+html[data-sl-phone][data-sl-phone-view="home"] .science-background,
+html[data-sl-phone][data-sl-phone-view="home"] .science-background::before,
+html[data-sl-phone][data-sl-phone-view="home"] .science-background::after {
+  display: none !important;
+  content: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone][data-sl-phone-view="home"] :is(#studyLabHomeLayout, .sl-home-content, #studyLabHomeLayout main.container, #home-overview, .sl-home-section.sl-home-home-section, .sl-home-home-section, .homepage-overview-panel, .sl-home-intro-row, .sl-home-intro-copy, .sl-phone-home-hero-group) {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-sl-phone][data-sl-phone-view="home"] :is(#home-overview, .sl-home-section.sl-home-home-section, .sl-home-home-section, .homepage-overview-panel, .sl-home-intro-row, .sl-home-intro-copy, .sl-phone-home-hero-group) {
+  padding: 0 !important;
+  margin-inline: 0 !important;
+  border-radius: 0 !important;
+}
+html[data-sl-phone][data-sl-phone-view="home"] #home-overview::before,
+html[data-sl-phone][data-sl-phone-view="home"] #home-overview::after,
+html[data-sl-phone][data-sl-phone-view="home"] .sl-home-home-section::before,
+html[data-sl-phone][data-sl-phone-view="home"] .sl-home-home-section::after {
+  content: none !important;
+  display: none !important;
+}
+html[data-sl-phone][data-sl-phone-view="home"] #studyLabHomeLayout main.container {
+  width: min(460px, 100%) !important;
+  padding: 12px max(12px, env(safe-area-inset-right)) calc(148px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
+}
+
+/* Header: Logo-only on Home, remove performance switch, keep PWA install button,
+   exact 34px prototype buttons (beats line 1338 :not([hidden]) 44px rule!),
+   order: Download -> Bell -> Theme -> Search -> Profile (last, circular 34x34) */
+html[data-sl-phone][data-sl-phone-view="home"] body #home-top.site-header.sl-phone-header,
+html[data-sl-phone] body #home-top.site-header.sl-phone-header {
+  background: color-mix(in srgb, var(--hm-bg) 88%, transparent) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--hm-border) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  padding: calc(env(safe-area-inset-top) + 9px) max(13px, env(safe-area-inset-right)) 9px max(13px, env(safe-area-inset-left)) !important;
+  min-height: 52px !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  border-radius: 0 !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header :is([data-performance-toggle], .sl-performance-toggle, .sl-public-pricing-link, .sl-home-mobile-nav-toggle) {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .brand {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: visible !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .brand-mark {
+  flex: 0 0 30px !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .brand-mark img {
+  width: 30px !important;
+  height: 30px !important;
+  max-width: 30px !important;
+  max-height: 30px !important;
+  display: block !important;
+  object-fit: cover !important;
+}
+html[data-sl-phone][data-sl-phone-view="home"] body #home-top.site-header.sl-phone-header .brand-title-text {
+  display: none !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .brand-title-text {
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .sl-phone-brand-accent {
+  color: var(--hm-accent-2) !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 6px !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > #installStudyLabButton[hidden] {
+  display: none !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > #installStudyLabButton:not([hidden]) {
+  display: inline-grid !important;
+  order: 1 !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > #installStudyLabButton .pwa-install-label {
+  display: none !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > .sl-phone-icon.sl-phone-header-control:not([hidden]) {
+  order: 2 !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > [data-theme-toggle]:not([hidden]) {
+  order: 3 !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > #studyHeaderSearchButton:not([hidden]) {
+  order: 4 !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > #profileButton:not([hidden]) {
+  order: 5 !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > :is(.sl-phone-icon, #installStudyLabButton, #studyHeaderSearchButton, [data-theme-toggle]).sl-phone-header-control:not([hidden]),
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > :is(.sl-phone-icon, #installStudyLabButton, #studyHeaderSearchButton, [data-theme-toggle]):not([hidden]) {
+  box-sizing: border-box !important;
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 11px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  color: var(--hm-text) !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  font-size: 0 !important;
+  transition: transform 0.16s var(--hm-ease), background 0.16s var(--hm-ease);
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > :is(.sl-phone-icon, #installStudyLabButton, #studyHeaderSearchButton, [data-theme-toggle]):not([hidden]):active {
+  transform: scale(0.91);
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > :is(.sl-phone-icon, #installStudyLabButton, #studyHeaderSearchButton, [data-theme-toggle]) svg,
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > .sl-phone-header-control > :is(svg, span:first-child),
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > .sl-phone-header-control > span:first-child > svg {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  min-height: 16px !important;
+  stroke-width: 2 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > .profile-account-wrap {
+  order: 5 !important;
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > .profile-account-wrap > #profileButton:not([hidden]),
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > #profileButton:not([hidden]),
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > #profileButton.sl-phone-header-control:not([hidden]) {
+  box-sizing: border-box !important;
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 11px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  color: var(--hm-text) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  overflow: hidden !important;
+  pointer-events: auto !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions #profileButton > span:first-child {
+  width: 100% !important;
+  height: 100% !important;
+  display: grid !important;
+  place-items: center !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions #profileButton > span:first-child > svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions #profileButton > span:first-child > img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 10px !important;
+}
+
+/* Home vertical rhythm */
+html[data-sl-phone] #home-overview .homepage-overview-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-hero-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Shared section headers */
+html[data-sl-phone] #home-overview .sl-phone-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+html[data-sl-phone] #home-overview .sl-phone-section-head h2 {
+  margin: 0 !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--hm-text) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-section-link {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  margin: 0;
+  font: 700 11.5px/1.2 system-ui, -apple-system, sans-serif;
+  color: var(--hm-accent-2) !important;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* 1. Focus Command Hero Card */
+html[data-sl-phone] #home-overview .sl-phone-study-card {
+  border-radius: 22px !important;
+  border: 1px solid var(--hm-border-strong) !important;
+  background:
+    linear-gradient(145deg, rgba(79, 110, 247, 0.16) 0%, transparent 48%),
+    var(--hm-surface-strong) !important;
+  box-shadow: var(--hm-shadow) !important;
+  padding: 14px !important;
+  margin: 0 !important;
+  gap: 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-banner {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-study-card:not([data-plus-cover]) .sl-phone-home-cover,
+html[data-sl-phone] #home-overview .sl-phone-study-card[data-plus-cover="default"] .sl-phone-home-cover {
+  display: none !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-identity {
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-avatar-trigger {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-avatar {
+  inline-size: 48px !important;
+  block-size: 48px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, #0284c7, #1e293b) !important;
+  border: 2.5px solid #38bdf8 !important;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.28) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-identity .sl-phone-greeting {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 1px !important;
+  align-items: flex-start !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-hero-greet {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--hm-muted);
+  line-height: 1.25;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-identity .homepage-greeting-name {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.15 !important;
+  color: var(--hm-text) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-live-chip {
+  flex: none;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px !important;
+  border-radius: 999px !important;
+  background: rgba(34, 197, 94, 0.12) !important;
+  border: 1px solid rgba(34, 197, 94, 0.3) !important;
+  color: #4ade80 !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  white-space: nowrap;
+  min-block-size: 0 !important;
+}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-live-chip {
+  color: #15803d !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-live-chip::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hm-live);
+  animation: sl-hm-pulse 2s infinite;
+  flex: none;
+}
+@keyframes sl-hm-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.26); }
+  50% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.04); }
+}
+
+/* Tracked today inset strip */
+html[data-sl-phone] #home-overview .sl-phone-today-strip {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--hm-surface);
+  border: 1px solid var(--hm-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+html[data-sl-phone] #home-overview .sl-phone-study-time {
+  margin: 0 !important;
+  min-height: 0 !important;
+  align-items: baseline !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-study-time .sl-phone-muted {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--hm-muted) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-study-time .sl-phone-today {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--hm-text) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-track {
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: var(--hm-border-strong) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-track > span {
+  background: linear-gradient(90deg, #60a5fa, #a78bfa) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-text {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--hm-soft) !important;
+  text-align: end !important;
+}
+
+/* Hero CTA row */
+html[data-sl-phone] #home-overview .sl-phone-hero-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+html[data-sl-phone] #home-overview .sl-phone-study-card .sl-phone-primary {
+  flex: 1 1 auto !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--hm-cta) !important;
+  color: #fff !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 22px rgba(79, 110, 247, 0.32) !important;
+  gap: 7px !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-study-card .sl-phone-primary::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-plus-link {
+  flex: 0 0 auto !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 13px !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(167, 139, 250, 0.42) !important;
+  background: rgba(167, 139, 250, 0.12) !important;
+  color: #ddd6fe !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-plus-link {
+  color: #6d28d9 !important;
+  background: rgba(139, 92, 246, 0.1) !important;
+}
+
+/* 2. Profile Progress — Separate 3x3 Bento Card with 2px Colored Top Accent Bars */
+html[data-sl-phone] #home-overview .sl-phone-home-progress {
+  background: var(--hm-surface) !important;
+  border: 1px solid var(--hm-border) !important;
+  border-radius: 20px !important;
+  padding: 13px !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-top: 0 !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] {
+  padding: 9px 9px 8px !important;
+  border-radius: 13px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric]::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 0 auto 0 !important;
+  height: 2px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--metric-dark, #60a5fa) !important;
+  opacity: 0.78 !important;
+}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > div[data-phone-metric]::before {
+  background: var(--metric-light, #3b5bdb) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="level"] { --metric-dark: #a78bfa; --metric-light: #7c3aed; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="points"] { --metric-dark: #eab308; --metric-light: #ca8a04; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="time"] { --metric-dark: #34d399; --metric-light: #059669; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="daily"] { --metric-dark: #fb923c; --metric-light: #ea580c; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="rank"] { --metric-dark: #f59e0b; --metric-light: #d97706; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="batchDaily"] { --metric-dark: #ec4899; --metric-light: #db2777; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="followers"] { --metric-dark: #60a5fa; --metric-light: #2563eb; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="following"] { --metric-dark: #818cf8; --metric-light: #4f46e5; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="tasks"] { --metric-dark: #2dd4bf; --metric-light: #0d9488; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] dt {
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  color: var(--hm-muted) !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] .sl-phone-metric-icon {
+  width: 11px !important;
+  height: 11px !important;
+  flex: 0 0 11px !important;
+  color: var(--metric-dark, #60a5fa) !important;
+}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > div[data-phone-metric] .sl-phone-metric-icon {
+  color: var(--metric-light, #3b5bdb) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] dd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--hm-text) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-sign-in {
+  min-block-size: 0 !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  color: var(--hm-accent-2) !important;
+  padding: 2px 0 0 !important;
+}
+html[data-sl-phone] #home-overview #homeGreetingTime {
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--hm-muted) !important;
+  line-height: 1.25 !important;
+}
+html[data-sl-phone] #home-overview #homeGreetingName {
+  margin: 0 !important;
+  line-height: 1.15 !important;
+}
+
+/* 3. Announcements Carousel — Smooth rounded-18px banner + separate floating pill bar */
+html[data-sl-phone] #home-overview .sl-discovery-card:not([hidden]) {
+  --ph-banner-height: 184px;
+  display: grid !important;
+  grid-template-columns: 44px minmax(0, 1fr) 44px !important;
+  grid-template-areas: "slide slide slide" "previous slides next" !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  margin-top: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+  row-gap: 7px !important;
+  column-gap: 0 !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-custom-image:not([hidden]) {
+  border-radius: 18px !important;
+  overflow: hidden !important;
+  border: 1px solid var(--hm-border-strong) !important;
+  box-shadow: var(--hm-shadow) !important;
+  height: 184px !important;
+  width: 100% !important;
+  object-fit: cover !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-slide-main {
+  min-height: 184px !important;
+  border-radius: 18px !important;
+  overflow: hidden !important;
+  border: 1px solid var(--hm-border-strong) !important;
+  box-shadow: var(--hm-shadow) !important;
+  background: var(--hm-surface-strong) !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card.has-uploaded-banner .sl-discovery-slide-main {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card :is([data-discovery-prev], [data-discovery-next], .sl-discovery-dots) {
+  background: var(--hm-surface) !important;
+  border: 0 !important;
+  border-top: 1px solid var(--hm-border) !important;
+  border-bottom: 1px solid var(--hm-border) !important;
+  box-shadow: none !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card [data-discovery-prev] {
+  border-left: 1px solid var(--hm-border) !important;
+  border-radius: 999px 0 0 999px !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card [data-discovery-next] {
+  border-right: 1px solid var(--hm-border) !important;
+  border-radius: 0 999px 999px 0 !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-arrow {
+  width: 100% !important;
+  height: 34px !important;
+  color: var(--hm-muted) !important;
+  background: var(--hm-surface) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-dots {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0 !important;
+  border-radius: 0 !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-dot {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  height: 34px !important;
+  padding: 0 3px !important;
+  background: transparent !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-dot::after {
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: var(--hm-border-strong) !important;
+  transition: width 0.25s var(--hm-ease), background-color 0.25s var(--hm-ease);
+}
+html[data-sl-phone] #home-overview .sl-discovery-dot[aria-current="true"]::after {
+  width: 18px !important;
+  background: var(--hm-accent-2) !important;
+}
+
+/* 4. Study Room Rankings Card (Island + Batch) */
+html[data-sl-phone] #live-study-room {
+  margin: 0 !important;
+  padding: 13px !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] #live-study-room :is(.sl-phone-rank-group-label, .sl-phone-batch-rank-panel > h2) {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: var(--hm-muted) !important;
+  letter-spacing: 0.02em !important;
+  margin: 4px 0 6px !important;
+}
+html[data-sl-phone] #live-study-room .sl-home-room-ranks {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin-bottom: 10px !important;
+}
+html[data-sl-phone] #live-study-room .sl-home-rank-card {
+  padding: 11px 11px 10px !important;
+  border-radius: 15px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: linear-gradient(160deg, rgba(234, 179, 8, 0.08), var(--hm-surface) 58%) !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] #live-study-room .sl-home-rank-kicker {
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  color: #38bdf8 !important;
+}
+html[data-sl-phone] #live-study-room .sl-home-rank-kicker i {
+  width: 5.5px !important;
+  height: 5.5px !important;
+  background: #38bdf8 !important;
+}
+html[data-sl-phone] #live-study-room .sl-home-rank-card strong {
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: var(--hm-text) !important;
+  margin: 5px 0 4px !important;
+}
+html[data-sl-phone] #live-study-room .sl-home-rank-card small {
+  font-size: 10.5px !important;
+  color: var(--hm-muted) !important;
+}
+html[data-sl-phone] #live-study-room .sl-phone-desktop-tip {
+  font-size: 10.5px !important;
+  color: var(--hm-soft) !important;
+  text-align: center !important;
+  margin: 2px 0 0 !important;
+  padding-top: 8px !important;
+  border-top: 1px solid var(--hm-border) !important;
+}
+
+/* 5. Quick Tools 2x3 Grid — strictly left-aligned, uniform height */
+html[data-sl-phone] #home-overview .sl-phone-quick-tools > h2 {
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--hm-text) !important;
+  margin: 0 0 9px !important;
+  padding-inline: 2px;
+}
+html[data-sl-phone] #home-overview .sl-phone-quick-tools .sl-phone-shortcuts {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-quick-tools .sl-phone-tile {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  gap: 10px !important;
+  padding: 12px 11px !important;
+  min-height: 60px !important;
+  border-radius: 15px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  color: var(--hm-text) !important;
+  transition: transform 0.16s var(--hm-ease), border-color 0.16s var(--hm-ease);
+}
+html[data-sl-phone] #home-overview .sl-phone-quick-tools .sl-phone-tile:active {
+  transform: scale(0.97);
+}
+html[data-sl-phone] #home-overview .sl-phone-quick-tools .sl-phone-tile.sl-phone-room-link {
+  border-color: rgba(var(--hm-accent-2-rgb), 0.42) !important;
+  background: rgba(var(--hm-accent-2-rgb), 0.1) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-quick-tools .sl-phone-tile svg {
+  width: 34px !important;
+  height: 34px !important;
+  padding: 9px !important;
+  box-sizing: border-box !important;
+  border-radius: 11px !important;
+  background: var(--hm-surface-elev) !important;
+  border: 1px solid var(--hm-border) !important;
+  color: var(--hm-accent-2) !important;
+  flex: none !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-tile-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+html[data-sl-phone] #home-overview .sl-phone-tile-copy strong {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--hm-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+html[data-sl-phone] #home-overview .sl-phone-tile-copy :is(small, [data-home-room-occupancy]) {
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  color: var(--hm-muted) !important;
+  margin-top: 2px !important;
+  line-height: 1.25;
+  text-align: left !important;
+}
+
+/* 6. StudyLab Dashboard (Live A/L Countdown + Growing Card) */
+html[data-sl-phone] #home-overview .sl-phone-dashboard {
+  margin: 0 !important;
+  padding: 13px !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard summary {
+  list-style: none !important;
+  min-height: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  color: var(--hm-text) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard summary::-webkit-details-marker {
+  display: none !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-dash-chev {
+  color: var(--hm-soft);
+  transition: transform 0.2s var(--hm-ease);
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard:not([open]) .sl-phone-dash-chev {
+  transform: rotate(-90deg);
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard[open] .homepage-utility-row {
+  margin-top: 11px !important;
+  gap: 10px !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard :is(.live-card, .student-milestone) {
+  padding: 12px !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface-strong) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard .student-milestone-icon {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 12px !important;
+  background: rgba(34, 197, 94, 0.12) !important;
+  border: 1px solid rgba(34, 197, 94, 0.28) !important;
+  color: #34d399 !important;
+  display: grid !important;
+  place-items: center !important;
+  flex: none !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard .student-milestone-bar > span,
+html[data-sl-phone] #home-overview .sl-phone-dashboard .student-milestone-fill {
+  background: linear-gradient(90deg, #60a5fa, #a78bfa) !important;
+}
+
+/* Lifted Bottom Navigation Pill Dock — exact prototype height (58px) & active pill */
+/* Specificity intentionally beats line 2200 floating-pill rule across both standard and lite modes,
+   and applies consistently to Home, Study, Learn, and More (hidden on full-page Social). */
+html[data-sl-phone]:not([data-sl-phone-view="social"]):not([data-sl-lite="on"]):not([data-sl-performance="lite"]):not([data-sl-reduce-transparency]) .sl-phone-nav:not([hidden]),
+html[data-sl-phone]:not([data-sl-phone-view="social"]) .sl-phone-nav:not([hidden]) {
+  position: fixed !important;
+  inset: auto auto calc(58px + env(safe-area-inset-bottom)) 50% !important;
+  transform: translateX(-50%) !important;
+  width: calc(100vw - 24px) !important;
+  max-width: 406px !important;
+  height: 58px !important;
+  min-height: 58px !important;
+  padding: 5px !important;
+  gap: 2px !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--hm-surface-strong) 94%, transparent) !important;
+  border: 1px solid var(--hm-border-strong) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(150%) !important;
+  backdrop-filter: blur(20px) saturate(150%) !important;
+}
+html[data-sl-phone][data-theme="light"]:not([data-sl-phone-view="social"]):not([data-sl-lite="on"]):not([data-sl-performance="lite"]):not([data-sl-reduce-transparency]) .sl-phone-nav:not([hidden]),
+html[data-sl-phone][data-theme="light"]:not([data-sl-phone-view="social"]) .sl-phone-nav:not([hidden]) {
+  background: color-mix(in srgb, var(--hm-surface-strong) 94%, transparent) !important;
+  border-color: var(--hm-border-strong) !important;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12) !important;
+}
+html[data-sl-phone] .sl-phone-nav .sl-phone-tab {
+  min-height: 46px !important;
+  height: 46px !important;
+  padding: 6px 2px !important;
+  gap: 2px !important;
+  border-radius: 999px !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  color: var(--hm-muted) !important;
+}
+html[data-sl-phone] .sl-phone-nav .sl-phone-tab svg {
+  width: 17px !important;
+  height: 17px !important;
+  stroke-width: 2 !important;
+}
+html[data-sl-phone] .sl-phone-nav .sl-phone-tab[aria-current],
+html[data-sl-phone] .sl-phone-nav[data-sl-fluid-pill] > .sl-phone-tab[aria-current] {
+  background: rgba(var(--hm-accent-2-rgb), 0.18) !important;
+  color: var(--hm-text) !important;
+  font-weight: 700 !important;
+}
+html[data-sl-phone] .sl-phone-nav .sl-phone-tab[aria-current] svg {
+  color: var(--hm-accent-2) !important;
+  stroke-width: 2.2 !important;
+}
+
+/* =========================================================================
+   MOBILE SHELL, STUDY ROOM, LEARN & MORE POLISH (2026-12-31)
+   Strictly scoped to html[data-sl-phone]. Desktop & tablet untouched.
+   Preserves all live study cards, ranking bars, emblems, achievements,
+   8 room themes, Plus wallpapers, and backend bindings.
+   ========================================================================= */
+
+/* Shared ambient background for Home, Learn, and More */
+html[data-sl-phone]:is([data-sl-phone-view="home"], [data-sl-phone-view="learn"], [data-sl-phone-view="more"]) body {
+  background:
+    radial-gradient(360px 220px at 50% -40px, rgba(79, 110, 247, 0.18), transparent 72%),
+    var(--hm-bg) !important;
+  background-repeat: no-repeat !important;
+  color: var(--hm-text) !important;
+}
+html[data-sl-phone]:is([data-sl-phone-view="learn"], [data-sl-phone-view="more"]) #studyLabHomeLayout main.container {
+  width: min(460px, 100%) !important;
+  padding: 14px max(14px, env(safe-area-inset-right)) calc(148px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)) !important;
+}
+html[data-sl-phone][data-sl-phone-view="room"] body {
+  background: var(--hm-bg) !important;
+}
+
+/* Concise back arrow button in mobile header on Study / Social / Learn / More */
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .sl-phone-header-back:not([hidden]) {
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  border-radius: 11px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  color: var(--hm-text) !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .sl-phone-header-back svg {
+  width: 16px !important;
+  height: 16px !important;
+  stroke-width: 2.2 !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > #profileButton:not([hidden]) {
+  background: var(--hm-surface) !important;
+  box-shadow: none !important;
+  border: 1px solid var(--hm-border) !important;
+}
+
+/* ===== STUDY ROOM MOBILE SHELL (preserves 8 room themes, live cards, ranks, emblems) ===== */
+html[data-sl-phone][data-sl-phone-page="room"] {
+  --ph-bg: var(--hm-bg);
+  --ph-card: var(--hm-surface-strong);
+  --ph-secondary: var(--hm-surface);
+  --ph-border: var(--hm-border);
+  --ph-text: var(--hm-text);
+  --ph-muted: var(--hm-muted);
+  --ph-accent: var(--hm-accent-2);
+  --ph-primary: var(--hm-cta);
+  --ph-nav: calc(128px + env(safe-area-inset-bottom));
+}
+html[data-sl-phone][data-sl-phone-embedded] {
+  --ph-header: 0px;
+  --ph-nav: calc(128px + env(safe-area-inset-bottom));
+}
+html[data-sl-phone][data-sl-phone-embedded] .room-page {
+  padding-bottom: calc(148px + env(safe-area-inset-bottom)) !important;
+}
+html[data-sl-phone] body.study-room-page .room-page {
+  padding-inline: 12px !important;
+  padding-top: 4px !important;
+}
+html[data-sl-phone] body.study-room-page .sl-room-content {
+  padding-bottom: calc(148px + env(safe-area-inset-bottom)) !important;
+}
+/* Compact Study Room segment tab rail matching prototype */
+html[data-sl-phone] body.study-room-page .sl-phone-segments {
+  position: sticky !important;
+  top: calc(var(--ph-header) + 6px) !important;
+  z-index: 20 !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 2px !important;
+  padding: 4px !important;
+  margin: 6px 0 10px !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-segments::-webkit-scrollbar {
+  display: none !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-segments .sl-phone-segment {
+  flex: 0 0 auto !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  padding: 0 11px !important;
+  border-radius: 12px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--hm-muted) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-segments .sl-phone-segment[aria-current] {
+  background: var(--hm-surface-elev) !important;
+  border-color: var(--hm-border-strong) !important;
+  color: var(--hm-text) !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22) !important;
+}
+html[data-sl-phone][data-theme="light"] body.study-room-page .sl-phone-segments .sl-phone-segment[aria-current] {
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+/* Timer Hero card inside mobile Study Room */
+html[data-sl-phone] body.study-room-page #timerSection .sl-session-column {
+  border-radius: 24px !important;
+  padding: 13px !important;
+  border: 1px solid var(--hm-border-strong) !important;
+  background: var(--hm-surface-strong) !important;
+  box-shadow: var(--hm-shadow) !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .room-panel,
+html[data-sl-phone] body.study-room-page :is(#slStudyWorkspace, #leaderboardSection, #slStreakPanel, #slLocalStudyAnalytics, #slPreparationPanel) {
+  border-radius: 18px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  padding: 13px !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-room-subject {
+  border-radius: 12px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .room-goal {
+  border-radius: 14px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+}
+html[data-sl-phone] body.study-room-page .room-session-actions .room-action {
+  border-radius: 14px !important;
+  min-height: 44px !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .room-action#joinStudy:not(:disabled) {
+  background: var(--hm-cta) !important;
+  color: #fff !important;
+  border: 0 !important;
+  box-shadow: 0 8px 20px rgba(79, 110, 247, 0.28) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-room-tools {
+  gap: 7px !important;
+  margin-top: 10px !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-room-tools :is([data-chat-button], #slMiniTimerLauncher) {
+  border-radius: 13px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  color: var(--hm-text) !important;
+  min-height: 42px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-room-shortcuts .sl-manual-open {
+  border-radius: 15px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  color: var(--hm-text) !important;
+}
+html[data-sl-phone] body.study-room-page .room-stats {
+  gap: 8px !important;
+}
+html[data-sl-phone] body.study-room-page .room-stats .room-stat {
+  border-radius: 14px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  padding: 11px 12px !important;
+}
+
+/* Keep the standalone Study Room away chip positioned cleanly above the lifted dock */
+html[data-sl-phone] .sl-phone-mini:not([hidden]) {
+  bottom: calc(124px + env(safe-area-inset-bottom)) !important;
+}
+html[data-sl-phone][data-sl-phone-embedded] .sl-phone-mini:not([hidden]) {
+  bottom: calc(124px + env(safe-area-inset-bottom)) !important;
+}
+
+/* ===== MORE PAGE MOBILE REDESIGN (matches prototype grouped cards & icons) ===== */
+html[data-sl-phone][data-sl-phone-view="more"] #phone-more {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+}
+html[data-sl-phone][data-sl-phone-view="more"] #phone-more > h1 {
+  font-size: 24px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  margin: 0 0 14px !important;
+  color: var(--hm-text) !important;
+}
+html[data-sl-phone][data-sl-phone-view="more"] .sl-phone-menu-group {
+  margin: 0 0 16px !important;
+}
+html[data-sl-phone][data-sl-phone-view="more"] .sl-phone-menu-group > h2 {
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: var(--hm-soft) !important;
+  margin: 0 2px 8px !important;
+}
+html[data-sl-phone][data-sl-phone-view="more"] .sl-phone-menu-group .sl-phone-rows {
+  padding: 0 !important;
+  border-radius: 17px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  overflow: hidden !important;
+}
+html[data-sl-phone][data-sl-phone-view="more"] .sl-phone-menu-group .sl-phone-rows > .sl-phone-row:not([hidden]) {
+  padding: 12px 13px !important;
+  min-height: 52px !important;
+  gap: 11px !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--hm-text) !important;
+  transition: background 0.15s var(--hm-ease) !important;
+}
+html[data-sl-phone][data-sl-phone-view="more"] .sl-phone-menu-group .sl-phone-rows > .sl-phone-row:not([hidden]):active {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+html[data-sl-phone][data-theme="light"][data-sl-phone-view="more"] .sl-phone-menu-group .sl-phone-rows > .sl-phone-row:not([hidden]):active {
+  background: rgba(15, 23, 42, 0.04) !important;
+}
+html[data-sl-phone][data-sl-phone-view="more"] .sl-phone-menu-group .sl-phone-rows > .sl-phone-row:not([hidden]) ~ .sl-phone-row:not([hidden]) {
+  border-top: 1px solid var(--hm-border) !important;
+}
+html[data-sl-phone][data-sl-phone-view="more"] #phone-more .sl-phone-row > :is(svg, .sl-pet-launcher-icon, .study-feedback-button-icon) {
+  width: 34px !important;
+  height: 34px !important;
+  flex: 0 0 34px !important;
+  border-radius: 10px !important;
+  background: rgba(var(--hm-accent-2-rgb), 0.12) !important;
+  border: 1px solid rgba(var(--hm-accent-2-rgb), 0.22) !important;
+  color: var(--hm-accent-2) !important;
+  padding: 8px !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone][data-sl-phone-view="more"] #phone-more .sl-phone-row > svg {
+  width: 34px !important;
+  height: 34px !important;
+  padding: 8px !important;
+}
+html[data-sl-phone][data-sl-phone-view="more"] #phone-more .sl-phone-row::after {
+  content: "";
+  width: 15px;
+  height: 15px;
+  margin-left: auto;
+  flex: none;
+  background: var(--hm-soft);
+  opacity: 0.7;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* Compact footer card inside More view */
+html[data-sl-phone][data-sl-phone-view="more"] #studyLabHomeLayout + .site-footer {
+  width: min(432px, calc(100% - 28px)) !important;
+  margin: 0 auto calc(134px + env(safe-area-inset-bottom)) !important;
+  padding: 15px 14px !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--hm-border) !important;
+  background: var(--hm-surface) !important;
+  color: var(--hm-muted) !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone][data-sl-phone-view="more"] .site-footer .footer-title {
+  color: var(--hm-text) !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+}
+html[data-sl-phone][data-sl-phone-view="more"] .site-footer .dev-link {
+  color: var(--hm-accent-2) !important;
+}
+
+/* =========================================================================
+   FINAL HOME PIXEL-EXACT OVERRIDES (2026-12-31 v5)
+   Removes squarish outer wrapper box/border, locks exact prototype #0e121a
+   palette, removes #profileButton border/bg, and matches Tracked today bar.
+   ========================================================================= */
+html[data-sl-phone][data-sl-phone-view="home"] {
+  --ph-bg: #0e121a !important;
+  --hm-bg: #0e121a !important;
+  background: #0e121a !important;
+}
+html[data-sl-phone][data-theme="light"][data-sl-phone-view="home"] {
+  --ph-bg: #f3f6fb !important;
+  --hm-bg: #f3f6fb !important;
+  background: #f3f6fb !important;
+}
+html[data-sl-phone][data-sl-phone-view="home"] body {
+  background:
+    radial-gradient(360px 220px at 50% -40px, rgba(79, 110, 247, 0.16), transparent 72%),
+    #0e121a !important;
+  background-repeat: no-repeat !important;
+  margin: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone][data-theme="light"][data-sl-phone-view="home"] body {
+  background:
+    radial-gradient(360px 220px at 50% -40px, rgba(59, 91, 219, 0.10), transparent 72%),
+    #f3f6fb !important;
+}
+html[data-sl-phone][data-sl-phone-view="home"] :is(
+  #studyLabHomeLayout,
+  #studyLabHomeLayout > .sl-home-content,
+  #studyLabHomeLayout > .sl-home-content > main.container,
+  #studyLabHomeLayout main.container > #home-overview,
+  #home-overview.sl-home-section,
+  #home-overview.sl-home-home-section,
+  #home-overview.hero,
+  #home-overview > .homepage-overview-panel,
+  #home-overview .sl-home-intro-row,
+  #home-overview .sl-home-intro-copy,
+  #home-overview .sl-phone-home-hero-group
+) {
+  border: 0 !important;
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html[data-sl-phone][data-sl-phone-view="home"] :is(
+  #studyLabHomeLayout,
+  #studyLabHomeLayout > .sl-home-content,
+  #studyLabHomeLayout > .sl-home-content > main.container,
+  #studyLabHomeLayout main.container > #home-overview,
+  #home-overview.sl-home-section,
+  #home-overview.sl-home-home-section,
+  #home-overview.hero,
+  #home-overview > .homepage-overview-panel,
+  #home-overview .sl-home-intro-row,
+  #home-overview .sl-home-intro-copy,
+  #home-overview .sl-phone-home-hero-group
+)::before,
+html[data-sl-phone][data-sl-phone-view="home"] :is(
+  #studyLabHomeLayout,
+  #studyLabHomeLayout > .sl-home-content,
+  #studyLabHomeLayout > .sl-home-content > main.container,
+  #studyLabHomeLayout main.container > #home-overview,
+  #home-overview.sl-home-section,
+  #home-overview.sl-home-home-section,
+  #home-overview.hero,
+  #home-overview > .homepage-overview-panel,
+  #home-overview .sl-home-intro-row,
+  #home-overview .sl-home-intro-copy,
+  #home-overview .sl-phone-home-hero-group
+)::after {
+  content: none !important;
+  display: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone][data-sl-phone-view="home"] :is(
+  #home-overview,
+  #home-overview > .homepage-overview-panel,
+  #home-overview .sl-home-intro-row,
+  #home-overview .sl-home-intro-copy,
+  #home-overview .sl-phone-home-hero-group
+) {
+  padding: 0 !important;
+  margin-inline: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+html[data-sl-phone][data-sl-phone-view="home"] #studyLabHomeLayout > .sl-home-content > main.container {
+  padding: 12px max(12px, env(safe-area-inset-right)) calc(148px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+/* Profile button: zero border, zero background box, icon maximized to full 34x34 matching header buttons */
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > .profile-account-wrap,
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > .profile-account-wrap > #profileButton:not([hidden]),
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > #profileButton:not([hidden]),
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions > #profileButton.sl-phone-header-control:not([hidden]) {
+  border: 0 !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions #profileButton > span:first-child {
+  width: 34px !important;
+  height: 34px !important;
+  display: grid !important;
+  place-items: center !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions #profileButton > span:first-child > svg {
+  width: 34px !important;
+  height: 34px !important;
+  max-width: 34px !important;
+  max-height: 34px !important;
+  display: block !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .header-actions #profileButton > span:first-child > img {
+  width: 34px !important;
+  height: 34px !important;
+  max-width: 34px !important;
+  max-height: 34px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+/* Exact prototype Tracked today strip */
+html[data-sl-phone] #home-overview .sl-phone-today-strip {
+  padding: 10px 12px !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  border: 1px solid rgba(255, 255, 255, 0.085) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-today-strip {
+  background: rgba(255, 255, 255, 0.84) !important;
+  border-color: rgba(15, 23, 42, 0.085) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-study-time {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-study-time .sl-phone-today {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--hm-text) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-goal {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-meta {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-status {
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  color: var(--hm-soft) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-text {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: var(--hm-accent-2) !important;
+  text-align: right !important;
 }

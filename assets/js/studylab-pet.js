@@ -935,7 +935,8 @@
   }
 
   function enablePet() {
-    if (state.enabled) {
+    const wasSad = character.dataset.state === "sad";
+    if (state.enabled && !wasSad) {
       updateControls();
       return;
     }
@@ -943,6 +944,7 @@
     clearTimeout(state.fadeTimer);
     clearTimeout(state.sadTimer);
     clearTimeout(state.angerTimer);
+    clearTimeout(state.expressionTimer);
 
     state.enabled = true;
     scheduleLife();
@@ -959,12 +961,16 @@
     character.classList.remove("is-fading-out");
     character.style.pointerEvents = "auto";
     character.dataset.danger = "false";
+    character.dataset.state = "happy";
     character.dataset.eye = state.eye;
+    setExpression("delighted", 1400, true);
 
     hideThought();
     updateControls();
 
     runEnableCircles(() => {
+      character.dataset.state = "happy";
+      setExpression("delighted", 1100, true);
       state.moving = false;
       state.velocityX = 0;
       state.velocityY = 0;

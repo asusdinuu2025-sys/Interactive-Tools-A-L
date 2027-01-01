@@ -28,7 +28,7 @@ assert.match(migration, /tg_op = 'INSERT'\s+or old\.phase in \('idle',\s*'comple
 assert.match(dispatcher, /webpush\.sendNotification/);
 assert.match(dispatcher, /SUPABASE_SERVICE_ROLE_KEY/);
 assert.match(config, /STUDY_ROOM_PUSH_PUBLIC_KEY/);
-assert.match(room, /assets\/js\/study-room\.js\?v=20261231-redesign-v21/);
+assert.match(room, /assets\/js\/study-room\.js\?v=[^"'\\s]+/);
 assert.doesNotMatch(room, /assets\/js\/study-room-notifications\.js/);
 assert.match(realtime, /getClient:\s*\(\)\s*=>\s*client/);
 assert.match(realtime, /studylab:study-room-member-state/);

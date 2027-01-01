@@ -175,7 +175,10 @@
   const themeButton = document.querySelector("[data-theme-toggle]");
   const roomControls = document.querySelector(".room-dashboard-controls");
   const buttonHost = themeButton || roomControls;
-  if (buttonHost && !document.querySelector("[data-performance-toggle]")) {
+  if (root.hasAttribute("data-sl-phone")) {
+    // Phone stays on performance mode permanently with no toggle button.
+    applyPerformanceMode(true, false);
+  } else if (buttonHost && !document.querySelector("[data-performance-toggle]")) {
     const performanceButton = document.createElement("button");
     performanceButton.type = "button";
     performanceButton.className = themeButton

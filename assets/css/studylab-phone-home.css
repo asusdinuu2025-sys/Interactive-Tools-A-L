@@ -1,0 +1,617 @@
+/* StudyLab Mobile Home Page — Prototype Exact Redesign Layer
+ * Strictly scoped to html[data-sl-phone] on #home-overview (and phone Home header).
+ * Desktop (>= 901px) and tablet are completely untouched.
+ * Supports Dark & Light themes. Preserves all real Supabase data bindings & admin carousel.
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap');
+
+html[data-sl-phone] {
+  --sl-hm-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --sl-hm-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sl-hm-bg: #0e121a;
+  --sl-hm-surface: rgba(255, 255, 255, 0.045);
+  --sl-hm-surface-strong: rgba(20, 26, 37, 0.92);
+  --sl-hm-surface-elev: rgba(28, 36, 51, 0.96);
+  --sl-hm-border: rgba(255, 255, 255, 0.085);
+  --sl-hm-border-strong: rgba(255, 255, 255, 0.15);
+  --sl-hm-text: #f3f6fb;
+  --sl-hm-muted: #98a4ba;
+  --sl-hm-soft: #6c7890;
+  --sl-hm-accent-2: #60a5fa;
+  --sl-hm-accent-2-rgb: 96, 165, 250;
+  --sl-hm-cta-bg: #4f6ef7;
+  --sl-hm-cta-fg: #ffffff;
+  --sl-hm-live: #22c55e;
+  --sl-hm-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+  --sl-hm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-sl-phone][data-theme="light"] {
+  --sl-hm-bg: #f3f6fb;
+  --sl-hm-surface: rgba(255, 255, 255, 0.86);
+  --sl-hm-surface-strong: rgba(255, 255, 255, 0.96);
+  --sl-hm-surface-elev: #ffffff;
+  --sl-hm-border: rgba(15, 23, 42, 0.085);
+  --sl-hm-border-strong: rgba(15, 23, 42, 0.14);
+  --sl-hm-text: #0f172a;
+  --sl-hm-muted: #526079;
+  --sl-hm-soft: #7c8aa3;
+  --sl-hm-accent-2: #3b5bdb;
+  --sl-hm-accent-2-rgb: 59, 91, 219;
+  --sl-hm-cta-bg: #3b5bdb;
+  --sl-hm-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
+}
+
+/* Global typography on Mobile Home view */
+html[data-sl-phone][data-sl-phone-view="home"],
+html[data-sl-phone][data-sl-phone-view="home"] body,
+html[data-sl-phone] #home-overview {
+  font-family: var(--sl-hm-sans) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== 0. Mobile Home Header — [SL] StudyLab LK + Bell, Avatar, Theme, Search ===== */
+html[data-sl-phone]:is([data-sl-phone-view="home"], :not([data-sl-phone-view])) #home-top.sl-phone-header {
+  background: color-mix(in srgb, var(--sl-hm-bg) 88%, transparent) !important;
+  border-bottom: 1px solid var(--sl-hm-border) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  padding: 10px 13px 9px !important;
+}
+html[data-sl-phone]:is([data-sl-phone-view="home"], :not([data-sl-phone-view])) #home-top.sl-phone-header .brand {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+}
+html[data-sl-phone]:is([data-sl-phone-view="home"], :not([data-sl-phone-view])) #home-top.sl-phone-header .brand::after {
+  content: "StudyLab LK";
+  font-family: var(--sl-hm-sans);
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--sl-hm-text);
+  white-space: nowrap;
+}
+/* Hide download/install clutter on Home tab per prototype */
+html[data-sl-phone]:is([data-sl-phone-view="home"], :not([data-sl-phone-view])) #home-top.sl-phone-header #installStudyLabButton {
+  display: none !important;
+}
+html[data-sl-phone]:is([data-sl-phone-view="home"], :not([data-sl-phone-view])) #home-top.sl-phone-header .header-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+/* Order: Bell (1), Avatar (2), Theme (3), Search (4) */
+html[data-sl-phone]:is([data-sl-phone-view="home"], :not([data-sl-phone-view])) #home-top.sl-phone-header .header-actions :is(#notificationsButton, [data-sl-notif-button], #studyNotificationsButton) { order: 1; }
+html[data-sl-phone]:is([data-sl-phone-view="home"], :not([data-sl-phone-view])) #home-top.sl-phone-header .header-actions #profileButton { order: 2; }
+html[data-sl-phone]:is([data-sl-phone-view="home"], :not([data-sl-phone-view])) #home-top.sl-phone-header .header-actions :is(#themeToggle, #studyThemeToggle, [data-theme-toggle]) { order: 3; }
+html[data-sl-phone]:is([data-sl-phone-view="home"], :not([data-sl-phone-view])) #home-top.sl-phone-header .header-actions :is(#studyHeaderSearchButton, [data-search-trigger]) { order: 4; }
+
+html[data-sl-phone]:is([data-sl-phone-view="home"], :not([data-sl-phone-view])) #home-top.sl-phone-header .header-actions > :is(button, a):not(#profileButton) {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  border-radius: 11px !important;
+  border: 1px solid var(--sl-hm-border) !important;
+  background: var(--sl-hm-surface) !important;
+  color: var(--sl-hm-text) !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone]:is([data-sl-phone-view="home"], :not([data-sl-phone-view])) #home-top.sl-phone-header #profileButton {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  border-radius: 50% !important;
+  padding: 0 !important;
+  border: 2px solid rgba(var(--sl-hm-accent-2-rgb), 0.58) !important;
+  overflow: hidden !important;
+}
+
+/* Home scroll rhythm & bottom clearance for floating dock */
+html[data-sl-phone] #home-overview {
+  padding-inline: 12px !important;
+  padding-bottom: calc(136px + env(safe-area-inset-bottom)) !important;
+  gap: 12px !important;
+}
+
+/* ===== 1. Focus Command Hero Card (Prototype 4) ===== */
+html[data-sl-phone] #home-overview .sl-phone-study-card {
+  border-radius: 22px !important;
+  border: 1px solid var(--sl-hm-border-strong) !important;
+  background:
+    linear-gradient(145deg, rgba(79, 110, 247, 0.16) 0%, transparent 48%),
+    var(--sl-hm-surface-strong) !important;
+  box-shadow: var(--sl-hm-shadow) !important;
+  padding: 14px !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-avatar {
+  width: 48px !important;
+  height: 48px !important;
+  border-radius: 50% !important;
+  border: 2.5px solid #38bdf8 !important;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.28) !important;
+}
+html[data-sl-phone] #home-overview #homeGreetingTime {
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--sl-hm-muted) !important;
+  line-height: 1.25 !important;
+}
+html[data-sl-phone] #home-overview #homeGreetingName,
+html[data-sl-phone] #home-overview #homeGreetingProfile {
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.15 !important;
+  color: var(--sl-hm-text) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-occupancy {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 5px 9px !important;
+  border-radius: 999px !important;
+  background: rgba(34, 197, 94, 0.12) !important;
+  border: 1px solid rgba(34, 197, 94, 0.3) !important;
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  color: #4ade80 !important;
+  white-space: nowrap !important;
+}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-occupancy {
+  color: #15803d !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-goal {
+  padding: 10px 12px !important;
+  border-radius: 14px !important;
+  background: var(--sl-hm-surface) !important;
+  border: 1px solid var(--sl-hm-border) !important;
+  gap: 6px !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-today,
+html[data-sl-phone] #home-overview .sl-phone-study-time strong {
+  font-family: var(--sl-hm-mono) !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-track {
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: var(--sl-hm-border-strong) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-goal-track > span {
+  background: linear-gradient(90deg, #60a5fa, #a78bfa) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-cta,
+html[data-sl-phone] #home-overview a.sl-phone-primary-cta,
+html[data-sl-phone] #home-overview button.sl-phone-primary-cta {
+  height: 44px !important;
+  min-height: 44px !important;
+  border-radius: 14px !important;
+  background: var(--sl-hm-cta-bg) !important;
+  color: var(--sl-hm-cta-fg) !important;
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 22px rgba(79, 110, 247, 0.32) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-plus-link {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 13px !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(167, 139, 250, 0.42) !important;
+  background: rgba(167, 139, 250, 0.12) !important;
+  color: #ddd6fe !important;
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-plus-link {
+  color: #6d28d9 !important;
+  background: rgba(139, 92, 246, 0.1) !important;
+}
+
+/* ===== 2. Profile Progress — 3×3 Bento Grid (Prototype 4) ===== */
+html[data-sl-phone] #home-overview .sl-phone-home-progress {
+  background: var(--sl-hm-surface) !important;
+  border: 1px solid var(--sl-hm-border) !important;
+  border-radius: 20px !important;
+  padding: 13px !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+html[data-sl-phone] #home-overview .sl-phone-home-progress > :is(h2, header h2) {
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--sl-hm-text) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] {
+  padding: 9px 8px 8px !important;
+  border-radius: 13px !important;
+  border: 1px solid var(--sl-hm-border) !important;
+  background: var(--sl-hm-surface) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  min-height: 56px !important;
+  position: relative !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric]::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 0 auto 0 !important;
+  height: 2px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--metric-dark, #60a5fa) !important;
+  opacity: 0.78 !important;
+}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-home-metrics > div[data-phone-metric]::before {
+  background: var(--metric-light, #3b5bdb) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="level"] { --metric-dark: #a78bfa; --metric-light: #7c3aed; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="points"] { --metric-dark: #eab308; --metric-light: #ca8a04; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="time"] { --metric-dark: #34d399; --metric-light: #059669; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="daily"] { --metric-dark: #fb923c; --metric-light: #ea580c; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="rank"] { --metric-dark: #f59e0b; --metric-light: #d97706; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="batchDaily"] { --metric-dark: #ec4899; --metric-light: #db2777; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="followers"] { --metric-dark: #60a5fa; --metric-light: #2563eb; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="following"] { --metric-dark: #818cf8; --metric-light: #4f46e5; }
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric="tasks"] { --metric-dark: #2dd4bf; --metric-light: #0d9488; }
+
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] dt {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  color: var(--sl-hm-muted) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-metrics > div[data-phone-metric] dd {
+  font-family: var(--sl-hm-mono) !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.02em !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--sl-hm-text) !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-home-sign-in {
+  min-block-size: 0 !important;
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+  white-space: normal !important;
+  text-decoration: none !important;
+  color: var(--sl-hm-accent-2) !important;
+  padding: 2px 0 0 !important;
+  display: block !important;
+}
+
+/* ===== 3. ANNOUNCEMENTS CAROUSEL — ZERO LEFT/RIGHT CLIPPING + UNIFIED PILL BAR ===== */
+html[data-sl-phone] #home-overview .sl-discovery-card:not([hidden]) {
+  display: grid !important;
+  grid-template-columns: 44px minmax(0, 1fr) 44px !important;
+  grid-template-rows: auto auto !important;
+  grid-template-areas:
+    "slide slide slide"
+    "previous slides next" !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  row-gap: 7px !important;
+  column-gap: 0 !important;
+  touch-action: pan-y;
+}
+
+/* Fix the left-clipping bug: show full 1200×480 (5:2) uploaded banners cleanly edge-to-edge.
+ * Keep admin fade/slide/dissolve/zoom transitions active during .is-transitioning / .is-revealing. */
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-custom-image:not([hidden]) {
+  --ann-bg-zoom: 1 !important;
+  grid-area: slide !important;
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 5 / 2 !important;
+  max-height: 196px !important;
+  object-fit: contain !important;
+  object-position: center !important;
+  border-radius: 18px !important;
+  border: 1px solid var(--sl-hm-border-strong) !important;
+  box-shadow: var(--sl-hm-shadow) !important;
+  background: #0c1220 !important;
+  overflow: hidden !important;
+  opacity: 1 !important;
+  z-index: 0 !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card:not(.is-transitioning):not(.is-revealing) .sl-discovery-custom-image:not([hidden]) {
+  transform: none !important;
+}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-discovery-card .sl-discovery-custom-image:not([hidden]) {
+  background: #eef2ff !important;
+}
+
+/* Main slide click layer */
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-slide-main {
+  grid-area: slide !important;
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 184px !important;
+  padding: 15px 16px !important;
+  box-sizing: border-box !important;
+  border-radius: 18px !important;
+  border: 1px solid var(--sl-hm-border-strong) !important;
+  box-shadow: var(--sl-hm-shadow) !important;
+  background: var(--sl-hm-surface-strong) !important;
+  overflow: hidden !important;
+  z-index: 1 !important;
+}
+/* Uploaded banner with text overlay: sit neatly below/over full-width image */
+html[data-sl-phone] #home-overview .sl-discovery-card.has-uploaded-banner:not(.sl-discovery-image-only) .sl-discovery-slide-main {
+  min-height: 0 !important;
+  padding: 12px 14px !important;
+  padding-top: calc(min(40vw, 196px) + 12px) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+/* Image-only banner: click area matches the exact 5:2 banner height with zero black space or cropping */
+html[data-sl-phone] #home-overview .sl-discovery-card.sl-discovery-image-only .sl-discovery-slide-main {
+  min-height: 0 !important;
+  aspect-ratio: 5 / 2 !important;
+  max-height: 196px !important;
+  padding: 0 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-tag {
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.03em !important;
+  border-radius: 999px !important;
+  padding: 3px 8px !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-title {
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.14 !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-body {
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 11px !important;
+  line-height: 1.38 !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-cta {
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+}
+
+/* Unified bottom control pill bar (‹   • • ━━ • •   ›) */
+html[data-sl-phone] #home-overview .sl-discovery-card :is([data-discovery-prev], [data-discovery-next], .sl-discovery-dots) {
+  height: 34px !important;
+  min-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: var(--sl-hm-surface) !important;
+  border: 0 !important;
+  border-top: 1px solid var(--sl-hm-border) !important;
+  border-bottom: 1px solid var(--sl-hm-border) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card [data-discovery-prev] {
+  grid-area: previous !important;
+  width: 100% !important;
+  border-left: 1px solid var(--sl-hm-border) !important;
+  border-radius: 999px 0 0 999px !important;
+  color: var(--sl-hm-muted) !important;
+  display: grid !important;
+  place-items: center !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card [data-discovery-next] {
+  grid-area: next !important;
+  width: 100% !important;
+  border-right: 1px solid var(--sl-hm-border) !important;
+  border-radius: 0 999px 999px 0 !important;
+  color: var(--sl-hm-muted) !important;
+  display: grid !important;
+  place-items: center !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-dots {
+  grid-area: slides !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: safe center !important;
+  gap: 0 !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  border-radius: 0 !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-dots::-webkit-scrollbar {
+  display: none !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-dot {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  height: 34px !important;
+  padding: 0 3px !important;
+  background: transparent !important;
+  border: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-dot::after {
+  content: "" !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: var(--sl-hm-border-strong) !important;
+  transition: width 0.25s var(--sl-hm-ease), background-color 0.25s var(--sl-hm-ease) !important;
+}
+html[data-sl-phone] #home-overview .sl-discovery-card .sl-discovery-dot[aria-current="true"]::after {
+  width: 18px !important;
+  background: var(--sl-hm-accent-2) !important;
+}
+/* Cleanly hide the entire control pill bar when only 0 or 1 announcement post is published */
+html[data-sl-phone] #home-overview .sl-discovery-card[data-sl-ann-count="0"] :is([data-discovery-prev], [data-discovery-next], .sl-discovery-dots),
+html[data-sl-phone] #home-overview .sl-discovery-card[data-sl-ann-count="1"] :is([data-discovery-prev], [data-discovery-next], .sl-discovery-dots),
+html[data-sl-phone] #home-overview .sl-discovery-card:not(:has(.sl-discovery-dot:nth-child(2))) :is([data-discovery-prev], [data-discovery-next], .sl-discovery-dots) {
+  display: none !important;
+}
+
+/* ===== 4. Study Room Rankings (Prototype 5) ===== */
+html[data-sl-phone] #live-study-room {
+  background: var(--sl-hm-surface) !important;
+  border: 1px solid var(--sl-hm-border) !important;
+  border-radius: 20px !important;
+  padding: 13px !important;
+  font-family: var(--sl-hm-sans) !important;
+}
+html[data-sl-phone] #live-study-room .sl-home-rank-card {
+  border-radius: 15px !important;
+  border: 1px solid var(--sl-hm-border) !important;
+  background: linear-gradient(160deg, rgba(234, 179, 8, 0.08), var(--sl-hm-surface) 58%) !important;
+}
+html[data-sl-phone] #live-study-room .sl-home-rank-kicker {
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  color: #38bdf8 !important;
+}
+html[data-sl-phone] #live-study-room .sl-home-rank-card strong {
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  color: var(--sl-hm-text) !important;
+}
+html[data-sl-phone] #live-study-room .sl-home-rank-card small {
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 10.5px !important;
+  color: var(--sl-hm-muted) !important;
+}
+
+/* ===== 5. Quick Tools 2×3 Grid (Prototype 6) ===== */
+html[data-sl-phone] #home-overview .sl-phone-quick-tools > h2 {
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-quick-tools .sl-phone-tile {
+  border-radius: 15px !important;
+  border: 1px solid var(--sl-hm-border) !important;
+  background: var(--sl-hm-surface) !important;
+  font-family: var(--sl-hm-sans) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-quick-tools .sl-phone-tile.sl-phone-room-link {
+  border-color: rgba(var(--sl-hm-accent-2-rgb), 0.42) !important;
+  background: rgba(var(--sl-hm-accent-2-rgb), 0.1) !important;
+}
+
+/* ===== 6. StudyLab Dashboard — Mono Digits & Green Real-Time Badge (Prototype 6) ===== */
+html[data-sl-phone] #home-overview .sl-phone-dashboard {
+  border-radius: 20px !important;
+  border: 1px solid var(--sl-hm-border) !important;
+  background: var(--sl-hm-surface) !important;
+  font-family: var(--sl-hm-sans) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard .countdown-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard .countdown-box {
+  padding: 9px 4px !important;
+  border-radius: 12px !important;
+  background: var(--sl-hm-surface) !important;
+  border: 1px solid var(--sl-hm-border) !important;
+  text-align: center !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard .countdown-value {
+  font-family: var(--sl-hm-mono) !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--sl-hm-text) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard .countdown-label {
+  font-family: var(--sl-hm-sans) !important;
+  font-size: 8.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: var(--sl-hm-soft) !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard .live-pill {
+  padding: 3px 8px !important;
+  border-radius: 999px !important;
+  background: rgba(34, 197, 94, 0.14) !important;
+  color: #4ade80 !important;
+  border: 1px solid rgba(34, 197, 94, 0.32) !important;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.06em !important;
+}
+html[data-sl-phone][data-theme="light"] #home-overview .sl-phone-dashboard .live-pill {
+  color: #15803d !important;
+}
+html[data-sl-phone] #home-overview .sl-phone-dashboard :is(.student-milestone-count, [data-student-count], [data-total-students]) {
+  font-family: var(--sl-hm-mono) !important;
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+}

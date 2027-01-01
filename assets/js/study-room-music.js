@@ -230,16 +230,24 @@
     const player = provider === "spotify" ? spotifyPlayer : providerPlayers.youtube;
     const frame = document.createElement("iframe");
     frame.className = "sl-room-music-embed-frame";
-    frame.src = parsed.embedUrl;
     frame.title = title;
+    // Set dimensions, referrer policy, and permissions BEFORE src so mobile browsers
+    // and YouTube's embed player initialize cleanly (avoids Error 153 and undersized viewports).
+    frame.setAttribute("width", "100%");
+    frame.setAttribute("height", String(parsed.height));
     frame.style.display = "block";
     frame.style.width = "100%";
+    frame.style.minWidth = "100%";
+    frame.style.maxWidth = "100%";
     frame.style.height = parsed.height + "px";
     frame.style.minHeight = parsed.height + "px";
+    frame.style.border = "0";
     frame.loading = "eager";
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share";
     frame.setAttribute("allowfullscreen", "");
+    frame.setAttribute("frameborder", "0");
+    frame.src = parsed.embedUrl;
     const playerHead = make("div", "sl-room-music-player-head");
     playerHead.append(make("strong", "", title));
     const external = make("a", "sl-room-music-external", "Open " + (provider === "spotify" ? "Spotify" : "YouTube"));

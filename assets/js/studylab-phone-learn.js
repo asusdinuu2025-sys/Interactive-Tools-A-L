@@ -3,39 +3,40 @@
   if (!document.documentElement.dataset.slPhone) return;
 
   const subjects = {
-    maths: {name: 'Combined Maths', chip: 'Maths', page: 'maths.html', papers: 'tools/Maths/Maths_Past_Papers.html', aliases: ['combined mathematics', 'mathematics', 'maths']},
-    physics: {name: 'Physics', page: 'physics.html', papers: 'tools/physics/Physics_Past_Papers.html', aliases: ['physics']},
-    chemistry: {name: 'Chemistry', page: 'chemistry.html', papers: 'tools/chemistry/Chemistry_Past_Papers.html', aliases: ['chemistry']},
-    biology: {name: 'Biology', page: 'biology.html', papers: 'tools/Biology/Biology_Past_Papers.html', aliases: ['biology']},
-    english: {name: 'General English', chip: 'English', papers: 'generalenglish.html', aliases: ['general english', 'english']},
-    ict: {name: 'General ICT', chip: 'ICT', papers: 'git.html', aliases: ['general information technology', 'general ict', 'ict', 'git']},
-    knowledge: {name: 'General Knowledge', chip: 'Knowledge', papers: 'generalknowledge.html', aliases: ['general common test', 'general knowledge']}
+    maths: {name: 'Combined Maths', chip: 'Maths', desc: 'Pure & Applied', stream: ['physical'], tint: 'blue', page: 'maths.html', papers: 'tools/Maths/Maths_Past_Papers.html', aliases: ['combined mathematics', 'mathematics', 'maths']},
+    physics: {name: 'Physics', desc: 'Mechanics to Fields', stream: ['physical', 'bio'], tint: 'cyan', page: 'physics.html', papers: 'tools/physics/Physics_Past_Papers.html', aliases: ['physics']},
+    chemistry: {name: 'Chemistry', desc: 'Organic & Inorganic', stream: ['physical', 'bio'], tint: 'violet', page: 'chemistry.html', papers: 'tools/chemistry/Chemistry_Past_Papers.html', aliases: ['chemistry']},
+    biology: {name: 'Biology', desc: 'Botany & Zoology', stream: ['bio'], tint: 'green', page: 'biology.html', papers: 'tools/Biology/Biology_Past_Papers.html', aliases: ['biology']},
+    english: {name: 'General English', chip: 'English', desc: 'Reading & Essays', stream: ['general'], tint: 'amber', papers: 'generalenglish.html', aliases: ['general english', 'english']},
+    ict: {name: 'General ICT', chip: 'ICT', desc: 'Theory & Logic', stream: ['general'], tint: 'sky', papers: 'git.html', aliases: ['general information technology', 'general ict', 'ict', 'git']},
+    knowledge: {name: 'General Knowledge', chip: 'Knowledge', desc: 'Current affairs, Sri Lanka & IQ practice', stream: ['general'], tint: 'rose', spanFull: true, papers: 'generalknowledge.html', aliases: ['general common test', 'general knowledge']}
   };
   const coreSubjects = Object.keys(subjects).filter(key => subjects[key].page);
   const resources = {
-    papers: {name: 'Past Papers', description: 'Question papers and marking schemes', fallback: 'exam-hub.html'},
-    packs: {name: 'Lesson Packs', description: 'Free lessons and revision materials', fallback: 'lesson-packs.html'},
-    simulations: {name: 'Simulations', description: 'Interactive learning tools'},
-    channels: {name: 'Telegram Channels', description: 'Study channels by subject', fallback: 'Telegram_Channels.html'},
-    saved: {name: 'Saved Resources', description: 'Your learning library'}
+    papers: {name: 'Past Papers', description: 'Question papers & marking schemes', tint: 'blue', fallback: 'exam-hub.html'},
+    packs: {name: 'Lesson Packs', description: 'Free lessons & revision materials', tint: 'indigo', fallback: 'lesson-packs.html'},
+    simulations: {name: 'Simulations', description: 'Interactive learning tools', tint: 'violet'},
+    channels: {name: 'Telegram Channels', description: 'Study channels by subject', tint: 'sky', fallback: 'Telegram_Channels.html'},
+    saved: {name: 'Saved Resources', description: 'Your learning library', tint: 'amber'}
   };
   const paths = {
-    maths: 'M3 3v17h18M8 15v-4m5 4V7m5 8V4',
-    physics: 'M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z M21 12c0 2.2-4 4-9 4s-9-1.8-9-4 4-4 9-4 9 1.8 9 4Z M16.5 19.8c-1.9 1.1-5.4-1.5-7.9-5.8S5.8 5.2 7.5 4.2c1.9-1.1 5.4 1.5 7.9 5.8s2.8 8.8 1.1 9.8Z M7.5 19.8c1.9 1.1 5.4-1.5 7.9-5.8s2.8-8.8 1.1-9.8c-1.9-1.1-5.4 1.5-7.9 5.8s-2.8 8.8-1.1 9.8Z',
-    chemistry: 'M9 3h6m-5 0v6L4 18a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-6-9V3M7 15h10',
-    biology: 'M20 4c-6.2-1-13.5 2-14.5 7.5-.7 4 1.5 6.5 5 6.5C16 18 20 12 20 4ZM4 21l9-9',
-    english: 'm4 18 6-13 6 13m-10-4h8m2-2h4m-4 4h4',
-    ict: 'M4 5h16v11H4zM9 20h6m-3-4v4m-3-9-2 1.5L9 14m6-3 2 1.5L15 14',
-    knowledge: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM4.5 9h15m-15 6h15M12 3c-4 4-4 14 0 18m0-18c4 4 4 14 0 18',
-    papers: 'M6 3h8l4 4v14H6zm8 0v5h4m-9 4h6m-6 4h6',
-    packs: 'M3 5h6a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H3zm18 0h-6a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h6z',
-    channels: 'M3 10 21 4l-5 16-4-6-5 4v-6l14-8m-9 10 9-10',
-    saved: 'M6 4h12v17l-6-4-6 4z',
-    ai: 'm12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z',
-    folder: 'M3 7h7l2 2h9v11H3z',
-    tools: 'M5 6h14M5 12h14M5 18h14M9 4v4m6 2v4m-6 2v4',
-    search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 5 5',
-    next: 'm9 6 6 6-6 6'
+    maths: 'M3 3v18h18M7 16v-4m4 4V8m4 8v-6m4 6V5',
+    physics: 'M13.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0ZM21 12c0 2.2-4 4-9 4s-9-1.8-9-4 4-4 9-4 9 1.8 9 4ZM16.5 19.8c-1.9 1.1-5.4-1.5-7.9-5.8S5.8 5.2 7.5 4.2c1.9-1.1 5.4 1.5 7.9 5.8s2.8 8.8 1.1 9.8ZM7.5 19.8c1.9 1.1 5.4-1.5 7.9-5.8s2.8-8.8 1.1-9.8c-1.9-1.1-5.4 1.5-7.9 5.8s-2.8 8.8-1.1 9.8Z',
+    chemistry: 'M10 2v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3.5L14 8V2M8.5 2h7M7 15h10',
+    biology: 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10ZM2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12',
+    english: 'M4 18 9 6l5 12M5.5 14h7M16 12h4m-4 4h4',
+    ict: 'M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM8 20h8M12 16v4',
+    knowledge: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18',
+    papers: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8ZM14 2v6h6M8 13h8M8 17h5',
+    packs: 'M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2ZM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7Z',
+    simulations: 'M10 2v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-3.5L14 8V2M8.5 2h7',
+    channels: 'm22 2-7 20-4-9-9-4ZM22 2 11 13',
+    saved: 'm19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z',
+    ai: 'm12 3 1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3Z',
+    folder: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2Z',
+    tools: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4',
+    search: 'M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm2 10-4.3-4.3',
+    next: 'm9 18 6-6-6-6'
   };
   const svgNS = 'http://www.w3.org/2000/svg';
   const routePattern = /^learn(?:\/([a-z]+))?(?:\/([a-z]+))?$/;
@@ -199,19 +200,51 @@
     const key = kind + '/' + page;
     if (sourceCache.has(key)) return sourceCache.get(key);
     const request = (async () => {
-      const source = new URL(page, document.baseURI);
-      const response = await fetch(source.href);
-      if (!response.ok) throw new Error('StudyLab resource page is unavailable.');
-      // The existing static pages are a catalog source. Their markup is parsed
-      // into an inert template. Only text, validated links and covers are used.
-      const template = document.createElement('template');
-      template.innerHTML = await response.text();
-      if (kind === 'papers') return paperItems(template.content, source, subject);
-      const items = catalogItems(template.content, source, kind, subject).filter(item => !item.hidden);
+      const originBase = (location.origin && location.origin !== 'null') ? (location.origin + '/') : document.baseURI;
+      const candidates = [new URL(page, originBase).href];
+      if (/\.html$/i.test(page)) {
+        candidates.push(new URL(page.replace(/\.html$/i, ''), originBase).href);
+      }
+      const fallbackBase = new URL(page, document.baseURI).href;
+      if (!candidates.includes(fallbackBase)) candidates.push(fallbackBase);
+
+      let html = '';
+      let sourceUrl = candidates[0];
+      let lastError = null;
+      for (const candidate of candidates) {
+        try {
+          const response = await fetch(candidate, { credentials: 'same-origin', cache: 'no-cache' });
+          if (!response.ok) {
+            lastError = new Error('HTTP ' + response.status + ' for ' + page);
+            continue;
+          }
+          html = await response.text();
+          sourceUrl = response.url || candidate;
+          if (html && html.trim()) break;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+      if (!html) {
+        throw lastError || new Error('StudyLab resource page is unavailable.');
+      }
+
+      let parsedRoot;
+      try {
+        parsedRoot = new DOMParser().parseFromString(html, 'text/html');
+      } catch (_) {
+        const template = document.createElement('template');
+        template.innerHTML = html;
+        parsedRoot = template.content;
+      }
+      const source = new URL(sourceUrl, originBase);
+      if (kind === 'papers') return paperItems(parsedRoot, source, subject);
+      const items = catalogItems(parsedRoot, source, kind, subject).filter(item => !item.hidden);
       if (kind === 'packs') return items.sort((a, b) => b.order - a.order);
       if (kind === 'channels') return items.sort((a, b) => Number(b.sponsored) - Number(a.sponsored) || b.order - a.order);
       return items.sort((a, b) => a.order - b.order);
     })().catch(error => {
+      console.warn('[StudyLab Learn] Failed to load', page, error);
       sourceCache.delete(key);
       throw error;
     });
@@ -247,54 +280,139 @@
     }
 
     function searchOverview() {
+      let activeStream = 'all';
+      const filterStrip = node('div', 'sl-phone-learn-filters');
+      filterStrip.setAttribute('role', 'tablist');
+      filterStrip.setAttribute('aria-label', 'Filter subjects by stream');
+      const streamButtons = new Map();
+      for (const [id, label] of [['all', 'All'], ['physical', 'Physical'], ['bio', 'Bio Science'], ['general', 'General']]) {
+        const btn = node('button', '', label);
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', String(id === activeStream));
+        btn.addEventListener('click', () => {
+          activeStream = id;
+          for (const [val, control] of streamButtons) control.setAttribute('aria-pressed', String(val === id));
+          applySearch();
+        });
+        filterStrip.append(btn);
+        streamButtons.set(id, btn);
+      }
+
       const subjectGrid = node('div', 'sl-phone-learn-subjects');
       for (const [key, subject] of Object.entries(subjects)) {
         const card = node('a', 'sl-phone-learn-subject');
         card.href = hashFor(key);
-        card.dataset.search = [subject.name, ...subject.aliases].join(' ');
-        card.append(svg(key), node('strong', '', subject.name));
+        card.dataset.tint = subject.tint || 'blue';
+        card.dataset.stream = (subject.stream || ['general']).join(' ');
+        if (subject.spanFull) card.dataset.spanFull = 'true';
+        card.dataset.search = [subject.name, subject.desc, ...subject.aliases].join(' ');
+        const iconWell = node('span', 'sl-ln-icon-well');
+        iconWell.append(svg(key));
+        const copy = node('span', 'sl-phone-learn-subj-copy');
+        copy.append(node('strong', '', subject.name));
+        if (subject.desc) copy.append(node('small', '', subject.desc));
+        card.append(iconWell, copy);
+        if (subject.spanFull) card.append(svg('next'));
         subjectGrid.append(card);
       }
-      const library = node('div', 'sl-phone-learn-list');
-      for (const [key, resource] of Object.entries(resources)) {
-        const entry = row({title: resource.name, description: resource.description, href: hashFor(null, key), icon: key});
-        entry.dataset.search = resource.name + ' ' + resource.description;
-        library.append(entry);
+
+      // Featured AI Tutor spotlight
+      const aiSpot = node('a', 'sl-phone-learn-ai-spot');
+      aiSpot.href = '#study-ai';
+      aiSpot.dataset.search = 'ai tutor ask doubt assistant instant help';
+      const aiBadge = node('span', 'sl-ln-ai-badge');
+      aiBadge.append(svg('ai'));
+      const aiCopy = node('span', 'sl-ln-ai-copy');
+      const aiTitleRow = node('span', 'sl-ln-ai-title-row');
+      aiTitleRow.append(node('strong', '', 'AI Tutor'), node('span', 'sl-ln-ai-tag', 'Smart'));
+      aiCopy.append(aiTitleRow, node('small', '', 'Step-by-step A/L help anytime'));
+      aiSpot.append(aiBadge, aiCopy, node('span', 'sl-ln-ai-cta', 'Ask'));
+
+      // 2x2 Bento grid for core resources
+      const bento = node('div', 'sl-phone-learn-bento');
+      for (const key of ['papers', 'packs', 'simulations', 'channels']) {
+        const resource = resources[key];
+        const card = node('a', 'sl-phone-learn-bento-card');
+        card.href = hashFor(null, key);
+        card.dataset.tint = resource.tint || 'blue';
+        card.dataset.search = resource.name + ' ' + resource.description;
+        const top = node('span', 'sl-ln-bento-top');
+        const ico = node('span', 'sl-ln-bento-icon');
+        ico.append(svg(key));
+        top.append(ico, svg('next'));
+        const copy = node('span', '');
+        copy.append(node('strong', '', resource.name), node('small', '', resource.description));
+        card.append(top, copy);
+        bento.append(card);
       }
-      for (const [title, href, icon] of [
-        ['Other A/L Resources', '#other-al-resources', 'folder'], ['Study Tools', 'study-tools.html', 'tools'],
-        ['AI Tutor', '#study-ai', 'ai']
-      ]) {
-        const entry = row({title, href, icon});
-        entry.dataset.search = title;
-        library.append(entry);
-      }
+
+      // Compact grouped list for remaining resources
+      const group = node('div', 'sl-phone-learn-list sl-phone-learn-group');
+      const addGroupRow = ({title, description, href, icon: iconName, tint}) => {
+        const control = node('a', 'sl-phone-learn-row');
+        control.href = href;
+        control.dataset.tint = tint || 'cyan';
+        control.dataset.search = title + ' ' + (description || '');
+        const ico = node('span', 'sl-ln-row-icon');
+        ico.append(svg(iconName));
+        const copy = node('span', 'sl-phone-learn-row-copy');
+        copy.append(node('strong', '', title));
+        if (description) copy.append(node('small', '', description));
+        control.append(ico, copy, svg('next'));
+        group.append(control);
+      };
+      addGroupRow({title: resources.saved.name, description: resources.saved.description, href: hashFor(null, 'saved'), icon: 'saved', tint: 'amber'});
+      addGroupRow({title: 'Other A/L Resources', description: 'Syllabus, term tests & guides', href: '#other-al-resources', icon: 'folder', tint: 'cyan'});
+      addGroupRow({title: 'Study Tools', description: 'Planners, converters & calculators', href: 'study-tools.html', icon: 'tools', tint: 'green'});
       const mobile = window.StudyLabPhonePublishing?.current('content');
       if (mobile?.learningLink && mobile.learningLinkLabel) {
-        const entry = row({title: mobile.learningLinkLabel, href: mobile.learningLink,
-          description: mobile.learningLinkDescription, icon: 'folder'});
-        entry.dataset.search = mobile.learningLinkLabel + ' ' + mobile.learningLinkDescription;
-        library.append(entry);
+        addGroupRow({title: mobile.learningLinkLabel, description: mobile.learningLinkDescription, href: mobile.learningLink, icon: 'folder', tint: 'sky'});
       }
-      mobileResources(library);
-      const subjectsHeading = node('h2', '', 'Subjects');
-      const libraryHeading = node('h2', '', 'Library');
+      for (const resource of mobile?.resources || []) {
+        if (!resource.visible || resource.subject) continue;
+        addGroupRow({title: resource.title, description: resource.description, href: resource.href, icon: 'folder', tint: 'sky'});
+      }
+
+      const subjectsCount = node('span', 'sl-phone-learn-sec-meta', '7 available');
+      const subjectsHead = node('div', 'sl-phone-learn-sec-head');
+      subjectsHead.append(node('h2', '', 'Subjects'), subjectsCount);
+      const libraryHead = node('div', 'sl-phone-learn-sec-head');
+      libraryHead.append(node('h2', '', 'Library'), node('span', 'sl-phone-learn-sec-meta', (1 + bento.childElementCount + group.childElementCount) + ' resources'));
       const empty = node('p', 'sl-phone-learn-status', 'No subjects or library sections match your search.');
       empty.setAttribute('role', 'status');
       empty.hidden = true;
-      const controls = [...subjectGrid.children, ...library.children];
+
+      const subjectControls = [...subjectGrid.children];
+      const libControls = [aiSpot, ...bento.children, ...group.children];
+      const applySearch = () => {
+        const term = searchable((filters.get('learn') || '').trim());
+        let visSubj = 0;
+        for (const card of subjectControls) {
+          const matchStream = activeStream === 'all' || (card.dataset.stream || '').split(' ').includes(activeStream);
+          const show = matchStream && searchable(card.dataset.search).includes(term);
+          card.hidden = !show;
+          if (show) visSubj++;
+        }
+        subjectsHead.hidden = subjectGrid.hidden = visSubj === 0;
+        subjectsCount.textContent = visSubj + ' available';
+
+        let visLib = 0;
+        for (const control of libControls) {
+          const show = searchable(control.dataset.search).includes(term);
+          control.hidden = !show;
+          if (show) visLib++;
+        }
+        bento.hidden = [...bento.children].every(c => c.hidden);
+        group.hidden = [...group.children].every(c => c.hidden);
+        libraryHead.hidden = visLib === 0;
+        empty.hidden = visSubj > 0 || visLib > 0;
+      };
       const search = inputSearch('Search subjects or resources', filters.get('learn') || '', value => {
         filters.set('learn', value);
-        const term = searchable(value.trim());
-        for (const control of controls) control.hidden = !searchable(control.dataset.search).includes(term);
-        const anySubject = [...subjectGrid.children].some(item => !item.hidden);
-        const anyLibrary = [...library.children].some(item => !item.hidden);
-        subjectsHeading.hidden = subjectGrid.hidden = !anySubject;
-        libraryHeading.hidden = library.hidden = !anyLibrary;
-        empty.hidden = anySubject || anyLibrary;
+        applySearch();
       });
-      element.append(search, subjectsHeading, subjectGrid, libraryHeading, library, empty);
-      search.querySelector('input').dispatchEvent(new Event('input'));
+      element.append(search, filterStrip, subjectsHead, subjectGrid, libraryHead, aiSpot, bento, group, empty);
+      applySearch();
     }
 
     function subjectHub(key) {
@@ -467,8 +585,16 @@
       const token = ++renderToken;
       const {subject, resource} = route;
       const heading = resource ? resources[resource].name : subject ? subjects[subject].name :
-        window.StudyLabPhonePublishing?.current('content').learningTitle || 'Learn your way';
-      element.replaceChildren(node('h1', '', heading));
+        window.StudyLabPhonePublishing?.current('content')?.learningTitle || 'Learn your way';
+      if (!resource && !subject) {
+        const hero = node('div', 'sl-phone-learn-hero');
+        const copy = node('div', '');
+        copy.append(node('h1', '', heading), node('p', 'sl-phone-learn-sub', 'A/L subjects, papers & interactive tools'));
+        hero.append(copy, node('span', 'sl-phone-learn-count', Object.keys(subjects).length + ' subjects'));
+        element.replaceChildren(hero);
+      } else {
+        element.replaceChildren(node('h1', '', heading));
+      }
       if (resource === 'saved') showSaved();
       else if (resource) resourceView(resource, subject, token);
       else if (subject) subjectHub(subject);

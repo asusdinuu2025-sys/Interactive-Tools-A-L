@@ -30,17 +30,7 @@
   })();
   </script>
 
-  <script src="assets/js/studylab-layout.js?v=20261227-phone-dock-social-hide-v1" data-sl-layout-stable-shell></script>
-  <script>
-  /* Keep the PR #207 redesign off phones: use the complete legacy phone page. */
-  (function () {
-    if (!document.documentElement.hasAttribute('data-sl-phone')) return;
-    var phonePage = new URL('study-room-phone.html', window.location.href);
-    phonePage.search = window.location.search;
-    phonePage.hash = window.location.hash;
-    window.location.replace(phonePage.href);
-  })();
-  </script>
+  <script src="assets/js/studylab-layout.js?v=20270101-rebuild-v3" data-sl-layout-stable-shell></script>
   <script>
   /* Mobile room inherits Home mode before styles and body paint. */
   (function () {
@@ -67,6 +57,7 @@
   })();
   </script>
   <script src="assets/js/studylab-phone.js?v=20261227-away-chip-route-visibility-v2" defer></script>
+  <script src="assets/js/studylab-phone-room.js?v=7-timer-rank-cycles-fix" defer></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -146,7 +137,7 @@
   <link rel="stylesheet" href="assets/css/study-room-manual.css?v=manual-v3-switch-v1">
   <link rel="stylesheet" href="assets/css/studylab-plus-ranks.css?v=plus-13">
   <link rel="stylesheet" href="assets/css/study-room-responsive.css?v=20261226-target-selector-fix-v2">
-  <!-- Refactored Study Room Core Stylesheet (loaded last to override legacy backgrounds/frosting) -->
+  <!-- The redesigned core is exclusive to tablet/laptop/desktop; phones retain their dedicated theme stack. -->
   <script>
   (function () {
     window.StudyLabRoomStyleGroup("redesign", [
@@ -223,7 +214,7 @@
   <!-- Main Study Room Shell -->
   <main class="room-page sl-main-shell">
     <!-- Single-Row Compact Sticky Header -->
-    <header class="sl-panel sl-room-header room-site-header room-top">
+    <header class="sl-panel sl-room-header room-site-header">
       <div class="sl-header-left">
         <a href="index.html" class="sl-btn room-back" aria-label="Leave Study Room and return to StudyLab home">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -242,20 +233,20 @@
       </div>
 
       <!-- Compact 4-Metric Inline Ticker (single instance of exact required IDs) -->
-      <div class="sl-metrics-ticker room-stats" aria-label="Live room statistics">
-        <div class="sl-metric-cell room-stat">
+      <div class="sl-metrics-ticker" aria-label="Live room statistics">
+        <div class="sl-metric-cell">
           <strong id="activeCount">—</strong>
           <span>Studying now</span>
         </div>
-        <div class="sl-metric-cell room-stat">
+        <div class="sl-metric-cell">
           <strong id="weeklyHours">—</strong>
           <span>This week</span>
         </div>
-        <div class="sl-metric-cell room-stat">
+        <div class="sl-metric-cell">
           <strong id="yourStatus">Not studying</strong>
           <span>Room status</span>
         </div>
-        <div class="sl-metric-cell is-rank room-stat room-rank-stat">
+        <div class="sl-metric-cell is-rank">
           <strong id="yourRank">—</strong>
           <span>Weekly rank</span>
         </div>
@@ -804,7 +795,7 @@
       </button>
     </div>
   </div>
-  <script src="assets/js/study-room.js?v=20261231-redesign-v21"></script>
+  <script src="assets/js/study-room.js?v=20270101-music-rebuild-v3"></script>
   <script src="assets/js/study-dashboard.js?v=20261114-local-cleanup-v1-workspace-v1"></script>
   <script src="assets/js/studylab-guardian-check.js?v=live-v1-post-preview-dialog-v3"></script>
   <script src="assets/js/chat.js?v=guardian-live-v1-instant-v1-post-preview-notify-v6-plus-9-controls-polish1-default-on-overlay-fix-account-focus-v1-portraits-v1-chat-sound-v1-links-viewer-v1-history-paging-v1"></script>

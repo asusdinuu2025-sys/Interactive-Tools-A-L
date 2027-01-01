@@ -2811,16 +2811,21 @@ refreshAccountData();
     // A watch/shorts/short URL is always a single video, even if YouTube appends
     // a list parameter for recommendations or playback context.
     const isPlaylist = playlistEndpoint;
+    const isMixPlaylist = isPlaylist && /^RD/i.test(listId);
+    const ytOrigin = /^https?:\/\//i.test(window.location?.origin || "")
+      ? "&origin=" + encodeURIComponent(window.location.origin)
+      : "";
     const embedUrl = isPlaylist
-      ? "https://www.youtube-nocookie.com/embed/videoseries?list=" + encodeURIComponent(listId) + "&index=0&rel=0"
-      : "https://www.youtube-nocookie.com/embed/" + videoId + "?rel=0";
+      ? "https://www.youtube.com/embed/videoseries?list=" + encodeURIComponent(listId) + "&index=0&rel=0" + ytOrigin
+      : "https://www.youtube.com/embed/" + videoId + "?rel=0" + ytOrigin;
     return {
       type: isPlaylist ? "playlist" : "video",
       playlistId: isPlaylist ? listId : "",
       videoId: isPlaylist ? "" : videoId,
+      unsupportedMix: isMixPlaylist,
       embedUrl,
       openUrl: isPlaylist ? "https://www.youtube.com/playlist?list=" + encodeURIComponent(listId) : url.href,
-      title: isPlaylist ? "YouTube playlist" : "YouTube video",
+      title: isMixPlaylist ? "YouTube Mix playlist" : isPlaylist ? "YouTube playlist" : "YouTube video",
       height: 315
     };
   }
@@ -2894,18 +2899,11 @@ refreshAccountData();
 
   function createPlayer(provider, parsed, title, openUrl) {
     const player = provider === "spotify" ? spotifyPlayer : providerPlayers.youtube;
-    const frame = document.createElement("iframe");
-    frame.className = "sl-room-music-embed-frame";
-    frame.src = parsed.embedUrl;
-    frame.title = title;
-    frame.style.display = "block";
-    frame.style.width = "100%";
-    frame.style.height = parsed.height + "px";
-    frame.style.minHeight = parsed.height + "px";
-    frame.loading = "eager";
-    frame.referrerPolicy = "strict-origin-when-cross-origin";
-    frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share";
-    frame.setAttribute("allowfullscreen", "");
+    if (player._slEmbedObserver) {
+      try { player._slEmbedObserver.disconnect(); } catch (_) {}
+      player._slEmbedObserver = null;
+    }
+
     const playerHead = make("div", "sl-room-music-player-head");
     playerHead.append(make("strong", "", title));
     const external = make("a", "sl-room-music-external", "Open " + (provider === "spotify" ? "Spotify" : "YouTube"));
@@ -2913,16 +2911,97 @@ refreshAccountData();
     external.target = "_blank";
     external.rel = "noopener noreferrer";
     playerHead.append(external);
-    player.replaceChildren(playerHead, frame);
+
+    // YouTube auto-generated Mix/Radio playlists (list=RD...) cannot be embedded by YouTube (Error 153).
+    if (provider === "youtube" && parsed.unsupportedMix) {
+      const box = make("div", "sl-room-music-mix-fallback");
+      box.append(
+        make("div", "sl-room-music-placeholder-icon", "▶"),
+        make("strong", "", "YouTube Mix can't play inside a frame"),
+        make("span", "", "YouTube blocks auto-generated Mix playlists (RD...) in embedded players. Use a normal public playlist (PL...), a single video link, or open this Mix in YouTube.")
+      );
+      const openBtn = make("a", "sl-room-music-load sl-room-music-mix-btn", "Open Mix in YouTube");
+      openBtn.href = openUrl;
+      openBtn.target = "_blank";
+      openBtn.rel = "noopener noreferrer";
+      box.append(openBtn);
+      player.replaceChildren(playerHead, box);
+      player.hidden = false;
+      return;
+    }
+
+    const wrap = make("div", "sl-room-music-embed-wrap");
+    wrap.dataset.provider = provider;
+    const isTrack = provider === "spotify" && parsed.height <= 160;
+    const targetHeight = isTrack ? 152 : 352;
+    wrap.style.position = "relative";
+    wrap.style.display = "block";
+    wrap.style.width = "100%";
+    wrap.style.minWidth = "0";
+    wrap.style.height = targetHeight + "px";
+    wrap.style.borderRadius = "12px";
+    wrap.style.overflow = "hidden";
+    wrap.style.background = "transparent";
+
+    const frame = document.createElement("iframe");
+    frame.className = "sl-room-music-embed-frame";
+    frame.title = title;
+    frame.setAttribute("width", "100%");
+    frame.setAttribute("height", String(targetHeight));
+    frame.setAttribute("frameborder", "0");
+    frame.style.position = "absolute";
+    frame.style.inset = "0";
+    frame.style.display = "block";
+    frame.style.width = "100%";
+    frame.style.height = "100%";
+    frame.style.minWidth = "100%";
+    frame.style.minHeight = "100%";
+    frame.style.maxWidth = "none";
+    frame.style.border = "0";
+    frame.loading = "eager";
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.allow = "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share";
+    frame.setAttribute("allowfullscreen", "");
+    frame.src = parsed.embedUrl;
+    wrap.append(frame);
+
+    const helper = make("div", "sl-room-music-embed-helper");
+    const helperText = make("span", "", "Not loading? ");
+    const helperLink = make("a", "", "Open in " + (provider === "spotify" ? "Spotify" : "YouTube"));
+    helperLink.href = openUrl;
+    helperLink.target = "_blank";
+    helperLink.rel = "noopener noreferrer";
+    helper.append(helperText, helperLink);
+
+    player.replaceChildren(playerHead, wrap, helper);
     player.hidden = false;
-    player.style.display = "flex";
-    player.style.flexDirection = "column";
-    player.style.flex = "0 0 auto";
+    player.style.display = "block";
+    player.style.width = "100%";
+    player.style.boxSizing = "border-box";
+
+    const syncFrameSize = () => {
+      const rect = wrap.getBoundingClientRect();
+      if (rect.width >= 80 && rect.height >= 80) {
+        const w = Math.round(rect.width);
+        const h = Math.round(rect.height);
+        frame.setAttribute("width", String(w));
+        frame.setAttribute("height", String(h));
+        frame.style.width = w + "px";
+        frame.style.height = h + "px";
+      }
+    };
+    if (typeof window.ResizeObserver === "function") {
+      const ro = new ResizeObserver(syncFrameSize);
+      ro.observe(wrap);
+      player._slEmbedObserver = ro;
+    }
     if (typeof window.requestAnimationFrame === "function") {
       window.requestAnimationFrame(() => {
+        syncFrameSize();
         try { panel.scrollTo({ top: 0, behavior: "smooth" }); } catch (_) {}
       });
     }
+    setTimeout(syncFrameSize, 250);
     if (provider === "spotify") {
       currentPlaylist = parsed.type === "playlist" ? { id: parsed.id, url: parsed.url, title } : null;
       if (currentPlaylist) writeJson(LAST_PLAYED_KEY, { id: parsed.id, url: parsed.url, title });
@@ -5657,6 +5736,7 @@ refreshAccountData();
    ═══════════════════════════════════════════════════════════════════════════ */
 (function initSharedWorkspaceDock() {
   function syncWorkspaceDock() {
+    if (document.documentElement.hasAttribute('data-sl-phone')) return;
     const ws = document.getElementById('slStudyWorkspace');
     const trackerPanel = document.getElementById('slLocalStudyAnalytics');
     const timerDock = document.getElementById('slTimerWorkspaceDock');

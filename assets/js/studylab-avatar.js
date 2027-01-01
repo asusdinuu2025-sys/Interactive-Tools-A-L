@@ -64,7 +64,9 @@
     const item=cache.get(uid);
     const url=item?.updatedAt ? publicUrl(uid,item.updatedAt) : "";
     const previous=node.dataset.slAvatarUrl;
-    if(previous===url) return;
+    const hasPhoto=Boolean(node.querySelector(":scope > img.sl-avatar-photo"));
+    if(previous===url && (!url || hasPhoto)) return;
+    if(!url)node.classList.remove("sl-avatar-has-image");
     node.dataset.slAvatarUrl=url;
     if(!url){
       restoreIcon(node);

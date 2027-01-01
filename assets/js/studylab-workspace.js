@@ -99,7 +99,7 @@ function settings(host){
  }
  if(feedback?.hapticsSupported()){
   const hrow=E("label",null,"slws-setting"),hcopy=E("span"),hinput=E("input");
-  hcopy.append(E("strong","Haptic feedback"),E("small","Optional vibration for switches, errors and pull-to-refresh. Off by default.","slws-muted"));
+  hcopy.append(E("strong","Haptic feedback"),E("small","Optional vibration for switches, errors and pull-to-refresh. On by default.","slws-muted"));
   hinput.type="checkbox";hinput.setAttribute("role","switch");hinput.checked=feedback.hapticsEnabled();
   hinput.addEventListener("change",()=>{status.textContent=feedback.setHaptics(hinput.checked)?"Saved on this device":"Storage unavailable";hinput.checked=feedback.hapticsEnabled();});
   root.addEventListener("studylab:haptics-change",()=>{hinput.checked=feedback.hapticsEnabled();});

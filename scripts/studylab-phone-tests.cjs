@@ -239,24 +239,28 @@ assert.ok([...batchRanks.querySelectorAll('small')].every(n=>n.textContent==='Si
 assert.equal(document.querySelector('#homeGreetingName').textContent,'Student');
 assert.equal(document.querySelector('#homeGreetingTime').textContent,'Good morning');
 const homePanel = document.querySelector('#home-overview .homepage-overview-panel');
-assert.deepEqual([...homePanel.children].map(node => node.id || node.classList[0]), ['sl-phone-study-card','slDiscoveryCarousel','live-study-room','sl-home-intro-row','sl-phone-quick-tools','sl-phone-dashboard']);
-const profileCard = homePanel.firstElementChild;
-assert.deepEqual([...profileCard.children].slice(1).map(node => node.classList[0]), [
-  'sl-phone-home-banner','sl-phone-study-time','sl-phone-home-goal','sl-phone-primary','sl-phone-home-footer','sl-phone-home-progress'
+assert.deepEqual([...homePanel.children].map(node => node.id || node.classList[0]), ['sl-phone-home-hero-group','slDiscoveryCarousel','live-study-room','sl-home-intro-row','sl-phone-quick-tools','sl-phone-dashboard']);
+const heroGroup = homePanel.firstElementChild;
+assert.deepEqual([...heroGroup.children].map(node => node.classList[0]), ['sl-phone-study-card','sl-phone-home-progress']);
+const profileCard = heroGroup.querySelector('.sl-phone-study-card');
+assert.deepEqual([...profileCard.children].map(node => node.classList[0]), [
+  'sr-only','sl-phone-home-banner','sl-phone-today-strip','sl-phone-hero-cta-row'
 ]);
 assert.equal(profileCard.querySelector('[data-sl-phone-start]').textContent, 'Start studying now');
-assert.equal(profileCard.querySelector('.sl-phone-home-footer [data-sl-phone-room-occupancy]').textContent,'Checking live room…');
+assert.equal(profileCard.querySelector('.sl-phone-home-identity [data-sl-phone-room-occupancy]').textContent,'… live');
 const phonePlusButton=profileCard.querySelector('.sl-phone-home-plus-link');
-assert.equal(phonePlusButton.textContent,'Try StudyLab Plus');
+assert.equal(phonePlusButton.textContent,'✦ Plus');
+assert.equal(phonePlusButton.getAttribute('aria-label'),'Try StudyLab Plus');
 let phoneStudioTab=null;
 window.StudyLabPlus={openStudio:tab=>{phoneStudioTab=tab;}};
 phonePlusButton.click();assert.equal(phoneStudioTab,'cover');
-assert.equal(profileCard.querySelector('.sl-phone-home-progress h2').textContent, 'Profile progress');
+assert.equal(heroGroup.querySelector('.sl-phone-home-progress h2').textContent, 'Profile progress');
 assert.equal(profileCard.querySelector('details, summary'), null);
 assert.equal(homePanel.querySelector('.sl-phone-dashboard').open, true);
 let profileAuthRequests = 0;
 window.StudyLabAuthGateway = {open: () => profileAuthRequests++};
-const guestMetrics = [...profileCard.querySelectorAll('.sl-phone-home-metrics > div:not([hidden])')];
+const guestMetrics = [...heroGroup.querySelectorAll('.sl-phone-home-metrics > div:not([hidden])')]
+  .filter(metric => metric.querySelector('.sl-phone-home-sign-in'));
 assert.deepEqual(guestMetrics.map(metric => metric.querySelector('dt').textContent), ['Total XP','Followers','Following']);
 for (const metric of guestMetrics) {
   const button = metric.querySelector('.sl-phone-home-sign-in');
@@ -264,21 +268,21 @@ for (const metric of guestMetrics) {
   button.click();
 }
 assert.equal(profileAuthRequests, 3);
-assert.deepEqual([...homePanel.querySelectorAll('.sl-phone-tile')].map(node => node.firstElementChild.nextSibling.textContent.trim().split('Checking')[0].trim()), ['Past Papers','AI Tutor','Lesson Packs','My Tasks','Live Study Room','Rankings']);
+assert.deepEqual([...homePanel.querySelectorAll('.sl-phone-tile')].map(node => node.querySelector('.sl-phone-tile-copy strong').textContent.trim()), ['Past Papers','AI Tutor','Lesson Packs','My Tasks','Live Study Room','Rankings']);
 assert.equal(document.querySelector('#home-top [data-theme-toggle]').classList.contains('sl-phone-header-control'), true);
 assert.equal(document.querySelector('#home-top #installStudyLabButton').classList.contains('sl-phone-header-control'), true);
 const notifications = document.querySelector('#home-top button[aria-label="Notifications"]');
 assert.deepEqual([...notifications.childNodes].map(node => node.nodeName), ['svg']);
-const subjectIcons = [...document.querySelectorAll('.sl-phone-learn-subjects .sl-phone-learn-subject svg path')].map(p=>p.getAttribute('d'));
+const subjectIcons = [...document.querySelectorAll('.sl-phone-learn-subjects .sl-phone-learn-subject .sl-ln-icon-well svg')];
 assert.equal(subjectIcons.length,7);
-assert.equal(new Set(subjectIcons).size,7);
+assert.equal(new Set(subjectIcons.map(icon => icon.outerHTML)).size,7);
 navigate('learn/physics');
 assert.equal(document.querySelector('#learn h1').textContent, 'Physics');
 assert.equal(document.querySelector('.sl-phone-header-back').getAttribute('href'), '#learn');
 assert.ok(document.querySelector('#learn a[href="#learn/physics/papers"]'));
 assert.ok(document.querySelector('#learn a[href="#learn/physics/channels"]'));
 navigate('learn');
-assert.equal(document.querySelector('[data-sl-phone-tab="study"]').hash,'#phone-room:timerSection');
+assert.equal(document.querySelector('[data-sl-phone-tab="study"]').hash,'#timerSection');
 assert.ok(document.querySelector('#phone-room[data-sl-phone-pane="room"]'));
 assert.equal(document.querySelectorAll('iframe.sl-phone-room-frame').length,0);
 navigate('phone-room:timerSection');
@@ -856,15 +860,19 @@ async function checkSharedPopup() {
       assert.equal(roomDoc.querySelectorAll('#sessionTimer').length,1);
       const people=roomDoc.getElementById('peopleGrid');
       assert.equal(people.parentElement.className,'sl-phone-timer-people');
-      assert.equal(roomDoc.querySelectorAll('#phone-attendance .room-stat').length,4);
-      assert.equal(roomDoc.querySelector('.sl-phone-today-stat span').textContent,'Your study time today');
+      assert.equal(roomDoc.querySelectorAll('#phone-attendance .room-stat').length,0);
+      assert.equal(roomDoc.querySelector('.sl-phone-timer-people #roomAttendanceTitle').textContent,'Studying now');
+      assert.equal(roomDoc.querySelector('.sl-phone-timer-people .room-live').textContent,'Live attendance');
+      assert.match(roomDoc.getElementById('todayTotal').textContent,/^Today:/);
       segments.querySelector('[href="#phone-attendance"]').click();
       assert.equal(people.parentElement.id,'phone-attendance');
       segments.querySelector('[href="#timerSection"]').click();
       assert.equal(people.parentElement.className,'sl-phone-timer-people');
       assert.equal(roomDoc.querySelectorAll('#targetHours,#targetMinutes').length,2);
-      assert.equal(roomDoc.querySelector('.room-top').hidden,true);
-      assert.equal(timerCard.previousElementSibling.className,'room-panel-head');
+      const legacyRoomTop = roomDoc.querySelector('.room-top');
+      assert.ok(!legacyRoomTop || legacyRoomTop.hidden);
+      assert.ok(timerCard.previousElementSibling.classList.contains('room-panel-head'));
+      assert.ok(timerCard.previousElementSibling.classList.contains('sl-session-head'));
       const ownRank = timerCard.querySelector('.sl-phone-timer-heading .sl-phone-own-daily-rank');
       assert.equal(ownRank.textContent,'Your rank today #4');
       assert.equal(manual.nextElementSibling,notice);
@@ -882,17 +890,15 @@ async function checkSharedPopup() {
       assert.ok(timerPanel.hasAttribute('data-sl-phone-inactive'));
       assert.equal(segments.querySelector('[aria-current]').textContent,'Ranks');
       assert.equal(roomDoc.querySelector('#leaderboardSection .room-rank-link'),null);
-      const summary = roomDoc.querySelector('#leaderboardSection .sl-phone-rank-summary');
-      assert.deepEqual([...summary.querySelectorAll('span')].map(node=>node.textContent),['Your rank today','Your rank this week']);
-      const ranks = () => [...summary.querySelectorAll('strong')].map(node=>node.textContent);
-      assert.deepEqual(ranks(),['#4','#2']);
+      assert.equal(roomDoc.querySelector('#leaderboardSection .sl-phone-rank-summary'),null);
+      assert.ok(roomDoc.querySelector('#leaderboardSection .sl-room-rank-controls'));
 
       const weeklyTab = roomDoc.getElementById('weeklyBoardTab');
       const dailyTab = roomDoc.getElementById('dailyBoardTab');
       weeklyTab.click();
       assert.equal(weeklyTab.getAttribute('aria-pressed'),'true');
-      assert.deepEqual(ranks(),['#4','#2']);
       dailyTab.click();
+      assert.equal(dailyTab.getAttribute('aria-pressed'),'true');
       assert.equal(roomDoc.querySelector('#leaderboardList [data-user-id="own"] .room-rank-number').textContent,'4');
       segments.querySelector('[href="#timerSection"]').click();
       assert.equal(timerPanel.hasAttribute('data-sl-phone-inactive'),false);
@@ -902,8 +908,10 @@ async function checkSharedPopup() {
       await new Promise(resolve => setImmediate(resolve));
       assert.equal(notice.hidden,true);
       assert.equal(ownRank.textContent,'Your rank today —');
-      assert.deepEqual(ranks(),['—','#1']);
-      console.log('PASS: phone Timer shows the inline missed-time notice and personal daily rank. Ranks shows separate day and week values.');
+      weeklyTab.click();
+      assert.equal(weeklyTab.getAttribute('aria-pressed'),'true');
+      assert.equal(roomDoc.querySelector('#leaderboardList [data-user-id="own"] .room-rank-number').textContent,'1');
+      console.log('PASS: phone Timer shows the inline missed-time notice and personal daily rank. Ranks switches between daily and weekly leaderboard views.');
       console.log('PASS: original Study Room timer, mini timer, Chat and manual controls follow the phone card order and route state.');
     } finally {roomWin.close();}
 
