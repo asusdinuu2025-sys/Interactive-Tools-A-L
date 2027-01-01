@@ -11,15 +11,28 @@ const {readFileSync}=require("node:fs");
  assert.doesNotMatch(socialSource,/StudyLabGuardianCheck\s*\(/);
  assert.match(socialSource,/StudyLabGuardianInsert/);
  assert.doesNotMatch(adminSource,/publicModeNote|\["public",/);
- let seen=false,calls=0;
+ let calls=0;
  const {JSDOM}=require("jsdom");const dom=new JSDOM("<!doctype html><body></body>",{url:"https://example.test/"});const window=dom.window;window.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
- const storage={getItem:()=>seen?"yes":null,setItem:()=>{seen=true}};
+ const storageMap=new Map();const storage={getItem:key=>storageMap.get(key)||null,setItem:(key,value)=>storageMap.set(key,value)};
  new Function("window","sessionStorage",source)(window,storage);
  const mock=(enabled,status,error)=>({rpc:async()=>({data:{ai:enabled,spam:false,links:false,custom_words:false}}),functions:{invoke:async()=>{calls++;return {data:{status},error}}}});
  const check=window.StudyLabGuardianCheck;
  assert.equal(await check(mock(false,"blocked"),"chat","Synthetic"),false);
- assert.equal(calls,0,"Guardian OFF must not call the moderation Edge Function");
- const cancelled=check(mock(true,"allowed"),"chat","Synthetic");await new Promise(r=>setTimeout(r,0));window.document.querySelector(".sl-guardian-notice-actions button").click();await assert.rejects(cancelled,/not submitted/);assert.equal(calls,0);assert.equal(seen,false);
+ assert.equal(calls,0,"Guardian OFF with no filters must not call the moderation Edge Function");
+ let previewCalls=0;
+ const customOnly={rpc:async()=>({data:{ai:false,spam:false,links:false,custom_words:true}}),functions:{invoke:async()=>{calls++;return {data:{status:"allowed"}};}}};
+ const cancelledCustom=check(customOnly,"chat","Synthetic",false,()=>previewCalls++);
+ await new Promise(r=>setTimeout(r,0));
+ assert.equal(previewCalls,1);
+ assert.match(window.document.querySelector(".sl-guardian-notice").textContent,/not sent to OpenAI/);
+ window.document.querySelector(".sl-guardian-notice-actions button").click();
+ await assert.rejects(cancelledCustom,/not submitted/);
+ const customCheck=check(customOnly,"chat","Synthetic",false,()=>previewCalls++);
+ await new Promise(r=>setTimeout(r,0));
+ assert.equal(previewCalls,2);
+ window.document.querySelector(".sl-guardian-notice .is-primary").click();
+ assert.equal(await customCheck,false,"custom-word-only screening must not invoke AI");
+ assert.equal(calls,0);
  const first=check(mock(true,"allowed"),"posts","Synthetic");await new Promise(r=>setTimeout(r,0));assert.equal(calls,0);const dialog=window.document.querySelector(".sl-guardian-notice");assert.ok(dialog);assert.match(dialog.textContent,/OpenAI/);dialog.querySelector(".is-primary").click();assert.equal(await first,true);
  assert.equal(calls,1);assert.equal(seen,true);
  for(const status of ["blocked","rate","unavailable"])await assert.rejects(()=>check(mock(true,status),"comments","Synthetic"));
@@ -29,7 +42,7 @@ const {readFileSync}=require("node:fs");
  // an explicit moderation-required database response permits one safe retry.
  let modeCalls=0,writes=0,edgeCalls=0;
  const changingClient={
-   rpc:async()=>({data:++modeCalls===1?false:true}),
+   rpc:async()=>({data:++modeCalls===1?{ai:false,spam:false,links:false,custom_words:false}:{ai:true,spam:false,links:false,custom_words:false}}),
    functions:{invoke:async()=>{edgeCalls++;return {data:{status:"allowed"}};}}
  };
  const result=await window.StudyLabGuardianInsert(changingClient,"posts","Synthetic",async()=>{
