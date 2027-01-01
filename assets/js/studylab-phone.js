@@ -650,7 +650,7 @@
       if (hadAccount) {
         setBatchLabel(null);
         element.dispatchEvent(new CustomEvent('studylab:phone-goal-reset'));
-        find('[data-sl-phone-today]', element).textContent = '0m';
+        find('[data-sl-phone-today]', element).textContent = '—';
         find('[data-sl-phone-start]', element).textContent = 'Start studying now';
       }
       if (!next) return;
