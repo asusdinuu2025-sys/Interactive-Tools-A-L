@@ -21,14 +21,12 @@ alter table studylab_private.guardian_chat_preferences drop constraint if exists
 alter table studylab_private.guardian_chat_preferences add constraint guardian_chat_preferences_mode_check check(mode in ('instant','strict','public'));
 create or replace function studylab_private.guardian_post_ready()
 returns boolean language sql stable security definer set search_path='' as $post$
- select exists(select 1 from studylab_private.guardian_post_worker_state where singleton and ready and last_ok>clock_timestamp()-interval '20 seconds' and last_watchdog>clock_timestamp()-interval '8 seconds')
- and exists(select 1 from studylab_private.guardian_settings where singleton and settings->>'enabled'='true' and settings->>'chat'='true' and settings->>'ai'='true' and settings->>'links'='true' and settings->>'spam'='true')
- and exists(select 1 from studylab_private.guardian_word_settings where singleton and enabled and cardinality(words)>0)
+ select false
 $post$;
 revoke all on function studylab_private.guardian_post_ready() from public,anon,authenticated;
 create or replace function public.studylab_guardian_chat_mode()
 returns text language sql stable security definer set search_path='' as $post$
- select case when mode='public' and not studylab_private.guardian_post_ready() then 'instant' else mode end
+ select case when mode='public' or not coalesce((select settings->>'enabled' from studylab_private.guardian_settings where singleton),'false')::boolean then 'instant' else mode end
  from studylab_private.guardian_chat_preferences where singleton and (select auth.uid()) is not null
 $post$;
 revoke all on function public.studylab_guardian_chat_mode() from public,anon,authenticated;
@@ -37,8 +35,7 @@ create or replace function public.studylab_guardian_set_chat_mode(p_mode text)
 returns text language plpgsql security definer set search_path='' as $post$
 begin
  if (select auth.uid()) is null or not exists(select 1 from auth.users where id=(select auth.uid()) and raw_app_meta_data->>'role'='admin') then raise exception 'Administrator access required' using errcode='42501'; end if;
- if p_mode is null or p_mode not in ('instant','strict','public') then raise exception 'Invalid chat mode'; end if;
- if p_mode='public' and not studylab_private.guardian_post_ready() then raise exception 'Instant Public unavailable: moderation worker and required rule modules must be ready.'; end if;
+ if p_mode is null or p_mode not in ('instant','strict') then raise exception 'Instant Public post-check mode has been retired. Choose Instant Private or Strict.'; end if;
  update studylab_private.guardian_chat_preferences set mode=p_mode where singleton;
  return p_mode;
 end $post$;
@@ -47,18 +44,9 @@ grant execute on function public.studylab_guardian_set_chat_mode(text) to authen
 -- This function is called only AFTER the existing word, URL and flood checks.
 -- Restrict the experimental path to short text, excluding links, contacts and media.
 create or replace function studylab_private.guardian_post_enqueue(p_id uuid,p_actor uuid,p_text text)
-returns boolean language plpgsql security definer set search_path='' as $post$
-begin
- if p_id is null or p_actor is null or p_actor is distinct from (select auth.uid()) or p_text is null or length(btrim(p_text)) not between 1 and 160 then return false; end if;
- if p_text ~* '(https?[:/]|www[.]|[@/\\]|[0-9]{3,}|[[:cntrl:]])' then return false; end if;
- if not exists(select 1 from studylab_private.guardian_chat_preferences where singleton and mode='public') or not studylab_private.guardian_post_ready() then return false; end if;
- -- Global serialization only for the experimental lane; bounded exposure and backlog.
- perform pg_advisory_xact_lock(hashtextextended('studylab:guardian:post-lane',0));
- if not studylab_private.guardian_post_ready() or (select count(*) from studylab_private.guardian_post_jobs)>=8 or exists(select 1 from studylab_private.guardian_post_jobs where actor=p_actor) then return false; end if;
- insert into studylab_private.guardian_post_jobs(message_id,actor,fingerprint,expires_at)
- values(p_id,p_actor,sha256(convert_to(btrim(p_text),'UTF8')),clock_timestamp()+interval '12 seconds');
- return true;
-end $post$;
+returns boolean language sql security definer set search_path='' as $post$
+ select false
+$post$;
 revoke all on function studylab_private.guardian_post_enqueue(uuid,uuid,text) from public,anon,authenticated;
 -- Worker claims only committed current rows and cannot accept caller-supplied text.
 create or replace function public.studylab_guardian_post_claim()
@@ -109,18 +97,8 @@ grant execute on function public.studylab_guardian_post_finish(uuid,uuid,boolean
 -- Edge Function fails, and never deletes an approved edit with a new fingerprint.
 create or replace function studylab_private.guardian_post_expire()
 returns void language plpgsql security definer set search_path='' as $post$
-declare j record;
 begin
- update studylab_private.guardian_post_worker_state set last_watchdog=clock_timestamp() where singleton;
- for j in select message_id from studylab_private.guardian_post_jobs where expires_at<=clock_timestamp() order by expires_at limit 20 loop
-  perform 1 from public.studylab_chat_messages where id=j.message_id for update;
-  if exists(select 1 from studylab_private.guardian_post_jobs q where q.message_id=j.message_id and q.expires_at<=clock_timestamp()) then
-   delete from public.studylab_chat_messages m using studylab_private.guardian_post_jobs q
-   where m.id=j.message_id and q.message_id=m.id and q.expires_at<=clock_timestamp() and q.fingerprint=sha256(convert_to(btrim(m.message),'UTF8'));
-   if found then insert into studylab_private.guardian_events(surface,outcome,reason) values('chat','blocked','Post-check expired'); end if;
-   delete from studylab_private.guardian_post_jobs where message_id=j.message_id and expires_at<=clock_timestamp();
-  end if;
- end loop;
+ return;
 end $post$;
 revoke all on function studylab_private.guardian_post_expire() from public,anon,authenticated;
 create or replace function studylab_private.guardian_check()
@@ -163,11 +141,6 @@ begin
     where guardian_permits.actor=gate.actor and guardian_permits.surface=gate.surface
     and fingerprint=sha256(convert_to(btrim(coalesce(body,'')),'UTF8')) and expires_at>now();
     if not found then
-      if surface='chat' and tg_op='INSERT' and tg_table_schema='public' then
-        if coalesce(cardinality(new.image_paths),0)=0 and coalesce(new.file_attachments,'[]'::jsonb)='[]'::jsonb then
-          if studylab_private.guardian_post_enqueue(new.id,actor,body) then return new; end if;
-        end if;
-      end if;
       raise exception 'Guardian: moderation approval required. Refresh StudyLab and try again.' using errcode='23514';
     end if;
   end if;
