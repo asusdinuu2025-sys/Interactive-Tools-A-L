@@ -46,7 +46,7 @@ begin
   else return new;
  end case;
  select settings into cfg from studylab_private.guardian_settings where singleton;
- if coalesce(cfg->>'enabled','false')<>'true' or coalesce(cfg->>surface,'false')<>'true' then return new; end if;
+ if not coalesce((cfg->>surface)::boolean,false) then return new; end if;
  select * into word_cfg from studylab_private.guardian_word_settings where singleton;
  if not coalesce(word_cfg.enabled,false) or coalesce(cardinality(word_cfg.words),0)=0 then return new; end if;
  clean_body:=' '||studylab_private.guardian_word_normalize(message_body)||' ';
