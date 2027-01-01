@@ -196,7 +196,7 @@
     const user = window.StudyLabAccount?.getUser?.();
     const signedIn = Boolean(user?.id && !user.is_anonymous);
     value.textContent = signedIn && position > 0 ? "#" + position : "-";
-    value.parentElement.hidden = !signedIn;
+    value.parentElement.hidden = false;
   }
   function rankRows(rows, period) {
     const isToday = period === "today";
