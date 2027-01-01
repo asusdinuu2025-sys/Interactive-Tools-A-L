@@ -1733,7 +1733,7 @@
           const result=await window.StudyLabGuardianInsert(item.client,"chat",item.message,()=>{
             sameAccount();
             return writeChatMessage(()=>item.client.from(CONFIG.table).insert(values));
-          });
+          },()=>updatePendingCard(item,"pending","Checking community filters…"));
           if(result.error)throw result.error;
           lastQueueWrite=Date.now();
           window.setTimeout(updateComposer,CONFIG.rateLimitMs+20);
@@ -1777,7 +1777,7 @@
           throw new Error("Only the author can edit this message.");
         ({error}=await window.StudyLabGuardianInsert(client,"chat",message,()=>
           writeChatMessage(() => client.from(CONFIG.table)
-            .update({message}).eq("id",editingId).eq("user_id",userId))));
+            .update({message}).eq("id",editingId).eq("user_id",userId)),()=>chatFeedback("Checking community filters…")));
       }else{
         const id=crypto.randomUUID();
         const uploaded=[];
