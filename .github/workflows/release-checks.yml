@@ -15,6 +15,7 @@ jobs:
   static-release-checks:
     name: Static release checks
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -71,8 +72,37 @@ jobs:
         run: node --test scripts/studylab-fluid-ui-tests.cjs
       - name: Verify pet momentum, collision reactions and lifecycle
         run: node --test scripts/studylab-pet-momentum-tests.cjs
-      - name: Verify admin permissions and preview behavior
-        run: npm run test:admin
+      - name: Verify admin permissions, preview behavior and new regressions
+        timeout-minutes: 25
+        run: |
+          node --input-type=module <<'NODE' | xargs -0 -r -P 4 -I {} bash -c 'printf "\n=== %s ===\n" "$1"; if timeout --signal=TERM --kill-after=10s 180s node "$1"; then exit 0; else status=$?; printf "::error file=%s::Regression exited with status %s\n" "$1" "$status"; exit "$status"; fi' _ {}
+          import {existsSync, readFileSync, readdirSync} from 'node:fs';
+
+          const runner = readFileSync('scripts/run-admin-regressions.mjs', 'utf8');
+          const casesBlock = runner.match(/const cases\s*=\s*\[([\s\S]*?)\];/);
+          if (!casesBlock) throw new Error('Could not find the admin regression case list');
+          const existingCases = [...casesBlock[1].matchAll(/"(scripts\/[^"]+)"/g)]
+            .map(([, file]) => file);
+          const scheduledSources = [
+            readFileSync('.github/workflows/release-checks.yml', 'utf8'),
+            readFileSync('package.json', 'utf8')
+          ].join('\n');
+          const explicitlyScheduled = new Set(
+            [...scheduledSources.matchAll(/scripts\/[\w.-]+\.(?:cjs|mjs)/g)]
+              .map(([file]) => file)
+          );
+          const newlyDiscovered = readdirSync('scripts')
+            .filter(file => /(?:-tests?|-spec|\.(?:test|spec))\.(?:cjs|mjs)$/.test(file))
+            .map(file => `scripts/${file}`)
+            .filter(file => !explicitlyScheduled.has(file));
+          const cases = [...new Set([...existingCases, ...newlyDiscovered])].sort();
+          if (cases.length === 0) throw new Error('No regression scripts were discovered');
+          for (const file of cases) {
+            if (!existsSync(file)) throw new Error(`Regression script not found: ${file}`);
+          }
+          console.log(`Running ${cases.length} regression scripts (4 at a time; 3-minute per-test limit).`);
+          process.stdout.write(cases.map(file => `${file}\0`).join(''));
+          NODE
       - name: Verify Study Room device notifications and Web Push
         run: node scripts/study-room-device-notification-tests.cjs
       - name: Verify Target Time selector persistence and mobile controls
