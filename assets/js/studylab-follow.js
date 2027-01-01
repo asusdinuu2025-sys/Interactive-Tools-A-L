@@ -12,6 +12,7 @@
   let toastTimer = null;
   let toastHideTimer = null;
   let viewerId = "";
+  let followRealtimeReady = false;
   function showCompleteProfileToast() {
     let toast=document.getElementById("slFollowProfileToast");
     if(!toast){
@@ -211,7 +212,7 @@
         buttons.delete(button);
       }
     }
-    if (targets.length) void prefetch(targets).catch(() => {});
+    if (targets.length) void prefetch(targets,{refresh:!followRealtimeReady}).catch(() => {});
   }
   window.addEventListener("focus", refreshMountedButtons);
   document.addEventListener("visibilitychange", refreshMountedButtons);
@@ -222,7 +223,9 @@
       await value.ready;
       const uid=syncViewer();
       if(!uid||!value.client)return;
+      if(typeof value.client.channel!=="function")return;
       const channel=value.client.channel("studylab-follow-invalidations-"+uid);
+      if(typeof channel?.on!=="function"||typeof channel?.subscribe!=="function")return;
       const apply=(payload,field)=>{
         const row=payload.new||payload.old;
         if(!row)return;
@@ -234,7 +237,7 @@
       };
       channel.on("postgres_changes",{event:"*",schema:"public",table:"studylab_follows",filter:"follower_id=eq."+uid},p=>apply(p,"following"));
       channel.on("postgres_changes",{event:"*",schema:"public",table:"studylab_follows",filter:"following_id=eq."+uid},p=>apply(p,"followsYou"));
-      channel.subscribe();
+      channel.subscribe(status=>{followRealtimeReady=status==="SUBSCRIBED";});
     }catch(error){console.warn("StudyLab follow realtime unavailable:",error);}
   }
   void startRealtime();
