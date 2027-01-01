@@ -247,7 +247,7 @@ assert.deepEqual([...profileCard.children].map(node => node.classList[0]), [
   'sr-only','sl-phone-home-banner','sl-phone-today-strip','sl-phone-hero-cta-row'
 ]);
 assert.equal(profileCard.querySelector('[data-sl-phone-start]').textContent, 'Start studying now');
-assert.equal(profileCard.querySelector('.sl-phone-home-identity [data-sl-phone-room-occupancy]').textContent,'Checking live room…');
+assert.equal(profileCard.querySelector('.sl-phone-home-identity [data-sl-phone-room-occupancy]').textContent,'… live');
 const phonePlusButton=profileCard.querySelector('.sl-phone-home-plus-link');
 assert.equal(phonePlusButton.textContent,'Try StudyLab Plus');
 let phoneStudioTab=null;
