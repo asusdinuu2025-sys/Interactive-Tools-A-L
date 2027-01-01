@@ -1702,7 +1702,7 @@
       validFiles(files);
       const { data: post, error: postError } = await window.StudyLabGuardianInsert(account.client,"posts",body,()=>
         account.client.from("studylab_social_posts")
-          .insert({ author_id: user.id, body }).select("id").single());
+          .insert({ author_id: user.id, body }).select("id").single(),()=>setStatus("Checking community filters…"));
       if (postError) throw postError;
 
       const uploaded = [];
