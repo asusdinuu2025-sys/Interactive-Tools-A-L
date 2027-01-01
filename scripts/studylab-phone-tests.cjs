@@ -273,7 +273,7 @@ assert.equal(document.querySelector('#home-top [data-theme-toggle]').classList.c
 assert.equal(document.querySelector('#home-top #installStudyLabButton').classList.contains('sl-phone-header-control'), true);
 const notifications = document.querySelector('#home-top button[aria-label="Notifications"]');
 assert.deepEqual([...notifications.childNodes].map(node => node.nodeName), ['svg']);
-const subjectIcons = [...document.querySelectorAll('.sl-phone-learn-subjects .sl-phone-learn-subject svg')];
+const subjectIcons = [...document.querySelectorAll('.sl-phone-learn-subjects .sl-phone-learn-subject .sl-ln-icon-well svg')];
 assert.equal(subjectIcons.length,7);
 assert.equal(new Set(subjectIcons.map(icon => icon.outerHTML)).size,7);
 navigate('learn/physics');
