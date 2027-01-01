@@ -18,31 +18,73 @@
   const profileSubjectsRoot = document.getElementById("profileSubjects");
   const profileSubjectsStatus = document.getElementById("profileSubjectsStatus");
   const AL_SUBJECTS = ["Combined Mathematics","Physics","Chemistry","Biology","Agricultural Science","Information & Communication Technology (ICT)","Accounting","Business Studies","Economics","Geography","Political Science","History","Logic & Scientific Method","Engineering Technology","Bio Systems Technology","Science for Technology","Art","Dancing","Music","Drama & Theatre","Sinhala","Tamil","English","Japanese","French","German","Buddhist Civilization","Christian Civilization","Hindu Civilization","Islam","Other"];
-  const STREAM_SUBJECT_DEFAULTS = {"Physical Science":["Combined Mathematics","Physics","Chemistry"],"Biological Science":["Biology","Chemistry","Physics"]};
+  const STREAM_SUBJECT_RULES = {
+    "Physical Science": {
+      required: ["Combined Mathematics", "Physics"],
+      choices: ["Chemistry", "Information & Communication Technology (ICT)"]
+    },
+    "Biological Science": {
+      required: ["Biology", "Chemistry"],
+      choices: ["Physics", "Agricultural Science"]
+    }
+  };
+  const STREAM_SUBJECT_DEFAULTS = {
+    "Physical Science": ["Combined Mathematics", "Physics", "Chemistry"],
+    "Biological Science": ["Biology", "Chemistry", "Physics"]
+  };
   let selectedSubjects = [];
+  function suggestedSubjects(stream) { return [...(STREAM_SUBJECT_DEFAULTS[stream] || [])]; }
+  function normalizeSubjectsForStream(stream, subjects) {
+    const rules = STREAM_SUBJECT_RULES[stream];
+    const saved = Array.isArray(subjects) ? subjects.filter(subject => AL_SUBJECTS.includes(subject)) : [];
+    if (!rules) return saved.slice(0, 3).length === 3 ? saved.slice(0, 3) : suggestedSubjects(stream);
+    const selectedChoice = rules.choices.find(subject => saved.includes(subject)) || rules.choices[0];
+    return [...rules.required, selectedChoice];
+  }
   function renderProfileSubjects() {
     if (!profileSubjectsRoot) return;
     profileSubjectsRoot.replaceChildren();
-    AL_SUBJECTS.forEach(subject => {
+    const rules = STREAM_SUBJECT_RULES[profileStream?.value];
+    const required = rules?.required || [];
+    const choices = rules?.choices || AL_SUBJECTS;
+    const renderPill = (subject, isRequired = false) => {
       const button = document.createElement("button");
       const active = selectedSubjects.includes(subject);
       button.type = "button";
-      button.className = "sl-profile-subject-pill" + (active ? " is-selected" : "");
+      button.className = "sl-profile-subject-pill" + (active ? " is-selected" : "") + (isRequired ? " is-required" : "");
       button.textContent = subject === "Information & Communication Technology (ICT)" ? "ICT" : subject;
       button.setAttribute("aria-pressed", String(active));
-      button.addEventListener("click", () => {
-        if (selectedSubjects.includes(subject)) selectedSubjects = selectedSubjects.filter(item => item !== subject);
-        else if (selectedSubjects.length < 3) selectedSubjects = [...selectedSubjects, subject];
-        else { if (profileSubjectsStatus) profileSubjectsStatus.textContent = "Choose only three subjects. Remove one before adding another."; return; }
-        renderProfileSubjects();
-      });
+      if (isRequired) {
+        button.disabled = true;
+        button.setAttribute("aria-label", subject + ", required for this stream");
+      } else {
+        button.addEventListener("click", () => {
+          if (rules) {
+            selectedSubjects = [...required, subject];
+          } else if (selectedSubjects.includes(subject)) {
+            selectedSubjects = selectedSubjects.filter(item => item !== subject);
+          } else if (selectedSubjects.length < 3) {
+            selectedSubjects = [...selectedSubjects, subject];
+          } else {
+            if (profileSubjectsStatus) profileSubjectsStatus.textContent = "Choose only three subjects. Remove one before adding another.";
+            return;
+          }
+          renderProfileSubjects();
+        });
+      }
       profileSubjectsRoot.append(button);
-    });
-    if (profileSubjectsStatus) profileSubjectsStatus.textContent = selectedSubjects.length + " of 3 subjects selected";
+    };
+    required.forEach(subject => renderPill(subject, true));
+    choices.forEach(subject => renderPill(subject));
+    if (profileSubjectsStatus) {
+      profileSubjectsStatus.textContent = rules
+        ? "Choose 1 third subject. Your 2 core subjects are fixed."
+        : selectedSubjects.length + " of 3 subjects selected";
+    }
   }
-  function suggestedSubjects(stream) { return [...(STREAM_SUBJECT_DEFAULTS[stream] || [])]; }
   profileStream?.addEventListener("change", () => {
-    if (!selectedSubjects.length) { selectedSubjects = suggestedSubjects(profileStream.value); renderProfileSubjects(); }
+    selectedSubjects = suggestedSubjects(profileStream.value);
+    renderProfileSubjects();
   });
   const genderButtons = [...document.querySelectorAll("[data-profile-gender]")];
   for (const button of genderButtons) {
@@ -490,9 +532,7 @@
     // Show legacy streams as Other; do not write until the user saves the profile.
     const savedStream = p?.study_stream || "";
     profileStream.value = !savedStream || ["Physical Science", "Biological Science", "Other"].includes(savedStream) ? savedStream : "Other";
-    selectedSubjects = Array.isArray(p?.study_subjects) && p.study_subjects.length
-      ? p.study_subjects.filter(subject => AL_SUBJECTS.includes(subject)).slice(0, 3)
-      : suggestedSubjects(profileStream.value);
+    selectedSubjects = normalizeSubjectsForStream(profileStream.value, p?.study_subjects);
     renderProfileSubjects();
     selectedGender = ["male", "female"].includes(p?.gender) ? p.gender : "";
     genderButtons.forEach(button => {
@@ -911,8 +951,16 @@
       return;
     }
 
-    if (profileSubjectsRoot && selectedSubjects.length !== 3) {
-      showStatus("Please choose exactly three A/L subjects.", true);
+    const subjectRules = STREAM_SUBJECT_RULES[profileStream.value];
+    const validSubjects = subjectRules
+      ? subjectRules.required.every(subject => selectedSubjects.includes(subject)) &&
+        selectedSubjects.length === 3 &&
+        subjectRules.choices.filter(subject => selectedSubjects.includes(subject)).length === 1
+      : selectedSubjects.length === 3;
+    if (profileSubjectsRoot && !validSubjects) {
+      showStatus(subjectRules
+        ? "Please choose exactly one third subject for your selected stream."
+        : "Please choose exactly three A/L subjects.", true);
       profileSubjectsRoot?.scrollIntoView({behavior:"smooth",block:"center"});
       return;
     }
