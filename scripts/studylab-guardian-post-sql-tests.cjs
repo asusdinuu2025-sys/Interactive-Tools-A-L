@@ -17,7 +17,7 @@ try{
  await db.query("select set_config('request.jwt.claim.sub',$1,false)",[actor]);
  await db.exec("select public.studylab_guardian_words(true,array['exampleblocked'],0)");
  const settings=enabled=>db.query("update studylab_private.guardian_settings set settings=jsonb_build_object('enabled',$1::boolean,'chat',true,'posts',true,'comments',true,'ai',true,'spam',true,'links',true)",[enabled]);
- const insertChat=(id,text)=>db.query("insert into public.studylab_chat_messages(id,user_id,message,image_paths,file_attachments) values($1,$2,$3,'[]','[]')",[id,actor,text]);
+ const insertChat=(id,text)=>db.query("insert into public.studylab_chat_messages(id,user_id,message,image_paths,file_attachments) values($1,$2,$3,'{}','[]')",[id,actor,text]);
  const insertPost=text=>db.query("insert into public.studylab_social_posts(author_id,body) values($1,$2)",[actor,text]);
  const insertComment=text=>db.query("insert into public.studylab_social_comments(author_id,body) values($1,$2)",[actor,text]);
  const jobs=async()=>(await db.query("select count(*)::int n from studylab_private.guardian_post_jobs")).rows[0].n;
