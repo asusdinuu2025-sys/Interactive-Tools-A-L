@@ -636,7 +636,7 @@ async function setup(admin = true, options = {}) {
   assert.equal(phoneDocument.querySelector('#live-study-room').hasAttribute('data-sl-phone-unpublished'),true);
   assert.equal(phoneDocument.querySelector('.sl-phone-dashboard').open,false);
   const phoneTools = phoneDocument.querySelector('.sl-phone-quick-tools');
-  assert.equal(phoneTools.previousElementSibling.className,'sl-phone-study-card');
+  assert.equal(phoneTools.previousElementSibling.className,'sl-phone-home-hero-group');
   assert.match(phoneTools.querySelector('h2').textContent,/Phone quick tools/);
   const slideLabels = doc => [...doc.querySelectorAll('[data-discovery-dots] button')].map(node=>node.getAttribute('aria-label'));
   assert.deepEqual(slideLabels(phoneDocument),['Show slide 1: Shared announcement','Show slide 2: Shared sponsor']);
