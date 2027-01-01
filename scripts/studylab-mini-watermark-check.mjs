@@ -20,12 +20,12 @@ assert.match(roomCss,/body\.study-room-page\[data-room-doodles="off"\] \.sl-dood
 assert.match(roomRuntime,/const DOODLES_KEY = 'studylab-room-doodles-v1'/);
 assert.match(roomRuntime,/doodlesBtn\?\.addEventListener\('click', \(\) => applyDoodles\(body\.dataset\.roomDoodles !== 'on', true\)\)/);
 
-const roomLinkTags = [...room.matchAll(/<link\\b[^>]*>/g)].map(match => match[0]);
-assert.match(room,/assets\\/css\\/study-room\\.css\\?v=[^\\s'"]+/,
+const roomLinkTags = [...room.matchAll(/<link\b[^>]*>/g)].map(match => match[0]);
+assert.ok(room.includes("assets/css/study-room.css?v="),
   "Redesigned Study Room core stylesheet missing");
-assert.match(room,/assets\\/js\\/study-room\\.js\\?v=[^\\s'"]+/,
+assert.ok(room.includes("assets/js/study-room.js?v="),
   "Desktop Study Room runtime missing");
-assert.match(room,/assets\\/js\\/studylab-phone-room\\.js\\?v=[^\\s'"]+/,
+assert.ok(room.includes("assets/js/studylab-phone-room.js?v="),
   "Dedicated phone Study Room runtime missing");
 assert.ok(roomLinkTags.some(tag => tag.includes("assets/css/study-room.css")),
   "Redesigned Study Room CSS must be present on the shared page");
