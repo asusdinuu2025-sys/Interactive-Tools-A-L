@@ -477,7 +477,7 @@
     });
     root.addEventListener("studylab-profile-updated",()=>{if(scope==="batch"){serial++;void fetchBoard(true);}});
     visibleMode();
-    root.setInterval(fetchBoard, 60000);
+    root.setInterval(fetchBoard, 240000);
     d.addEventListener("visibilitychange", () => { if (!d.hidden) void fetchBoard(); });
     root.addEventListener("online", () => void fetchBoard());
     d.addEventListener("studylab:xp-changed", () => {
