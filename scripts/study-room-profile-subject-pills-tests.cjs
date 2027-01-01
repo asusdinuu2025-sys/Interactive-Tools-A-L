@@ -38,9 +38,9 @@ assert.ok(roomCss.includes("body.study-room-page #timerSection .sl-subject-pills
 assert.ok(roomCss.includes("body.study-room-page #timerSection .sl-subject-pill"));
 assert.ok(roomCss.includes("flex-wrap: wrap !important"), "Subject pills must wrap naturally across viewport sizes");
 const homeCss = read("assets/css/studylab-desktop-home.css");
-assert.match(homeCss, /html\\[data-theme="light"\\]:not\\(\\[data-sl-phone\\]\\) body:not\\(\\.study-room-page\\) \\.study-chat-button/,
+assert.ok(homeCss.includes('html[data-theme="light"]:not([data-sl-phone]) body:not(.study-room-page) .study-chat-button'),
   "Home chat launcher text contrast must be fixed only in light mode outside Study Room");
-assert.match(homeCss, /#studyLabHomeLayout \\.sl-feed-toggle :is\\(span,strong,small\\)/,
+assert.ok(homeCss.includes('#studyLabHomeLayout .sl-feed-toggle :is(span,strong,small)'),
   "Home social launcher text must use the light-mode contrast override");
 assert.ok(homeCss.includes("color:#111827 !important"), "Home launcher text must be dark in light mode");
 assert.ok(!room.includes("study-room-subject-pills.js"), "The obsolete standalone subject-pills script must not be required");
