@@ -10,3 +10,19 @@
 html[data-theme="light"] .sl-profile-subject-pill{border-color:rgba(72,117,158,.23);background:rgba(96,150,202,.055);color:#294760}
 html[data-theme="light"] .sl-profile-subject-pill.is-selected{background:rgba(37,157,210,.13);color:#174e70}
 @media(prefers-reduced-motion:reduce){.sl-profile-subject-pill{transition:none}}
+
+/* Fixed stream subjects are displayed as locked core pills. */
+.sl-profile-subject-pill.is-required,
+.sl-profile-subject-pill.is-required:disabled {
+  opacity:1;
+  cursor:default;
+  border-color:rgba(69,197,242,.38);
+  background:rgba(40,169,220,.10);
+  color:inherit;
+  box-shadow:none;
+}
+html[data-theme="light"] .sl-profile-subject-pill.is-required,
+html[data-theme="light"] .sl-profile-subject-pill.is-required:disabled {
+  color:#174e70;
+  background:rgba(37,157,210,.09);
+}
