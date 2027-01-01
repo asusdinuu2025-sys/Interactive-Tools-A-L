@@ -57,9 +57,11 @@
       if (event.persisted) void refreshCardVisibility();
     });
     window.addEventListener("focus", () => { if (!document.hidden) void refreshCardVisibility(); });
-    document.addEventListener("visibilitychange", () => {
+    function refreshVisiblePage() {
       if (!document.hidden) void refreshCardVisibility();
-    });
+    }
+    document.addEventListener("visibilitychange", refreshVisiblePage);
+    window.setInterval(refreshVisiblePage, 300000);
   }
 
   const rankRoot = document.querySelector("[data-home-room-ranks]");
