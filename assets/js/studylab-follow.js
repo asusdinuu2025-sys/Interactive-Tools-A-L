@@ -7,6 +7,7 @@
   const pendingReads = new Map();
   const busyIds = new Set();
   const buttons = new Set();
+  const CACHE_MS = 10 * 60 * 1000;
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   let toastTimer = null;
   let toastHideTimer = null;
@@ -90,7 +91,7 @@
     const targets = [...new Set((ids || []).filter(id => valid(id) && id !== uid))];
     const pending = new Set(targets.map(id => pendingReads.get(id)).filter(Boolean));
     const missing = targets.filter(id =>
-      !pendingReads.has(id) && (refresh || relationships.get(id)?.followsYou === undefined));
+      !pendingReads.has(id) && (refresh || !relationships.get(id)?.checkedAt || Date.now() - relationships.get(id).checkedAt >= CACHE_MS));
     // Batch to avoid a network request per feed card.
     for (let i = 0; i < missing.length; i += 40) {
       const block = missing.slice(i, i + 40);
@@ -113,6 +114,7 @@
             // A successful local write can complete while this read is in flight.
             following: latest && latest !== previous[index] ? latest.following : following.has(id),
             followsYou: followers.has(id),
+            checkedAt: Date.now(),
           });
           updateButtons(id);
         });
@@ -153,7 +155,7 @@
         if(error)throw error;
       }
       if (syncViewer() !== uid) return false;
-      relationships.set(id, {...relationships.get(id), following:shouldFollow});
+      relationships.set(id, {...relationships.get(id), following:shouldFollow, checkedAt:Date.now()});
       window.dispatchEvent(new CustomEvent("studylab:follow-changed",{
         detail:{targetId:id,following:shouldFollow}
       }));
@@ -178,7 +180,7 @@
     button.setAttribute("aria-pressed","false");
     buttons.add(button);
     updateButtons(id);
-    if (options.refresh || relationships.get(id)?.followsYou === undefined) {
+    if (options.refresh || !relationships.get(id)?.checkedAt || Date.now()-relationships.get(id).checkedAt>=CACHE_MS) {
       prefetch([id], { refresh: options.refresh }).catch(err=>{
         console.warn("StudyLab following state:",err);
         button.title="Following status unavailable";
@@ -209,11 +211,33 @@
         buttons.delete(button);
       }
     }
-    if (targets.length) void prefetch(targets, {refresh:true}).catch(() => {});
+    if (targets.length) void prefetch(targets).catch(() => {});
   }
   window.addEventListener("focus", refreshMountedButtons);
   document.addEventListener("visibilitychange", refreshMountedButtons);
-  window.setInterval(refreshMountedButtons, 35000);
+  async function startRealtime(){
+    const value=window.StudyLabAccount;
+    if(!value?.ready)return;
+    try{
+      await value.ready;
+      const uid=syncViewer();
+      if(!uid||!value.client)return;
+      const channel=value.client.channel("studylab-follow-invalidations-"+uid);
+      const apply=(payload,field)=>{
+        const row=payload.new||payload.old;
+        if(!row)return;
+        const target=field==="following"?row.following_id:row.follower_id;
+        if(!valid(target)||target===uid)return;
+        const current=relationships.get(target)||{};
+        relationships.set(target,{...current,[field]:payload.eventType==="DELETE"?false:true,checkedAt:Date.now()});
+        updateButtons(target);
+      };
+      channel.on("postgres_changes",{event:"*",schema:"public",table:"studylab_follows",filter:"follower_id=eq."+uid},p=>apply(p,"following"));
+      channel.on("postgres_changes",{event:"*",schema:"public",table:"studylab_follows",filter:"following_id=eq."+uid},p=>apply(p,"followsYou"));
+      channel.subscribe();
+    }catch(error){console.warn("StudyLab follow realtime unavailable:",error);}
+  }
+  void startRealtime();
   async function lookup(ids) {
     const selected=[...new Set((ids||[]).filter(valid))].slice(0,40);
     if(!selected.length)return [];
