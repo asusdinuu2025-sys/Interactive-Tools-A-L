@@ -66,14 +66,15 @@ try{
  assert.doesNotMatch(scheduler,/cron\.schedule\s*\(/i);
  assert.match(scheduler,/cron\.unschedule/i);
  const migration=read("supabase/migrations/20270101090000_retire_guardian_post_polling.sql");
- assert.doesNotMatch(migration,/update studylab_private\.guardian_settings/i,"migration must not enable or disable Guardian master settings");
+ assert.match(migration,/jsonb_set\\(settings,'\\{enabled\\}','false'::jsonb,true\\)/,"migration must force Guardian OFF during rollout");
  // Execute the actual production migration against isolated Cron fixtures.
- await settings(false);
+ await settings(true);
  await db.exec("update studylab_private.guardian_chat_preferences set mode='public'; create schema cron; create table cron.job(jobid bigint primary key,jobname text); create function cron.unschedule(p_jobid bigint) returns boolean language plpgsql as $q$ begin delete from cron.job where jobid=p_jobid; return found; end $q$; insert into cron.job values(15,'studylab-guardian-post-watchdog'),(16,'studylab-guardian-post-worker');");
  await db.exec(migration);
  assert.equal((await db.query("select count(*)::int n from cron.job")).rows[0].n,0,"migration must unschedule both polling jobs");
  assert.equal(await mode(),"instant","migration must normalize the retired public preference");
- assert.equal((await db.query("select (settings->>'enabled')::boolean v from studylab_private.guardian_settings where singleton")).rows[0].v,false,"migration must preserve Guardian OFF");
+ assert.equal((await db.query("select (settings->>'enabled')::boolean v from studylab_private.guardian_settings where singleton")).rows[0].v,false,"migration must force Guardian OFF");
+ assert.equal((await db.query("select (settings->>'chat')::boolean v from studylab_private.guardian_settings where singleton")).rows[0].v,true,"migration must preserve per-surface preferences");
  assert.equal((await db.query("select ready from studylab_private.guardian_post_worker_state where singleton")).rows[0].ready,false);
  console.log("PASS: Guardian OFF bypasses chat/posts/comments; ON requires synchronous approval; production migration unschedules polling and preserves Guardian OFF.");
 }finally{await db.close();}
