@@ -326,6 +326,7 @@
       };
       window.StudyLabPullRefresh?.register('home',refresh,target=>document.documentElement.dataset.slPhoneView==='home'||(!document.documentElement.hasAttribute('data-sl-phone')&&!target?.closest?.('.sl-feed-panel[aria-hidden="false"]')));
       await refresh();
+      await refreshPomodoro();
       try {
         let signalSupported = false;
         try {
