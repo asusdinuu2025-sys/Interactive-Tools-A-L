@@ -16,6 +16,8 @@ function openHome() {
   const intervals = [];
   window.setInterval = (callback, delay) => intervals.push({ callback, delay });
   const calls = [];
+  let fakeNow = Date.now();
+  window.Date.now = () => fakeNow;
   window.StudyLabAccount = {
     client: { rpc: async name => {
       calls.push(name);
@@ -31,6 +33,7 @@ function openHome() {
   assert.ok(cards[2].querySelector("[data-student-total]"));
   assert.equal(cards[3].id, "live-study-room-section");
   const render = async event => {
+    fakeNow += 300001;
     window.dispatchEvent(event || new window.Event("focus"));
     await wait();
   };
@@ -60,8 +63,8 @@ async function main() {
   }
 
   remote = [{ feature: "home_study_room", enabled: false }, { feature: "home_live_now", enabled: "false" }];
-  const cardVisibilityInterval = home.intervals.filter(interval => interval.delay === 60000)[1];
-  assert.ok(cardVisibilityInterval, "card visibility refresh interval is registered");
+  const cardVisibilityInterval = home.intervals.find(interval => interval.delay === 300000);
+  assert.ok(cardVisibilityInterval, "five-minute card visibility fallback is registered");
   cardVisibilityInterval.callback();
   await wait();
   assertLayout(home, [true, true, true, false]);
