@@ -1057,7 +1057,7 @@
       if (pomodoroRefreshInterval) clearInterval(pomodoroRefreshInterval);
       pomodoroRefreshInterval = setInterval(() => {
         if (!document.hidden && window.StudyRoomPomodoro?.getMode?.() === 'pomodoro') refreshPomodoroState();
-      }, 10000);
+      }, 60000);
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) refreshPomodoroState();
       });
@@ -1137,16 +1137,14 @@
         updatePersonal();
         if (selectedTargetSeconds() > 0) reactToPetAction('study-target');
       }));
-      if (!window.StudyRoomPresence) heartbeatInterval = setInterval(heartbeat, 20000);
-      // Re-fetch the shared rows once per minute even if Realtime drops an event.
-      // This keeps both daily and weekly rankings fresh for paused and active members.
+      if (!window.StudyRoomPresence) heartbeatInterval = setInterval(heartbeat, 60000);
+      // Realtime handles ordinary updates. This is only a recovery fallback for missed events.
+      // Keep it slow and run it only while the shared board is actually visible.
       rankRefreshInterval = setInterval(() => {
-        // The normal heartbeat refreshes active members; this fallback covers
-        // paused members and cases where a Realtime event was missed.
-        if (!heartbeatPromise) {
+        if (!document.hidden && boardVisible && !heartbeatPromise) {
           loadRows().catch(error => console.error('Could not refresh Study Room rankings', error));
         }
-      }, 60000);
+      }, 240000);
       // Refresh visible ranks from already-cached session scores; no new DB calls.
       let lastRankUiRefresh = 0;
       uiInterval = setInterval(() => {
