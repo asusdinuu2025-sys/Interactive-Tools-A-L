@@ -23,12 +23,21 @@ try{
  const jobs=async()=>(await db.query("select count(*)::int n from studylab_private.guardian_post_jobs")).rows[0].n;
  const mode=async()=>(await db.query("select public.studylab_guardian_chat_mode() v")).rows[0].v;
 
- // Guardian OFF: all three surfaces bypass Guardian and custom-word screening.
+ // Guardian OFF: AI/spam/link moderation bypasses, but the independent
+ // custom-word filter still applies on selected community surfaces.
  await settings(false);
- await insertChat(ids[0],"exampleblocked");
- await insertPost("exampleblocked");
- await insertComment("exampleblocked");
+ await insertChat(ids[0],"Ordinary chat while Guardian is off");
+ await insertPost("Ordinary post while Guardian is off");
+ await insertComment("Ordinary comment while Guardian is off");
+ await assert.rejects(()=>insertChat(ids[1],"exampleblocked"),/community word filter/);
+ await assert.rejects(()=>insertPost("exampleblocked"),/community word filter/);
+ await assert.rejects(()=>insertComment("exampleblocked"),/community word filter/);
  assert.equal(await jobs(),0);
+ const filterState=(await db.query("select public.studylab_guardian_filter_state('chat') v")).rows[0].v;
+ assert.equal(filterState.ai,false);
+ assert.equal(filterState.spam,false);
+ assert.equal(filterState.links,false);
+ assert.equal(filterState.custom_words,true);
  await db.exec("update studylab_private.guardian_chat_preferences set mode='public'");
  assert.equal(await mode(),"instant","legacy public preference must never activate the worker lane");
  await assert.rejects(()=>db.query("select public.studylab_guardian_set_chat_mode('public')"),/retired/);
@@ -76,6 +85,6 @@ try{
  assert.equal((await db.query("select (settings->>'enabled')::boolean v from studylab_private.guardian_settings where singleton")).rows[0].v,false,"migration must force Guardian OFF");
  assert.equal((await db.query("select (settings->>'chat')::boolean v from studylab_private.guardian_settings where singleton")).rows[0].v,true,"migration must preserve per-surface preferences");
  assert.equal((await db.query("select ready from studylab_private.guardian_post_worker_state where singleton")).rows[0].ready,false);
- console.log("PASS: Guardian OFF bypasses chat/posts/comments; ON requires synchronous approval; production migration unschedules polling and forces Guardian OFF.");
+ console.log("PASS: Guardian OFF bypasses AI/spam/link checks while independent custom words remain active; ON requires synchronous approval; migration retires polling and forces Guardian OFF.");
 }finally{await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
