@@ -871,7 +871,8 @@ async function checkSharedPopup() {
       assert.equal(roomDoc.querySelectorAll('#targetHours,#targetMinutes').length,2);
       const legacyRoomTop = roomDoc.querySelector('.room-top');
       assert.ok(!legacyRoomTop || legacyRoomTop.hidden);
-      assert.equal(timerCard.previousElementSibling.className,'room-panel-head');
+      assert.ok(timerCard.previousElementSibling.classList.contains('room-panel-head'));
+      assert.ok(timerCard.previousElementSibling.classList.contains('sl-session-head'));
       const ownRank = timerCard.querySelector('.sl-phone-timer-heading .sl-phone-own-daily-rank');
       assert.equal(ownRank.textContent,'Your rank today #4');
       assert.equal(manual.nextElementSibling,notice);
