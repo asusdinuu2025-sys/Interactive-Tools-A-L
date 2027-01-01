@@ -908,8 +908,10 @@ async function checkSharedPopup() {
       await new Promise(resolve => setImmediate(resolve));
       assert.equal(notice.hidden,true);
       assert.equal(ownRank.textContent,'Your rank today —');
-      assert.deepEqual(ranks(),['—','#1']);
-      console.log('PASS: phone Timer shows the inline missed-time notice and personal daily rank. Ranks shows separate day and week values.');
+      weeklyTab.click();
+      assert.equal(weeklyTab.getAttribute('aria-pressed'),'true');
+      assert.equal(roomDoc.querySelector('#leaderboardList [data-user-id="own"] .room-rank-number').textContent,'1');
+      console.log('PASS: phone Timer shows the inline missed-time notice and personal daily rank. Ranks switches between daily and weekly leaderboard views.');
       console.log('PASS: original Study Room timer, mini timer, Chat and manual controls follow the phone card order and route state.');
     } finally {roomWin.close();}
 
