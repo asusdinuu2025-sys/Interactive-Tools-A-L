@@ -331,7 +331,7 @@
   let replyTarget = null;
   let editTarget = null;
   let busyMessageAction = false;
-  let instantChatMode=true, publicChatMode=false, queueRunning=false, lastQueueWrite=0;
+  let instantChatMode=true, queueRunning=false, lastQueueWrite=0;
   const pendingTextQueue=[], pendingTextCards=new Map();
   const pendingTextHost=document.createElement("div");
   pendingTextHost.className="study-chat-pending-text-host";
@@ -1707,7 +1707,7 @@
   async function loadInstantChatMode(){
     try{
       const r=await client.rpc("studylab_guardian_chat_mode");
-      if(!r.error&&["instant","strict","public"].includes(r.data)){instantChatMode=r.data!=="strict";publicChatMode=r.data==="public";updateComposer();}
+      if(!r.error&&["instant","strict"].includes(r.data)){instantChatMode=r.data!=="strict";updateComposer();}
     }catch(_){}
   }
   function queueText(message,now){
@@ -1716,7 +1716,7 @@
     // Keep at most six failed local cards; never remove active queued messages.
     const failed=[...pendingTextCards.entries()].filter(([,n])=>n.dataset.state==="failed");
     if(failed.length>=6)clearPendingCard(failed[0][0]);
-    updatePendingCard(item,"pending","Waiting for safety check · only you can see this");
+    updatePendingCard(item,"pending","Sending…");
     input.value="";clearComposerContext();publishTyping(false);chatFeedback("");updateComposer();scrollToBottom(true);
     window.setTimeout(updateComposer,CONFIG.rateLimitMs+20);
     void drainTextQueue();
@@ -1728,28 +1728,16 @@
         const item=pendingTextQueue[0];
         try{
           if(client!==item.client||userId!==item.actor)throw Error("Guardian: chat account changed. Reload before sending.");
-          updatePendingCard(item,"pending","Checking safety · only you can see this");
-          // Approval is still required BEFORE the public INSERT. No unchecked content is broadcast.
-          // Space successful writes to respect the existing DB chat rate limit.
+          // Space successful writes to respect the existing independent chat rate limit.
           const wait=Math.max(0,CONFIG.rateLimitMs+50-(Date.now()-lastQueueWrite));
           if(wait)await new Promise(resolve=>window.setTimeout(resolve,wait));
           const values={id:item.id,message:item.message,session_id:sessionKey,user_id:item.actor,nickname:item.nickname,image_paths:[]};
           if(item.replyTo&&messagesById.has(item.replyTo))values.reply_to=item.replyTo;
-          // Only the server can authorize experimental delivery. A stale preference
-          // or unavailable worker must fall back to the ordinary preflight.
-          let result;
           const sameAccount=()=>{if(client!==item.client||userId!==item.actor)throw Error("Guardian: chat account changed. Reload before sending.");};
-          if(publicChatMode && typeof window.StudyLabGuardianNotice==="function"){
-            await window.StudyLabGuardianNotice();
+          const result=await window.StudyLabGuardianInsert(item.client,"chat",item.message,()=>{
             sameAccount();
-            result=await writeChatMessage(()=>item.client.from(CONFIG.table).insert(values));
-          }
-          if(!result || (result.error?.code==="23514"&&String(result.error.message||"").startsWith("Guardian: moderation approval required."))){
-            updatePendingCard(item,"pending","Checking safety · only you can see this");
-            await window.StudyLabGuardianCheck(item.client,"chat",item.message);
-            sameAccount();
-            result=await writeChatMessage(()=>item.client.from(CONFIG.table).insert(values));
-          }
+            return writeChatMessage(()=>item.client.from(CONFIG.table).insert(values));
+          },()=>updatePendingCard(item,"pending","Checking community filters…"));
           if(result.error)throw result.error;
           lastQueueWrite=Date.now();
           window.setTimeout(updateComposer,CONFIG.rateLimitMs+20);
@@ -1787,13 +1775,13 @@
     updateComposer();chatFeedback("");
     try {
       const editingId=editTarget;
-      await window.StudyLabGuardianCheck(client,"chat",message||(pendingImages.length?"📷 Photo":"📎 File"));
       let error;
       if(editingId){
         if(messagesById.get(editingId)?.user_id!==userId)
           throw new Error("Only the author can edit this message.");
-        ({error}=await writeChatMessage(() => client.from(CONFIG.table)
-          .update({message}).eq("id",editingId).eq("user_id",userId)));
+        ({error}=await window.StudyLabGuardianInsert(client,"chat",message,()=>
+          writeChatMessage(() => client.from(CONFIG.table)
+            .update({message}).eq("id",editingId).eq("user_id",userId)),()=>chatFeedback("Checking community filters…")));
       }else{
         const id=crypto.randomUUID();
         const uploaded=[];
@@ -1824,7 +1812,7 @@
           if(fileSharingAvailable && uploadedFiles.length)
             values.file_attachments=uploadedFiles;
           if(replyTarget && messagesById.has(replyTarget))values.reply_to=replyTarget;
-          ({error}=await writeChatMessage(() => client.from(CONFIG.table).insert(values)));
+          ({error}=await window.StudyLabGuardianInsert(client,"chat",values.message,() => writeChatMessage(() => client.from(CONFIG.table).insert(values)),()=>chatFeedback("Checking community filters…")));
           if(error)throw error;
           lastQueueWrite=Date.now();
           // A successful server insert must be visible to its author even if

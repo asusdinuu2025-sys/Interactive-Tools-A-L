@@ -1,10 +1,15 @@
--- Run only after the worker and runtime migration are installed.
--- Independent watchdog, no idle writes or HTTP calls in private/strict modes.
-select cron.schedule('studylab-guardian-post-watchdog','2 seconds',$job$
- select studylab_private.guardian_post_expire()
- where exists(select 1 from studylab_private.guardian_post_jobs)
- or exists(select 1 from studylab_private.guardian_chat_preferences where singleton and mode='public');
-$job$);
-select cron.schedule('studylab-guardian-post-worker','3 seconds',$job$
- select studylab_private.guardian_post_dispatch();
-$job$);
+-- Retired: Guardian now uses synchronous pre-publication checks when enabled.
+-- Do not create recurring polling jobs. Remove any legacy schedules if present.
+do $retire$
+declare job record;
+begin
+  if to_regclass('cron.job') is not null then
+    for job in execute
+      'select jobid from cron.job where jobname in ($1, $2)'
+      using 'studylab-guardian-post-watchdog', 'studylab-guardian-post-worker'
+    loop
+      perform cron.unschedule(job.jobid);
+    end loop;
+  end if;
+end
+$retire$;

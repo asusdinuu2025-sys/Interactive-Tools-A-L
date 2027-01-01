@@ -81,33 +81,40 @@
     }catch(err){status(msg,err.message,"warn");}},true);
     save.disabled=loadFailed;actions.append(msg,save);controls.append(actions);
     if(loadFailed)status(msg,"Server settings unavailable. You can still use the test lab.","warn");
-    const chatModeCard=card("Chat moderation mode","Choose when text messages appear. Instant Private is the recommended default.","chat");
-    const modeSelect=e("select");for(const [value,label] of [["instant","Instant Private · pending for sender"],["strict","Strict · wait before displaying"],["public","Instant Public · post-check (experimental)"]]){const opt=e("option",label);opt.value=value;modeSelect.append(opt);}
+    const chatModeCard=card("Chat delivery mode","Choose how new text messages appear. Guardian moderation remains controlled by the master switch.","chat");
+    const modeSelect=e("select");
+    for(const [value,label] of [["instant","Instant Private · sender-only while preparing"],["strict","Strict · wait before displaying"]]){
+      const opt=e("option",label);opt.value=value;modeSelect.append(opt);
+    }
     const modeFeedback=e("p","Loading chat delivery preference…","slg-feedback");modeFeedback.setAttribute("role","status");
     modeSelect.disabled=true;
-    const publicModeNote=e("p","Instant Public is experimental. Other students may see or capture content before removal. Live public delivery requires a healthy worker. If screening is unavailable, chat uses Instant Private. Preview selection does not change live delivery.","slg-note");
     const chatModeSave=btn("Save chat mode",async()=>{try{
-      if(live){if(!confirm(modeSelect.value==="public"?"Enable experimental public delivery? Other students may see content before removal. Use Instant Private for the safest experience.":"Save this chat delivery mode for all students?"))return;modeSelect.value=await api.guardianChatMode(modeSelect.value);}
-      else localStorage.setItem("studylab-guardian-chat-mode-preview",modeSelect.value);
-      if(live&&modeSelect.value==="public"){status(modeFeedback,"Public mode requested. Until the worker is ready, Instant Private remains active. Refresh to check status.","ok");}
-      else status(modeFeedback,live?"Saved. New chat sessions and reopened chat panels will use this mode.":"Preview preference saved on this device.","ok");
+      if(live){
+        if(!confirm("Save this chat delivery mode for all students?"))return;
+        modeSelect.value=await api.guardianChatMode(modeSelect.value);
+      }else localStorage.setItem("studylab-guardian-chat-mode-preview",modeSelect.value);
+      status(modeFeedback,live?"Saved. New chat sessions and reopened chat panels will use this mode.":"Preview preference saved on this device.","ok");
     }catch(err){status(modeFeedback,err.message,"warn");}},true);
     chatModeSave.disabled=true;
     const chatModeActions=e("div",undefined,"slg-save");chatModeActions.append(modeFeedback,chatModeSave);
-    chatModeCard.append(field("Text chat delivery",modeSelect),e("p","Instant Private screens before public delivery. Instant Public is reserved for eligible new plain-text messages; everything else keeps pre-publication screening. Attachments, edits and Social are unchanged.","slg-note"),publicModeNote,chatModeActions);wrap.append(chatModeCard);
+    chatModeCard.append(
+      field("Text chat delivery",modeSelect),
+      e("p","When Guardian is OFF, chat messages, Social posts and comments are submitted without Guardian moderation. When Guardian is ON for a surface, its text is checked synchronously before publication. The experimental post-check mode and its polling worker have been retired.","slg-note"),
+      chatModeActions
+    );
+    wrap.append(chatModeCard);
     try{
-      let info=null;if(live){try{info=await api.guardianPostStatus();}catch(_){}}
-      const current=info?.requested||(live?await api.guardianChatMode():localStorage.getItem("studylab-guardian-chat-mode-preview")||"instant");
-      modeSelect.value=["strict","instant","public"].includes(current)?current:"instant";modeSelect.disabled=false;chatModeSave.disabled=false;
-      status(modeFeedback,info?.requested==="public"?(info.effective==="public"?"Live · Instant Public active":"Public requested · Instant Private fallback active"):live?"Live preference":"Preview preference");
-    }
-    catch(err){status(modeFeedback,"Chat mode settings unavailable. Existing protection remains active.","warn");}
+      const current=live?await api.guardianChatMode():localStorage.getItem("studylab-guardian-chat-mode-preview")||"instant";
+      modeSelect.value=["strict","instant"].includes(current)?current:"instant";
+      modeSelect.disabled=false;chatModeSave.disabled=false;
+      status(modeFeedback,live?"Live preference":"Preview preference");
+    }catch(err){status(modeFeedback,"Chat mode settings unavailable. Existing protection remains active.","warn");}
     const wordEngine=window.StudyLabGuardianWords, wordKey="studylab-guardian-words-preview-v1";
     const wordsCard=card("Custom word filter","Add English, Singlish or Sinhala words and phrases that AI may miss.","chat");
     const wordInfo=e("p","Loading custom word settings…","slg-note");
     const wordEnabled=e("input");wordEnabled.type="checkbox";wordEnabled.setAttribute("role","switch");wordEnabled.setAttribute("aria-label","Custom word filter");
     const wordLabel=e("label",undefined,"slg-toggle"),wordCopy=e("span",undefined,"slg-toggle-copy"),wordSwitch=e("span",undefined,"slg-switch");
-    wordCopy.append(e("strong","Custom word filter"),e("small","Requires Guardian master switch and the relevant community area."));wordSwitch.append(wordEnabled,e("span",undefined,"slg-track"));wordLabel.append(wordCopy,wordSwitch);
+    wordCopy.append(e("strong","Custom word filter"),e("small","Independent of the Guardian master switch; applies to the selected community areas."));wordSwitch.append(wordEnabled,e("span",undefined,"slg-track"));wordLabel.append(wordCopy,wordSwitch);
     const wordText=e("textarea");wordText.rows=6;wordText.maxLength=25000;wordText.placeholder="One word or phrase per line…";wordText.setAttribute("aria-label","Custom blocked words");
     const wordCount=e("small","0 / 200 entries","slg-count"),wordFeedback=e("p","","slg-feedback");wordFeedback.setAttribute("role","status");
     let wordState={enabled:false,words:[],version:0},wordAvailable=false;
@@ -146,7 +153,7 @@
     const run=async work=>{if(busy)return;busy=true;try{await work();}finally{busy=false;}};
     const testButtons=e("div",undefined,"slg-test-actions");
     testButtons.append(btn("Run rules test",()=>run(async()=>{try{
-      if(wordAvailable&&settings.enabled&&settings[surface.value]&&wordEnabled.checked&&wordEngine.matches(text.value,readWordDraft())){report("BLOCKED","Matches a custom word or phrase (current draft list).","warn");return;}
+      if(wordAvailable&&settings[surface.value]&&wordEnabled.checked&&wordEngine.matches(text.value,readWordDraft())){report("BLOCKED","Matches a custom word or phrase (current draft list).","warn");return;}
       const r=engine.classify({text:text.value,surface:surface.value,recentCount:Math.min(100,Math.max(0,Number(count.value)||0)),hasMedia:media.checked},settings);
       report(r.decision==="allow"?"Allowed":r.decision.toUpperCase(),r.reason,r.decision==="allow"?"ok":"warn");
     }catch(err){report("Test unavailable",err.message,"warn");}})),btn("Test server AI (synthetic text only)",()=>run(async()=>{

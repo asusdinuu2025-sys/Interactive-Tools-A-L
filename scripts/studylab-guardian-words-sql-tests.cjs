@@ -24,12 +24,12 @@ await assert.rejects(()=>db.query("update public.studylab_chat_messages set mess
 await db.exec("update studylab_private.guardian_settings set settings=jsonb_set(settings,'{chat}','false')");
 await db.query("insert into public.studylab_chat_messages values ('exampleterm')");
 await db.exec("update studylab_private.guardian_settings set settings=jsonb_set(settings,'{enabled}','false')");
-await db.query("insert into public.studylab_social_posts values ('exampleterm')");
+await assert.rejects(()=>db.query("insert into public.studylab_social_posts values ('exampleterm')"),/community word filter/);
 await db.exec("update studylab_private.guardian_settings set settings=jsonb_set(settings,'{enabled}','true')");
 await db.query("select public.studylab_guardian_words(false,array['exampleterm'],1)");
 await db.query("insert into public.studylab_social_comments values ('exampleterm')");
 assert.equal((await db.query("select has_table_privilege('authenticated','studylab_private.guardian_word_settings','select') as v")).rows[0].v,false);
 assert.equal((await db.query("select has_function_privilege('anon','public.studylab_guardian_words(boolean,text[],integer)','execute') as v")).rows[0].v,false);
-console.log("PASS: custom word SQL authorization, version conflicts, all three surfaces, edits, boundaries and off switches.");
+console.log("PASS: custom word SQL authorization, version conflicts, all three surfaces, edits, boundaries, independent master-off behavior and surface switches.");
 }finally{await db.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
