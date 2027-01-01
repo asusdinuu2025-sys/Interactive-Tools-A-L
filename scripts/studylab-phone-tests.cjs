@@ -273,9 +273,9 @@ assert.equal(document.querySelector('#home-top [data-theme-toggle]').classList.c
 assert.equal(document.querySelector('#home-top #installStudyLabButton').classList.contains('sl-phone-header-control'), true);
 const notifications = document.querySelector('#home-top button[aria-label="Notifications"]');
 assert.deepEqual([...notifications.childNodes].map(node => node.nodeName), ['svg']);
-const subjectIcons = [...document.querySelectorAll('.sl-phone-learn-subjects .sl-phone-learn-subject svg path')].map(p=>p.getAttribute('d'));
+const subjectIcons = [...document.querySelectorAll('.sl-phone-learn-subjects .sl-phone-learn-subject svg')];
 assert.equal(subjectIcons.length,7);
-assert.equal(new Set(subjectIcons).size,7);
+assert.equal(new Set(subjectIcons.map(icon => icon.outerHTML)).size,7);
 navigate('learn/physics');
 assert.equal(document.querySelector('#learn h1').textContent, 'Physics');
 assert.equal(document.querySelector('.sl-phone-header-back').getAttribute('href'), '#learn');
