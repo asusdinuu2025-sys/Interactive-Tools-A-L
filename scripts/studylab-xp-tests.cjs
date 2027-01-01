@@ -233,6 +233,9 @@ async function checkUI() {
     {url:"https://studylablk.netlify.app/study-room.html",runScripts:"outside-only",pretendToBeVisual:true}
   );
   const w=dom.window, d=w.document;
+  // jsdom has no layout engine; model visible, non-hidden elements for the
+  // production visibility gate used by XP leaderboard refreshes.
+  w.HTMLElement.prototype.getClientRects=function(){return this.hidden?[]:[{}];};
   d.body.classList.add("study-room-page");
   d.documentElement.dataset.slLayout="desktop";
   d.getElementById("progress").classList.add("sl-room-progress-test");
