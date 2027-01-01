@@ -196,6 +196,7 @@
     const user = window.StudyLabAccount?.getUser?.();
     const signedIn = Boolean(user?.id && !user.is_anonymous);
     value.textContent = signedIn && position > 0 ? "#" + position : "-";
+    // Keep the placeholder visible to guests; show a personal rank only after sign-in.
     value.parentElement.hidden = false;
   }
   function rankRows(rows, period) {
