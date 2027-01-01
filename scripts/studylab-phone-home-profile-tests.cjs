@@ -98,7 +98,8 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   const start = document.querySelector('[data-sl-phone-start]');
   assert.equal(occupancy.textContent, '1 live');
   assert.equal(start.textContent, 'Start studying now');
-  assert.equal(rank.parentElement.hidden, true);
+  assert.equal(rank.parentElement.hidden, false);
+  assert.equal(rank.textContent, '-');
   assert.equal(reads.some(([name]) => /xp_totals|study_seconds|own_batch_leaders/.test(name)), false);
   const batchPanel = document.querySelector('.sl-phone-batch-rank-panel');
   assert.ok(batchPanel);
