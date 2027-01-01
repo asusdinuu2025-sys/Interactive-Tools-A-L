@@ -96,7 +96,7 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   const rank = document.querySelector('[data-sl-phone-weekly-rank]');
   const occupancy = document.querySelector('[data-sl-phone-room-occupancy]');
   const start = document.querySelector('[data-sl-phone-start]');
-  assert.equal(occupancy.textContent, '1 student studying now');
+  assert.equal(occupancy.textContent, '1 live');
   assert.equal(start.textContent, 'Start studying now');
   assert.equal(rank.parentElement.hidden, true);
   assert.equal(reads.some(([name]) => /xp_totals|study_seconds|own_batch_leaders/.test(name)), false);
@@ -209,7 +209,7 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   assert.equal(reads.find(([name]) => name === 'studylab_profile_study_seconds')[1].p_user_id, own);
   occupancyFails = true;
   await roomRefresh();
-  assert.equal(occupancy.textContent, 'Live count unavailable');
+  assert.equal(occupancy.textContent, '— live');
   assert.equal(document.querySelector('.sl-home-rank-today').hasAttribute('role'),false);
   assert.equal(rank.parentElement.hidden, false);
   assert.equal(rank.textContent,'—');
