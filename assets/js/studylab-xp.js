@@ -406,7 +406,7 @@
     }
 
     async function fetchBoard(clear = false) {
-      if (mode === "time" || d.hidden) return;
+      if (mode === "time" || d.hidden || !panel.isConnected || panel.hidden || !panel.getClientRects().length) return;
       const request = ++serial;
       lastRequest = Date.now();
       if (clear) {
