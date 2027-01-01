@@ -41,7 +41,13 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    createSignedUrl:async()=>({data:{signedUrl:"https://example.test/private.png"},error:null})
  };
  const client={
-   rpc:async(name,args)=>({data:name==="studylab_chat_notification_previews"?storedMessages.filter(r=>args.p_ids.includes(r.id)).map(r=>({id:r.id,message:r.message,nickname:r.nickname})):false,error:null}),
+   rpc:async(name,args)=>{
+     // Guardian is OFF in this integration fixture. Return its real state shape
+     // so the moderation preflight can follow the production OFF bypass.
+     if(name==="studylab_guardian_filter_state")
+       return {data:{ai:false,spam:false,links:false,custom_words:false},error:null};
+     return {data:name==="studylab_chat_notification_previews"?storedMessages.filter(r=>args.p_ids.includes(r.id)).map(r=>({id:r.id,message:r.message,nickname:r.nickname})):false,error:null};
+   },
    channel:makeChannel,
    removeChannel:async(channel)=>{retired.push(channel);return "ok";},
    storage:{from:()=>storage},
@@ -236,7 +242,11 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
    track:async()=>({}),presenceState:()=>({})
  };
  const legacyClient={
-   rpc:async()=>({data:false,error:null}),
+   // Older production schema: Guardian's state RPC is absent, but the
+   // database trigger remains authoritative and Guardian master is OFF.
+   rpc:async(name)=>name==="studylab_guardian_filter_state"
+     ?{data:null,error:{code:"PGRST202",message:"Could not find the function public.studylab_guardian_filter_state(p_surface) in the schema cache"}}
+     :{data:false,error:null},
    channel:()=>legacyChannel,
    from(table){
      if(table==="studylab_chat_messages")return{

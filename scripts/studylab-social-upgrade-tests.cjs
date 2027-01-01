@@ -24,6 +24,7 @@ from(table){return {select(){return this;},eq(){return this;},gte(){return this;
 insert(row){if(table==="studylab_social_posts"){events.push("insert-post");return {select(){return this;},single:async()=>({data:{id:"new-post"},error:null})};}if(table==="studylab_social_post_images"){meta.push(row);return Promise.resolve({error:null});}if(table==="studylab_social_likes")return new Promise(resolve=>{likeResolve=()=>resolve({error:likeReject?{message:"Synthetic save failed"}:null});});throw Error("Unexpected insert "+table);},
 then(resolve){resolve({data:table==="studylab_social_posts"?[post]:[],error:null,count:0});}};}};
 w.StudyLabAccount={ready:Promise.resolve(),client,getUser:()=>user,getProfile:async()=>({display_name:"Test student",username:"test",exam_year:2027,study_stream:"maths"})};
+w.eval(readFileSync("assets/js/studylab-guardian-check.js","utf8"));
 w.StudyLabGuardianCheck=async(_client,surface)=>{assert.equal(surface,"posts");events.push("guardian");if(guardianReject)throw Error("Synthetic Guardian rejection");};
 for(const path of ["studylab-avatar-icon","feed-drawer","studylab-social-tools","studylab-social"])w.eval(readFileSync("assets/js/"+path+".js","utf8"));
 const tools=w.StudyLabSocialTools;tools.updateUnread("social",2);tools.updateUnread("follow",1);

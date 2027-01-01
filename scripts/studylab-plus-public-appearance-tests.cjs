@@ -62,7 +62,7 @@ async function check(viewer,anonymous){
   d.body.append(freeRank);api.decorateName(freeRank.querySelector("strong"),freeId);
   await wait(()=>reads>=2);
   const now=w.Date.now.bind(w.Date);
-  w.Date.now=()=>now()+61000;
+  w.Date.now=()=>now()+31*60*1000;
   api.decorateName(card.querySelector(".room-person-card-name"),plusId);
   assert.equal(card.dataset.plusCover,"sky-lagoon");
   assert.equal(card.dataset.plusAppearancePending,undefined);

@@ -4,8 +4,10 @@ const {readFileSync}=require("node:fs");
 const {JSDOM}=require("jsdom");
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const source=readFileSync("assets/js/chat.js","utf8");
+let dom;
 (async()=>{
- const dom=new JSDOM("<!doctype html><html><body></body></html>",{url:"https://studylablk.netlify.app/",runScripts:"outside-only",pretendToBeVisual:true});
+ dom=new JSDOM("<!doctype html><html><body></body></html>",{url:"https://studylablk.netlify.app/",runScripts:"outside-only",pretendToBeVisual:true});
+ try{
  const w=dom.window,doc=w.document,uid="11111111-1111-4111-8111-111111111111";
  const writes=[],checks=[],resolvers=[],callbacks={};
  let mode="instant",time=Date.now();
@@ -20,6 +22,7 @@ const source=readFileSync("assets/js/chat.js","utf8");
  }};
  w.StudyLabAccount={ready:Promise.resolve(),getUser:()=>({id:uid}),getProfile:async()=>({display_name:"Student"}),client};
  w.supabase={createClient:()=>client};
+ w.eval(readFileSync("assets/js/studylab-guardian-check.js","utf8"));
  w.StudyLabGuardianCheck=async(_client,surface,body)=>{assert.equal(surface,"chat");checks.push(body);return new Promise((resolve,reject)=>resolvers.push({resolve,reject}));};
  w.eval(readFileSync("assets/js/studylab-avatar-icon.js","utf8"));
  w.eval(source);
@@ -52,5 +55,6 @@ const source=readFileSync("assets/js/chat.js","utf8");
  time+=3000;send("Strict fictional message");
  assert.equal(input.value,"Strict fictional message");assert.equal(pending().length,0);assert.equal(writes.length,1);
  resolvers[2].resolve();await wait(30);assert.equal(writes.length,2);assert.equal(input.value,"");
- dom.window.close();console.log("PASS: instant sender-only outbox, serial moderation, preserved drafts, rejected recovery and strict mode.");
+ console.log("PASS: instant sender-only outbox, serial moderation, preserved drafts, rejected recovery and strict mode.");
+ }finally{dom.window.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

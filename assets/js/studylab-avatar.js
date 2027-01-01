@@ -36,7 +36,7 @@
   }
 
   const queue = new Set();
-  const CACHE_MS = 90000;
+  const CACHE_MS = 20 * 60 * 1000;
   let queueTimer = null;
 
   function account() {
@@ -323,13 +323,23 @@
       prefetch(ids).catch(()=>{});
     }
   });
-  // Open tabs eventually see changes made on other devices, without polling
-  // each card independently or adding queries to Study Room heartbeats.
-  setInterval(()=>{
-    if (document.hidden) return;
-    const ids = [...new Set([...document.querySelectorAll("[data-sl-avatar-user]")]
-      .map(node=>node.dataset.slAvatarUser).filter(valid))];
-    prefetch(ids).catch(()=>{});
-  },CACHE_MS);
+  // Cross-device avatar changes invalidate only the affected student's cache.
+  // No periodic sweep of every visible portrait is needed.
+  async function startRealtime(){
+    const value=window.StudyLabAccount;
+    if(!value?.ready)return;
+    try{
+      await value.ready;
+      if(typeof value.client?.channel!=="function")return;
+      const channel=value.client.channel("studylab-avatar-invalidations");
+      if(typeof channel?.on!=="function"||typeof channel?.subscribe!=="function")return;
+      channel.on("postgres_changes",{event:"*",schema:"public",table:"studylab_profile_avatars"},payload=>{
+        const uid=payload.new?.user_id||payload.old?.user_id;
+        if(!valid(uid))return;
+        setCache(uid,payload.eventType==="DELETE"?null:payload.new?.updated_at,Date.now()+1);
+      }).subscribe();
+    }catch(error){console.warn("StudyLab avatar realtime unavailable:",error);}
+  }
+  void startRealtime();
   window.StudyLabAvatar = Object.freeze({decorate,prefetch,get,save,remove,setFallback});
 })();

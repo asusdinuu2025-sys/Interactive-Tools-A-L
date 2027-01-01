@@ -406,7 +406,7 @@
     }
 
     async function fetchBoard(clear = false) {
-      if (mode === "time" || d.hidden) return;
+      if (mode === "time" || d.hidden || !panel.isConnected || panel.hidden || !panel.getClientRects().length) return;
       const request = ++serial;
       lastRequest = Date.now();
       if (clear) {
@@ -477,7 +477,7 @@
     });
     root.addEventListener("studylab-profile-updated",()=>{if(scope==="batch"){serial++;void fetchBoard(true);}});
     visibleMode();
-    root.setInterval(fetchBoard, 60000);
+    root.setInterval(fetchBoard, 240000);
     d.addEventListener("visibilitychange", () => { if (!d.hidden) void fetchBoard(); });
     root.addEventListener("online", () => void fetchBoard());
     d.addEventListener("studylab:xp-changed", () => {

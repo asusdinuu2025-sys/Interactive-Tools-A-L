@@ -431,3 +431,12 @@ html[data-sl-tablet-home-dashboard][data-sl-tablet]:not([data-sl-phone]) #home-o
     transition:width 260ms var(--sl-fluid-ease)!important;
   }
 }
+
+
+/* Home-only launcher label contrast in light mode. The Study Room chat is
+   deliberately excluded; its own chat palette is already correct. */
+html[data-theme="light"]:not([data-sl-phone]) body:not(.study-room-page) .study-chat-button,
+html[data-theme="light"]:not([data-sl-phone]) #studyLabHomeLayout .sl-feed-toggle,
+html[data-theme="light"]:not([data-sl-phone]) #studyLabHomeLayout .sl-feed-toggle :is(span,strong,small) {
+  color:#111827 !important;
+}

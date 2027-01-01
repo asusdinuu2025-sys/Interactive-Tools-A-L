@@ -10,9 +10,13 @@ const room = read("study-room.html");
 const migration = read("supabase/migrations/20261227010000_profile_study_subjects.sql");
 assert.ok(index.includes('id="profileSubjects"'));
 assert.ok(room.includes('id="profileSubjects"'));
-assert.ok(profile.includes("selectedSubjects.length !== 3"));
+assert.ok(profile.includes("selectedSubjects.length === 3"), "The profile must save exactly three selected subjects");
 assert.ok(profile.includes("profileSubjectsRoot ? {study_subjects: selectedSubjects} : {}"));
-assert.ok(profile.includes("profileSubjectsRoot && selectedSubjects.length !== 3"));
+assert.ok(profile.includes("STREAM_SUBJECT_RULES"), "Profile subject options must be constrained by stream");
+assert.ok(profile.includes('"Physical Science": {\n      required: ["Combined Mathematics", "Physics"],\n      choices: ["Chemistry", "Information & Communication Technology (ICT)"]'), "Maths stream must lock Combined Mathematics and Physics and offer Chemistry or ICT");
+assert.ok(profile.includes('"Biological Science": {\n      required: ["Biology", "Chemistry"],\n      choices: ["Physics", "Agricultural Science"]'), "Biology stream must lock Biology and Chemistry and offer Physics or Agricultural Science");
+assert.ok(profile.includes("normalizeSubjectsForStream(profileStream.value, p?.study_subjects)"), "Saved profiles must be normalized to the selected stream rules");
+assert.ok(profile.includes("subjectRules.choices.filter(subject => selectedSubjects.includes(subject)).length === 1"), "Exactly one third subject must be selected");
 assert.ok(account.includes("study_subjects: studySubjects"));
 assert.ok(account.includes("Array.isArray(details.study_subjects) && studySubjects.length !== 3"));
 assert.ok(account.includes("study_stream,gender"));
@@ -33,6 +37,12 @@ assert.ok(!/matchMedia|data-sl-phone|data-sl-tablet/.test(pillRuntime), "Subject
 assert.ok(roomCss.includes("body.study-room-page #timerSection .sl-subject-pills"));
 assert.ok(roomCss.includes("body.study-room-page #timerSection .sl-subject-pill"));
 assert.ok(roomCss.includes("flex-wrap: wrap !important"), "Subject pills must wrap naturally across viewport sizes");
+const homeCss = read("assets/css/studylab-desktop-home.css");
+assert.ok(homeCss.includes('html[data-theme="light"]:not([data-sl-phone]) body:not(.study-room-page) .study-chat-button'),
+  "Home chat launcher text contrast must be fixed only in light mode outside Study Room");
+assert.ok(homeCss.includes('#studyLabHomeLayout .sl-feed-toggle :is(span,strong,small)'),
+  "Home social launcher text must use the light-mode contrast override");
+assert.ok(homeCss.includes("color:#111827 !important"), "Home launcher text must be dark in light mode");
 assert.ok(!room.includes("study-room-subject-pills.js"), "The obsolete standalone subject-pills script must not be required");
 assert.ok(!room.includes("study-room-subject-picker.js"), "The obsolete standalone searchable dropdown script must not run");
 assert.ok(account.includes("isMissingStudySubjectsColumn"));

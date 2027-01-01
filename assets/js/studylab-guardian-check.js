@@ -34,8 +34,21 @@
     let cached=surfaces.get(surface);
     if(forceRefresh||!cached||cached.expiresAt<Date.now()){
       const result=await client.rpc("studylab_guardian_filter_state",{p_surface:surface});
-      if(result.error||!result.data||typeof result.data!=="object")throw Error("Guardian: safety settings unavailable. Please retry.");
-      cached={value:result.data,expiresAt:Date.now()+5000};surfaces.set(surface,cached);
+      if(result.error){
+        const code=String(result.error.code||"");
+        const message=String(result.error.message||"");
+        const missingRpc=code==="PGRST202"||code==="42883"||
+          (/studylab_guardian_filter_state/i.test(message)&&/(not found|does not exist|schema cache)/i.test(message));
+        if(!missingRpc)throw Error("Guardian: safety settings unavailable. Please retry.");
+        // Older production schemas may not have the state RPC yet. Permit the
+        // client to attempt the write, but keep PostgreSQL's Guardian trigger
+        // as the authority: active moderation still rejects unapproved writes.
+        cached={value:{ai:false,spam:false,links:false,custom_words:false},expiresAt:Date.now()+5000};
+      }else{
+        if(!result.data||typeof result.data!=="object")throw Error("Guardian: safety settings unavailable. Please retry.");
+        cached={value:result.data,expiresAt:Date.now()+5000};
+      }
+      surfaces.set(surface,cached);
     }
     const state=cached.value;
     const filtersActive=state.ai===true||state.spam===true||state.links===true||state.custom_words===true;

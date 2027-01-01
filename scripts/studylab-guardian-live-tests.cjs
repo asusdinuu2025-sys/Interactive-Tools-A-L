@@ -19,6 +19,18 @@ const {readFileSync}=require("node:fs");
  const check=window.StudyLabGuardianCheck;
  assert.equal(await check(mock(false,"blocked"),"chat","Synthetic"),false);
  assert.equal(calls,0,"Guardian OFF with no filters must not call the moderation Edge Function");
+ // Production may be one migration behind and lack the filter-state RPC.
+ // A missing-RPC fallback must allow writes on all three surfaces while the
+ // database trigger remains the final authority for enabled Guardian checks.
+ const missingStateRpc={
+   rpc:async()=>({data:null,error:{code:"PGRST202",message:"Could not find the function public.studylab_guardian_filter_state(p_surface) in the schema cache"}}),
+   functions:{invoke:async()=>{throw Error("Guardian OFF must not call AI moderation");}}
+ };
+ for(const surface of ["chat","posts","comments"]){
+   assert.equal(await check(missingStateRpc,surface,"Synthetic"),false,`${surface}: missing state RPC should use the safe OFF fallback`);
+   const write=await window.StudyLabGuardianInsert(missingStateRpc,surface,"Synthetic",async()=>({data:{id:surface},error:null}));
+   assert.equal(write.data.id,surface,`${surface}: write should proceed when the state RPC is missing and DB Guardian is OFF`);
+ }
  let previewCalls=0;
  const customOnly={rpc:async()=>({data:{ai:false,spam:false,links:false,custom_words:true}}),functions:{invoke:async()=>{calls++;return {data:{status:"allowed"}};}}};
  const cancelledCustom=check(customOnly,"chat","Synthetic",false,()=>previewCalls++);

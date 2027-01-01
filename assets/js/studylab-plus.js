@@ -797,7 +797,7 @@ async function flushBadges(){
      requested.delete(id);
      continue;
     }
-    badgeCache.set(id,{...state,until:Date.now()+60000});
+    badgeCache.set(id,{...state,until:Date.now()+30*60*1000});
     badgeQueue.delete(id);
    }
   }
@@ -818,7 +818,6 @@ async function flushBadges(){
 function refreshNames(){d.querySelectorAll("[data-sl-plus-user]").forEach(node=>decorateName(node,node.dataset.slPlusUser));}
 d.addEventListener("studylab:plus-changed",refreshNames);
 d.addEventListener("visibilitychange",()=>{if(!d.hidden)refreshNames();});
-setInterval(()=>{if(!d.hidden&&d.querySelector("[data-sl-plus-user]"))refreshNames();},60000);
 const account=root.StudyLabAccount;
 account?.client?.auth?.onAuthStateChange?.((event,session)=>{
  const uid=session?.user?.id||null;if(event==="SIGNED_OUT"||(badgeViewer&&badgeViewer!==uid)){authGeneration++;badgeCache.clear();badgeQueue.clear();styleRevisions.clear();badgeBlockedUntil=0;badgeViewer=uid;
