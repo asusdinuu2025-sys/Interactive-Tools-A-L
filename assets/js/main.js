@@ -421,7 +421,7 @@
   const desktop=()=>!touch()&&media('(hover: hover) and (pointer: fine)');
   const HAPTIC='studylab-haptic-feedback-v1';
   const hapticsSupported=()=>typeof navigator.vibrate==='function'&&touch();
-  const hapticsEnabled=()=>{try{return localStorage.getItem(HAPTIC)!=='off';}catch(_){return true;}};
+  const hapticsEnabled=()=>{try{return localStorage.getItem(HAPTIC)==='on';}catch(_){return false;}};
   function setHaptics(value){
     try{localStorage.setItem(HAPTIC,value?'on':'off');}catch(_){return false;}
     window.dispatchEvent(new Event('studylab:haptics-change'));return true;
