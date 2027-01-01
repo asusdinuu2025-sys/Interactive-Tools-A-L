@@ -330,13 +330,14 @@
     if(!value?.ready)return;
     try{
       await value.ready;
-      if(!value.client)return;
-      value.client.channel("studylab-avatar-invalidations")
-        .on("postgres_changes",{event:"*",schema:"public",table:"studylab_profile_avatars"},payload=>{
-          const uid=payload.new?.user_id||payload.old?.user_id;
-          if(!valid(uid))return;
-          setCache(uid,payload.eventType==="DELETE"?null:payload.new?.updated_at,Date.now()+1);
-        }).subscribe();
+      if(typeof value.client?.channel!=="function")return;
+      const channel=value.client.channel("studylab-avatar-invalidations");
+      if(typeof channel?.on!=="function"||typeof channel?.subscribe!=="function")return;
+      channel.on("postgres_changes",{event:"*",schema:"public",table:"studylab_profile_avatars"},payload=>{
+        const uid=payload.new?.user_id||payload.old?.user_id;
+        if(!valid(uid))return;
+        setCache(uid,payload.eventType==="DELETE"?null:payload.new?.updated_at,Date.now()+1);
+      }).subscribe();
     }catch(error){console.warn("StudyLab avatar realtime unavailable:",error);}
   }
   void startRealtime();
