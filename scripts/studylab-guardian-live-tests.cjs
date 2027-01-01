@@ -34,7 +34,7 @@ const {readFileSync}=require("node:fs");
  assert.equal(await customCheck,false,"custom-word-only screening must not invoke AI");
  assert.equal(calls,0);
  const first=check(mock(true,"allowed"),"posts","Synthetic");await new Promise(r=>setTimeout(r,0));assert.equal(calls,0);const dialog=window.document.querySelector(".sl-guardian-notice");assert.ok(dialog);assert.match(dialog.textContent,/OpenAI/);dialog.querySelector(".is-primary").click();assert.equal(await first,true);
- assert.equal(calls,1);assert.equal(seen,true);
+ assert.equal(calls,1);assert.equal(storageMap.get("studylab-guardian-ai-notice-v1"),"yes");
  for(const status of ["blocked","rate","unavailable"])await assert.rejects(()=>check(mock(true,status),"comments","Synthetic"));
  assert.equal(await check(mock(true,"off"),"chat","Synthetic"),false);
  await assert.rejects(()=>check({...mock(true,"allowed"),functions:{invoke:async()=>({error:{message:"offline"}})}},"chat","Synthetic"));
