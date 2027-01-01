@@ -38,7 +38,7 @@ function openHome() {
     await wait();
   };
   window.eval(controller);
-  return { window, row, cards, calls, intervals, render };
+  return { window, row, cards, calls, intervals, render, advance: ms => { fakeNow += ms; } };
 }
 
 function assertLayout(home, expected) {
@@ -65,6 +65,7 @@ async function main() {
   remote = [{ feature: "home_study_room", enabled: false }, { feature: "home_live_now", enabled: "false" }];
   const cardVisibilityInterval = home.intervals.find(interval => interval.delay === 300000);
   assert.ok(cardVisibilityInterval, "five-minute card visibility fallback is registered");
+  home.advance(300001);
   cardVisibilityInterval.callback();
   await wait();
   assertLayout(home, [true, true, true, false]);
