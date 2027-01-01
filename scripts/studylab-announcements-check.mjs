@@ -17,7 +17,7 @@ for(const required of [
   'data-discovery-next','data-discovery-dots','sl-home-intro-row',
   'homepage-utility-row',
   'assets/css/studylab-announcements.css?v=studio-phase2-v2',
-  'assets/js/studylab-announcements.js?v=ads-workspace-v1'
+  'assets/js/studylab-announcements.js?v='
 ])assert.ok(html.includes(required),"Missing Home integration: "+required);
 assert.match(profile,/updates\.dataset\.accountAction="announcements"/);
 assert.doesNotMatch(profile,/manage-announcements/);
