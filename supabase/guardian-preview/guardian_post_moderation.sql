@@ -1,5 +1,5 @@
--- STAGED: install only in an isolated database with the worker and scheduler.
--- No change to the existing mode, and no activation by this migration.
+-- Legacy compatibility schema only. The asynchronous post-check worker lane is retired.
+-- Do not install recurring schedules or enable Guardian as part of this SQL.
 begin;
 create table if not exists studylab_private.guardian_post_worker_state(
  singleton boolean primary key default true check(singleton),
@@ -41,14 +41,13 @@ begin
 end $post$;
 revoke all on function public.studylab_guardian_set_chat_mode(text) from public,anon,authenticated;
 grant execute on function public.studylab_guardian_set_chat_mode(text) to authenticated;
--- This function is called only AFTER the existing word, URL and flood checks.
--- Restrict the experimental path to short text, excluding links, contacts and media.
+-- Retired compatibility entry point. The synchronous Guardian gate never enqueues public content.
 create or replace function studylab_private.guardian_post_enqueue(p_id uuid,p_actor uuid,p_text text)
 returns boolean language sql security definer set search_path='' as $post$
  select false
 $post$;
 revoke all on function studylab_private.guardian_post_enqueue(uuid,uuid,text) from public,anon,authenticated;
--- Worker claims only committed current rows and cannot accept caller-supplied text.
+-- Legacy service-only worker RPC retained for compatibility; no dispatcher can issue tickets.
 create or replace function public.studylab_guardian_post_claim()
 returns jsonb language plpgsql security definer set search_path='' as $post$
 declare output jsonb;
@@ -93,8 +92,7 @@ begin
 end $post$;
 revoke all on function public.studylab_guardian_post_finish(uuid,uuid,boolean) from public,anon,authenticated;
 grant execute on function public.studylab_guardian_post_finish(uuid,uuid,boolean) to service_role;
--- Independent database watchdog removes unverified expired content even if the
--- Edge Function fails, and never deletes an approved edit with a new fingerprint.
+-- Legacy expiry RPC retained as an inert compatibility function.
 create or replace function studylab_private.guardian_post_expire()
 returns void language plpgsql security definer set search_path='' as $post$
 begin
