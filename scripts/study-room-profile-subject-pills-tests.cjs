@@ -19,7 +19,7 @@ assert.ok(account.includes("study_stream,gender"));
 assert.ok(account.includes('PROFILE_COLUMNS.replace(",gender", ",study_subjects,gender")'),
   "the subject-aware profile column list is derived from the legacy column list");
 assert.ok(room.includes('id="slSubjectPills"'), "The active Study Room subject-pill container must exist");
-assert.ok(room.includes("assets/js/study-room.js?v=20261231-redesign-v21"), "The unified Study Room runtime must be loaded");
+assert.match(room, /assets\/js\/study-room\.js\?v=[^"\s]+/, "The unified Study Room runtime must be loaded");
 const pillRuntimeStart = roomRuntime.indexOf("/* 2) Clickable Subject Pills");
 const pillRuntimeEnd = roomRuntime.indexOf("/* 3) V13:", pillRuntimeStart);
 assert.ok(pillRuntimeStart >= 0 && pillRuntimeEnd > pillRuntimeStart, "The unified runtime must contain the subject-pill implementation");
