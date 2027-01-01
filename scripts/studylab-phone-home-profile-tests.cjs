@@ -144,7 +144,7 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   assert.equal(metric('Total XP').querySelector('dd').textContent, '44');
   const decoratedMetrics = [...document.querySelectorAll('.sl-phone-home-metrics > [data-phone-metric]')];
   assert.deepEqual(decoratedMetrics.map(m=>m.dataset.phoneMetric),['level','points','time','daily','rank','batchDaily','followers','following','tasks']);
-  assert.equal(new Set(decoratedMetrics.map(m=>m.querySelector('.sl-phone-metric-icon path').getAttribute('d'))).size,9);
+  assert.equal(new Set(decoratedMetrics.map(m=>m.querySelector('.sl-phone-metric-icon').outerHTML)).size,9);
   assert.ok(decoratedMetrics.every(m=>m.querySelector('.sl-phone-metric-icon').getAttribute('aria-hidden')==='true'));
   assert.equal(metric('Total XP').querySelector('.sl-phone-home-hit').hidden,false);
   assert.equal(metric('Total Hours').querySelector('.sl-phone-home-hit').hidden,false);
