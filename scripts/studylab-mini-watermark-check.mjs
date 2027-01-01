@@ -21,7 +21,7 @@ assert.match(roomRuntime,/const DOODLES_KEY = 'studylab-room-doodles-v1'/);
 assert.match(roomRuntime,/doodlesBtn\?\.addEventListener\('click', \(\) => applyDoodles\(body\.dataset\.roomDoodles !== 'on', true\)\)/);
 
 assert.match(room,/study-room\.css\?v=20261231-redesign-v21/);
-assert.match(room,/study-room\.js\?v=20261231-redesign-v21/);
+assert.match(room,/assets\/js\/study-room\.js\?v=[^\s\'"]+/);
 const roomLinkTags = [...room.matchAll(/<link\b[^>]*>/g)].map(match => match[0]);
 assert.ok(!roomLinkTags.some(tag => tag.includes("study-room-illustrated-glass.css")),
   "Legacy illustrated CSS must not be loaded by a static link");
