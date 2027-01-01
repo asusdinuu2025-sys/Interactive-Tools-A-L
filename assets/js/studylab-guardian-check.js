@@ -2,6 +2,9 @@
 (function(){
   "use strict";
   let noticePending=null,accepted=false;
+  const modeCache=new WeakMap();
+  const approvalRequired=error=>String(error?.code||"")==="23514"&&String(error?.message||"").startsWith("Guardian: moderation approval required.");
+  function invalidateMode(client,surface){const cached=modeCache.get(client);cached?.delete(surface);}
   window.StudyLabGuardianNotice=async function(){
     let seen=accepted;try{seen=seen||sessionStorage.getItem("studylab-guardian-notice-v1")==="yes";}catch(_){}
     if(seen)return;
@@ -21,15 +24,37 @@
     }).then(value=>{if(value){accepted=true;try{sessionStorage.setItem("studylab-guardian-notice-v1","yes");}catch(_){}}return value;}).finally(()=>{noticePending=null;});
     if(!await noticePending)throw Error("Guardian: message not submitted.");
   };
-  window.StudyLabGuardianCheck=async function(client,surface,text){
-    const mode=await client.rpc("studylab_guardian_mode",{p_surface:surface});
-    if(mode.error)throw Error("Guardian: safety service unavailable. Please retry.");
-    if(mode.data!==true)return;
+  window.StudyLabGuardianCheck=async function(client,surface,text,forceRefresh=false){
+    if(!client||!['chat','posts','comments'].includes(surface))throw Error("Guardian: invalid moderation request.");
+    let surfaces=modeCache.get(client);if(!surfaces){surfaces=new Map();modeCache.set(client,surfaces);}
+    let enabled=surfaces.get(surface);
+    if(forceRefresh||!enabled||enabled.expiresAt<Date.now()){
+      const mode=await client.rpc("studylab_guardian_mode",{p_surface:surface});
+      if(mode.error)throw Error("Guardian: safety service unavailable. Please retry.");
+      enabled={value:mode.data===true,expiresAt:Date.now()+5000};surfaces.set(surface,enabled);
+    }
+    if(!enabled.value)return false;
     await window.StudyLabGuardianNotice();
     const result=await client.functions.invoke("studylab-guardian-live",{body:{surface,text}});
     if(result.error)throw Error("Guardian: safety service unavailable. Please retry.");
     if(result.data?.status==="blocked")throw Error("Guardian: this text was flagged by safety checks. Edit it or contact a moderator if you believe this is a mistake.");
     if(result.data?.status==="rate")throw Error("Guardian: too many recent submissions. Please try again shortly.");
-    if(!["allowed","off"].includes(result.data?.status))throw Error("Guardian: safety service unavailable. Please retry.");
+    if(result.data?.status==="off"){invalidateMode(client,surface);return false;}
+    if(result.data?.status!=="allowed")throw Error("Guardian: safety service unavailable. Please retry.");
+    return true;
+  };
+  // Retry only when PostgreSQL explicitly confirms that Guardian became active
+  // after a cached OFF check. Unknown writes are never retried.
+  window.StudyLabGuardianInsert=async function(client,surface,text,write){
+    if(typeof write!=="function")throw Error("Guardian: invalid write operation.");
+    await window.StudyLabGuardianCheck(client,surface,text);
+    let result=await write();
+    if(approvalRequired(result?.error)){
+      invalidateMode(client,surface);
+      const checked=await window.StudyLabGuardianCheck(client,surface,text,true);
+      if(!checked)return result;
+      result=await write();
+    }
+    return result;
   };
 })();
