@@ -66,9 +66,15 @@ try{
  assert.doesNotMatch(scheduler,/cron\.schedule\s*\(/i);
  assert.match(scheduler,/cron\.unschedule/i);
  const migration=read("supabase/migrations/20270101090000_retire_guardian_post_polling.sql");
- assert.match(migration,/cron\.unschedule/i);
- assert.match(migration,/select false/i);
  assert.doesNotMatch(migration,/update studylab_private\.guardian_settings/i,"migration must not enable or disable Guardian master settings");
- console.log("PASS: Guardian OFF bypasses chat/posts/comments; ON requires synchronous approval; legacy polling and public mode are inert.");
+ // Execute the actual production migration against isolated Cron fixtures.
+ await settings(false);
+ await db.exec("update studylab_private.guardian_chat_preferences set mode='public'; create schema cron; create table cron.job(jobid bigint primary key,jobname text); create function cron.unschedule(p_jobid bigint) returns boolean language plpgsql as $q$ begin delete from cron.job where jobid=p_jobid; return found; end $q$; insert into cron.job values(15,'studylab-guardian-post-watchdog'),(16,'studylab-guardian-post-worker');");
+ await db.exec(migration);
+ assert.equal((await db.query("select count(*)::int n from cron.job")).rows[0].n,0,"migration must unschedule both polling jobs");
+ assert.equal(await mode(),"instant","migration must normalize the retired public preference");
+ assert.equal((await db.query("select (settings->>'enabled')::boolean v from studylab_private.guardian_settings where singleton")).rows[0].v,false,"migration must preserve Guardian OFF");
+ assert.equal((await db.query("select ready from studylab_private.guardian_post_worker_state where singleton")).rows[0].ready,false);
+ console.log("PASS: Guardian OFF bypasses chat/posts/comments; ON requires synchronous approval; production migration unschedules polling and preserves Guardian OFF.");
 }finally{await db.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
