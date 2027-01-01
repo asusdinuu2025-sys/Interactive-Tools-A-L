@@ -330,15 +330,8 @@
       await refresh();
       await refreshPomodoro();
       try {
-        let signalSupported = false;
-        try {
-          const capability = await client.from("study_room_change_signals").select("user_id").limit(1);
-          signalSupported = !capability.error;
-        } catch (_) {}
         const channel = client.channel("home-study-room-leaderboard");
-        channel.on("postgres_changes", signalSupported
-          ? { event: "*", schema: "public", table: "study_room_change_signals" }
-          : { event: "*", schema: "public", table: "study_room_members" }, refresh);
+        channel.on("postgres_changes", { event: "*", schema: "public", table: "study_room_change_signals" }, refresh);
         channel.subscribe();
       } catch (error) {
         console.warn("Home leaderboard realtime subscription unavailable", error);
