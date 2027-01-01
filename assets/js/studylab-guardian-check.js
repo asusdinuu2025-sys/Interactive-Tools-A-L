@@ -1,28 +1,32 @@
 /* Public-text moderation preflight. The database independently requires the server's one-use approval. */
 (function(){
   "use strict";
-  let noticePending=null,accepted=false;
+  const noticePending=new Map(),accepted=new Set();
   const modeCache=new WeakMap();
   const approvalRequired=error=>String(error?.code||"")==="23514"&&String(error?.message||"").startsWith("Guardian: moderation approval required.");
   function invalidateMode(client,surface){const cached=modeCache.get(client);cached?.delete(surface);}
   window.StudyLabGuardianNotice=async function(filterState={}){
-    let seen=accepted;try{seen=seen||sessionStorage.getItem("studylab-guardian-notice-v1")==="yes";}catch(_){}
+    const key=filterState.ai===true?"studylab-guardian-ai-notice-v1":"studylab-guardian-filter-notice-v1";
+    let seen=accepted.has(key);try{seen=seen||sessionStorage.getItem(key)==="yes";}catch(_){}
     if(seen)return;
-    if(!noticePending)noticePending=new Promise(resolve=>{
-      const d=window.document,dialog=d.createElement("dialog");dialog.className="sl-guardian-notice";dialog.setAttribute("aria-label","Community safety notice");
-      const h=d.createElement("h2");h.textContent="A quick privacy reminder";
-      const p=d.createElement("p");p.textContent=filterState.ai?"StudyLab uses automated safety screening for public messages and posts. Submitted text is sent to OpenAI for moderation. Please do not include private contact details or sensitive personal information.":"StudyLab applies community safety filters, including configured custom words and basic spam or link checks. Text is checked before publication and is not sent to OpenAI while AI moderation is off.";
-      const buttons=d.createElement("div");buttons.className="sl-guardian-notice-actions";
-      const cancel=d.createElement("button"),ok=d.createElement("button");cancel.type=ok.type="button";cancel.textContent="Cancel";ok.textContent="Continue";ok.className="is-primary";
-      let done=false;const prior=d.activeElement;
-      const finish=value=>{if(done)return;done=true;dialog.remove();prior?.focus?.({preventScroll:true});resolve(value);};
-      cancel.onclick=e=>{e.stopPropagation();finish(false);};ok.onclick=e=>{e.stopPropagation();finish(true);};
-      dialog.addEventListener("cancel",e=>{e.preventDefault();e.stopPropagation();finish(false);});
-      dialog.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();e.preventDefault();finish(false);}});
-      buttons.append(cancel,ok);dialog.append(h,p,buttons);d.body.append(dialog);
-      try{dialog.showModal();cancel.focus();}catch(_){dialog.setAttribute("open","");dialog.classList.add("sl-guardian-fallback");cancel.focus();}
-    }).then(value=>{if(value){accepted=true;try{sessionStorage.setItem("studylab-guardian-notice-v1","yes");}catch(_){}}return value;}).finally(()=>{noticePending=null;});
-    if(!await noticePending)throw Error("Guardian: message not submitted.");
+    if(!noticePending.has(key)){
+      const pending=new Promise(resolve=>{
+        const d=window.document,dialog=d.createElement("dialog");dialog.className="sl-guardian-notice";dialog.setAttribute("aria-label","Community safety notice");
+        const h=d.createElement("h2");h.textContent=filterState.ai?"A quick privacy reminder":"Community safety check";
+        const p=d.createElement("p");p.textContent=filterState.ai?"StudyLab uses automated safety screening for public messages and posts. Submitted text is sent to OpenAI for moderation. Please do not include private contact details or sensitive personal information.":"StudyLab applies community safety filters, including configured custom words and basic spam or link checks. Text is checked before publication and is not sent to OpenAI while AI moderation is off.";
+        const buttons=d.createElement("div");buttons.className="sl-guardian-notice-actions";
+        const cancel=d.createElement("button"),ok=d.createElement("button");cancel.type=ok.type="button";cancel.textContent="Cancel";ok.textContent="Continue";ok.className="is-primary";
+        let done=false;const prior=d.activeElement;
+        const finish=value=>{if(done)return;done=true;dialog.remove();prior?.focus?.({preventScroll:true});resolve(value);};
+        cancel.onclick=e=>{e.stopPropagation();finish(false);};ok.onclick=e=>{e.stopPropagation();finish(true);};
+        dialog.addEventListener("cancel",e=>{e.preventDefault();e.stopPropagation();finish(false);});
+        dialog.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();e.preventDefault();finish(false);}});
+        buttons.append(cancel,ok);dialog.append(h,p,buttons);d.body.append(dialog);
+        try{dialog.showModal();cancel.focus();}catch(_){dialog.setAttribute("open","");dialog.classList.add("sl-guardian-fallback");cancel.focus();}
+      }).then(value=>{if(value){accepted.add(key);try{sessionStorage.setItem(key,"yes");}catch(_){}}return value;}).finally(()=>{noticePending.delete(key);});
+      noticePending.set(key,pending);
+    }
+    if(!await noticePending.get(key))throw Error("Guardian: message not submitted.");
   };
   window.StudyLabGuardianCheck=async function(client,surface,text,forceRefresh=false,onChecking){
     if(!client||!['chat','posts','comments'].includes(surface))throw Error("Guardian: invalid moderation request.");
