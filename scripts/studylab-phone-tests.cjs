@@ -282,7 +282,7 @@ assert.equal(document.querySelector('.sl-phone-header-back').getAttribute('href'
 assert.ok(document.querySelector('#learn a[href="#learn/physics/papers"]'));
 assert.ok(document.querySelector('#learn a[href="#learn/physics/channels"]'));
 navigate('learn');
-assert.equal(document.querySelector('[data-sl-phone-tab="study"]').hash,'#phone-room:timerSection');
+assert.equal(document.querySelector('[data-sl-phone-tab="study"]').hash,'#timerSection');
 assert.ok(document.querySelector('#phone-room[data-sl-phone-pane="room"]'));
 assert.equal(document.querySelectorAll('iframe.sl-phone-room-frame').length,0);
 navigate('phone-room:timerSection');
