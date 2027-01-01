@@ -213,7 +213,7 @@ const metric = label => [...document.querySelectorAll('.sl-phone-home-metrics dt
   assert.equal(occupancy.textContent, '— live');
   assert.equal(document.querySelector('.sl-home-rank-today').hasAttribute('role'),false);
   assert.equal(rank.parentElement.hidden, false);
-  assert.equal(rank.textContent,'—');
+  assert.equal(rank.textContent,'-');
 
   currentUser = null;
   for (const listener of authListeners) listener('SIGNED_OUT', null);
