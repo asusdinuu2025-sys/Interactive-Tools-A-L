@@ -268,7 +268,7 @@ for (const metric of guestMetrics) {
   button.click();
 }
 assert.equal(profileAuthRequests, 3);
-assert.deepEqual([...homePanel.querySelectorAll('.sl-phone-tile')].map(node => node.firstElementChild.nextSibling.textContent.trim().split('Checking')[0].trim()), ['Past Papers','AI Tutor','Lesson Packs','My Tasks','Live Study Room','Rankings']);
+assert.deepEqual([...homePanel.querySelectorAll('.sl-phone-tile')].map(node => node.querySelector('.sl-phone-tile-copy strong').textContent.trim()), ['Past Papers','AI Tutor','Lesson Packs','My Tasks','Live Study Room','Rankings']);
 assert.equal(document.querySelector('#home-top [data-theme-toggle]').classList.contains('sl-phone-header-control'), true);
 assert.equal(document.querySelector('#home-top #installStudyLabButton').classList.contains('sl-phone-header-control'), true);
 const notifications = document.querySelector('#home-top button[aria-label="Notifications"]');
