@@ -1078,7 +1078,7 @@
           const commenter = await requireBasicProfile();
           const { error } = await window.StudyLabGuardianInsert(client,"comments",body,()=>
             client.from("studylab_social_comments")
-              .insert({ post_id: post.id, author_id: commenter.id, body }));
+              .insert({ post_id: post.id, author_id: commenter.id, body }),()=>setStatus("Checking community filters…"));
           if (error) throw error;
           adjustCommentCount(card, 1);
           field.value = "";
