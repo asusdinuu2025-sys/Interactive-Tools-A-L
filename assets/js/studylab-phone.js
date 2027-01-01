@@ -37,42 +37,43 @@
     return items;
   }
   const icon = name => {
-    const paths = {
-      home: 'm3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7',
-      learn: 'M3 5h6a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H3zm18 0h-6a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h6z',
-      study: 'M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
-      social: 'M4 5h16v12H9l-5 3zm4 5h8m-8 3h5',
-      account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 20a7 7 0 0 1 14 0',
-      more: 'M4 6h16M4 12h16M4 18h16',
-      bell: 'M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4',
-      back: 'm14 6-6 6 6 6',
-      papers: 'M6 3h8l4 4v14H6zm8 0v5h4m-9 4h6m-6 4h6',
-      ai: 'm12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z',
-      membership: 'M3 9l4-5h10l4 5-9 11L3 9Zm0 0h18M9 9l3 11 3-11',
-      tasks: 'M5 4h14v16H5zm3 8 2 2 5-5',
-      maths: 'M18 4H6l7 8-7 8h12',
-      physics: 'M12 12h.01M12 3c5 0 5 18 0 18S7 3 12 3ZM4.2 7.5C6.7 3.2 22.3 12.2 19.8 16.5S1.7 11.8 4.2 7.5Zm0 9C1.7 12.2 17.3 3.2 19.8 7.5s-13.1 13.3-15.6 9Z',
-      chemistry: 'M9 3h6m-5 0v7L4 20a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1l-6-10V3M7 15h10',
-      biology: 'M20 4C5 4 2 12 7 17s13 2 13-13ZM4 20 15 9',
-      ranks: 'M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H3v3a5 5 0 0 0 5 5m8-8h5v3a5 5 0 0 1-5 5m-4 0v7m-4 1h8',
-      reports: 'M3 3v18h18M7 16v-4m5 4V8m5 8V4',
-      metricLevel: 'M12 3l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z',
-      metricXP: 'M13 2 4 14h7l-1 8 10-12h-7z',
-      metricFollowers: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-5-9a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm3-4a4 4 0 0 1 0 8',
-      metricFollowing: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm4 4h6m-3-3v6',
-      metricDaily: 'M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M19 5l-3 3m-8 8-3 3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',
-      metricBatchDaily: 'M4 7l8-4 8 4-8 4-8-4zm3 2v5c3 3 7 3 10 0V9m3-2v8',
-      metricBatchWeekly: 'M5 4h14v17H5zm3-2v4m8-4v4M5 9h14m-10 4h6m-6 4h4',
-      settings: 'M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4',
-      exit: 'M11 4H5v16h6m3-12 4 4-4 4m4-4H9',
-      search: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm5 12 6 6'
+    const markup = {
+      home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+      learn: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+      study: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+      social: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+      account: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 20a7 7 0 0 1 14 0"/>',
+      more: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+      bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+      back: '<path d="m14 6-6 6 6 6"/>',
+      papers: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+      ai: '<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/>',
+      membership: '<path d="M3 9l4-5h10l4 5-9 11L3 9Zm0 0h18M9 9l3 11 3-11"/>',
+      tasks: '<path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+      maths: '<path d="M18 4H6l7 8-7 8h12"/>',
+      physics: '<path d="M12 12h.01M12 3c5 0 5 18 0 18S7 3 12 3ZM4.2 7.5C6.7 3.2 22.3 12.2 19.8 16.5S1.7 11.8 4.2 7.5Zm0 9C1.7 12.2 17.3 3.2 19.8 7.5s-13.1 13.3-15.6 9Z"/>',
+      chemistry: '<path d="M9 3h6m-5 0v7L4 20a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1l-6-10V3M7 15h10"/>',
+      biology: '<path d="M20 4C5 4 2 12 7 17s13 2 13-13ZM4 20 15 9"/>',
+      ranks: '<path d="M6 9H4a2 2 0 0 1 0-4h2M18 9h2a2 2 0 0 0 0-4h-2M18 2H6v7a6 6 0 0 0 12 0zM12 15v7M8 22h8"/>',
+      reports: '<path d="M3 3v18h18M7 16v-4m5 4V8m5 8V4"/>',
+      metricLevel: '<path d="M12 2l3 6 6.5.9-4.7 4.6 1.1 6.5L12 17l-5.9 3 1.1-6.5-4.7-4.6L9 8z"/>',
+      metricXP: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+      metricFollowers: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>',
+      metricFollowing: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+      metricDaily: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',
+      metricBatchDaily: '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 2 3 3 6 3s6-1 6-3v-5"/>',
+      metricBatchWeekly: '<path d="M5 4h14v17H5zm3-2v4m8-4v4M5 9h14m-10 4h6m-6 4h4"/>',
+      settings: '<path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"/>',
+      exit: '<path d="M11 4H5v16h6m3-12 4 4-4 4m4-4H9"/>',
+      search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+      moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+      download: '<path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 17v3h14v-3"/>'
     };
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     for (const [key, value] of Object.entries({viewBox: '0 0 24 24', 'aria-hidden': 'true',
-      fill: 'none', stroke: 'currentColor', 'stroke-width': '1.8', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'})) svg.setAttribute(key, value);
-    const path = document.createElementNS(svg.namespaceURI, 'path');
-    path.setAttribute('d', paths[name]);
-    svg.append(path);
+      fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'})) svg.setAttribute(key, value);
+    svg.innerHTML = markup[name] || '';
     return svg;
   };
   const iconLink = (name, label, href, className) => {
@@ -93,7 +94,7 @@
   const nav = make('nav', {class: 'sl-phone-nav', 'aria-label': 'StudyLab tabs'});
   const tabs = [
     ['home', 'Home', home ? '#home-overview' : 'index.html'],
-    ['study', 'Study', room ? '#timerSection' : home ? inShellRoom('timerSection') : 'index.html'+inShellRoom('timerSection')],
+    ['study', 'Study', room ? '#timerSection' : roomLink('timerSection')],
     ['social', 'Social', home ? '#study-social' : 'index.html#study-social'],
     ['learn', 'Learn', home ? '#learn' : 'index.html#learn'],
     ['more', 'More', home ? '#phone-more' : 'index.html#phone-more']
@@ -404,8 +405,11 @@
     identity.append(avatarAction, greeting);
     banner.append(cover, identity);
     const progress = make('div', {class: 'sl-phone-home-progress'});
+    const progressHead = make('div', {class: 'sl-phone-section-head'});
+    const progressLink = action('Level details ›', () => void openProfile(), 'sl-phone-section-link');
+    progressHead.append(make('h2', {}, 'Profile progress'), progressLink);
     const metrics = make('dl', {class: 'sl-phone-home-metrics'});
-    progress.append(make('h2', {}, 'Profile progress'), metrics);
+    progress.append(progressHead, metrics);
     const values = new Map();
     const accountMetricActions = [];
     const metricIcons = {level:'metricLevel', points:'metricXP', rank:'ranks', time:'study', followers:'metricFollowers', following:'metricFollowing', daily:'metricDaily', batchDaily:'metricBatchDaily', tasks:'tasks'};
@@ -443,12 +447,14 @@
     element.append(make('h1', {class: 'sr-only'}, 'Home'), banner);
 
     let id = null;
+    const defaultMetrics = { level: '1', time: '0h', daily: '-', rank: '-', batchDaily: '-', tasks: '0' };
     const setMetric = (key, value) => {
       const node = values.get(key);
-      const next=value ?? (id ? '—' : '');
+      const fallback = defaultMetrics[key] ?? (id ? '—' : '');
+      const next = value ?? fallback;
       if(['points','level','followers','following','tasks'].includes(key)&&window.StudyLabFluidUI)window.StudyLabFluidUI.setMetric(node,next);
       else node.textContent=next;
-      node.parentElement.hidden = value == null && !id;
+      node.parentElement.hidden = value == null && !id && !(key in defaultMetrics);
     };
     function resetMetric(key, guest) {
       setMetric(key, null);
@@ -644,7 +650,7 @@
       if (hadAccount) {
         setBatchLabel(null);
         element.dispatchEvent(new CustomEvent('studylab:phone-goal-reset'));
-        find('[data-sl-phone-today]', element).textContent = '—';
+        find('[data-sl-phone-today]', element).textContent = '0m';
         find('[data-sl-phone-start]', element).textContent = 'Start studying now';
       }
       if (!next) return;
@@ -675,6 +681,7 @@
     document.addEventListener('studylab:plus-changed', refreshAppearance);
     window.addEventListener('studylab-profile-updated', ({detail: profile}) => {
       if (id && profile?.user_id === id) window.StudyLabAvatar?.setFallback?.(avatar, profile.gender);
+      if (id) refreshAppearance();
     });
     window.addEventListener('studylab:follow-changed', () => void refreshFollows());
     return {element, progress, sync, refreshExtras, batchPanel};
@@ -716,7 +723,7 @@
     const profileCard = homeProfileCard(greeting);
     const start = profileCard.element;
     const dailyLabel = make('span', {class: 'sl-phone-muted'}, 'Tracked today');
-    const daily = make('strong', {class: 'sl-phone-today', 'data-sl-phone-today': ''}, '—');
+    const daily = make('strong', {class: 'sl-phone-today', 'data-sl-phone-today': ''}, '0m');
     const startLink = link('Start studying now', roomHref, 'sl-phone-primary');
     startLink.dataset.slPhoneStart = '';
     const studyTime = make('div', {class: 'sl-phone-study-time'});
@@ -724,8 +731,11 @@
     const goal = make('div', {class:'sl-phone-home-goal'});
     const goalTrack = make('div', {class:'sl-phone-home-goal-track',role:'progressbar','aria-label':'Study session target','aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'0'});
     const goalFill = make('span'); goalTrack.append(goalFill);
+    const goalMeta = make('div', {class: 'sl-phone-home-goal-meta'});
+    const goalStatus = make('span', {class: 'sl-phone-home-goal-status'}, 'No daily target set');
     const goalText = make('span', {class:'sl-phone-home-goal-text'}, 'Set a study target');
-    goal.append(goalTrack, goalText);
+    goalMeta.append(goalStatus, goalText);
+    goal.append(goalTrack, goalMeta);
     function paintGoal(state) {
       const user = window.StudyLabAccount?.getUser?.();
       const valid = user?.id && state?.userId === user.id && Number(state.targetSeconds) > 0;
@@ -740,50 +750,75 @@
       };
       goalFill.style.width = percent+'%';
       goalTrack.setAttribute('aria-valuenow',String(percent));
-      goalText.textContent = target ? fmt(elapsed)+' / '+fmt(target)+' · '+percent+'%' : 'Set a study target';
+      goalStatus.textContent = target ? 'Daily target · ' + percent + '%' : 'No daily target set';
+      goalText.textContent = target ? fmt(elapsed)+' / '+fmt(target) : 'Set a study target';
     }
     start.addEventListener('studylab:phone-goal-reset', () => paintGoal(null));
     addEventListener('studylab:phone-home-progress', event => {
       paintGoal(event.detail);
       if (root.dataset.slPhoneView === 'home') void profileCard.refreshExtras();
     });
-    const currentStudents = make('span', {class: 'sl-phone-home-occupancy', 'data-sl-phone-room-occupancy': ''}, 'Checking live room…');
-    const footer = make('div', {class: 'sl-phone-home-footer'});
-    const tryPlus = action('Try StudyLab Plus', () => {
+    const currentStudents = make('span', {class: 'sl-phone-home-occupancy sl-phone-live-chip', 'data-sl-phone-room-occupancy': ''}, '… live');
+    const heroIdentity = find('.sl-phone-home-identity', start);
+    if (heroIdentity) heroIdentity.append(currentStudents);
+    const todayStrip = make('div', {class: 'sl-phone-today-strip'});
+    todayStrip.append(studyTime, goal);
+    const ctaRow = make('div', {class: 'sl-phone-hero-cta-row'});
+    const tryPlus = action('✦ Plus', () => {
       if (typeof window.StudyLabPlus?.openStudio === 'function') void window.StudyLabPlus.openStudio('cover');
     }, 'sl-phone-home-plus-link');
-    footer.append(currentStudents, tryPlus);
-    start.append(studyTime, goal, startLink, footer, profileCard.progress);
+    tryPlus.setAttribute('aria-label', 'Try StudyLab Plus');
+    ctaRow.append(startLink, tryPlus);
+    start.append(todayStrip, ctaRow);
+    const heroGroup = make('div', {class: 'sl-phone-home-hero-group'});
+    heroGroup.append(start, profileCard.progress);
     const shortcuts = make('div', {class: 'sl-phone-shortcuts', 'aria-label': 'Study shortcuts'});
     const learnView = window.StudyLabPhoneLearn?.mount({main, openSaved: () => byId('studyQuickButton')?.click()});
-    shortcuts.append(iconLink('papers', 'Past Papers', learnView ? '#learn/papers' : 'exam-hub.html', 'sl-phone-tile'),
-      iconLink('ai', 'AI Tutor', '#study-ai', 'sl-phone-tile'),
-      iconLink('learn', 'Lesson Packs', learnView ? '#learn/packs' : 'lesson-packs.html', 'sl-phone-tile'),
-      iconLink('tasks', 'My Tasks', roomLink('slStudyWorkspace'), 'sl-phone-tile'));
-    const rankingLink = iconLink('ranks', 'Rankings', roomLink('leaderboardSection'), 'sl-phone-tile');
+    const quickTile = (ico, title, subtitle, href) => {
+      const tile = link('', href, 'sl-phone-tile');
+      const copyWrap = make('span', {class: 'sl-phone-tile-copy'});
+      copyWrap.append(make('strong', {}, title), make('small', {}, subtitle));
+      tile.append(icon(ico), copyWrap);
+      return tile;
+    };
+    shortcuts.append(
+      quickTile('papers', 'Past Papers', 'Exam Hub', learnView ? '#learn/papers' : 'exam-hub.html'),
+      quickTile('ai', 'AI Tutor', 'Instant help', '#study-ai'),
+      quickTile('learn', 'Lesson Packs', 'Notes & units', learnView ? '#learn/packs' : 'lesson-packs.html'),
+      quickTile('tasks', 'My Tasks', 'Synced daily', roomLink('slStudyWorkspace'))
+    );
+    const rankingLink = quickTile('ranks', 'Rankings', 'Island & Batch', roomLink('leaderboardSection'));
     shortcuts.append(rankingLink);
     const dashboard = make('details', {class: 'sl-phone-dashboard', open: ''});
-    dashboard.append(make('summary', {}, 'StudyLab dashboard'), utility);
+    const dashSummary = make('summary', {});
+    dashSummary.append(make('span', {}, 'StudyLab dashboard'), make('span', {class: 'sl-phone-dash-chev', 'aria-hidden': 'true'}, '▾'));
+    dashboard.append(dashSummary, utility);
     const quickTools = make('section', {class: 'sl-phone-quick-tools'});
     quickTools.append(make('h2', {}, 'Quick tools'), shortcuts);
-    info.replaceChildren(start, discovery, intro, quickTools, dashboard);
+    info.replaceChildren(heroGroup, discovery, intro, quickTools, dashboard);
     const existingLauncher = byId('live-study-room-section');
     if (existingLauncher) {
       startLink.href = existingLauncher.getAttribute('href');
       const occupancy = find('[data-home-room-occupancy]', existingLauncher);
       existingLauncher.className = 'sl-phone-tile sl-phone-room-link';
-      existingLauncher.replaceChildren(icon('study'), make('span', {}, 'Live Study Room'));
-      if (occupancy) existingLauncher.lastElementChild.append(occupancy);
+      const roomCopy = make('span', {class: 'sl-phone-tile-copy'});
+      roomCopy.append(make('strong', {}, 'Live Study Room'));
+      if (occupancy) roomCopy.append(occupancy);
+      else roomCopy.append(make('small', {}, 'Join live session'));
+      existingLauncher.replaceChildren(icon('study'), roomCopy);
       rankingLink.before(existingLauncher);
     }
 
     const rankings = byId('live-study-room');
     const rankCards = find('[data-home-room-ranks]', rankings);
     if (rankCards) {
+      const rankHead = make('div', {class: 'sl-phone-section-head'});
       const title = make('h2', {id: 'live-study-room-title'}, 'Study Room rankings');
+      const allRanksLink = link('All ranks ›', roomLink('leaderboardSection'), 'sl-phone-section-link');
+      rankHead.append(title, allRanksLink);
       const note = make('p', {class:'sl-phone-desktop-tip'},
         'For the best experience with simulations and advanced study tools, use a PC or laptop.');
-      rankings.replaceChildren(title, make('h2', {}, 'Island Rank'), rankCards, profileCard.batchPanel, note);
+      rankings.replaceChildren(rankHead, make('h2', {class: 'sl-phone-rank-group-label'}, 'Island Rank'), rankCards, profileCard.batchPanel, note);
       discovery.after(rankings);
     }
     function applyPublishingSettings() {
@@ -849,7 +884,7 @@
     more.append(make('h1', {}, 'More'));
     const customization = rowsSection('Customization', more);
     const studyMenu = rowsSection('Study & community', more);
-    studyMenu.append(iconLink('study', 'Live Study Room', inShellRoom('timerSection'), 'sl-phone-row'), link('My Reports', roomLink('slLocalStudyAnalytics')),
+    studyMenu.append(iconLink('study', 'Live Study Room', roomLink('timerSection'), 'sl-phone-row'), link('My Reports', roomLink('slLocalStudyAnalytics')),
       link('My Tasks', roomLink('slStudyWorkspace')), link('StudyLab Chat', '#study-chat'));
     const membership = rowsSection('Membership', more);
     const plans = action('Buy Plus Membership', () => openPlus(false));
@@ -953,16 +988,18 @@
       try { frame.contentWindow.StudyLabPhoneOpenRoomSection?.(frameTarget); } catch (_) {}
     }
     function showRoomEntry(mode) {
+      if (mode === 'direct') {
+        window.location.href = roomLink(frameTarget);
+        return;
+      }
       if (mode === 'profile') {
         entryMessage.textContent = 'Complete your Guest profile to enter the Live Study Room.';
-      } else if (mode === 'sign-in') {
-        entryMessage.textContent = 'Sign in or continue with a Guest profile. The Study Room opens when your profile is complete.';
       } else {
-        entryMessage.textContent = 'The Study Room couldn’t open here. You can open it directly.';
+        entryMessage.textContent = 'Sign in or continue with a Guest profile. The Study Room opens when your profile is complete.';
       }
       signIn.hidden = mode !== 'sign-in';
       completeProfile.hidden = mode !== 'profile';
-      roomDirect.hidden = mode !== 'direct';
+      roomDirect.hidden = true;
       roomDirect.href = roomLink(frameTarget);
       roomWait.hidden = true;
       roomFallback.hidden = false;
@@ -1190,8 +1227,9 @@
         back.setAttribute('aria-label', pane === 'room' || pane === 'social' ? 'Back to Home' : 'Back to learning resources');
       }
       brandMark.hidden = Boolean(backTarget);
+      brandTitle.hidden = pane === 'home';
       brandTitle.textContent = pane === 'learn' ? learnView?.title(current) || 'Learn'
-        : pane === 'room' ? 'Live Study Room' : pane === 'social' ? 'Social' : pane === 'more' ? 'More' : 'StudyLab LK';
+        : pane === 'room' ? 'Live Study Room' : pane === 'social' ? 'Social' : pane === 'more' ? 'More' : '';
       if (pane === 'learn' && !featured) learnView?.render(current);
       for (const section of main.querySelectorAll('[data-sl-phone-library-item]')) {
         section.toggleAttribute('data-sl-phone-library-active', section === featured);
@@ -1237,7 +1275,35 @@
     addEventListener('hashchange', showHomeRoute);
     document.addEventListener('DOMContentLoaded', () => {
       byId('studyLabFeedPanel')?.addEventListener('studylab:social-notifications-ready', openRequestedNotifications);
-      byId('studyHeaderSearchButton')?.classList.add('sl-phone-header-control');
+      const headerSearch = byId('studyHeaderSearchButton');
+      if (headerSearch) {
+        headerSearch.classList.add('sl-phone-header-control');
+        headerSearch.replaceChildren(icon('search'));
+      }
+      const installBtn = byId('installStudyLabButton');
+      if (installBtn) {
+        installBtn.classList.add('sl-phone-header-control');
+        const installIcon = find('.pwa-install-icon', installBtn);
+        if (installIcon) installIcon.replaceChildren(icon('download'));
+      }
+      const themeToggle = find('#home-top [data-theme-toggle]');
+      if (themeToggle) {
+        const syncThemeIcon = () => {
+          const iconWrap = find('.theme-toggle-icon', themeToggle);
+          if (!iconWrap) return;
+          iconWrap.replaceChildren(icon(root.getAttribute('data-theme') === 'light' ? 'sun' : 'moon'));
+        };
+        syncThemeIcon();
+        new MutationObserver(syncThemeIcon).observe(root, {attributes: true, attributeFilter: ['data-theme']});
+      }
+      // Match DOM order to visual order while keeping #profileButton inside .profile-account-wrap
+      if (headerActions) {
+        const profileBtn = byId('profileButton');
+        const profileSlot = profileBtn?.closest('.profile-account-wrap') || profileBtn;
+        for (const node of [installBtn, notifications, themeToggle, headerSearch, profileSlot]) {
+          if (node) headerActions.append(node);
+        }
+      }
       const quick = byId('studyQuickButton');
       if (quick) quick.hidden = true;
       const pet = byId('studylabPetLauncher');
@@ -1280,10 +1346,6 @@
     rail?.remove();
     const top = find('.room-top');
     if (top) top.hidden = true;
-    // The redesigned desktop header uses an extra visual class. Remove that
-    // class from the hidden phone shell so legacy phone selectors stay exact.
-    const sessionHeading = find('#timerSection > .room-panel-head.sl-session-head');
-    sessionHeading?.classList.remove('sl-session-head');
     const stats = find('.room-stats');
     const hero = find('.room-hero');
     if (stats && hero) hero.replaceChildren(stats);
@@ -1299,8 +1361,6 @@
     const weeklyRank = stats?.querySelector('.room-rank-stat');
     const leaderboardHeading = find('#leaderboardSection .room-panel-head');
     if (weeklyRank && leaderboardHeading) {
-      const weeklyRankLabel = weeklyRank.querySelector('span');
-      if (weeklyRankLabel) weeklyRankLabel.textContent = 'Your rank this week';
       const dailyRank = make('div', {class:'room-stat room-rank-stat'});
       dailyRank.append(dailyRankValue, make('span', {}, 'Your rank today'));
       weeklyRank.querySelector('.room-rank-link')?.remove();

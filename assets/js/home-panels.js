@@ -118,8 +118,8 @@
     } else if (latestDesktopSnapshot) {
       window.dispatchEvent(new CustomEvent("studylab:desktop-home-snapshot", {
         detail: { ...latestDesktopSnapshot,
-          targetSeconds: progress?.targetSeconds || 0,
-          elapsedSeconds: progress?.elapsedSeconds || 0 }
+          targetSeconds: progress ? progress.targetSeconds : (latestDesktopSnapshot.targetSeconds || 0),
+          elapsedSeconds: progress ? progress.elapsedSeconds : (latestDesktopSnapshot.elapsedSeconds || 0) }
       }));
     }
   }
@@ -170,7 +170,7 @@
       if (shownInRoom) present.add(row.user_id);
     }
     const count = present.size;
-    if (phoneOccupancy) phoneOccupancy.textContent = count + (count === 1 ? " student studying now" : " students studying now");
+    if (phoneOccupancy) phoneOccupancy.textContent = count + " live";
     setOccupancy(count === 0
       ? "Be the first to study"
       : count === 1
@@ -179,7 +179,7 @@
   }
   function showUnavailable(message) {
     setOccupancy("Live count unavailable");
-    if (phoneOccupancy) phoneOccupancy.textContent = "Live count unavailable";
+    if (phoneOccupancy) phoneOccupancy.textContent = "— live";
     [todayName, weekName].forEach(el => { if (el) { el.textContent = message; window.StudyLabNameMark?.decorate(el,null); window.StudyLabProfileView?.bindTarget?.(el.closest(".sl-home-rank-card"),null); } });
     [todayTime, weekTime].forEach(el => { if (el) el.textContent = "Live ranking unavailable right now"; });
     rankRoot.dataset.rankState = "unavailable";
@@ -195,8 +195,8 @@
     if (!value) return;
     const user = window.StudyLabAccount?.getUser?.();
     const signedIn = Boolean(user?.id && !user.is_anonymous);
-    value.textContent = signedIn ? (position > 0 ? "#" + position : "—") : "";
-    value.parentElement.hidden = !signedIn;
+    value.textContent = signedIn && position > 0 ? "#" + position : "-";
+    value.parentElement.hidden = false;
   }
   function rankRows(rows, period) {
     const isToday = period === "today";
@@ -235,14 +235,13 @@
       };
       latestHomeRow = own || null;
       publishHomeProgress();
-      window.dispatchEvent(new CustomEvent("studylab:desktop-home-snapshot",{detail:latestDesktopSnapshot}));
     }
     if (personalTime) {
       const user = window.StudyLabAccount?.getUser?.();
       const own = user && !user.is_anonymous && rows.find(row => row.user_id === user.id);
       const day = dayKey(new Date());
       const tracked = own ? (own.today_date === day ? Number(own.today_seconds) || 0 : 0) + pendingSeconds(own, startOfDay(day)) : 0;
-      personalTime.textContent = user && !user.is_anonymous ? duration(tracked) : "—";
+      personalTime.textContent = user && !user.is_anonymous ? duration(tracked) : "0m";
       latestHomeRow = own || null;
       publishHomeProgress();
       const start = document.querySelector("[data-sl-phone-start]");

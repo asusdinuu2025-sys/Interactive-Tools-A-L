@@ -44,6 +44,7 @@
   plusLink.addEventListener('click',()=>{if(typeof window.StudyLabPlus?.openStudio==='function')void window.StudyLabPlus.openStudio('cover');});
   footer.append(occupancy,plusLink);left.append(identity,tracked,goal,start,footer);
   const right=el('div','sl-dhd-right'), grid=el('div','sl-dhd-grid'), title=el('h2',null,'Profile progress');right.append(title,grid);
+  const defaultMetrics = { level: '1', time: '0h', daily: '-', rank: '-', batchDaily: '-', tasks: '0' };
   const values=new Map(), tiles=new Map();
   for(const [key,label,path] of metrics){
     const tile=el(key==='batchDaily'?'div':'button','sl-dhd-tile');tile.dataset.metric=key;
@@ -54,7 +55,7 @@
       else void openProfile(key==='followers'||key==='following'?key:undefined);
     });}
     const caption=el('span','sl-dhd-label');caption.append(svg(path),d.createTextNode(label));
-    const value=el('strong','sl-dhd-value','—');tile.append(caption,value);grid.append(tile);values.set(key,value);tiles.set(key,tile);
+    const value=el('strong','sl-dhd-value',defaultMetrics[key]??'—');tile.append(caption,value);grid.append(tile);values.set(key,value);tiles.set(key,tile);
   }
   hero.append(left,right);
   const rankPanel=el('section','sl-dhd-rank-panel');rankPanel.setAttribute('aria-label','Study Room rankings');
@@ -80,11 +81,11 @@
   let active=false,mode=null,id=null,revision=0,appearanceRevision=0,pending=false,lastRead=0,snapshot=null;
   const format=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));if(n>0&&n<60)return '<1m';const h=Math.floor(n/3600),m=Math.floor(n/60)%60;return h?h.toLocaleString('en-US')+'h'+(m?' '+m+'m':''):m+'m';};
   const set=(key,val)=>{
-    const node=values.get(key),next=val??'—';
+    const node=values.get(key),next=val??(defaultMetrics[key]??'—');
     if(['level','points','followers','following','tasks'].includes(key)&&window.StudyLabFluidUI)window.StudyLabFluidUI.setMetric(node,next);
     else node.textContent=next;
   };
-  const rankText=n=>Number.isSafeInteger(Number(n))&&Number(n)>0?'#'+Number(n):'—';
+  const rankText=n=>Number.isSafeInteger(Number(n))&&Number(n)>0?'#'+Number(n):'-';
   function setBatchYear(y){const value=String(y??'');batchYear.textContent=/^\d{4}$/.test(value)?value+' A/L':'';}
   function paintBatchLeader(period,leader,message){
     const cell=batchLeaders.get(period);
@@ -108,8 +109,8 @@
   function paintLive(state){
     if(!active)return;
     const matching=id&&state?.userId===id;
-    trackedText.textContent=matching&&state.available?format(state.todaySeconds):'—';
-    set('daily',matching&&state.available?rankText(state.dailyRank):'—');set('rank',matching&&state.available?rankText(state.weeklyRank):'—');
+    trackedText.textContent=matching&&state.available?format(state.todaySeconds):'0m';
+    set('daily',matching&&state.available?rankText(state.dailyRank):'-');set('rank',matching&&state.available?rankText(state.weeklyRank):'-');
     occupancy.textContent=state?.occupancy??'Checking live room…';
     const target=matching&&state.available&&state.active?Math.max(0,Number(state.targetSeconds)||0):0;
     const elapsed=target?Math.max(0,Number(state.elapsedSeconds)||0):0;
@@ -225,7 +226,7 @@
       delete avatar.dataset.gender;
       avatar.classList.remove('sl-avatar-has-image');
       avatar.innerHTML=window.StudyLabAvatarIcon.markup();
-      year.hidden=true;year.textContent='';resetBatch();for(const [key] of metrics)set(key,'—');
+      year.hidden=true;year.textContent='';resetBatch();for(const [key] of metrics)set(key,null);
       if(id){window.StudyLabAvatar?.decorate(avatar,id);appearance();}
     }
     paintLive(snapshot);void refresh();

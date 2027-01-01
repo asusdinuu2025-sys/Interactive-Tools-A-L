@@ -30,17 +30,7 @@
   })();
   </script>
 
-  <script src="assets/js/studylab-layout.js?v=20261227-phone-dock-social-hide-v1" data-sl-layout-stable-shell></script>
-  <script>
-  /* Keep the PR #207 redesign off phones: use the complete legacy phone page. */
-  (function () {
-    if (!document.documentElement.hasAttribute('data-sl-phone')) return;
-    var phonePage = new URL('study-room-phone.html', window.location.href);
-    phonePage.search = window.location.search;
-    phonePage.hash = window.location.hash;
-    window.location.replace(phonePage.href);
-  })();
-  </script>
+  <script src="assets/js/studylab-layout.js?v=20270101-rebuild-v3" data-sl-layout-stable-shell></script>
   <script>
   /* Mobile room inherits Home mode before styles and body paint. */
   (function () {
@@ -67,6 +57,7 @@
   })();
   </script>
   <script src="assets/js/studylab-phone.js?v=20261227-away-chip-route-visibility-v2" defer></script>
+  <script src="assets/js/studylab-phone-room.js?v=7-timer-rank-cycles-fix" defer></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -75,38 +66,6 @@
   <!-- Functional stylesheets (legacy frosting/theme sheets intentionally removed) -->
   <link rel="stylesheet" href="assets/css/studylab-auth-gateway.css?v=20261103-google-auth-v1-auth-controls-v1-account-focus-v1-progression-typing-v1">
   <link rel="stylesheet" href="assets/css/main.css?v=20261221-performance-optimization-v1">
-  <script>
-  (function () {
-    var root = document.documentElement;
-    window.StudyLabRoomStyleGroup = function (key, files, phoneOnly, anchor) {
-      var links = [];
-      function sync() {
-        var phoneLayout = root.dataset.slLayout === "phone" || root.hasAttribute("data-sl-phone");
-        var enabled = phoneOnly ? phoneLayout : !phoneLayout;
-        if (enabled && !links.length) {
-          files.forEach(function (href) {
-            var link = document.createElement("link");
-            link.rel = "stylesheet";
-            link.href = href;
-            link.setAttribute("blocking", "render");
-            link.setAttribute("data-sl-room-device-style", key);
-            var parent = anchor && anchor.parentNode ? anchor.parentNode : document.head;
-            parent.insertBefore(link, anchor && anchor.parentNode === parent ? anchor : null);
-            links.push(link);
-          });
-        } else if (!enabled && links.length) {
-          links.forEach(function (link) { link.remove(); });
-          links = [];
-        }
-      }
-      sync();
-      window.addEventListener("studylab:layout-change", sync);
-    };
-    window.StudyLabRoomStyleGroup("phone-core", [
-      "assets/css/study-room-phone-core.css?v=20261231-phone-legacy-core-v1"
-    ], true, document.currentScript);
-  })();
-  </script>
   <link rel="stylesheet" href="assets/css/study-room-music.css?v=20261231-music-v3">
   <link rel="stylesheet" href="assets/css/study-room-pomodoro.css?v=20261226-server-cycles-v1">
   <link rel="stylesheet" href="assets/css/study-room-mini-timer.css?v=20261102-independent-window-v1">
@@ -114,24 +73,7 @@
   <link rel="stylesheet" href="assets/css/live-layer.css?v=pr102-year-choice-v1">
   <link rel="stylesheet" href="assets/css/studylab-pet.css?v=pet-layer-v1-pet-life-v2-combined-phone-render-v4-account-focus-v1" data-sl-pet-style>
   <link rel="stylesheet" href="assets/css/floating-controls.css?v=20261027-chatfix">
-  <script>
-  (function () {
-    window.StudyLabRoomStyleGroup("phone-theme", [
-      "assets/css/study-room-enhancements.css?v=20261027-premium-additions-batch-scope-v1",
-      "assets/css/study-room-themes.css?v=20261222-desktop-light-mode-fix-v3",
-      "assets/css/study-room-liquid-glass.css?v=20261113-liquid-glass-v1",
-      "assets/css/study-room-illustrated-glass.css?v=20261115-room-watermark-v7-crown-nav-metal-rank-text-v3-rank-movement-v1"
-    ], true, document.currentScript);
-  })();
-  </script>
   <link rel="stylesheet" href="assets/css/study-room-subject-picker.css?v=mobile-subject-buttons-v1">
-  <script>
-  (function () {
-    window.StudyLabRoomStyleGroup("phone-details", [
-      "assets/css/study-room-mini-glass.css?v=20261115-midnight-indigo-v2"
-    ], true, document.currentScript);
-  })();
-  </script>
   <link rel="stylesheet" href="assets/css/studylab-name-mark.css?v=20261114-selected-v1-study-metrics">
   <link rel="stylesheet" href="assets/css/studylab-profile-subjects.css?v=subjects-v1">
   <link rel="stylesheet" href="assets/css/studylab-profile-view.css?v=20261114-glass-profile-v1-rank-profile-v1">
@@ -147,13 +89,7 @@
   <link rel="stylesheet" href="assets/css/studylab-plus-ranks.css?v=plus-13">
   <link rel="stylesheet" href="assets/css/study-room-responsive.css?v=20261226-target-selector-fix-v2">
   <!-- Refactored Study Room Core Stylesheet (loaded last to override legacy backgrounds/frosting) -->
-  <script>
-  (function () {
-    window.StudyLabRoomStyleGroup("redesign", [
-      "assets/css/study-room.css?v=20261231-redesign-v21"
-    ], false, document.currentScript);
-  })();
-  </script>
+  <link rel="stylesheet" href="assets/css/study-room.css?v=20261231-redesign-v21">
 
   <script src="assets/js/studylab-admin-config.js"></script>
 </head>
@@ -223,7 +159,7 @@
   <!-- Main Study Room Shell -->
   <main class="room-page sl-main-shell">
     <!-- Single-Row Compact Sticky Header -->
-    <header class="sl-panel sl-room-header room-site-header room-top">
+    <header class="sl-panel sl-room-header room-site-header">
       <div class="sl-header-left">
         <a href="index.html" class="sl-btn room-back" aria-label="Leave Study Room and return to StudyLab home">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -242,20 +178,20 @@
       </div>
 
       <!-- Compact 4-Metric Inline Ticker (single instance of exact required IDs) -->
-      <div class="sl-metrics-ticker room-stats" aria-label="Live room statistics">
-        <div class="sl-metric-cell room-stat">
+      <div class="sl-metrics-ticker" aria-label="Live room statistics">
+        <div class="sl-metric-cell">
           <strong id="activeCount">—</strong>
           <span>Studying now</span>
         </div>
-        <div class="sl-metric-cell room-stat">
+        <div class="sl-metric-cell">
           <strong id="weeklyHours">—</strong>
           <span>This week</span>
         </div>
-        <div class="sl-metric-cell room-stat">
+        <div class="sl-metric-cell">
           <strong id="yourStatus">Not studying</strong>
           <span>Room status</span>
         </div>
-        <div class="sl-metric-cell is-rank room-stat room-rank-stat">
+        <div class="sl-metric-cell is-rank">
           <strong id="yourRank">—</strong>
           <span>Weekly rank</span>
         </div>
@@ -804,7 +740,7 @@
       </button>
     </div>
   </div>
-  <script src="assets/js/study-room.js?v=20261231-redesign-v21"></script>
+  <script src="assets/js/study-room.js?v=20270101-music-rebuild-v3"></script>
   <script src="assets/js/study-dashboard.js?v=20261114-local-cleanup-v1-workspace-v1"></script>
   <script src="assets/js/studylab-guardian-check.js?v=live-v1-post-preview-dialog-v3"></script>
   <script src="assets/js/chat.js?v=guardian-live-v1-instant-v1-post-preview-notify-v6-plus-9-controls-polish1-default-on-overlay-fix-account-focus-v1-portraits-v1-chat-sound-v1-links-viewer-v1-history-paging-v1"></script>

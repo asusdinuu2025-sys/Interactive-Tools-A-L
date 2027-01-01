@@ -7,6 +7,7 @@
   const standalone = script?.hasAttribute('data-sl-layout-standalone');
   const stableShell = script?.hasAttribute('data-sl-layout-stable-shell');
   const home = !standalone && (location.pathname === '/' || /(?:^|\/)index(?:\.html)?\/?$/i.test(location.pathname));
+  const room = !standalone && /(?:^|\/)study-room(?:\.html)?\/?$/i.test(location.pathname);
   const embedded = stableShell && !home && new URLSearchParams(location.search).get('phoneEmbed') === '1';
   const previewHost = /^(?:deploy-preview-\d+--studylablk\.netlify\.app|localhost|127\.0\.0\.1)$/.test(location.hostname);
   const previewKey = 'studylab-preview-layout';
@@ -118,11 +119,14 @@
   function loadLayoutStyles(layout, initial) {
     const files = [];
     const phone = layout === 'phone' && !standalone;
-    if (phone) files.push('studylab-phone.css?v=37-phone-away-chip-no-bottom-rail-v1');
+    if (phone) files.push('studylab-phone.css?v=46-chat-floating-pill');
     if (phone) files.push('studylab-phone-performance.css?v=phone-perf-v1');
-    if (phone && home) files.push('studylab-phone-learn.css?v=2');
+    if (phone && home) files.push('studylab-phone-learn.css?v=4-mobile-all-pages-v1');
+    if (phone && room) files.push('studylab-phone-room.css?v=9-music-embed-rebuild');
     if (layout === 'tablet') files.push('studylab-tablet.css?v=6');
-    if (home && (phone || layout === 'tablet')) files.push('studylab-phone-social.css?v=5');
+    if (home && (phone || layout === 'tablet')) files.push('studylab-phone-social.css?v=7-mobile-social-proto-v1');
+    if (home && phone) files.push('studylab-phone-more.css?v=6-mobile-pet-sheet-proto');
+    if (home && phone) files.push('studylab-phone-home.css?v=4-home-header-fix');
     return files.map(file => loadStyle(file, initial));
   }
 

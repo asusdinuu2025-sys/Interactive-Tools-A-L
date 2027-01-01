@@ -417,3 +417,346 @@ html[data-sl-tablet]:not([data-sl-phone]) .sl-feed-panel[data-phone-feed="true"]
   box-shadow: none !important;
   color: var(--sl-social-muted) !important;
 }
+
+/* =========================================================================
+   MOBILE SOCIAL REDESIGN (2026-12-31) — Strictly scoped to html[data-sl-phone].
+   Tablet layouts remain completely unchanged.
+   Preserves live posts, reactions, replies, notifications popover, follow
+   actions, verified badges, Plus chips, and profile links.
+   ========================================================================= */
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"][data-size="full"] {
+  --sl-social-bg: #0e121a;
+  --sl-social-layer: rgba(255, 255, 255, 0.045);
+  --sl-social-card: rgba(20, 26, 37, 0.92);
+  --sl-social-elev: rgba(28, 36, 51, 0.97);
+  --sl-social-border: rgba(255, 255, 255, 0.085);
+  --sl-social-border-strong: rgba(255, 255, 255, 0.15);
+  --sl-social-ink: #f3f6fb;
+  --sl-social-muted: #98a4ba;
+  --sl-social-soft: #6c7890;
+  --sl-social-accent: #60a5fa;
+  --sl-social-accent-rgb: 96, 165, 250;
+  --sl-social-cta: #4f6ef7;
+  --sl-social-like: #f43f5e;
+  --sl-social-shadow: 0 12px 32px rgba(0, 0, 0, 0.34);
+  background:
+    radial-gradient(360px 220px at 50% -40px, rgba(79, 110, 247, 0.16), transparent 72%),
+    var(--sl-social-bg) !important;
+  background-repeat: no-repeat !important;
+  color: var(--sl-social-ink) !important;
+}
+html[data-sl-phone][data-theme="light"] .sl-feed-panel[data-phone-feed="true"][data-size="full"] {
+  --sl-social-bg: #f3f6fb;
+  --sl-social-layer: rgba(255, 255, 255, 0.88);
+  --sl-social-card: rgba(255, 255, 255, 0.96);
+  --sl-social-elev: #ffffff;
+  --sl-social-border: rgba(15, 23, 42, 0.085);
+  --sl-social-border-strong: rgba(15, 23, 42, 0.15);
+  --sl-social-ink: #0f172a;
+  --sl-social-muted: #526079;
+  --sl-social-soft: #7c8aa3;
+  --sl-social-accent: #2563eb;
+  --sl-social-accent-rgb: 37, 99, 235;
+  --sl-social-cta: #2563eb;
+  --sl-social-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"][data-size="full"] > .sl-feed-head {
+  flex: 0 0 auto !important;
+  min-height: 52px !important;
+  height: auto !important;
+  padding: 10px max(13px, env(safe-area-inset-right)) 9px max(13px, env(safe-area-inset-left)) !important;
+  background: color-mix(in srgb, var(--sl-social-bg) 86%, transparent) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border-bottom: 1px solid var(--sl-social-border) !important;
+  gap: 8px !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-head-brand strong {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  color: var(--sl-social-ink) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"][data-size="full"] .sl-feed-head-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"][data-size="full"] .sl-feed-head-actions > :is(.sl-follow-head-toggle, .sl-feed-notifications-toggle, .sl-feed-refresh, .sl-feed-close) {
+  flex: 0 0 33px !important;
+  width: 33px !important;
+  min-width: 33px !important;
+  max-width: 33px !important;
+  height: 33px !important;
+  min-height: 33px !important;
+  max-height: 33px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--sl-social-border) !important;
+  background: var(--sl-social-layer) !important;
+  color: var(--sl-social-ink) !important;
+  display: grid !important;
+  place-items: center !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-head-actions > button > svg {
+  width: 15.5px !important;
+  height: 15.5px !important;
+  stroke-width: 2 !important;
+}
+/* Sub-nav pills: My profile | Chat | Friends */
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-phone-social-tools {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  padding: 8px 12px 6px !important;
+  margin: 0 !important;
+  min-height: 0 !important;
+  background: color-mix(in srgb, var(--sl-social-bg) 82%, transparent) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-phone-social-tools > :is(button, a) {
+  height: 36px !important;
+  min-height: 36px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--sl-social-border) !important;
+  background: var(--sl-social-layer) !important;
+  color: var(--sl-social-muted) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  padding: 0 6px !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-phone-social-tools > :is(button, a)::before {
+  content: none !important;
+  display: none !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-phone-social-tools > :is(button, a):is(:hover, [aria-expanded="true"]) {
+  background: rgba(var(--sl-social-accent-rgb), 0.16) !important;
+  border-color: rgba(var(--sl-social-accent-rgb), 0.45) !important;
+  color: var(--sl-social-ink) !important;
+}
+/* Create post composer bar */
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"][data-size="full"] .sl-feed-left-rail .sl-feed-compose .sl-feed-create-trigger {
+  min-height: 52px !important;
+  padding: 10px 12px !important;
+  gap: 10px !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--sl-social-border-strong) !important;
+  background: var(--sl-social-card) !important;
+  color: var(--sl-social-muted) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-create-trigger span:first-child {
+  width: 30px !important;
+  height: 30px !important;
+  flex: 0 0 30px !important;
+  border-radius: 9px !important;
+  background: rgba(var(--sl-social-accent-rgb), 0.14) !important;
+  color: var(--sl-social-accent) !important;
+  display: grid !important;
+  place-items: center !important;
+}
+/* Community profiles horizontal story-ring strip */
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-members-card {
+  padding: 11px 12px !important;
+  border-radius: 18px !important;
+  border: 1px solid var(--sl-social-border) !important;
+  background: var(--sl-social-layer) !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-members-heading {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: baseline !important;
+  gap: 8px !important;
+  margin-bottom: 9px !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-members-heading strong {
+  font-size: 12.5px !important;
+  font-weight: 800 !important;
+  color: var(--sl-social-ink) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-members-heading span {
+  font-size: 10.5px !important;
+  color: var(--sl-social-soft) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-member-list {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  gap: 11px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 2px 2px 4px !important;
+  scrollbar-width: none !important;
+  -webkit-overflow-scrolling: touch;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-member-list::-webkit-scrollbar {
+  display: none !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-member {
+  flex: 0 0 62px !important;
+  width: 62px !important;
+  min-width: 62px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 5px !important;
+  padding: 2px 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-align: center !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-member-avatar {
+  position: relative !important;
+  width: 50px !important;
+  height: 50px !important;
+  flex: 0 0 50px !important;
+  border-radius: 50% !important;
+  padding: 2.5px !important;
+  background: linear-gradient(135deg, #38bdf8, #6366f1, #f472b6) !important;
+  box-sizing: border-box !important;
+  display: grid !important;
+  place-items: center !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-member-avatar.sl-feed-avatar-female {
+  background: linear-gradient(135deg, #f472b6, #a855f7, #38bdf8) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-member-avatar > :is(img, svg, span) {
+  border-radius: 50% !important;
+  border: 2px solid var(--sl-social-bg) !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  background: var(--sl-social-card) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-member-copy {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  gap: 0 !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-member-copy strong,
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-member-copy .sl-social-identity-text {
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  color: var(--sl-social-muted) !important;
+  max-width: 60px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-member-copy small {
+  display: none !important;
+}
+/* Compact verified / setup notice strip */
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-setup-note {
+  border-radius: 15px !important;
+  padding: 10px 12px !important;
+  background: linear-gradient(125deg, rgba(14, 165, 233, 0.12), rgba(59, 130, 246, 0.08)) !important;
+  border: 1px solid rgba(56, 189, 248, 0.28) !important;
+  color: var(--sl-social-muted) !important;
+  font-size: 11px !important;
+  line-height: 1.38 !important;
+}
+html[data-sl-phone][data-theme="light"] .sl-feed-panel[data-phone-feed="true"] .sl-feed-setup-note {
+  background: linear-gradient(125deg, rgba(14, 165, 233, 0.10), rgba(37, 99, 235, 0.06)) !important;
+  border-color: rgba(37, 99, 235, 0.24) !important;
+}
+/* Feed header & sort select */
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-center .sl-feed-sortbar {
+  min-height: 36px !important;
+  padding: 0 2px !important;
+  margin-top: 2px !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-sort-label {
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--sl-social-ink) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-sortbar select {
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--sl-social-border-strong) !important;
+  background: var(--sl-social-layer) !important;
+  color: var(--sl-social-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-sortbar select option {
+  background: #141a24 !important;
+  color: #f3f6fb !important;
+}
+html[data-sl-phone][data-theme="light"] .sl-feed-panel[data-phone-feed="true"] .sl-feed-sortbar select option {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+/* Feed post cards */
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-post {
+  padding: 14px !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--sl-social-border) !important;
+  background: var(--sl-social-card) !important;
+  box-shadow: var(--sl-social-shadow) !important;
+  color: var(--sl-social-ink) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-post-name {
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  color: var(--sl-social-ink) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-post-username,
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-post-date {
+  font-size: 11px !important;
+  color: var(--sl-social-soft) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-post-body {
+  font-size: 12.5px !important;
+  line-height: 1.52 !important;
+  color: var(--sl-social-muted) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-post-media,
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-attachments {
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  border: 1px solid var(--sl-social-border-strong) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-post-actions {
+  margin-top: 9px !important;
+  padding-top: 9px !important;
+  border-top: 1px solid var(--sl-social-border) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-post-actions .sl-feed-action {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), color 0.15s ease !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-post-actions .sl-feed-action:active {
+  transform: scale(0.92) !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-post-actions .sl-feed-action[aria-pressed="true"] {
+  color: var(--sl-social-like) !important;
+  font-weight: 700 !important;
+}
+/* Sub-nav & header micro-interactions */
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-head-actions > button:active,
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-phone-social-tools > :is(button, a):active {
+  transform: scale(0.94) !important;
+}
+/* Feed stream bottom padding — clears lifted mobile bottom navigation dock */
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-stream {
+  padding: 6px 0 calc(136px + env(safe-area-inset-bottom, 0px)) !important;
+  gap: 11px !important;
+  scrollbar-width: none !important;
+}
+html[data-sl-phone] .sl-feed-panel[data-phone-feed="true"] .sl-feed-stream::-webkit-scrollbar {
+  display: none !important;
+}

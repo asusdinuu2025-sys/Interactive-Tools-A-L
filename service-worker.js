@@ -2,7 +2,7 @@
    Safe static-asset caching plus user-visible Web Push delivery.
    Documents, authentication, APIs and realtime traffic remain network-only. */
 const STATIC_CACHE_PREFIX = "studylab-static-";
-const STATIC_CACHE_NAME = "studylab-static-v1";
+const STATIC_CACHE_NAME = "studylab-static-v2-20270101";
 const STATIC_CACHE_LIMIT = 180;
 const STATIC_ASSET_PATH = /^\/assets\//;
 const STATIC_ASSET_EXTENSION = /\.(?:css|js|mjs|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf)$/i;

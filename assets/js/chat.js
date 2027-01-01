@@ -889,7 +889,11 @@
     const avatar=article.querySelector(".study-chat-message-avatar");
     if(avatar){
       avatar.classList.toggle("female",profile?.gender==="female");
-      avatar.innerHTML=window.StudyLabAvatarIcon.markup(profile?.gender);
+      if(window.StudyLabAvatar?.setFallback){
+        window.StudyLabAvatar.setFallback(avatar,profile?.gender);
+      }else if(!avatar.classList.contains("sl-avatar-has-image")){
+        avatar.innerHTML=window.StudyLabAvatarIcon.markup(profile?.gender);
+      }
       if(safeUuid(row.user_id))window.StudyLabAvatar?.decorate(avatar,row.user_id);
     }
     const name=article.querySelector(".study-chat-message-name");

@@ -4,9 +4,10 @@
 (function(){
   "use strict";
   const card=document.getElementById("slDiscoveryCarousel");
-  const account=window.StudyLabAccount || window.StudyLabAdminAPI?.adsAccount?.();
-  if(!card&&!account)return;
-  const client=account?.client;
+  const getAccount=()=>window.StudyLabAccount || window.StudyLabAdminAPI?.adsAccount?.();
+  const getClient=()=>getAccount()?.client || null;
+  let account=getAccount();
+  let client=getClient();
   const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
   const BUCKET="studylab-announcements";
   const MAX_SOURCE=8*1024*1024,MAX_FINAL=2*1024*1024;
@@ -92,10 +93,16 @@
     chat:'<svg viewBox="0 0 230 150" fill="none" aria-hidden="true"><rect x="30" y="30" width="135" height="87" rx="23" stroke="currentColor" stroke-width="4"/><path d="m58 117-12 18v-24" stroke="currentColor" stroke-width="4"/><path d="M56 59h83M56 80h62" stroke="#8ceaf6" stroke-width="4" stroke-linecap="round"/><path d="M170 19h22a16 16 0 0 1 16 16v36a16 16 0 0 1-16 16h-7l-17 13V86" stroke="#b496ff" stroke-width="4" stroke-linejoin="round"/></svg>',
     about:'<svg viewBox="0 0 230 150" fill="none" aria-hidden="true"><path d="M50 111V46l65-23 65 23v65l-65 23-65-23Z" stroke="currentColor" stroke-width="3"/><path d="m50 46 65 25 65-25m-65 25v63" stroke="#8ddfff" stroke-width="3"/><path d="m90 49 25-10 25 10-25 10-25-10ZM102 57v12" stroke="#bd9fff" stroke-width="3" stroke-linejoin="round"/><circle cx="176" cy="32" r="14" fill="#83ddff" fill-opacity=".18" stroke="#83ddff" stroke-width="2"/></svg>'
   };
-  let items=[],historyItems=[],current=0,admin=false,loadGeneration=0;
-  let interactionUntil=0,hovered=false,visible=!("IntersectionObserver" in window),rotation=null;
+  let items=[],historyItems=[],current=0,admin=false,loadGeneration=0,lastLoadedAt=0;
+  let interactionUntil=0,hovered=false,focused=false,visible=!("IntersectionObserver" in window),rotation=null;
   let slideTimer=null,revealTimer=null;
   let historyDialog=null,managerDialog=null,aboutDialog=null;
+  const SYNC_KEY="studylab:announcements-updated";
+  const syncChannel="BroadcastChannel" in window?new BroadcastChannel("studylab-announcements-sync"):null;
+  function notifyUpdated(){
+    try{localStorage.setItem(SYNC_KEY,String(Date.now()));}catch(_){}
+    try{syncChannel?.postMessage({type:"updated",ts:Date.now()});}catch(_){}
+  }
   function safeDestination(raw){
     try{
       const path=text(raw);
@@ -234,6 +241,10 @@
       });
       els.dots.append(dot);
     }
+    card.dataset.slAnnCount=String(items.length);
+    document.dispatchEvent(new CustomEvent("studylab:announcements-updated",{
+      detail:{count:items.length,current,displaySeconds:Math.min(10,Math.max(1,Number(item?.display_seconds)||4))}
+    }));
   }
   function stopTransition(){
     if(slideTimer){clearTimeout(slideTimer);slideTimer=null;}
@@ -276,13 +287,14 @@
     card.querySelector("[data-discovery-prev]").addEventListener("click",()=>step(-1));
     card.querySelector("[data-discovery-next]").addEventListener("click",()=>step(1));
     els.main.addEventListener("click",()=>explore(items[current]));
-    card.addEventListener("mouseenter",()=>{hovered=true;});
-    card.addEventListener("mouseleave",()=>{hovered=false;});
-    card.addEventListener("focusin",()=>{hovered=true;});
-    card.addEventListener("focusout",e=>{if(!card.contains(e.relatedTarget))hovered=false;});
-    card.addEventListener("touchstart",()=>{interactionUntil=Date.now()+2000;},{passive:true});
+    // Pause only on true mouse hover (never permanently freeze after touch taps on mobile).
+    card.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")hovered=true;});
+    card.addEventListener("pointerleave",e=>{if(e.pointerType==="mouse")hovered=false;});
+    card.addEventListener("focusin",e=>{if(e.target?.matches?.(":focus-visible"))focused=true;});
+    card.addEventListener("focusout",e=>{if(!card.contains(e.relatedTarget))focused=false;});
+    card.addEventListener("touchstart",()=>{hovered=false;interactionUntil=Date.now()+2000;},{passive:true});
     if("IntersectionObserver" in window){
-      new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;if(visible&&!document.hidden&&items[current]?.kind==="paid-sponsor")window.StudyLabSponsored?.track(items[current].id,"impression");},{threshold:.25}).observe(card);
+      new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting!==false;if(visible&&!document.hidden&&items[current]?.kind==="paid-sponsor")window.StudyLabSponsored?.track(items[current].id,"impression");if(visible)scheduleRotation();},{threshold:.1}).observe(card);
     }
   }
   let designAvailable=true;
@@ -300,7 +312,10 @@
     return result;
   }
   async function loadAnnouncements(){
-    if(!card||!client)return;
+    if(!card)return;
+    account=getAccount();
+    client=getClient();
+    if(!client){setTimeout(()=>void loadAnnouncements(),450);return;}
     const generation=++loadGeneration;
     // Fail safely to the current announcement carousel until the setting migration is installed.
     // Some isolated preview/test clients expose only the data APIs and no RPC method.
@@ -321,12 +336,13 @@
       return;
     }
     card.dataset.homeBannerMode="announcements";
+    const sponsoredPromise = Promise.resolve(window.StudyLabSponsored?.banners?.(client) || []).catch(() => []);
     const [{data,error}, sponsors] = await Promise.all([
-      readBanners(true), window.StudyLabSponsored?.banners(client) || [],
+      readBanners(true), sponsoredPromise,
     ]);
     if(generation!==loadGeneration)return;
     if(error){
-      console.warn("Announcements unavailable:",error.message);
+      console.warn("[StudyLab Announcements] Supabase error:",error.message);
       return;
     }
     const now=Date.now();
@@ -337,17 +353,26 @@
     items.push(...sponsors.filter(x=>Date.parse(x.ends_at)>now&&safeDestination(x.target_path)));
     items.sort((a,b)=>(Date.parse(b.starts_at)||0)-(Date.parse(a.starts_at)||0) ||
       (Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0));
+    if(items.length<2){
+      console.info("[StudyLab Announcements] Active slide count:",items.length,"(total fetched:",(data||[]).length,"). Controls/auto-rotate require 2+ active published posts.");
+    }
     stopTransition();
+    lastLoadedAt=Date.now();
     current = previousHead === items[0]?.id ? Math.min(current, Math.max(0,items.length-1)) : 0;
     render();scheduleRotation();
     document.dispatchEvent(new Event("studylab:announcements-ready"));
   }
+  function isCarouselVisible(){
+    if(visible)return true;
+    const r=card?.getBoundingClientRect?.();
+    return Boolean(r&&r.width>0&&r.height>0&&r.bottom>0&&r.top<(window.innerHeight||900));
+  }
   function scheduleRotation(){
     if(rotation){clearTimeout(rotation);rotation=null;}
-    if(items.length<2||reduced.matches)return;
+    if(items.length<2)return;
     function tick(){
       rotation=null;
-      if(reduced.matches||document.hidden||hovered||!visible||Date.now()<interactionUntil){
+      if(document.hidden||hovered||focused||!isCarouselVisible()||Date.now()<interactionUntil){
         rotation=setTimeout(tick,800);return;
       }
       changeSlide(current+1);
@@ -356,7 +381,11 @@
   }
   if(card){
     reduced.addEventListener?.("change",()=>{interactionUntil=Date.now()+1200;scheduleRotation();});
-    document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleRotation();});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(Date.now()-lastLoadedAt>15000)void loadAnnouncements();else scheduleRotation();}});
+    window.addEventListener("focus",()=>{if(!document.hidden&&Date.now()-lastLoadedAt>15000)void loadAnnouncements();});
+    window.addEventListener("storage",e=>{if(e.key===SYNC_KEY)void loadAnnouncements();});
+    syncChannel?.addEventListener?.("message",()=>void loadAnnouncements());
+    setInterval(()=>{if(!document.hidden&&visible&&Date.now()-lastLoadedAt>=60000)void loadAnnouncements();},60000);
     document.addEventListener("studylab:plus-changed",()=>void loadAnnouncements());
     render();loadAnnouncements();
   }
@@ -763,6 +792,7 @@
             if(removeError)console.warn("Old banner image cleanup:",removeError.message);
           }
           if(editing?.id===item.id)resetEditor();
+          notifyUpdated();
           await Promise.all([refreshList(),loadAnnouncements()]);
           setStatus("Deleted '"+item.title+"'.");
         });
@@ -839,6 +869,7 @@
           if(cleanupError)console.warn("Banner image cleanup:",cleanupError.message);
         }
         newImagePath="";resetEditor();
+        notifyUpdated();
         await Promise.all([loadAnnouncements(),refreshList()]);
         setStatus("Banner saved. Published posts will appear on the Home carousel.");
       }catch(e){
@@ -857,8 +888,16 @@
     return items.filter(item=>["sponsored","resource"].includes(item.design?.preset)&&(!item.ends_at||new Date(item.ends_at).getTime()>now))
       .slice(0,4).map(item=>({title:item.title,body:item.body,image:bannerUrl(item),target:safeDestination(item.target_path).href,cta:item.cta_label,label:item.design.preset==="sponsored"?"Sponsored":"Featured resource"}));
   }
-  window.StudyLabAnnouncements=Object.freeze({openHistory,openManager,canManage,socialCards});
-  Promise.resolve(account?.ready).then(async()=>{
+  window.StudyLabAnnouncements=Object.freeze({
+    openHistory,openManager,canManage,socialCards,
+    refresh:loadAnnouncements,
+    next:()=>step(1),
+    prev:()=>step(-1),
+    go:i=>changeSlide(i),
+    getState:()=>({count:items.length,current,displaySeconds:Math.min(10,Math.max(1,Number(items[current]?.display_seconds)||4))})
+  });
+  Promise.resolve(getAccount()?.ready).then(async()=>{
+    account=getAccount();client=getClient();
     await verifyAdmin();
     await loadAnnouncements();
     document.dispatchEvent(new Event("studylab:announcements-ready"));

@@ -1,0 +1,2517 @@
+/* ==========================================================================
+   StudyLab Live Study Room — Clean Isolated Mobile Stylesheet
+   Built 1:1 from: studylab studyroom page for mobiles.html
+   Scope: STRICTLY html[data-sl-phone] body.study-room-page
+   Desktop, tablet, and Home remain 100% untouched.
+   Preserves: .room-person-card, .room-rank, emblems, achievements, 3A Prep,
+              Plus wallpapers, and all live backend/realtime IDs.
+   ========================================================================== */
+
+/* ===== 1. DESIGN TOKENS (8 Room Themes × Dark/Light) ===== */
+html[data-sl-phone] {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Default: Dark Charcoal */
+  --app-bg: #0b0e14;
+  --shell-bg: #0f131b;
+  --surface: rgba(255, 255, 255, 0.045);
+  --surface-strong: rgba(22, 28, 39, 0.88);
+  --surface-elev: rgba(30, 38, 53, 0.92);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text: #f3f6fb;
+  --text-muted: #98a4ba;
+  --text-soft: #6c7890;
+  --accent: #f3f6fb;
+  --accent-rgb: 243, 246, 251;
+  --accent-fg: #0d1118;
+  --accent-2: #60a5fa;
+  --accent-2-rgb: 96, 165, 250;
+  --cta-bg: #4f6ef7;
+  --cta-fg: #ffffff;
+  --live: #22c55e;
+  --gold: #eab308;
+  --danger: #f43f5e;
+  --doodle-opacity: 0.07;
+  --shadow-card: 0 12px 34px rgba(0, 0, 0, 0.36);
+  --radius-xl: 24px;
+  --radius-lg: 18px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Bridge legacy --sl-* variables so preserved components stay cohesive */
+  --sl-accent: var(--accent);
+  --sl-accent-2: var(--accent-2);
+}
+
+html[data-sl-phone][data-theme="light"] {
+  --app-bg: #e7ebf2;
+  --shell-bg: #f4f6fa;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-strong: rgba(255, 255, 255, 0.92);
+  --surface-elev: #ffffff;
+  --border: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --text: #0f172a;
+  --text-muted: #526079;
+  --text-soft: #7c8aa3;
+  --accent: #111827;
+  --accent-rgb: 17, 24, 39;
+  --accent-fg: #ffffff;
+  --accent-2: #3b5bdb;
+  --accent-2-rgb: 59, 91, 219;
+  --cta-bg: #3b5bdb;
+  --cta-fg: #ffffff;
+  --doodle-opacity: 0.055;
+  --shadow-card: 0 10px 28px rgba(15, 23, 42, 0.08);
+}
+
+/* 8 Room Theme Overrides (supporting both repo aliases & prototype names) */
+html[data-sl-phone][data-theme="dark"] body.study-room-page[data-room-theme="charcoal"] {
+  --accent: #ffffff; --accent-rgb: 255, 255, 255; --accent-fg: #0b0e14; --accent-2: #93c5fd; --accent-2-rgb: 147, 197, 253;
+}
+html[data-sl-phone][data-theme="light"] body.study-room-page[data-room-theme="charcoal"] {
+  --accent: #111318; --accent-rgb: 17, 19, 24; --accent-fg: #ffffff; --accent-2: #374151; --accent-2-rgb: 55, 65, 81; --cta-bg: #181c24;
+}
+
+html[data-sl-phone] body.study-room-page[data-room-theme="mint"] {
+  --accent: #7dd3fc; --accent-rgb: 125, 211, 252; --accent-fg: #082f49; --accent-2: #5eead4; --accent-2-rgb: 94, 234, 212; --cta-bg: #0ea5e9;
+}
+html[data-sl-phone][data-theme="dark"] body.study-room-page[data-room-theme="mint"] { --shell-bg: #081216; --surface: rgba(125, 211, 252, 0.06); }
+html[data-sl-phone][data-theme="light"] body.study-room-page[data-room-theme="mint"] { --shell-bg: #f0f9ff; --accent: #0284c7; --accent-rgb: 2, 132, 199; --accent-fg: #ffffff; }
+
+html[data-sl-phone] body.study-room-page:is([data-room-theme="midnight-blue"], [data-room-theme="midnight"]) {
+  --accent: #60a5fa; --accent-rgb: 96, 165, 250; --accent-fg: #071326; --accent-2: #818cf8; --accent-2-rgb: 129, 140, 248; --cta-bg: #3b82f6;
+}
+html[data-sl-phone][data-theme="dark"] body.study-room-page:is([data-room-theme="midnight-blue"], [data-room-theme="midnight"]) { --shell-bg: #0a1020; --surface: rgba(96, 165, 250, 0.06); }
+
+html[data-sl-phone] body.study-room-page[data-room-theme="pinky"] {
+  --accent: #f472b6; --accent-rgb: 244, 114, 182; --accent-fg: #2b0618; --accent-2: #c084fc; --accent-2-rgb: 192, 132, 252; --cta-bg: #ec4899;
+}
+html[data-sl-phone][data-theme="dark"] body.study-room-page[data-room-theme="pinky"] { --shell-bg: #150c14; }
+html[data-sl-phone][data-theme="light"] body.study-room-page[data-room-theme="pinky"] { --shell-bg: #fdf2f8; --accent: #db2777; --accent-rgb: 219, 39, 119; --accent-fg: #ffffff; }
+
+html[data-sl-phone] body.study-room-page:is([data-room-theme="forest-green"], [data-room-theme="forest"]) {
+  --accent: #34d399; --accent-rgb: 52, 211, 153; --accent-fg: #042419; --accent-2: #a3e635; --accent-2-rgb: 163, 230, 53; --cta-bg: #10b981;
+}
+html[data-sl-phone][data-theme="dark"] body.study-room-page:is([data-room-theme="forest-green"], [data-room-theme="forest"]) { --shell-bg: #0a1410; }
+html[data-sl-phone][data-theme="light"] body.study-room-page:is([data-room-theme="forest-green"], [data-room-theme="forest"]) { --shell-bg: #f0fdf4; --accent: #059669; --accent-rgb: 5, 150, 105; --accent-fg: #ffffff; }
+
+html[data-sl-phone] body.study-room-page[data-room-theme="lavender"] {
+  --accent: #a78bfa; --accent-rgb: 167, 139, 250; --accent-fg: #1b0e38; --accent-2: #f0abfc; --accent-2-rgb: 240, 171, 252; --cta-bg: #8b5cf6;
+}
+html[data-sl-phone][data-theme="dark"] body.study-room-page[data-room-theme="lavender"] { --shell-bg: #110d1b; }
+html[data-sl-phone][data-theme="light"] body.study-room-page[data-room-theme="lavender"] { --shell-bg: #f5f3ff; --accent: #7c3aed; --accent-rgb: 124, 58, 237; --accent-fg: #ffffff; }
+
+html[data-sl-phone] body.study-room-page:is([data-room-theme="warm-sand"], [data-room-theme="sand"]) {
+  --accent: #fbbf24; --accent-rgb: 251, 191, 36; --accent-fg: #261602; --accent-2: #fb923c; --accent-2-rgb: 251, 146, 60; --cta-bg: #d97706;
+}
+html[data-sl-phone][data-theme="dark"] body.study-room-page:is([data-room-theme="warm-sand"], [data-room-theme="sand"]) { --shell-bg: #14110c; }
+html[data-sl-phone][data-theme="light"] body.study-room-page:is([data-room-theme="warm-sand"], [data-room-theme="sand"]) { --shell-bg: #fffbeb; --accent: #b45309; --accent-rgb: 180, 83, 9; --accent-fg: #ffffff; }
+
+html[data-sl-phone] body.study-room-page[data-room-theme="ocean"] {
+  --accent: #22d3ee; --accent-rgb: 34, 211, 238; --accent-fg: #042129; --accent-2: #38bdf8; --accent-2-rgb: 56, 189, 248; --cta-bg: #0891b2;
+}
+html[data-sl-phone][data-theme="dark"] body.study-room-page[data-room-theme="ocean"] { --shell-bg: #08131a; }
+html[data-sl-phone][data-theme="light"] body.study-room-page[data-room-theme="ocean"] { --shell-bg: #ecfeff; --accent: #0e7490; --accent-rgb: 14, 116, 144; --accent-fg: #ffffff; }
+
+/* ===== 2. GLOBAL RESET & SHELL ISOLATION (Zero Legacy Leakage) ===== */
+html[data-sl-phone] body.study-room-page {
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 100dvh !important;
+  font-family: var(--font-sans) !important;
+  background: var(--shell-bg) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+  overflow-x: hidden !important;
+  -webkit-font-smoothing: antialiased !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+html[data-sl-phone] body.study-room-page::before,
+html[data-sl-phone] body.study-room-page::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+}
+
+/* Strip legacy container frames/borders so nothing peeks underneath */
+html[data-sl-phone] body.study-room-page :is(
+  main.room-page.sl-main-shell,
+  .room-layout.sl-room-shell,
+  .sl-room-content,
+  .room-panel.sl-room-view,
+  #timerSection,
+  #timerSection > .sl-session-column
+) {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html[data-sl-phone] body.study-room-page :is(
+  main.room-page.sl-main-shell,
+  .room-layout.sl-room-shell,
+  .sl-room-content,
+  #timerSection
+)::before,
+html[data-sl-phone] body.study-room-page :is(
+  main.room-page.sl-main-shell,
+  .room-layout.sl-room-shell,
+  .sl-room-content,
+  #timerSection
+)::after {
+  content: none !important;
+  display: none !important;
+}
+
+html[data-sl-phone] body.study-room-page main.room-page.sl-main-shell {
+  position: relative !important;
+  z-index: 2 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 auto !important;
+  padding: 0 0 calc(132px + env(safe-area-inset-bottom)) !important;
+  min-height: 100dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+html[data-sl-phone] body.study-room-page .room-layout.sl-room-shell {
+  display: block !important;
+  width: 100% !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+}
+
+html[data-sl-phone] body.study-room-page .sl-room-content {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  width: 100% !important;
+}
+
+/* Toggleable Math Doodles Layer (verbatim prototype SVG) */
+html[data-sl-phone] body.study-room-page .sl-doodles-layer {
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  opacity: var(--doodle-opacity) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cg fill='none' stroke='%2394a3b8' stroke-width='1.1' stroke-linecap='round' opacity='0.85'%3E%3Ctext x='14' y='34' font-family='serif' font-size='16' fill='%2394a3b8' stroke='none'%3E∫ f(x)dx%3C/text%3E%3Ctext x='145' y='52' font-family='serif' font-size='14' fill='%2394a3b8' stroke='none'%3EΣ n²%3C/text%3E%3Ctext x='48' y='118' font-family='serif' font-size='15' fill='%2394a3b8' stroke='none'%3Esin²θ+cos²θ=1%3C/text%3E%3Ctext x='180' y='138' font-family='serif' font-size='16' fill='%2394a3b8' stroke='none'%3EΔE=mc²%3C/text%3E%3Ctext x='18' y='204' font-family='serif' font-size='14' fill='%2394a3b8' stroke='none'%3EF = ma%3C/text%3E%3Ctext x='128' y='228' font-family='serif' font-size='14' fill='%2394a3b8' stroke='none'%3Elim x→0%3C/text%3E%3Ccircle cx='216' cy='88' r='16'/%3E%3Cpath d='M202 88 L230 88 M216 74 L216 102'/%3E%3Cpath d='M24 156 L58 156 L41 134 Z'/%3E%3Cpath d='M168 184 Q188 164 208 184 T248 184'/%3E%3C/g%3E%3C/svg%3E") !important;
+  background-size: 240px 240px !important;
+  transition: opacity 0.3s var(--ease) !important;
+}
+html[data-sl-phone] body.study-room-page[data-room-doodles="off"] .sl-doodles-layer {
+  opacity: 0 !important;
+}
+
+/* Subtle Top Glow Orb */
+html[data-sl-phone] body.study-room-page .sl-room-ambient-orb {
+  position: fixed;
+  top: -90px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 340px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--accent-2-rgb), 0.16) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(22px);
+}
+
+/* Keyframes (verbatim from prototype) */
+@keyframes slRoomPulseLive {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25); }
+  50% { box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.05); }
+}
+@keyframes slRoomViewEnter {
+  from { opacity: 0; transform: translateY(8px) scale(0.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes slRoomPopUp {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ===== 3. STICKY COMPACT GLASS HEADER ===== */
+html[data-sl-phone] body.study-room-page header.sl-room-header.room-site-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 40 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-height: 52px !important;
+  padding: calc(8px + env(safe-area-inset-top)) 14px 8px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  background: color-mix(in srgb, var(--shell-bg) 82%, transparent) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  box-shadow: none !important;
+}
+
+html[data-sl-phone] body.study-room-page .sl-header-left {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+html[data-sl-phone] body.study-room-page .sl-header-left .room-back {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  padding: 0 !important;
+  border-radius: 11px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  display: grid !important;
+  place-items: center !important;
+  flex: none !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: transform 0.18s var(--ease), background 0.18s var(--ease), border-color 0.18s var(--ease) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-header-left .room-back:active {
+  transform: scale(0.92) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-header-left .room-back span {
+  display: none !important;
+}
+
+html[data-sl-phone] body.study-room-page .sl-header-left .sl-brand-badge {
+  display: none !important;
+}
+
+/* Title Pill ("● Study Room · 3 live") */
+html[data-sl-phone] body.study-room-page .sl-header-left > div:last-child {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 6px 11px 6px 9px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  min-width: 0 !important;
+  flex-direction: row !important;
+}
+html[data-sl-phone] body.study-room-page .sl-brand-title {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--text) !important;
+  white-space: nowrap !important;
+  line-height: 1.1 !important;
+}
+html[data-sl-phone] body.study-room-page .sl-live-line {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--text-muted) !important;
+  white-space: nowrap !important;
+  margin: 0 !important;
+  line-height: 1.1 !important;
+}
+html[data-sl-phone] body.study-room-page .sl-pulse-dot {
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: 50% !important;
+  background: var(--live) !important;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22) !important;
+  flex: none !important;
+  animation: slRoomPulseLive 2.2s infinite !important;
+}
+
+/* Hide desktop inline 4-metric ticker in header on phone */
+html[data-sl-phone] body.study-room-page .sl-metrics-ticker {
+  display: none !important;
+}
+
+/* Right Header Icon Controls (34×34 rounded-11px matching prototype) */
+html[data-sl-phone] body.study-room-page .room-dashboard-controls {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+
+html[data-sl-phone] body.study-room-page .room-mode-control {
+  display: none !important;
+}
+
+html[data-sl-phone] body.study-room-page :is(
+  #roomAppearanceTrigger,
+  #slRoomMusicTrigger,
+  #slPhoneDoodleBtn,
+  #slPhoneThemeBtn
+) {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  min-height: 34px !important;
+  max-height: 34px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 11px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  display: grid !important;
+  place-items: center !important;
+  cursor: pointer !important;
+  flex: none !important;
+  font-size: 0 !important;
+  box-shadow: none !important;
+  transition: transform 0.18s var(--ease), background 0.18s var(--ease), border-color 0.18s var(--ease) !important;
+}
+html[data-sl-phone] body.study-room-page :is(
+  #roomAppearanceTrigger,
+  #slRoomMusicTrigger,
+  #slPhoneDoodleBtn,
+  #slPhoneThemeBtn
+):active {
+  transform: scale(0.92) !important;
+}
+html[data-sl-phone] body.study-room-page #slPhoneDoodleBtn {
+  font-family: Georgia, serif !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+}
+html[data-sl-phone] body.study-room-page #slPhoneDoodleBtn.active {
+  background: rgba(var(--accent-rgb), 0.16) !important;
+  border-color: rgba(var(--accent-rgb), 0.45) !important;
+  color: var(--accent) !important;
+}
+html[data-sl-phone] body.study-room-page :is(
+  #roomAppearanceTrigger,
+  #slRoomMusicTrigger,
+  #slPhoneThemeBtn
+) svg {
+  width: 16px !important;
+  height: 16px !important;
+  display: block !important;
+}
+html[data-sl-phone] body.study-room-page #roomAppearanceTrigger > :not(svg.sl-pr-ico),
+html[data-sl-phone] body.study-room-page #roomAppearanceCurrent {
+  display: none !important;
+}
+
+/* Theme appearance dropdown menu */
+html[data-sl-phone] body.study-room-page .room-appearance-menu {
+  position: fixed !important;
+  top: calc(58px + env(safe-area-inset-top)) !important;
+  right: 12px !important;
+  left: auto !important;
+  width: min(290px, calc(100vw - 24px)) !important;
+  max-height: 70dvh !important;
+  overflow-y: auto !important;
+  border-radius: 18px !important;
+  background: var(--surface-elev) !important;
+  border: 1px solid var(--border-strong) !important;
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.48) !important;
+  padding: 8px !important;
+  z-index: 90 !important;
+}
+
+/* ===== 4. SLIDING GLASS 7-TAB NAVIGATION RAIL ===== */
+html[data-sl-phone] body.study-room-page .sl-phone-segments {
+  position: sticky !important;
+  top: calc(52px + env(safe-area-inset-top)) !important;
+  z-index: 30 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  margin: 8px 12px 6px !important;
+  padding: 4px !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--border) !important;
+  background: color-mix(in srgb, var(--surface) 92%, var(--shell-bg)) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none !important;
+  scroll-snap-type: x proximity !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-segments::-webkit-scrollbar {
+  display: none !important;
+}
+
+html[data-sl-phone] body.study-room-page .sl-room-tab-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  border-radius: 12px;
+  background: var(--surface-elev);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+  transition: transform 0.34s var(--ease), width 0.34s var(--ease);
+  pointer-events: none;
+  z-index: 0;
+}
+html[data-sl-phone][data-theme="light"] body.study-room-page .sl-room-tab-indicator {
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+html[data-sl-phone] body.study-room-page .sl-phone-segments .sl-phone-segment {
+  position: relative !important;
+  z-index: 1 !important;
+  flex: 0 0 auto !important;
+  scroll-snap-align: center !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 7px 11px !important;
+  min-height: 32px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  transition: color 0.2s var(--ease) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-segments .sl-phone-segment svg {
+  width: 13px !important;
+  height: 13px !important;
+  opacity: 0.78 !important;
+  flex: none !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-segments .sl-phone-segment[aria-current] {
+  color: var(--text) !important;
+  font-weight: 700 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-segments .sl-phone-segment[aria-current] svg {
+  opacity: 1 !important;
+  color: var(--accent) !important;
+}
+
+/* ===== 5. VIEW SWITCH ANIMATION & INACTIVE HIDING ===== */
+html[data-sl-phone] body.study-room-page [data-sl-phone-inactive] {
+  display: none !important;
+}
+html[data-sl-phone] body.study-room-page .sl-room-content > section:not([data-sl-phone-inactive]) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  animation: slRoomViewEnter 0.28s var(--ease) !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* Hide redundant section heading on Timer view */
+html[data-sl-phone] body.study-room-page #timerSection > .room-panel-head {
+  display: none !important;
+}
+
+/* ===== 6. SUBJECT PILLS (Prototype 3-Column Grid) ===== */
+html[data-sl-phone] body.study-room-page #timerSection .sl-phone-room-subject {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  margin: 0 0 8px !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-phone-room-subject > label {
+  display: none !important;
+}
+html[data-sl-phone] body.study-room-page #slSubjectPills {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+html[data-sl-phone] body.study-room-page #slSubjectPills button {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 8px 6px !important;
+  min-height: 34px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text-muted) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  box-shadow: none !important;
+  transition: all 0.2s var(--ease) !important;
+}
+html[data-sl-phone] body.study-room-page #slSubjectPills button[aria-pressed="true"],
+html[data-sl-phone] body.study-room-page #slSubjectPills button.active,
+html[data-sl-phone] body.study-room-page #slSubjectPills button.is-selected {
+  background: rgba(var(--accent-rgb), 0.12) !important;
+  border-color: rgba(var(--accent-rgb), 0.5) !important;
+  color: var(--text) !important;
+  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.16) inset !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .room-field,
+html[data-sl-phone] body.study-room-page #studySubject {
+  border-radius: 12px !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  min-height: 40px !important;
+}
+
+/* ===== 7. DUAL-GRADIENT HERO TIMER CARD (#sessionPanel) ===== */
+html[data-sl-phone] body.study-room-page #timerSection .sl-session-column {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+html[data-sl-phone] body.study-room-page #sessionPanel.room-session.sl-ring-card {
+  position: relative !important;
+  border-radius: var(--radius-xl) !important;
+  padding: 13px 13px 14px !important;
+  background: var(--surface-strong) !important;
+  border: 1px solid var(--border-strong) !important;
+  box-shadow: var(--shadow-card) !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+}
+
+html[data-sl-phone] body.study-room-page .sl-phone-timer-heading {
+  position: relative !important;
+  z-index: 3 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 38px 6px 0 !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-own-daily-rank {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 4px 9px !important;
+  border-radius: 999px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--text-muted) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-timer-fullscreen-btn {
+  position: absolute !important;
+  top: 12px !important;
+  right: 12px !important;
+  z-index: 5 !important;
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 9px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text-muted) !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+}
+
+/* Timer readout typography (exact JetBrains Mono tabular) */
+html[data-sl-phone] body.study-room-page #slRingKicker,
+html[data-sl-phone] body.study-room-page .room-session-kicker {
+  font-size: 9.5px !important;
+  letter-spacing: 0.16em !important;
+  font-weight: 800 !important;
+  color: var(--text-soft) !important;
+  text-transform: uppercase !important;
+}
+html[data-sl-phone] body.study-room-page #sessionTimer {
+  font-family: var(--font-mono) !important;
+  font-size: 31px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--text) !important;
+  line-height: 1.15 !important;
+}
+html[data-sl-phone] body.study-room-page #slRingSubject {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--accent-2) !important;
+}
+html[data-sl-phone] body.study-room-page #slVisualPct {
+  font-size: 10px !important;
+  color: var(--text-soft) !important;
+  font-weight: 600 !important;
+}
+
+/* Visual navigation arrows & dots */
+html[data-sl-phone] body.study-room-page .sl-visual-nav {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 50% !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text-muted) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-visual-dots {
+  gap: 5px !important;
+  margin: 4px 0 10px !important;
+}
+html[data-sl-phone] body.study-room-page .sl-visual-dot {
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: var(--border-strong) !important;
+  transition: all 0.25s var(--ease) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-visual-dot.is-active {
+  width: 18px !important;
+  background: var(--accent) !important;
+}
+
+/* CTA Buttons inside #sessionPanel */
+html[data-sl-phone] body.study-room-page .room-session-actions.sl-ring-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  margin-top: 10px !important;
+}
+html[data-sl-phone] body.study-room-page #joinStudy {
+  grid-column: 1 / -1 !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  border-radius: 14px !important;
+  border: 0 !important;
+  background: var(--cta-bg) !important;
+  color: var(--cta-fg) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 20px rgba(79, 110, 247, 0.28) !important;
+  transition: transform 0.16s var(--ease), filter 0.16s var(--ease) !important;
+}
+html[data-sl-phone] body.study-room-page #joinStudy:active {
+  transform: scale(0.97) !important;
+}
+html[data-sl-phone] body.study-room-page #pauseStudy {
+  height: 44px !important;
+  min-height: 44px !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page #leaveStudy {
+  height: 44px !important;
+  min-height: 44px !important;
+  border-radius: 14px !important;
+  border: 1px solid rgba(244, 63, 94, 0.35) !important;
+  background: rgba(244, 63, 94, 0.1) !important;
+  color: #fb7185 !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page :is(#pauseStudy, #leaveStudy):disabled {
+  opacity: 0.45 !important;
+}
+
+/* Goal & Mode Card (.room-goal.sl-card) */
+html[data-sl-phone] body.study-room-page #timerSection .room-goal.sl-card {
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-lg) !important;
+  padding: 13px !important;
+  box-shadow: none !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-study-mode-pills {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 4px !important;
+  padding: 3px !important;
+  border-radius: 13px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-study-mode-pills button {
+  padding: 7px 10px !important;
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+html[data-sl-phone] body.study-room-page .sl-study-mode-pills button.active,
+html[data-sl-phone] body.study-room-page .sl-study-mode-pills button[aria-pressed="true"] {
+  background: var(--surface-elev) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) !important;
+}
+html[data-sl-phone] body.study-room-page .room-goal-track {
+  height: 5px !important;
+  border-radius: 999px !important;
+  background: var(--border) !important;
+  overflow: hidden !important;
+}
+html[data-sl-phone] body.study-room-page .room-goal-track > span {
+  height: 100% !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, var(--accent-2), var(--accent)) !important;
+  transition: width 0.4s var(--ease) !important;
+}
+html[data-sl-phone] body.study-room-page .room-goal-meta {
+  font-size: 11px !important;
+  color: var(--text-muted) !important;
+  font-weight: 600 !important;
+}
+html[data-sl-phone] body.study-room-page #todayTotal {
+  color: var(--text) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 11px !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Quick Utility Strip (Chat / Mini Timer / Add missed) */
+html[data-sl-phone] body.study-room-page .sl-phone-room-tools,
+html[data-sl-phone] body.study-room-page .sl-phone-room-shortcuts {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-room-shortcuts {
+  grid-template-columns: 1fr !important;
+}
+html[data-sl-phone] body.study-room-page :is(
+  .sl-phone-room-tools [data-chat-button],
+  .sl-phone-room-tools #slMiniTimerLauncher,
+  .sl-phone-room-shortcuts #slManualOpen
+) {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 10px 10px !important;
+  min-height: 40px !important;
+  border-radius: 13px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transition: all 0.18s var(--ease) !important;
+}
+html[data-sl-phone] body.study-room-page :is(
+  .sl-phone-room-tools [data-chat-button],
+  .sl-phone-room-tools #slMiniTimerLauncher,
+  .sl-phone-room-shortcuts #slManualOpen
+):active {
+  transform: scale(0.97) !important;
+}
+
+/* Tip banner */
+html[data-sl-phone] body.study-room-page .room-timer-install-note {
+  padding: 9px 11px !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  font-size: 11px !important;
+  line-height: 1.38 !important;
+  color: var(--text-muted) !important;
+  margin: 0 !important;
+}
+
+/* ===== 8. CLEAN GLASS CARDS FOR OTHER VIEWS (Tasks, People, Ranks, Progress, Reports, 3A Prep) ===== */
+html[data-sl-phone] body.study-room-page :is(
+  #slStudyWorkspace,
+  #leaderboardSection,
+  #slLocalStudyAnalytics,
+  #slPreparationPanel,
+  #slStreakPanel,
+  #phone-attendance .room-stats .room-stat
+) {
+  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  box-shadow: none !important;
+}
+
+html[data-sl-phone] body.study-room-page :is(
+  #slStudyWorkspace,
+  #leaderboardSection,
+  #slLocalStudyAnalytics,
+  #slPreparationPanel,
+  #slStreakPanel
+) {
+  padding: 13px !important;
+}
+
+/* Stats grid inside People & Ranks */
+html[data-sl-phone] body.study-room-page :is(#phone-attendance .room-stats, .sl-phone-rank-summary) {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+html[data-sl-phone] body.study-room-page :is(#phone-attendance .room-stat, .sl-phone-rank-summary .room-stat) {
+  padding: 11px 12px !important;
+  border-radius: 14px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+}
+html[data-sl-phone] body.study-room-page :is(#phone-attendance .room-stat, .sl-phone-rank-summary .room-stat) strong {
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--text) !important;
+}
+html[data-sl-phone] body.study-room-page :is(#phone-attendance .room-stat, .sl-phone-rank-summary .room-stat) span {
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  color: var(--text-muted) !important;
+}
+
+/* Segmented tabs inside Ranks & Reports */
+html[data-sl-phone] body.study-room-page :is(#leaderboardSection .room-tabs, .sl-analytics .sl-tabs) {
+  display: flex !important;
+  padding: 3px !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  gap: 2px !important;
+}
+html[data-sl-phone] body.study-room-page :is(#leaderboardSection .room-tab, .sl-analytics .sl-tabs button) {
+  flex: 1 !important;
+  padding: 6px 8px !important;
+  border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+}
+html[data-sl-phone] body.study-room-page :is(#leaderboardSection .room-tab.active, .sl-analytics .sl-tabs button.active, #leaderboardSection .room-tab[aria-pressed="true"]) {
+  background: var(--surface-elev) !important;
+  color: var(--text) !important;
+  border-color: var(--border-strong) !important;
+}
+
+/* Notice bar */
+html[data-sl-phone] body.study-room-page .room-notice {
+  border-radius: 12px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text-muted) !important;
+  font-size: 11.5px !important;
+  padding: 8px 11px !important;
+}
+
+/* Footer note */
+html[data-sl-phone] body.study-room-page .room-footer-note {
+  font-size: 10.5px !important;
+  color: var(--text-soft) !important;
+  text-align: center !important;
+  padding: 10px 14px 4px !important;
+  line-height: 1.4 !important;
+}
+
+/* Floating return-to-timer mini pill */
+html[data-sl-phone] body.study-room-page .sl-phone-mini {
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--surface-elev) 94%, transparent) !important;
+  border: 1px solid var(--border-strong) !important;
+  color: var(--text) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42) !important;
+}
+
+/* ===== 9. CRITICAL LAYOUT & COMPONENT FIXES (MATCHING TARGET PROTOTYPE) ===== */
+
+/* 9A. Header: strict single-row, visible back chevron, single music icon */
+html[data-sl-phone] body.study-room-page header.sl-room-header.room-site-header {
+  flex-wrap: nowrap !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding: calc(8px + env(safe-area-inset-top)) 10px 8px !important;
+  min-height: 50px !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page header.sl-room-header .sl-header-left {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  overflow: hidden !important;
+}
+html[data-sl-phone] body.study-room-page header.sl-room-header .sl-header-left > div:last-child {
+  padding: 5px 10px 5px 8px !important;
+  gap: 5px !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  flex-shrink: 1 !important;
+}
+html[data-sl-phone] body.study-room-page header.sl-room-header .sl-brand-title {
+  font-size: 12.5px !important;
+}
+html[data-sl-phone] body.study-room-page header.sl-room-header .sl-live-line {
+  font-size: 10.5px !important;
+}
+html[data-sl-phone] body.study-room-page header.sl-room-header .room-back {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  color: var(--text) !important;
+  font-size: 0 !important;
+}
+html[data-sl-phone] body.study-room-page header.sl-room-header .room-back svg {
+  width: 16px !important;
+  height: 16px !important;
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  color: var(--text) !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  flex: none !important;
+}
+html[data-sl-phone] body.study-room-page header.sl-room-header .room-back::before,
+html[data-sl-phone] body.study-room-page header.sl-room-header .room-back::after {
+  content: none !important;
+  display: none !important;
+}
+html[data-sl-phone] body.study-room-page header.sl-room-header .room-dashboard-controls {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 5px !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+}
+/* Eliminate duplicate ::before "♫" pseudo-element from study-room-music.css */
+html[data-sl-phone] body.study-room-page #slRoomMusicTrigger::before,
+html[data-sl-phone] body.study-room-page #slRoomMusicTrigger::after {
+  content: none !important;
+  display: none !important;
+}
+html[data-sl-phone] body.study-room-page #roomAppearanceTrigger::before,
+html[data-sl-phone] body.study-room-page #roomAppearanceTrigger::after,
+html[data-sl-phone] body.study-room-page #slPhoneThemeBtn::before,
+html[data-sl-phone] body.study-room-page #slPhoneThemeBtn::after,
+html[data-sl-phone] body.study-room-page #slPhoneDoodleBtn::before,
+html[data-sl-phone] body.study-room-page #slPhoneDoodleBtn::after {
+  content: none !important;
+  display: none !important;
+}
+html[data-sl-phone] body.study-room-page :is(
+  #roomAppearanceTrigger,
+  #slRoomMusicTrigger,
+  #slPhoneDoodleBtn,
+  #slPhoneThemeBtn
+) {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+}
+
+/* 9B. Timer Hero Card: remove broken white border SVG, center ring readout, rank pill top-left */
+html[data-sl-phone] body.study-room-page #timerSection .sl-card-border-svg,
+html[data-sl-phone] body.study-room-page #timerSection #sessionPanel:has(.sl-timer-stage[data-timer-visual="horizon"]) .sl-card-border-svg {
+  display: none !important;
+  opacity: 0 !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection #sessionPanel.room-session.sl-ring-card {
+  position: relative !important;
+  border-radius: var(--radius-xl) !important;
+  padding: 14px 13px 14px !important;
+  background: var(--surface-strong) !important;
+  border: 1px solid var(--border-strong) !important;
+  box-shadow: var(--shadow-card) !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-phone-timer-heading {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  width: calc(100% - 40px) !important;
+  min-height: 28px !important;
+  margin: 0 0 2px !important;
+  padding: 0 !important;
+  z-index: 4 !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-phone-own-daily-rank {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 5px 10px !important;
+  border-radius: 999px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--text-muted) !important;
+  line-height: 1.15 !important;
+  white-space: nowrap !important;
+  text-align: left !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-timer-stage {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: 30px minmax(0, 1fr) 30px !important;
+  align-items: center !important;
+  gap: 4px !important;
+  width: 100% !important;
+  min-height: 210px !important;
+  margin: 2px 0 0 !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-visual-viewport {
+  position: relative !important;
+  width: 100% !important;
+  min-height: 204px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-ring-center {
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  padding: 0 18px !important;
+  gap: 4px !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection #slRingKicker,
+html[data-sl-phone] body.study-room-page #timerSection #sessionPanel .room-session-kicker {
+  font-family: var(--font-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.18em !important;
+  text-transform: uppercase !important;
+  color: var(--text-soft) !important;
+  text-align: center !important;
+  margin: 0 !important;
+  line-height: 1.2 !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection #sessionTimer {
+  font-family: var(--font-mono) !important;
+  font-size: 31px !important;
+  font-weight: 800 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.03em !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--text) !important;
+  text-align: center !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection #slRingSubject {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--accent-2) !important;
+  text-align: center !important;
+  margin: 0 !important;
+  max-width: 150px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-visual-pct {
+  display: inline-block !important;
+  font-family: var(--font-sans) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  color: var(--text-soft) !important;
+  text-align: center !important;
+  margin: 0 !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-visual-nav {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  border-radius: 50% !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text-muted) !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 0 !important;
+}
+
+/* 9C. Study Mode Pills & Pomodoro Focus Cycles (fix harsh white pill & border overlap) */
+html[data-sl-phone] body.study-room-page .sl-study-mode {
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  gap: 8px !important;
+}
+html[data-sl-phone] body.study-room-page .sl-study-mode-top,
+html[data-sl-phone] body.study-room-page .sl-study-mode-note {
+  display: none !important;
+}
+html[data-sl-phone] body.study-room-page .sl-study-mode-pills {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 4px !important;
+  padding: 3px !important;
+  border-radius: 13px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid var(--border) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-study-mode-pills button {
+  min-height: 36px !important;
+  height: 36px !important;
+  padding: 6px 10px !important;
+  border-radius: 10px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page .sl-study-mode-pills button.active,
+html[data-sl-phone] body.study-room-page .sl-study-mode-pills button[aria-pressed="true"] {
+  background: var(--surface-elev) !important;
+  color: var(--text) !important;
+  border-color: var(--border-strong) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-pomodoro-info:not([hidden]) {
+  display: grid !important;
+  gap: 8px !important;
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+html[data-sl-phone] body.study-room-page .sl-pomodoro-cycle-control {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 44px !important;
+  padding: 6px 12px !important;
+  margin: 0 !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  box-sizing: border-box !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--text-muted) !important;
+  overflow: visible !important;
+}
+html[data-sl-phone] body.study-room-page .sl-pomodoro-cycle-select {
+  width: auto !important;
+  min-width: 104px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 4px 10px !important;
+  border-radius: 9px !important;
+  background: var(--surface-elev) !important;
+  border: 1px solid var(--border-strong) !important;
+  color: var(--text) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .room-goal-meta {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-top: 8px !important;
+  font-size: 11px !important;
+  color: var(--text-muted) !important;
+}
+
+/* 9D. Live Study Cards (.room-people-grid): FULL 1-COLUMN WIDTH & NO CYAN SCROLLBAR */
+html[data-sl-phone] body.study-room-page .room-page .room-people-grid,
+html[data-sl-phone] body.study-room-page :is(#timerSection .sl-phone-timer-people, #phone-attendance, .sl-attendance-column) .room-people-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  overflow-x: hidden !important;
+  overflow-y: visible !important;
+  scrollbar-width: none !important;
+  scrollbar-gutter: auto !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page .room-page .room-people-grid::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+html[data-sl-phone] body.study-room-page .room-page .room-people-grid > .room-person-card,
+html[data-sl-phone] body.study-room-page[data-room-theme] .room-page .room-people-grid .room-person-card {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  aspect-ratio: auto !important;
+  min-height: 0 !important;
+  border-radius: 18px !important;
+  padding: 13px 14px !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+}
+html[data-sl-phone] body.study-room-page .room-person-card-rank {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
+  z-index: 3 !important;
+}
+
+/* 9E. Study Workspace Tabs & Add Task Button (fixed .slws-tabs selector) */
+html[data-sl-phone] body.study-room-page #slStudyWorkspace :is(.slws-tabs, .sl-ws-tabs) {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  padding: 4px !important;
+  border-radius: 13px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace :is(.slws-tabs, .sl-ws-tabs) button {
+  padding: 7px 4px !important;
+  min-height: 34px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  border-radius: 10px !important;
+  white-space: nowrap !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  border: 1px solid transparent !important;
+  transition: all 0.2s var(--ease) !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace :is(.slws-tabs, .sl-ws-tabs) button:is(.active, [aria-selected="true"], [aria-pressed="true"]) {
+  background: var(--surface-elev) !important;
+  color: var(--text) !important;
+  border-color: var(--border-strong) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22) !important;
+}
+html[data-sl-phone][data-theme="light"] body.study-room-page #slStudyWorkspace :is(.slws-tabs, .sl-ws-tabs) button:is(.active, [aria-selected="true"], [aria-pressed="true"]) {
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+html[data-sl-phone] body.study-room-page #slTaskForm button[type="submit"] {
+  min-height: 40px !important;
+  height: 40px !important;
+  padding: 8px 14px !important;
+  border-radius: 12px !important;
+  background: var(--cta-bg) !important;
+  color: var(--cta-fg) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 16px rgba(79, 110, 247, 0.24) !important;
+  transition: transform 0.16s var(--ease), filter 0.16s var(--ease) !important;
+}
+html[data-sl-phone] body.study-room-page #slTaskForm button[type="submit"]:active {
+  transform: scale(0.97) !important;
+}
+
+/* 9F. Prevent floating duplicate Chat pill & AI pet robot from obscuring controls/dock */
+html[data-sl-phone] body.study-room-page .study-chat-button:not(.sl-phone-room-tools *) {
+  display: none !important;
+}
+html[data-sl-phone] body.study-room-page #studylabPetLauncher {
+  bottom: calc(128px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 12px !important;
+  transform: scale(0.74) !important;
+  transform-origin: bottom right !important;
+  opacity: 0.9 !important;
+  z-index: 25 !important;
+}
+
+/* ===== 10. FINAL PROTOTYPE PARITY POLISH (Strictly Mobile) ===== */
+/* 10A. Dropdown <option> readability across Dark & Light modes */
+html[data-sl-phone] body.study-room-page :is(.sl-pomodoro-cycle-select, .sl-select, #slStudyWorkspace select, #slPreparationPanel select) option {
+  background: #141a24 !important;
+  color: #f3f6fb !important;
+}
+html[data-sl-phone][data-theme="light"] body.study-room-page :is(.sl-pomodoro-cycle-select, .sl-select, #slStudyWorkspace select, #slPreparationPanel select) option {
+  background: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* 10B. Consistent Inter & JetBrains Mono typography parity */
+html[data-sl-phone] body.study-room-page :is(button, input, select, textarea, .sl-phone-segment, h1, h2, h3) {
+  font-family: var(--font-sans);
+}
+html[data-sl-phone] body.study-room-page :is(#sessionTimer, .sl-mini-timer-clock, .room-stat strong, .room-goal-meta strong) {
+  font-family: var(--font-mono) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* 10C. Smooth prototype tap & state transitions */
+html[data-sl-phone] body.study-room-page :is(#pauseStudy, #leaveStudy, .sl-phone-segment, .room-subject-pill, .sl-visual-nav):active {
+  transform: scale(0.96) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-room-tab-indicator {
+  transition: transform 0.34s var(--ease), width 0.34s var(--ease) !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection.is-active,
+html[data-sl-phone] body.study-room-page .sl-room-view.sl-view-enter {
+  animation: slPhoneViewEnter 0.28s var(--ease) both !important;
+}
+@keyframes slPhoneViewEnter {
+  from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* 10D. Corner-docked floating utility panels (Mini Timer, Chat, Music) lifted above bottom dock */
+html[data-sl-phone] body.study-room-page :is(#slRoomMusicPanel, .sl-room-music-panel, .study-chat-panel.is-open, .sl-chat-panel.open) {
+  left: 12px !important;
+  right: 12px !important;
+  bottom: calc(128px + env(safe-area-inset-bottom, 0px)) !important;
+  width: auto !important;
+  max-width: 380px !important;
+  margin-inline: auto !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--surface-elev) !important;
+  box-shadow: 0 20px 54px rgba(0, 0, 0, 0.48) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-mini-timer-panel.sl-mt-shell {
+  bottom: calc(128px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 12px !important;
+  border-radius: 16px !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--surface-elev) !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.44) !important;
+}
+
+/* 10E. Zero horizontal overflow & generous bottom dock clearance across all views */
+html[data-sl-phone] body.study-room-page .room-page.sl-main-shell {
+  overflow-x: hidden !important;
+  padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* 10F. Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  html[data-sl-phone] body.study-room-page .sl-room-tab-indicator,
+  html[data-sl-phone] body.study-room-page #timerSection.is-active,
+  html[data-sl-phone] body.study-room-page .sl-room-view.sl-view-enter {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ===== 11. SCREENSHOT PARITY FIXES (1:1 Match to Approved Mobile Prototype) ===== */
+
+/* 11A. Header pill: pulsing green dot on the LEFT -> "● Study Room · 3 live", zero truncation */
+html[data-sl-phone] body.study-room-page header.sl-room-header .sl-header-left > div:last-child {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 5px 10px 5px 9px !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+html[data-sl-phone] body.study-room-page header.sl-room-header .sl-live-line {
+  display: contents !important;
+}
+html[data-sl-phone] body.study-room-page header.sl-room-header .sl-pulse-dot {
+  order: -1 !important;
+  width: 7px !important;
+  height: 7px !important;
+  flex: 0 0 7px !important;
+  margin-right: 1px !important;
+}
+html[data-sl-phone] body.study-room-page header.sl-room-header .sl-brand-title {
+  order: 0 !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: var(--text) !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+html[data-sl-phone] body.study-room-page header.sl-room-header #roomLiveLabel {
+  order: 1 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--text-muted) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* 11B. Subject pills strictly ABOVE #sessionPanel with colored dots */
+html[data-sl-phone] body.study-room-page #timerSection .sl-session-column > .sl-phone-room-subject,
+html[data-sl-phone] body.study-room-page #timerSection .sl-session-column > div:has(#slSubjectPills) {
+  order: -2 !important;
+  margin: 0 0 4px !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection #sessionPanel {
+  order: 0 !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .room-goal.sl-card {
+  order: 1 !important;
+}
+html[data-sl-phone] body.study-room-page #slSubjectPills button::before {
+  content: "" !important;
+  display: inline-block !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 50% !important;
+  background: var(--accent-2) !important;
+  flex: 0 0 6px !important;
+}
+html[data-sl-phone] body.study-room-page #slSubjectPills button:is([aria-label*="Math" i], [data-subject*="Math" i], :nth-child(1))::before {
+  background: #60a5fa !important;
+}
+html[data-sl-phone] body.study-room-page #slSubjectPills button:is([aria-label*="Phys" i], [data-subject*="Phys" i], :nth-child(2))::before {
+  background: #eab308 !important;
+}
+html[data-sl-phone] body.study-room-page #slSubjectPills button:is([aria-label*="Chem" i], [data-subject*="Chem" i], :nth-child(3))::before {
+  background: #a78bfa !important;
+}
+html[data-sl-phone] body.study-room-page #slSubjectPills button:is([aria-label*="Bio" i], [data-subject*="Bio" i])::before {
+  background: #34d399 !important;
+}
+html[data-sl-phone] body.study-room-page #slSubjectPills button:is([aria-label*="ICT" i], [data-subject*="ICT" i])::before {
+  background: #38bdf8 !important;
+}
+
+/* 11C. Top-left "Today rank #6" pill & crisp white 31px JetBrains Mono timer digits (beat illustrated-glass text-clip) */
+html[data-sl-phone] body.study-room-page #timerSection .sl-phone-timer-heading {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: calc(100% - 42px) !important;
+  min-height: 28px !important;
+  margin: 0 0 2px !important;
+  padding: 0 !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-phone-own-daily-rank {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 5px 10px !important;
+  border-radius: 999px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--text-muted) !important;
+  line-height: 1.1 !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-phone-own-daily-rank strong {
+  color: var(--text) !important;
+  font-weight: 800 !important;
+}
+html[data-sl-phone] body.study-room-page[data-room-theme] #timerSection #sessionPanel #sessionTimer {
+  display: block !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: var(--text) !important;
+  color: var(--text) !important;
+  filter: none !important;
+  font-family: var(--font-mono) !important;
+  font-size: 31px !important;
+  font-weight: 800 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.03em !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* 11D. Beat study-room.css white/gradient active pill on Target Time / Pomodoro & remove double border on Focus cycles */
+html[data-sl-phone] body.study-room-page[data-room-theme] #timerSection .sl-study-mode-pills button.active,
+html[data-sl-phone] body.study-room-page[data-room-theme] #timerSection .sl-study-mode-pills button[aria-pressed="true"] {
+  background: var(--surface-elev) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border-strong) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.24) !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-pomodoro-info,
+html[data-sl-phone] body.study-room-page #timerSection .sl-pomodoro-info > div,
+html[data-sl-phone] body.study-room-page #timerSection .sl-pomodoro-info > label {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-pomodoro-info > .sl-pomodoro-cycle-control {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 8px 12px !important;
+  min-height: 44px !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+}
+
+/* 11E. Beat studylab-workspace.css white active tab in Charcoal Dark Mode */
+html[data-sl-phone] body.study-room-page[data-room-theme][data-room-mode] #slStudyWorkspace .slws-tabs button[aria-pressed="true"],
+html[data-sl-phone] body.study-room-page[data-room-theme="charcoal"][data-room-mode="dark"] #slStudyWorkspace .slws-tabs button[aria-pressed="true"] {
+  background: var(--surface-elev) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border-strong) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24) !important;
+}
+html[data-sl-phone] body.study-room-page[data-room-theme="charcoal"][data-room-mode="dark"] #slStudyWorkspace .slws-tabs button[aria-pressed="true"] .slws-tab-count {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: var(--text) !important;
+}
+
+/* 11F. Eliminate stray floating Chat launcher (#slFloatingUtilsBar) overlapping content & bottom dock */
+html[data-sl-phone] body.study-room-page #slFloatingUtilsBar.sl-floating-utils-bar {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-room-tools :is(.study-chat-button, [data-chat-button], #slMiniTimerLauncher) {
+  position: static !important;
+  inset: auto !important;
+  right: auto !important;
+  left: auto !important;
+  bottom: auto !important;
+  top: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 10px !important;
+  border-radius: 13px !important;
+  z-index: 1 !important;
+}
+
+/* 11G. Full 100% width Live Study Cards (fix half-width column squeeze on phone) */
+html[data-sl-phone] body.study-room-page :is(#phone-attendance, .sl-attendance-column, .sl-phone-timer-people) {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page[data-room-theme] .room-page .room-people-grid,
+html[data-sl-phone] body.study-room-page #peopleGrid.room-people-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  justify-items: stretch !important;
+}
+html[data-sl-phone] body.study-room-page[data-room-theme] .room-page .room-people-grid > .room-person-card,
+html[data-sl-phone] body.study-room-page #peopleGrid.room-people-grid > .room-person-card {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  justify-self: stretch !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* ===== 12. TASKS-ONLY WORKSPACE & FULL PROTOTYPE POLISH FOR RANKS / PROGRESS / REPORTS / 3A PREP ===== */
+
+/* 12A. Strictly isolate #slStudyWorkspace to the Tasks tab ONLY (never in Timer/Ranks/Progress/Reports/3A Prep) */
+html[data-sl-phone] body.study-room-page #slTimerWorkspaceDock,
+html[data-sl-phone] body.study-room-page #slTrackerWorkspaceHome,
+html[data-sl-phone] body.study-room-page :is(#timerSection, #leaderboardSection, #slStreakPanel, #slLocalStudyAnalytics, #slPreparationPanel, #phone-attendance) #slStudyWorkspace,
+html[data-sl-phone] body.study-room-page #slStudyWorkspace[data-sl-phone-inactive] {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+html[data-sl-phone] body.study-room-page .sl-room-content > #slStudyWorkspace:not([data-sl-phone-inactive]) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* 12B. RANKS (#leaderboardSection) — prototype glass surface, seg groups, metric pills & full-width ranking bars */
+html[data-sl-phone] body.study-room-page #leaderboardSection:not([data-sl-phone-inactive]) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 13px !important;
+  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  box-shadow: none !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #leaderboardSection .room-panel-head h2 {
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--text) !important;
+}
+html[data-sl-phone] body.study-room-page #leaderboardSection :is(.room-tabs, .room-leaderboard-tabs, .sl-seg-group) {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 3px !important;
+  padding: 3px !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #leaderboardSection :is(.room-tab, .room-leaderboard-tab) {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 32px !important;
+  padding: 6px 8px !important;
+  border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page #leaderboardSection :is(.room-tab, .room-leaderboard-tab):is(.active, [aria-selected="true"], [aria-pressed="true"]) {
+  background: var(--surface-elev) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+  border-color: var(--border-strong) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22) !important;
+}
+html[data-sl-phone] body.study-room-page #leaderboardSection #leaderboardList:not([hidden]) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+html[data-sl-phone] body.study-room-page #leaderboardSection .room-rank {
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  border-radius: 15px !important;
+}
+
+/* 12C. PROGRESS (#slStreakPanel) — prototype glass surface, stat cards, XP track & clean Level Collection framing */
+html[data-sl-phone] body.study-room-page #slStreakPanel:not([data-sl-phone-inactive]) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 13px !important;
+  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  box-shadow: none !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #slStreakPanel :is(.sl-streak-stats, .sl-streak-grid, .sl-achievement-grid) {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+html[data-sl-phone] body.study-room-page #slStreakPanel :is(.sl-streak-stat, .sl-stat-card) {
+  padding: 11px 12px !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page #slStreakPanel :is(.sl-streak-stat strong, .sl-stat-card strong) {
+  font-family: var(--font-mono) !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--text) !important;
+}
+html[data-sl-phone] body.study-room-page #slStreakPanel :is(.sl-xp-track, .sl-progress-track, .sl-level-progress) {
+  height: 7px !important;
+  border-radius: 999px !important;
+  background: rgba(148, 163, 184, 0.22) !important;
+  overflow: hidden !important;
+}
+html[data-sl-phone] body.study-room-page #slStreakPanel :is(.sl-level-see-all, .sl-collection-toggle, button[data-collection-open]) {
+  width: 100% !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  border: 1px solid rgba(147, 197, 253, 0.28) !important;
+  background: rgba(96, 165, 250, 0.08) !important;
+  color: var(--accent-2) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+/* 12D. REPORTS (#slLocalStudyAnalytics) — prototype glass cards, period switcher, tabular stats & readable charts */
+html[data-sl-phone] body.study-room-page #slLocalStudyAnalytics:not([data-sl-phone-inactive]) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 13px !important;
+  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  box-shadow: none !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #slLocalStudyAnalytics .sl-head h2 {
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--text) !important;
+}
+html[data-sl-phone] body.study-room-page #slLocalStudyAnalytics .sl-card {
+  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  padding: 12px !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page #slLocalStudyAnalytics .sl-tabs {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+  padding: 3px !important;
+  border-radius: 12px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #slLocalStudyAnalytics .sl-tabs button {
+  padding: 6px 4px !important;
+  min-height: 32px !important;
+  border-radius: 9px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+html[data-sl-phone] body.study-room-page #slLocalStudyAnalytics .sl-tabs button:is(.active, [aria-selected="true"], [aria-pressed="true"]) {
+  background: var(--surface-elev) !important;
+  background-image: none !important;
+  color: var(--text) !important;
+  border-color: var(--border-strong) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22) !important;
+}
+html[data-sl-phone] body.study-room-page #slLocalStudyAnalytics :is(.sl-kpi-grid, .sl-summary-grid, .sl-metrics) {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+}
+html[data-sl-phone] body.study-room-page #slLocalStudyAnalytics :is(.sl-kpi, .sl-summary-card, .sl-metric) {
+  padding: 10px 9px !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page #slLocalStudyAnalytics :is(.sl-kpi strong, .sl-summary-card strong, .sl-metric strong) {
+  font-family: var(--font-mono) !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--text) !important;
+}
+
+/* 12E. 3A PREP (#slPreparationPanel) — prototype glass surface, controls, bars & lesson items */
+html[data-sl-phone] body.study-room-page #slPreparationPanel:not([hidden]):not([data-sl-phone-inactive]) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 13px !important;
+  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  box-shadow: none !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #slPreparationPanel :is(h2, h3) {
+  font-family: var(--font-sans) !important;
+  letter-spacing: -0.015em !important;
+  color: var(--text) !important;
+}
+html[data-sl-phone] body.study-room-page #slPreparationPanel :is(select, input[type="text"], input[type="search"], input[type="number"]) {
+  border-radius: 11px !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--surface-elev) !important;
+  color: var(--text) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  min-height: 38px !important;
+  padding: 6px 10px !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #slPreparationPanel :is(.slp-lesson, .slp-topic, .sl-prep-lesson, .sl-lesson-row) {
+  border-radius: 12px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  padding: 9px 10px !important;
+}
+html[data-sl-phone] body.study-room-page #slPreparationPanel :is(.slp-bar-track, .slp-progress-track) {
+  height: 7px !important;
+  border-radius: 999px !important;
+  background: rgba(148, 163, 184, 0.2) !important;
+  overflow: hidden !important;
+}
+html[data-sl-phone] body.study-room-page #slPreparationPanel :is(.slp-bar-fill, .slp-progress-fill) {
+  border-radius: 999px !important;
+}
+
+/* ===== 13. UNHIDE RANKS / PROGRESS / REPORTS / 3A PREP & TASKS PROTOTYPE PARITY ===== */
+
+/* 13A. Beat study-room.css:761-786 off-screen / display:none rules on mobile */
+html[data-sl-phone] body.study-room-page[data-sl-active-view] #leaderboardSection:not([data-sl-phone-inactive]) {
+  position: relative !important;
+  left: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 13px !important;
+  margin: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-lg) !important;
+  background: var(--surface) !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page[data-sl-active-view] #timerSection:not([data-sl-phone-inactive]),
+html[data-sl-phone] body.study-room-page[data-sl-active-view] #slLocalStudyAnalytics:not([data-sl-phone-inactive]),
+html[data-sl-phone] body.study-room-page[data-sl-active-view] #slPreparationPanel:not([hidden]):not([data-sl-phone-inactive]),
+html[data-sl-phone] body.study-room-page[data-sl-active-view] #slStreakPanel:not([data-sl-phone-inactive]) {
+  display: flex !important;
+  flex-direction: column !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+/* 13B. Ranks header controls side-by-side (matching prototype image_b5f03e.png) */
+html[data-sl-phone] body.study-room-page #leaderboardSection > .room-panel-head {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html[data-sl-phone] body.study-room-page #leaderboardSection .sl-room-rank-controls {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+html[data-sl-phone] body.study-room-page #leaderboardSection .sl-room-rank-controls > .room-tabs {
+  width: 100% !important;
+  margin: 0 !important;
+}
+html[data-sl-phone] body.study-room-page #leaderboardSection #leaderboardList:not([hidden]) {
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+/* 13C. Tasks Panel (#slStudyWorkspace) — 1:1 Prototype Layout & Styling */
+html[data-sl-phone] body.study-room-page .sl-room-content > #slStudyWorkspace:not([data-sl-phone-inactive]) {
+  padding: 13px !important;
+  border-radius: var(--radius-lg) !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin-bottom: 4px !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-title-wrap h3 {
+  font-family: var(--font-sans) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--text) !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-title-wrap p {
+  font-size: 11.5px !important;
+  color: var(--text-muted) !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-composer {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 11px !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .sl-form {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .sl-form input {
+  width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 11px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--surface-elev) !important;
+  color: var(--text) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .sl-form button[type="submit"] {
+  width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  border-radius: 12px !important;
+  border: 0 !important;
+  background: var(--cta-bg) !important;
+  color: var(--cta-fg) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 8px 18px rgba(79, 110, 247, 0.26) !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-meta {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  width: 100% !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-meta label {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  height: auto !important;
+  min-height: 44px !important;
+  padding: 5px 8px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--surface-elev) !important;
+  font-size: 9.5px !important;
+  color: var(--text-muted) !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-meta :is(select, input[type="date"]) {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--text) !important;
+  padding: 0 !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-filter {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-filter button {
+  padding: 6px 12px !important;
+  min-height: 30px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-filter button[aria-pressed="true"] {
+  background: var(--surface-elev) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text) !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .sl-task {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 9px !important;
+  padding: 10px 11px !important;
+  border-radius: 13px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .sl-task.done {
+  opacity: 0.62 !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .sl-task button {
+  border-radius: 9px !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--surface-elev) !important;
+  color: var(--text) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+/* ===== 14. TASKS POLISH & RANKS XP FILTER FIXES ===== */
+
+/* 14A. Remove overflowing task count badge inside active Tasks sub-tab */
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-tab-count {
+  display: none !important;
+}
+
+/* 14B. Keep sync note full-width below the 3-column task meta row */
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-meta {
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.96fr) minmax(0, 0.86fr) !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-meta .slws-sync-inline {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+  margin: 4px 0 0 !important;
+  padding: 6px 2px 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  white-space: normal !important;
+  line-height: 1.4 !important;
+  font-size: 11px !important;
+  color: var(--text-muted) !important;
+  box-sizing: border-box !important;
+}
+
+/* 14C. Clean Due date box: hide native mm/dd/yy when empty, show only "Date" */
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-meta label {
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-meta input[type="date"] {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  cursor: pointer !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-meta input[type="date"]:not(.sl-date-has-val)::-webkit-datetime-edit {
+  color: transparent !important;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-meta input[type="date"]:not(.sl-date-has-val)::before {
+  content: "Date";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+}
+html[data-sl-phone] body.study-room-page #slStudyWorkspace .slws-task-meta input[type="date"]::-webkit-calendar-picker-indicator {
+  position: relative;
+  z-index: 2;
+  margin-left: auto;
+  padding: 0;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+/* 14D. Honor [hidden] on Ranks switchable panels so Study Time / Total XP / Study XP actually swap */
+html[data-sl-phone] body.study-room-page #leaderboardSection :is(#leaderboardList, .sl-xp-rankings, .room-tabs, .sl-room-rank-period, .sl-xp-ranking-toggle)[hidden] {
+  display: none !important;
+}
+html[data-sl-phone] body.study-room-page #leaderboardSection .sl-xp-rankings:not([hidden]) {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+/* 14E. Translucent theme-accent-matching filter buttons (Study Time / Total XP / Study XP & Study XP period) */
+html[data-sl-phone] body.study-room-page #leaderboardSection .sl-xp-ranking-toggle:not([hidden]) {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 7px !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+html[data-sl-phone] body.study-room-page #leaderboardSection .sl-xp-toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 32px !important;
+  padding: 6px 13px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  background-image: none !important;
+  color: var(--text-muted) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  box-shadow: none !important;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease !important;
+}
+html[data-sl-phone] body.study-room-page #leaderboardSection .sl-xp-toggle[aria-pressed="true"],
+html[data-sl-phone] body.study-room-page #leaderboardSection .sl-xp-toggle.active {
+  background: color-mix(in srgb, var(--accent-2, #4f6ef7) 18%, transparent) !important;
+  border-color: color-mix(in srgb, var(--accent-2, #4f6ef7) 52%, transparent) !important;
+  color: var(--text) !important;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent-2, #4f6ef7) 22%, transparent) !important;
+}
+
+/* ===== 15. TODAY RANK PILL, TARGET-TIME FOCUS CYCLES HIDE & FULL-WIDTH MISSED TIME BUTTON ===== */
+
+/* 15A. Pin Today rank as a small crisp pill at top-left of #sessionPanel */
+html[data-sl-phone] body.study-room-page #timerSection #sessionPanel > .sl-phone-own-daily-rank {
+  position: absolute !important;
+  top: 12px !important;
+  left: 12px !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 5 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 26px !important;
+  padding: 4px 10px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  color: var(--text-muted) !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-phone-own-daily-rank strong {
+  display: inline !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  background-image: none !important;
+  color: var(--text) !important;
+  -webkit-text-fill-color: var(--text) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page #timerSection .sl-phone-timer-heading:empty {
+  display: none !important;
+}
+
+/* 15B. Strictly hide Focus cycles in Target Time mode */
+html[data-sl-phone] body.study-room-page .sl-pomodoro-info[hidden],
+html[data-sl-phone] body.study-room-page #timerSection .sl-pomodoro-info[hidden] {
+  display: none !important;
+}
+
+/* 15C. Full-width ("long one") Add missed study time button */
+html[data-sl-phone] body.study-room-page .sl-phone-room-shortcuts {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-room-shortcuts #slManualOpen,
+html[data-sl-phone] body.study-room-page #slManualOpen {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 46px !important;
+  padding: 10px 14px !important;
+  margin: 0 !important;
+  border-radius: 14px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  text-align: left !important;
+  box-sizing: border-box !important;
+  box-shadow: none !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-room-shortcuts #slManualOpen > span:first-child {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 1px !important;
+  line-height: 1.25 !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-room-shortcuts #slManualOpen .sl-phone-manual-detail {
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  color: var(--text-muted) !important;
+}
+html[data-sl-phone] body.study-room-page .sl-phone-room-shortcuts #slManualOpen > small {
+  flex: 0 0 auto !important;
+  padding: 3px 8px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(167, 139, 250, 0.35) !important;
+  background: rgba(167, 139, 250, 0.16) !important;
+  color: #c4b5fd !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+}
+
+/* ===== 16. Mobile Music Panel Embedded Playlist Rebuild (Spotify & YouTube) ===== */
+html[data-sl-phone] body.study-room-page :is(#slRoomMusicPanel, .sl-room-music-panel) {
+  transform: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-sizing: border-box !important;
+  max-height: min(76dvh, calc(100dvh - var(--ph-header, 56px) - 136px)) !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+html[data-sl-phone] body.study-room-page #slRoomMusicPanel .sl-room-music-section:not([hidden]),
+html[data-sl-phone] body.study-room-page #slRoomMusicPanel .sl-room-music-player:not([hidden]) {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 0 !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+}
+html[data-sl-phone] body.study-room-page #slRoomMusicPanel .sl-room-music-embed-wrap {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  height: min(352px, 46dvh) !important;
+  min-height: 240px !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  background: transparent !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #slRoomMusicPanel .sl-room-music-embed-wrap[data-provider="spotify"] {
+  height: min(352px, 46dvh) !important;
+}
+html[data-sl-phone] body.study-room-page #slRoomMusicPanel .sl-room-music-embed-frame {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 100% !important;
+  min-height: 100% !important;
+  max-width: none !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+}
+html[data-sl-phone] body.study-room-page #slRoomMusicPanel .sl-room-music-embed-helper {
+  margin-top: 8px !important;
+  font-size: 11px !important;
+  color: var(--sl-muted, #94a3b8) !important;
+  text-align: right !important;
+}
+html[data-sl-phone] body.study-room-page #slRoomMusicPanel .sl-room-music-embed-helper a {
+  color: var(--sl-accent, #818cf8) !important;
+  font-weight: 700 !important;
+  text-decoration: none !important;
+}
+html[data-sl-phone] body.study-room-page #slRoomMusicPanel .sl-room-music-mix-fallback {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  padding: 20px 14px !important;
+  border-radius: 12px !important;
+  border: 1px dashed var(--sl-border-strong, rgba(255,255,255,0.22)) !important;
+  background: var(--sl-input, rgba(255,255,255,0.04)) !important;
+  text-align: center !important;
+}
+html[data-sl-phone] body.study-room-page #slRoomMusicPanel .sl-room-music-mix-fallback strong {
+  font-size: 13px !important;
+  color: var(--sl-text, #f8fafc) !important;
+}
+html[data-sl-phone] body.study-room-page #slRoomMusicPanel .sl-room-music-mix-fallback span {
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  color: var(--sl-muted, #94a3b8) !important;
+}
+html[data-sl-phone] body.study-room-page #slRoomMusicPanel .sl-room-music-mix-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 9px 14px !important;
+  text-decoration: none !important;
+}
+
+/* NOTE: Live Study Cards (.room-person-card), Ranking Bars (.room-rank),
+   Plus Wallpapers, Metallic Emblems, Achievements, and 3A Prep A-cards
+   retain their live appearances, badges, rings, and motifs. */

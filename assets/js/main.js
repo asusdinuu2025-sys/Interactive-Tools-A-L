@@ -175,7 +175,10 @@
   const themeButton = document.querySelector("[data-theme-toggle]");
   const roomControls = document.querySelector(".room-dashboard-controls");
   const buttonHost = themeButton || roomControls;
-  if (buttonHost && !document.querySelector("[data-performance-toggle]")) {
+  if (root.hasAttribute("data-sl-phone")) {
+    // Phone stays on performance mode permanently with no toggle button.
+    applyPerformanceMode(true, false);
+  } else if (buttonHost && !document.querySelector("[data-performance-toggle]")) {
     const performanceButton = document.createElement("button");
     performanceButton.type = "button";
     performanceButton.className = themeButton
@@ -418,7 +421,7 @@
   const desktop=()=>!touch()&&media('(hover: hover) and (pointer: fine)');
   const HAPTIC='studylab-haptic-feedback-v1';
   const hapticsSupported=()=>typeof navigator.vibrate==='function'&&touch();
-  const hapticsEnabled=()=>{try{return localStorage.getItem(HAPTIC)==='on';}catch(_){return false;}};
+  const hapticsEnabled=()=>{try{return localStorage.getItem(HAPTIC)!=='off';}catch(_){return true;}};
   function setHaptics(value){
     try{localStorage.setItem(HAPTIC,value?'on':'off');}catch(_){return false;}
     window.dispatchEvent(new Event('studylab:haptics-change'));return true;
