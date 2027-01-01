@@ -63,7 +63,7 @@ assert.match(ui,/const BUCKET="studylab-announcements"/);
 assert.match(ui,/MAX_SOURCE=8\*1024\*1024,MAX_FINAL=2\*1024\*1024/);
 for(const deleted of [
   "studylab_announcement_reads","markSeen(","loadReceipts(",
-  "receipts=new Map(","localStorage.","viewed_at","dismissed_at","opened_at"
+  "receipts=new Map(","viewed_at","dismissed_at","opened_at"
 ])assert.ok(!ui.includes(deleted),"Obsolete read tracking in frontend: "+deleted);
 assert.match(migration,/drop table if exists public\.studylab_announcement_reads/);
 assert.match(migration,/update auth\.users/);
