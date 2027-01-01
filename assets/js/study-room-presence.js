@@ -3,8 +3,8 @@
   "use strict";
   const PREFIX = "studylab:study-room-presence:";
   const RECORD_TTL_MS = 30000;
-  const AWAY_GRACE_MS = 60000;
-  const PULSE_MS = 20000;
+  const AWAY_GRACE_MS = 90000;
+  const PULSE_MS = 60000;
 
   function start({ userId, onPresenceChange, onPulse, onUnloadAway } = {}) {
     if (!userId || typeof onPresenceChange !== "function") return null;
