@@ -20,58 +20,23 @@ assert.match(roomCss,/body\.study-room-page\[data-room-doodles="off"\] \.sl-dood
 assert.match(roomRuntime,/const DOODLES_KEY = 'studylab-room-doodles-v1'/);
 assert.match(roomRuntime,/doodlesBtn\?\.addEventListener\('click', \(\) => applyDoodles\(body\.dataset\.roomDoodles !== 'on', true\)\)/);
 
-assert.match(room,/study-room\.css\?v=20261231-redesign-v21/);
-assert.match(room,/assets\/js\/study-room\.js\?v=[^\s\'"]+/);
-const roomLinkTags = [...room.matchAll(/<link\b[^>]*>/g)].map(match => match[0]);
+const roomLinkTags = [...room.matchAll(/<link\\b[^>]*>/g)].map(match => match[0]);
+assert.match(room,/assets\\/css\\/study-room\\.css\\?v=[^\\s'"]+/,
+  "Redesigned Study Room core stylesheet missing");
+assert.match(room,/assets\\/js\\/study-room\\.js\\?v=[^\\s'"]+/,
+  "Desktop Study Room runtime missing");
+assert.match(room,/assets\\/js\\/studylab-phone-room\\.js\\?v=[^\\s'"]+/,
+  "Dedicated phone Study Room runtime missing");
+assert.ok(roomLinkTags.some(tag => tag.includes("assets/css/study-room.css")),
+  "Redesigned Study Room CSS must be present on the shared page");
 assert.ok(!roomLinkTags.some(tag => tag.includes("study-room-illustrated-glass.css")),
   "Legacy illustrated CSS must not be loaded by a static link");
 assert.ok(!room.includes("interior-neon-glass.css"),
   "Legacy neon CSS must stay out of Study Room");
-const phoneThemeGroup = room.slice(
-  room.indexOf('window.StudyLabRoomStyleGroup("phone-theme"'),
-  room.indexOf('window.StudyLabRoomStyleGroup("phone-details"')
-);
-assert.ok(phoneThemeGroup.includes("assets/css/study-room-illustrated-glass.css"),
-  "Phone-only theme group preserves the legacy illustrated style");
-assert.ok(phoneThemeGroup.includes("], true, document.currentScript);"),
-  "Legacy illustrated styling is requested only by the phone layout group");
-assert.ok(!roomLinkTags.some(tag => tag.includes("assets/css/study-room.css")),
-  "Redesigned Study Room CSS must not be loaded by a static link");
-const redesignGroup = room.slice(room.indexOf('window.StudyLabRoomStyleGroup("redesign"'));
-assert.ok(redesignGroup.includes("assets/css/study-room.css?v=20261231-redesign-v21"));
-assert.ok(redesignGroup.includes("], false, document.currentScript);"),
-  "Redesigned Study Room CSS is requested only outside phone layouts");
-
-/* PR #207 must leave phones on the complete pre-redesign Study Room page. */
-const layoutLoader=room.indexOf("studylab-layout.js");
-const phoneRedirect=room.indexOf("new URL('study-room-phone.html'");
-assert.ok(layoutLoader>=0&&phoneRedirect>layoutLoader,
-  "Phone routing must run after the shared device classifier");
-assert.match(room,/if \(!document\.documentElement\.hasAttribute\('data-sl-phone'\)\) return;/,
-  "Only the phone device class may enter the legacy phone route");
-assert.match(room,/phonePage\.search = window\.location\.search/);
-assert.match(room,/phonePage\.hash = window\.location\.hash/);
-assert.match(room,/window\.location\.replace\(phonePage\.href\)/);
-assert.match(phoneRoom,/study-room-phone-core\.css/,
-  "Phone route must use the pre-redesign Study Room core styles");
-assert.match(phoneRoom,/assets\/js\/study-room-realtime\.js/,
-  "Phone route must keep the pre-redesign Study Room runtime");
-assert.match(phoneRoom,/assets\/js\/studylab-phone-legacy\.js/,
-  "Phone route must keep the pre-redesign phone shell runtime");
-assert.doesNotMatch(phoneRoom,/assets\/css\/study-room\.css/,
-  "Phone route must not load the PR #207 redesigned stylesheet");
-assert.doesNotMatch(phoneRoom,/assets\/js\/study-room\.js/,
-  "Phone route must not load the PR #207 consolidated runtime");
-for(const asset of [
-  "studylab-preparation-phone-legacy.css",
-  "studylab-workspace-phone-legacy.css",
-  "study-room-music-phone-legacy.css",
-  "studylab-preparation-phone-legacy.js",
-  "studylab-workspace-phone-legacy.js",
-  "study-room-music-phone-legacy.js"
-]){
-  assert.ok(phoneRoom.includes(asset),"Phone route must pin legacy support asset: "+asset);
-}
+assert.ok(room.includes('id="roomDoodlesToggle"'),
+  "Study Room doodle toggle missing");
+assert.ok(room.includes('<div class="sl-doodles-layer" aria-hidden="true"></div>'),
+  "Study Room native doodle layer missing");
 
 const themes=["charcoal","mint","midnight-blue","pinky","forest-green","lavender","warm-sand","ocean"];
 for(const theme of themes){
