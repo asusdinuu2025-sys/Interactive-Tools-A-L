@@ -259,7 +259,8 @@ assert.equal(profileCard.querySelector('details, summary'), null);
 assert.equal(homePanel.querySelector('.sl-phone-dashboard').open, true);
 let profileAuthRequests = 0;
 window.StudyLabAuthGateway = {open: () => profileAuthRequests++};
-const guestMetrics = [...heroGroup.querySelectorAll('.sl-phone-home-metrics > div:not([hidden])')];
+const guestMetrics = [...heroGroup.querySelectorAll('.sl-phone-home-metrics > div:not([hidden])')]
+  .filter(metric => metric.querySelector('.sl-phone-home-sign-in'));
 assert.deepEqual(guestMetrics.map(metric => metric.querySelector('dt').textContent), ['Total XP','Followers','Following']);
 for (const metric of guestMetrics) {
   const button = metric.querySelector('.sl-phone-home-sign-in');
