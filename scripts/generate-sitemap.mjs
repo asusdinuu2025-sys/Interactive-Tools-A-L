@@ -49,7 +49,12 @@ function normalizeHead(html, relative) {
   });
   const metadata = '<!-- studylab-public-seo:start -->\n  <link rel="canonical" href="' + canonical + '">\n  <meta property="og:url" content="' + canonical + '">\n  <meta property="og:site_name" content="StudyLab LK">\n<!-- studylab-public-seo:end -->\n';
   next = next.replace(/<\/head\s*>/i, closing => metadata + closing);
-  return html.replace(head,()=>next);
+  let normalized = html.replace(head,()=>next);
+  normalized = normalized.replace(/<img\b[^>]*>/gi, tag => {
+    if (!/\bclass=["'][^"']*(?:sl-brand-icon|sl-boot-icon)[^"']*["']/i.test(tag)) return tag;
+    return tag.replace(/\bsrc=(["'])[^"']*\1/i, 'src="' + BRAND_LOGO + '"');
+  });
+  return normalized;
 }
 const files = [...new Set([...TOP_LEVEL, ...(await Promise.all(TOOL_ROOTS.map(collect))).flat()])].sort();
 const urls = [];
