@@ -1,4 +1,4 @@
-
+﻿
 (function mountPhone() {
   'use strict';
   const root = document.documentElement;
@@ -963,8 +963,7 @@
 <stop stop-color="#e2ecf7"/><stop offset="1" stop-color="#b1c7e0"/>
 </linearGradient>
 </defs>
-<rect width="480" height="480" rx="106" fill="#06063b"/><rect width="480" height="480" rx="106" fill="url(#sl-eq-upper)"/><rect width="480" height="480" rx="106" fill="url(#sl-eq-royal)"/>
-<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M240 244 C193 195 161 169 117 169 C72 169 38 201 38 244 C38 287 72 319 117 319 C161 319 193 293 240 244 C287 195 319 169 363 169 C408 169 442 201 442 244 C442 287 408 319 363 319 C319 319 287 293 240 244Z" stroke="#607ba7" stroke-width="15" opacity=".77"/><path d="M229 166 C208 137 171 133 145 145 C120 157 109 185 124 207 C140 230 179 233 209 249 C238 264 250 287 237 309 C221 333 185 337 157 326 C134 317 120 301 112 284" stroke="url(#sl-eq-matte)" stroke-width="25"/><path d="M271 144 V324 H362" stroke="url(#sl-eq-matte)" stroke-width="25"/></g></g></g>
+<clipPath id="sl-eq-clip"><rect width="480" height="480" rx="106"/></clipPath><image width="480" height="480" clip-path="url(#sl-eq-clip)" preserveAspectRatio="xMidYMid slice" href="/assets/icon/studylab-pwa.svg?v=studylab-20270102-v2"/></g></g>
 </svg>`;
     const loadingCopy=make('div',{class:'sl-phone-equation-copy'});
     loadingCopy.append(make('strong',{},'Assembling your study space…'),make('span',{},'Preparing timer, tasks, ranks and live room'));
@@ -1007,9 +1006,9 @@
     async function openRoom(section, finishProfile = false) {
       frameTarget = roomSections.has(section) ? section : 'timerSection';
       const account = window.StudyLabAccount;
-      roomWait.hidden = frameReady; roomFallback.hidden = true;
+      roomWait.hidden = frameReady; roomFallback.hidden = true; setTimeout(() => { if (root.dataset.slPhoneView === "room" && frame) { frameReady = true; roomWait.hidden = true; } }, 3500);
       const request = ++roomRequest;
-      try { await account?.startup; } catch (_) {}
+      try { await Promise.race([account?.startup, new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
       const current = () => request === roomRequest && root.dataset.slPhoneView === 'room';
       if (!current()) return;
       const user = account?.getUser?.();
@@ -1652,3 +1651,5 @@
     }
   }
 })();
+
+

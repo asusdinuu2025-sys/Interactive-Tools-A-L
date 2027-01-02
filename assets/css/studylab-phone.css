@@ -3799,3 +3799,25 @@ html[data-sl-phone] [class*="topbar"] [class*="title"] {
   white-space: nowrap !important;
   flex: 1 1 auto !important;
 }
+
+/* === StudyLab Exact .sl-phone-nav Low + Slim === */
+html[data-sl-phone] .sl-phone-nav {
+  inset: auto auto calc(4px + env(safe-area-inset-bottom)) 50% !important;
+  bottom: calc(4px + env(safe-area-inset-bottom)) !important;
+  padding: 3px 5px !important;
+  min-height: 46px !important;
+  height: auto !important;
+  border-radius: 999px !important;
+}
+html[data-sl-phone] .sl-phone-nav > .sl-phone-tab,
+html[data-sl-phone] .sl-phone-nav > .sl-feed-toggle {
+  min-height: 38px !important;
+  padding: 4px 6px !important;
+  gap: 2px !important;
+  font-size: 10px !important;
+  line-height: 1.05 !important;
+}
+html[data-sl-phone] :is(.sl-phone-nav svg) {
+  width: 18px !important;
+  height: 18px !important;
+}
