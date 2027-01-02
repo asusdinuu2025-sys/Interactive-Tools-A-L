@@ -930,7 +930,7 @@
     const roomPane = make('section', {id:'phone-room', class:'sl-phone-page sl-phone-room-pane', 'data-sl-phone-pane':'room', 'aria-label':'Live Study Room'});
     const roomWait = make('div', {class:'sl-phone-room-wait', role:'status', 'aria-live':'polite'});
     // One fixed-coordinate SVG; original StudyLab infinity mark, no remote
-    // assets or new data requests. Loading lifecycle is intentionally unchanged.
+    // assets or new data requests. The parent reveals this frame only after child readiness.
     const assembly = make('div', {class:'sl-phone-equation-assembly','aria-hidden':'true'});
     assembly.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="sl-phone-equation-scene" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
   <defs>
