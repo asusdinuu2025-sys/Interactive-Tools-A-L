@@ -763,7 +763,24 @@
   <script src="assets/js/studylab-popups.js?v=pr109-live-v1-dec1"></script>
   <script src="/assets/js/studylab-seasonal-snow.js?v=20261221-annual-v3-mobile-tablet"></script>
   <div id="slFloatingUtilsBar" class="sl-floating-utils-bar" aria-label="Study room tools"></div>
+<script id="sl-mobile-loader-failsafe">
+(function () {
+  function hideStuckLoader() {
+    if (!document.documentElement.hasAttribute('data-sl-phone')) return;
+    document.querySelectorAll('#sl-boot-loader, .sl-room-equation-boot, [class*="equation-boot"]').forEach(function (el) {
+      el.style.transition = 'opacity 220ms ease';
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+      setTimeout(function () { el.hidden = true; el.style.display = 'none'; }, 240);
+    });
+    document.documentElement.classList.remove('sl-first-intro', 'sl-loading');
+  }
+  window.addEventListener('load', function () { setTimeout(hideStuckLoader, 900); });
+  setTimeout(hideStuckLoader, 3500);
+})();
+</script>
 </body>
 </html>
+
 
 

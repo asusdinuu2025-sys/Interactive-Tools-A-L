@@ -1,4 +1,4 @@
-/* The device entry point only requests this stylesheet for phones. */
+﻿/* The device entry point only requests this stylesheet for phones. */
 /* Make the mobile Study Room pane/iframe fill the entire viewport down to
    y = 0 at the bottom, so nothing peeks out underneath the floating dock. */
 html[data-sl-phone][data-sl-phone-view="room"] [data-sl-phone-pane="room"],
@@ -746,7 +746,7 @@ html[data-sl-phone] .study-chat-panel .study-chat-compose {
   position: absolute !important;
   left: 10px !important;
   right: 10px !important;
-  bottom: calc(44px + env(safe-area-inset-bottom)) !important;
+  bottom: max(6px, env(safe-area-inset-bottom)) !important;
   z-index: 6 !important;
   padding: 0 !important;
   margin: 0 !important;
@@ -1066,7 +1066,7 @@ html[data-sl-phone][data-sl-phone-view="room"] #home-top .brand-title-text { fon
 html[data-sl-phone][data-sl-phone-embedded] { --ph-header:0px; --ph-nav:0px; }
 html[data-sl-phone][data-sl-phone-embedded] .room-site-header { display:none !important; }
 html[data-sl-phone][data-sl-phone-embedded] .room-page {
-  padding-bottom: calc(52px + env(safe-area-inset-bottom)) !important;
+  padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
 }
 html[data-sl-phone][data-sl-phone-embedded] body.study-room-page { min-height:100% !important; }
 html[data-sl-phone][data-sl-phone-embedded] .sl-phone-mini { bottom:0; }
@@ -3769,5 +3769,33 @@ html[data-sl-phone] .room-topbar-title {
   text-overflow: ellipsis !important;
   white-space: nowrap !important;
   min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+/* === StudyLab Mobile Bottom Nav + Header Fix === */
+html[data-sl-phone] nav[class*="nav"],
+html[data-sl-phone] [class*="bottom-nav"],
+html[data-sl-phone] [class*="tabbar"],
+html[data-sl-phone] [class*="dock"] {
+  bottom: max(6px, env(safe-area-inset-bottom)) !important;
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+  min-height: 46px !important;
+}
+html[data-sl-phone] [class*="bottom-nav"] a,
+html[data-sl-phone] [class*="bottom-nav"] button,
+html[data-sl-phone] [class*="tabbar"] a,
+html[data-sl-phone] [class*="tabbar"] button {
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
+  min-height: 38px !important;
+  font-size: 10px !important;
+}
+html[data-sl-phone] header [class*="title"],
+html[data-sl-phone] [class*="topbar"] [class*="title"] {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
   flex: 1 1 auto !important;
 }
