@@ -978,8 +978,16 @@
     roomFallback.hidden = true;
     roomPane.append(roomWait, roomFallback);
     let frame = null, frameUser = null, frameReady = false, roomRequest = 0, frameTarget = 'timerSection';
+    let frameLoadTimer = null;
+    const clearFrameTimer = () => {
+      if (frameLoadTimer) {
+        clearTimeout(frameLoadTimer);
+        frameLoadTimer = null;
+      }
+    };
     function clearFrame() {
       ++roomRequest;
+      clearFrameTimer();
       frame?.remove();
       frame = null; frameUser = null; frameReady = false; frameTimerState = null;
     }
@@ -989,7 +997,13 @@
     }
     function showRoomEntry(mode) {
       if (mode === 'direct') {
-        window.location.href = roomLink(frameTarget);
+        entryMessage.textContent = 'The Live Study Room took too long to load inside this view.';
+        signIn.hidden = true;
+        completeProfile.hidden = true;
+        roomDirect.hidden = false;
+        roomDirect.href = roomLink(frameTarget);
+        roomWait.hidden = true;
+        roomFallback.hidden = false;
         return;
       }
       if (mode === 'profile') {
@@ -1004,12 +1018,21 @@
       roomWait.hidden = true;
       roomFallback.hidden = false;
     }
+    function withRoomTimeout(promise, ms) {
+      let timer;
+      return Promise.race([
+        Promise.resolve(promise),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(Error('Room timed out')), ms);
+        })
+      ]).finally(() => clearTimeout(timer));
+    }
     async function openRoom(section, finishProfile = false) {
       frameTarget = roomSections.has(section) ? section : 'timerSection';
       const account = window.StudyLabAccount;
       roomWait.hidden = frameReady; roomFallback.hidden = true;
       const request = ++roomRequest;
-      try { await account?.startup; } catch (_) {}
+      try { if (account?.startup) await withRoomTimeout(account.startup, 8000); } catch (_) {}
       const current = () => request === roomRequest && root.dataset.slPhoneView === 'room';
       if (!current()) return;
       const user = account?.getUser?.();
@@ -1026,7 +1049,7 @@
       if (!frame && user.is_anonymous && !finishProfile) {
         let profile;
         try {
-          profile = await account.getProfile(true);
+          profile = await withRoomTimeout(account.getProfile(true), 8000);
         } catch (_) {
           if (current()) showRoomEntry('direct');
           return;
@@ -1043,19 +1066,35 @@
       if (!frame) {
         const node = make('iframe', {class:'sl-phone-room-frame', title:'Live Study Room'});
         frame = node; frameUser = user.id; frameReady = false; node.hidden = true;
+        clearFrameTimer();
+        let waitingForPaint = false;
         function revealFrame(finalAttempt=false) {
           if (frame !== node || frameReady) return;
           try {
-            if (node.contentWindow.location.origin !== location.origin ||
-                !/\/study-room(?:\.html)?\/?$/i.test(node.contentWindow.location.pathname) ||
-                !node.contentWindow.StudyLabPhoneOpenRoomSection) throw Error('Room layout unavailable');
             const frameWindow = node.contentWindow;
+            if (!frameWindow ||
+                frameWindow.location.origin !== location.origin ||
+                !/\/study-room(?:\.html)?\/?$/i.test(frameWindow.location.pathname)) {
+              throw Error('Room layout unavailable');
+            }
+            if (!frameWindow.StudyLabPhoneOpenRoomSection) {
+              throw Error('Room controls unavailable');
+            }
             if(frameWindow.document.documentElement.hasAttribute('data-sl-first-paint-pending')){
               // A load event can precede the final style/mount frame. Keep the
-              // parent's approved Equation Assembly visible until child ready.
-              Promise.resolve(frameWindow.StudyLabFirstPaintReady).then(()=>revealFrame(finalAttempt));
+              // parent's Equation Assembly visible until child ready (with timeout).
+              if (!waitingForPaint) {
+                waitingForPaint = true;
+                withRoomTimeout(frameWindow.StudyLabFirstPaintReady, 6000)
+                  .catch(() => {})
+                  .then(() => {
+                    waitingForPaint = false;
+                    revealFrame(true);
+                  });
+              }
               return;
             }
+            clearFrameTimer();
             const updateSnapshot = event => {
               if (frame === node && frameUser === user.id) {
                 const state = event?.detail || frameWindow.StudyRoomTimer?.getState?.();
@@ -1078,9 +1117,13 @@
           }
         }
         // The child notifies us after its mobile DOM and theme are ready.
-        // Full load remains a fallback, without creating a second room.
+        // Full load and a hard timeout remain fallbacks so the loader never hangs.
         node.addEventListener('load', () => revealFrame(true));
+        node.addEventListener('error', () => { clearFrame(); showRoomEntry('direct'); });
         node._slRevealRoom = () => revealFrame(false);
+        frameLoadTimer = setTimeout(() => {
+          if (frame === node && !frameReady) revealFrame(true);
+        }, 12000);
         node.src = roomHref + '&phoneEmbed=1#' + frameTarget;
         roomPane.append(node);
       } else {
@@ -1617,31 +1660,38 @@
     if(embeddedRoom){
       // Follow Home's theme while the persistent room is mounted, without
       // changing the independent desktop/tablet room appearance setting.
-      const parentRoot=window.parent.document.documentElement;
-      const syncParentTheme=()=>{
-        const mode=parentRoot.dataset.themeMode||parentRoot.dataset.theme;
-        const effective=parentRoot.dataset.theme;
-        if(!['light','dark','system'].includes(mode)||!['light','dark'].includes(effective))return;
-        const apply=()=>{
-          root.dataset.theme=effective;root.dataset.themeMode=mode;
-          document.body.dataset.roomMode=effective;document.body.dataset.roomModeChoice=mode;
-          document.dispatchEvent(new CustomEvent('studylab:room-mode-change',{detail:{mode,effective}}));
+      try {
+        const parentRoot=window.parent.document.documentElement;
+        const syncParentTheme=()=>{
+          const mode=parentRoot.dataset.themeMode||parentRoot.dataset.theme;
+          const effective=parentRoot.dataset.theme;
+          if(!['light','dark','system'].includes(mode)||!['light','dark'].includes(effective))return;
+          const apply=()=>{
+            root.dataset.theme=effective;root.dataset.themeMode=mode;
+            document.body.dataset.roomMode=effective;document.body.dataset.roomModeChoice=mode;
+            document.dispatchEvent(new CustomEvent('studylab:room-mode-change',{detail:{mode,effective}}));
+          };
+          if(window.StudyLabThemeMotion)window.StudyLabThemeMotion.run(apply,root.dataset.theme!==effective);
+          else apply();
         };
-        if(window.StudyLabThemeMotion)window.StudyLabThemeMotion.run(apply,root.dataset.theme!==effective);
-        else apply();
-      };
-      const themeObserver=new MutationObserver(syncParentTheme);
-      themeObserver.observe(parentRoot,{attributes:true,attributeFilter:['data-theme','data-theme-mode']});
-      syncParentTheme();
-      addEventListener('pagehide',()=>themeObserver.disconnect(),{once:true});
+        const themeObserver=new MutationObserver(syncParentTheme);
+        themeObserver.observe(parentRoot,{attributes:true,attributeFilter:['data-theme','data-theme-mode']});
+        syncParentTheme();
+        addEventListener('pagehide',()=>themeObserver.disconnect(),{once:true});
+      } catch (_) {}
       const announceReady=()=>{
         // Parent owns the loading animation; don't stack the room boot overlay.
         const notify=()=>{
           root.classList.remove('sl-booting');root.classList.add('sl-page-ready');
           try{window.parent.dispatchEvent(new window.parent.CustomEvent('studylab:phone-room-ready',{detail:{frame:window}}));}catch(_){}
         };
-        if(window.StudyLabFirstPaintReady)void window.StudyLabFirstPaintReady.then(notify);
-        else notify();
+        if(window.StudyLabFirstPaintReady){
+          let paintTimer;
+          Promise.race([
+            Promise.resolve(window.StudyLabFirstPaintReady),
+            new Promise(resolve=>{paintTimer=setTimeout(resolve,4000);})
+          ]).catch(()=>{}).then(()=>{clearTimeout(paintTimer);notify();});
+        } else notify();
       };
       if(document.readyState==='loading'||document.readyState==='interactive')document.addEventListener('DOMContentLoaded',announceReady,{once:true});
       else announceReady();
