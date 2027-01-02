@@ -23,14 +23,17 @@ for(const privatePage of ['admin.html','study-room.html','study-room-mini.html']
   assert.match(read(privatePage),/<meta\s+name=["']robots["'][^>]*content=["'][^"']*noindex/i);
 }
 const homeIcons = [...home.matchAll(/<link\b[^>]*\brel="(?:shortcut )?icon"[^>]*>/gi)].map(match => match[0]);
-assert.deepEqual(homeIcons, ['<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon/studylab-192.png">']);
+assert.deepEqual(homeIcons, ['<link rel="icon" type="image/png" sizes="1024x1024" href="/assets/icon/studylab-icon-192.png?v=studylab-20270102-v2">']);
 assert.match(home, /<link rel="canonical" href="https:\/\/studylablk\.com\/">/);
 assert.match(read('robots.txt'), /^Sitemap: https:\/\/studylablk\.com\/sitemap\.xml$/m);
 const ico=readFileSync('favicon.ico');
 assert.equal(ico.readUInt16LE(2),1);
 assert.ok(ico.readUInt16LE(4)>0);
-const png=readFileSync('assets/icon/studylab-192.png');
-assert.equal(png.readUInt32BE(16),192);assert.equal(png.readUInt32BE(20),192);
+const png=readFileSync('assets/icon/studylab-approved-master.png');
+assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+assert.equal(png.readUInt32BE(16),1024);assert.equal(png.readUInt32BE(20),1024);
+const socialPreview=readFileSync('assets/icon/studylab-og-1200x630.jpg');
+assert.equal(socialPreview[0],0xff);assert.equal(socialPreview[1],0xd8);
 const previewPath = '/assets/images/studylab-pendulum-lab.png';
 const preview = readFileSync(previewPath.slice(1));
 assert.equal(preview.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
@@ -49,8 +52,8 @@ for (const page of ['exam-hub.html', 'install.html', 'lesson-packs.html', 'plus.
     return new URL(src, origin).href;
   });
   assert.deepEqual([...pageEntry.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(match => match[1]), imageUrls);
-  assert.ok(imageUrls.some(url => html.includes('property="og:image" content="' + url + '"')),
-    page + ' missing preferred preview image');
+  assert.ok(html.includes('property="og:image" content="https://studylablk.com/assets/icon/studylab-og-1200x630.jpg?v=studylab-20270102-v2"'), page + ' missing shared v2 social preview');
+  assert.ok(html.includes('name="twitter:image" content="https://studylablk.com/assets/icon/studylab-og-1200x630.jpg?v=studylab-20270102-v2"'), page + ' missing shared v2 Twitter preview');
 }
 for(const page of ['index.html','pricing.html','terms.html','refund.html','privacy.html','plus.html']){
   const footer=read(page).match(/<footer\b[^>]*>[\s\S]*?<\/footer>/i)?.[0] || '';
@@ -70,4 +73,4 @@ for(const [months,amount] of [[1,199],[3,499],[12,1799]]){
 for(const amount of [499,999,1499])assert.ok(pricing.includes('data-price="'+amount+'"'),'Public ad price missing');
 assert.ok(!/studylab-account\.js|payhere-test|<form\b/i.test(pricing),'Pricing must not require an account or accept payment');
 assert.match(pricing,/No login required/i);
-console.log('Public sitemap, navigation, canonical metadata, icons, image previews, pricing and private indexing rules verified.');
+console.log('Public sitemap, navigation, canonical metadata, unified v2 branding, social previews, pricing and private indexing rules verified.');

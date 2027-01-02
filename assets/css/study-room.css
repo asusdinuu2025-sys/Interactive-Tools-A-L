@@ -6319,3 +6319,155 @@ body.study-room-page .sl-mini-timer-panel[data-mt-style="pill"] .sl-mt-sub { mar
 body.study-room-page .sl-mini-timer-panel[data-mt-style="pill"] .sl-mt-btn.primary,
 body.study-room-page .sl-mini-timer-panel[data-mt-style="pill"] .sl-mt-btn.icon-only { width: 26px; height: 26px; padding: 0; border-radius: 99px; }
 body.study-room-page .sl-mini-timer-panel[data-mt-style="pill"] .sl-mt-btns { gap: 4px; }
+
+/* ===== Desktop / Laptop / Tablet Study Room: Adaptive Liquid Glass Layer =====
+ * True Apple Liquid Glass translucency across header, rail, panels, inner cards,
+ * inputs, and buttons — adapting automatically to all 8 accent themes & modes.
+ * Mobile (html[data-sl-phone]) and legacy presence/ranking cards stay untouched.
+ */
+html:not([data-sl-phone]) body.study-room-page {
+  --sl-lg-surface: color-mix(in srgb, var(--room-panel-bg, #121c33) 44%, transparent);
+  --sl-lg-surface-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 48%, rgba(255, 255, 255, 0.07) 100%);
+  --sl-lg-card: color-mix(in srgb, var(--room-card, #182542) 38%, transparent);
+  --sl-lg-surface-strong: color-mix(in srgb, var(--room-panel-bg, #121c33) 76%, transparent);
+  --sl-lg-control: color-mix(in srgb, var(--room-card, #182542) 34%, rgba(255, 255, 255, 0.06));
+  --sl-lg-control-hover: color-mix(in srgb, var(--room-accent, #38bdf8) 22%, rgba(255, 255, 255, 0.12));
+  --sl-lg-border: color-mix(in srgb, #ffffff 24%, var(--room-border, rgba(148,197,255,0.22)));
+  --sl-lg-border-accent: color-mix(in srgb, var(--room-accent, #38bdf8) 58%, rgba(255,255,255,0.34));
+  --sl-lg-spec-top: rgba(255, 255, 255, 0.30);
+  --sl-lg-spec-bot: rgba(255, 255, 255, 0.06);
+  --sl-lg-shadow: 0 16px 40px rgba(2, 8, 22, 0.30);
+}
+
+html:not([data-sl-phone]) body.study-room-page[data-room-mode="light"] {
+  --sl-lg-surface: color-mix(in srgb, #ffffff 50%, var(--room-panel-bg, #eef4ff) 32%);
+  --sl-lg-surface-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.22) 52%, rgba(255, 255, 255, 0.42) 100%);
+  --sl-lg-card: color-mix(in srgb, #ffffff 48%, var(--room-card, #e8f1fc) 26%);
+  --sl-lg-surface-strong: color-mix(in srgb, #ffffff 78%, var(--room-panel-bg, #f4f8ff) 20%);
+  --sl-lg-control: color-mix(in srgb, #ffffff 52%, var(--room-card, #e8f1fc) 18%);
+  --sl-lg-control-hover: color-mix(in srgb, var(--room-accent, #2563eb) 16%, rgba(255, 255, 255, 0.78));
+  --sl-lg-border: color-mix(in srgb, #ffffff 82%, var(--room-border, rgba(24,58,100,0.16)));
+  --sl-lg-border-accent: color-mix(in srgb, var(--room-accent, #2563eb) 48%, #ffffff);
+  --sl-lg-spec-top: rgba(255, 255, 255, 0.92);
+  --sl-lg-spec-bot: rgba(255, 255, 255, 0.34);
+  --sl-lg-shadow: 0 14px 34px rgba(24, 58, 100, 0.12);
+}
+
+/* 1. Outer translucent glass shells: Header bar, Left nav rail, Main panels & views */
+html:not([data-sl-phone]) body.study-room-page :is(
+  .sl-room-header.room-site-header,
+  .sl-rail.sl-panel.sl-room-nav,
+  .room-panel.sl-room-view,
+  .sl-panel:not(.room-person-card)
+) {
+  background-color: var(--sl-lg-surface) !important;
+  background-image: var(--sl-lg-surface-sheen) !important;
+  border: 1px solid var(--sl-lg-border) !important;
+  backdrop-filter: blur(22px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+  box-shadow:
+    var(--sl-lg-shadow),
+    inset 0 1px 0 var(--sl-lg-spec-top),
+    inset 0 -1px 0 var(--sl-lg-spec-bot) !important;
+}
+
+/* 2. Inner glass cards, timer stage, tracker/prep/streak cards */
+html:not([data-sl-phone]) body.study-room-page :is(
+  .room-goal.sl-card,
+  .room-session.sl-ring-card,
+  .sl-card:not(.room-person-card),
+  .sl-study-mode,
+  .room-stat,
+  .sl-header-stat,
+  .sl-metric-card,
+  .sl-flip-card
+) {
+  background-color: var(--sl-lg-card) !important;
+  background-image: var(--sl-lg-surface-sheen) !important;
+  border: 1px solid var(--sl-lg-border) !important;
+  backdrop-filter: blur(16px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(145%) !important;
+  box-shadow:
+    0 8px 24px rgba(2, 10, 26, 0.14),
+    inset 0 1px 0 var(--sl-lg-spec-top),
+    inset 0 -1px 0 var(--sl-lg-spec-bot) !important;
+}
+
+/* 3. Dropdown appearance menu */
+html:not([data-sl-phone]) body.study-room-page .room-appearance-menu {
+  background-color: var(--sl-lg-surface-strong) !important;
+  background-image: var(--sl-lg-surface-sheen) !important;
+  border: 1px solid var(--sl-lg-border) !important;
+  backdrop-filter: blur(24px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+  box-shadow:
+    0 20px 48px rgba(4, 12, 30, 0.36),
+    inset 0 1px 0 var(--sl-lg-spec-top) !important;
+}
+
+/* 4. Translucent rounded buttons, nav links, pills & inputs */
+html:not([data-sl-phone]) body.study-room-page :is(
+  .sl-nav-link,
+  .sl-btn.room-back,
+  .room-mode-control,
+  .room-appearance-trigger,
+  .room-doodles-toggle,
+  .sl-room-header .sl-music-toggle,
+  .sl-room-header button:not(.room-mode-option),
+  .sl-subject-pills button,
+  .sl-study-mode-pills button,
+  .room-field,
+  .sl-timer-fullscreen-btn,
+  .sl-visual-nav,
+  .room-panel-head button,
+  .room-timer-actions button
+) {
+  background-color: var(--sl-lg-control) !important;
+  border: 1px solid var(--sl-lg-border) !important;
+  backdrop-filter: blur(14px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
+  box-shadow:
+    inset 0 1px 0 var(--sl-lg-spec-top),
+    inset 0 -1px 0 var(--sl-lg-spec-bot) !important;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 160ms ease !important;
+}
+
+/* Hover shimmer tinted with active accent theme */
+html:not([data-sl-phone]) body.study-room-page :is(
+  .sl-nav-link,
+  .sl-btn.room-back,
+  .room-appearance-trigger,
+  .room-doodles-toggle,
+  .sl-room-header .sl-music-toggle,
+  .sl-subject-pills button,
+  .sl-study-mode-pills button,
+  .sl-timer-fullscreen-btn,
+  .sl-visual-nav,
+  .room-panel-head button,
+  .room-timer-actions button
+):hover {
+  background-color: var(--sl-lg-control-hover) !important;
+  border-color: var(--sl-lg-border-accent) !important;
+  box-shadow:
+    0 6px 20px color-mix(in srgb, var(--room-accent, #38bdf8) 24%, transparent),
+    inset 0 1px 0 var(--sl-lg-spec-top) !important;
+}
+
+/* Selected / active pills glowing softly with the active accent theme */
+html:not([data-sl-phone]) body.study-room-page :is(
+  .sl-nav-link.active,
+  .sl-nav-link[aria-current="page"],
+  .room-mode-option.is-selected,
+  .room-doodles-toggle.is-selected,
+  .sl-subject-pills button.is-selected,
+  .sl-subject-pills button[aria-pressed="true"],
+  .sl-study-mode-pills button.is-selected,
+  .sl-study-mode-pills button[aria-pressed="true"]
+) {
+  background-color: color-mix(in srgb, var(--room-accent, #38bdf8) 34%, transparent) !important;
+  background-image: linear-gradient(155deg, rgba(255, 255, 255, 0.24), transparent 65%) !important;
+  border-color: var(--sl-lg-border-accent) !important;
+  box-shadow:
+    0 6px 20px color-mix(in srgb, var(--room-accent, #38bdf8) 26%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+}

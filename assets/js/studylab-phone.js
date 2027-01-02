@@ -447,7 +447,7 @@
     element.append(make('h1', {class: 'sr-only'}, 'Home'), banner);
 
     let id = null;
-    const defaultMetrics = { level: '1', daily: '-', rank: '-', batchDaily: '-', tasks: '0' };
+    const defaultMetrics = { level: '1', time: '0h', daily: '-', rank: '-', batchDaily: '-', tasks: '0' };
     const setMetric = (key, value) => {
       const node = values.get(key);
       const fallback = defaultMetrics[key] ?? (id ? '—' : '');
@@ -650,7 +650,7 @@
       if (hadAccount) {
         setBatchLabel(null);
         element.dispatchEvent(new CustomEvent('studylab:phone-goal-reset'));
-        find('[data-sl-phone-today]', element).textContent = '—';
+        find('[data-sl-phone-today]', element).textContent = '0m';
         find('[data-sl-phone-start]', element).textContent = 'Start studying now';
       }
       if (!next) return;

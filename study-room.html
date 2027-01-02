@@ -1,13 +1,13 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" data-theme="dark" data-studylab-room>
 <head>
   <!-- StudyLab favicons -->
   <link rel="icon" type="image/png" sizes="32x32" href="assets/icon/studylab-live-study-room-32.png?v=sl-infinity-20261127">
-  <link rel="icon" type="image/svg+xml" sizes="any" href="assets/icon/studylab-live-study-room.svg?v=sl-infinity-20261127">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="assets/icon/studylab-pwa.svg?v=studylab-20270102-v2">
   <!-- /StudyLab favicons -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0b0e">
+  <meta name="theme-color" content="#040822">
   <title>Live Study Room | StudyLab</title>
   <meta name="robots" content="noindex, follow">
 
@@ -66,38 +66,6 @@
   <!-- Functional stylesheets (legacy frosting/theme sheets intentionally removed) -->
   <link rel="stylesheet" href="assets/css/studylab-auth-gateway.css?v=20261103-google-auth-v1-auth-controls-v1-account-focus-v1-progression-typing-v1">
   <link rel="stylesheet" href="assets/css/main.css?v=20261221-performance-optimization-v1">
-  <script>
-  (function () {
-    var root = document.documentElement;
-    window.StudyLabRoomStyleGroup = function (key, files, phoneOnly, anchor) {
-      var links = [];
-      function sync() {
-        var phoneLayout = root.dataset.slLayout === "phone" || root.hasAttribute("data-sl-phone");
-        var enabled = phoneOnly ? phoneLayout : !phoneLayout;
-        if (enabled && !links.length) {
-          files.forEach(function (href) {
-            var link = document.createElement("link");
-            link.rel = "stylesheet";
-            link.href = href;
-            link.setAttribute("blocking", "render");
-            link.setAttribute("data-sl-room-device-style", key);
-            var parent = anchor && anchor.parentNode ? anchor.parentNode : document.head;
-            parent.insertBefore(link, anchor && anchor.parentNode === parent ? anchor : null);
-            links.push(link);
-          });
-        } else if (!enabled && links.length) {
-          links.forEach(function (link) { link.remove(); });
-          links = [];
-        }
-      }
-      sync();
-      window.addEventListener("studylab:layout-change", sync);
-    };
-    window.StudyLabRoomStyleGroup("phone-core", [
-      "assets/css/study-room-phone-core.css?v=20261231-phone-legacy-core-v1"
-    ], true, document.currentScript);
-  })();
-  </script>
   <link rel="stylesheet" href="assets/css/study-room-music.css?v=20261231-music-v3">
   <link rel="stylesheet" href="assets/css/study-room-pomodoro.css?v=20261226-server-cycles-v1">
   <link rel="stylesheet" href="assets/css/study-room-mini-timer.css?v=20261102-independent-window-v1">
@@ -105,24 +73,7 @@
   <link rel="stylesheet" href="assets/css/live-layer.css?v=pr102-year-choice-v1">
   <link rel="stylesheet" href="assets/css/studylab-pet.css?v=pet-layer-v1-pet-life-v2-combined-phone-render-v4-account-focus-v1" data-sl-pet-style>
   <link rel="stylesheet" href="assets/css/floating-controls.css?v=20261027-chatfix">
-  <script>
-  (function () {
-    window.StudyLabRoomStyleGroup("phone-theme", [
-      "assets/css/study-room-enhancements.css?v=20261027-premium-additions-batch-scope-v1",
-      "assets/css/study-room-themes.css?v=20261222-desktop-light-mode-fix-v3",
-      "assets/css/study-room-liquid-glass.css?v=20261113-liquid-glass-v1",
-      "assets/css/study-room-illustrated-glass.css?v=20261115-room-watermark-v7-crown-nav-metal-rank-text-v3-rank-movement-v1"
-    ], true, document.currentScript);
-  })();
-  </script>
   <link rel="stylesheet" href="assets/css/study-room-subject-picker.css?v=mobile-subject-buttons-v1">
-  <script>
-  (function () {
-    window.StudyLabRoomStyleGroup("phone-details", [
-      "assets/css/study-room-mini-glass.css?v=20261115-midnight-indigo-v2"
-    ], true, document.currentScript);
-  })();
-  </script>
   <link rel="stylesheet" href="assets/css/studylab-name-mark.css?v=20261114-selected-v1-study-metrics">
   <link rel="stylesheet" href="assets/css/studylab-profile-subjects.css?v=subjects-v1">
   <link rel="stylesheet" href="assets/css/studylab-profile-view.css?v=20261114-glass-profile-v1-rank-profile-v1">
@@ -137,16 +88,18 @@
   <link rel="stylesheet" href="assets/css/study-room-manual.css?v=manual-v3-switch-v1">
   <link rel="stylesheet" href="assets/css/studylab-plus-ranks.css?v=plus-13">
   <link rel="stylesheet" href="assets/css/study-room-responsive.css?v=20261226-target-selector-fix-v2">
-  <!-- The redesigned core is exclusive to tablet/laptop/desktop; phones retain their dedicated theme stack. -->
-  <script>
-  (function () {
-    window.StudyLabRoomStyleGroup("redesign", [
-      "assets/css/study-room.css?v=20261231-redesign-v21"
-    ], false, document.currentScript);
-  })();
-  </script>
+  <!-- Refactored Study Room Core Stylesheet (loaded last to override legacy backgrounds/frosting) -->
+  <link rel="stylesheet" href="assets/css/study-room.css?v=20270102-liquid-glass-v23">
 
   <script src="assets/js/studylab-admin-config.js"></script>
+  <link rel="icon" type="image/svg+xml" href="/assets/icon/studylab-pwa.svg?v=studylab-20270102-v2" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon/favicon-32x32.png?v=studylab-20270102-v2" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/icon/favicon-16x16.png?v=studylab-20270102-v2" />
+  <link rel="shortcut icon" href="/favicon.ico?v=studylab-20270102-v2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/icon/apple-touch-icon.png?v=studylab-20270102-v2" />
+  <meta name="theme-color" content="#040822" />
+  <meta property="og:image" content="https://studylablk.netlify.app/assets/icon/studylab-og-1200x630.jpg?v=studylab-20270102-v2" />
+  <meta name="twitter:image" content="https://studylablk.netlify.app/assets/icon/studylab-og-1200x630.jpg?v=studylab-20270102-v2" />
 </head>
 <body class="study-room-page" data-room-theme="charcoal" data-room-mode="dark" data-room-mode-choice="dark" data-room-doodles="on" data-sl-active-view="timer">
 
@@ -642,7 +595,7 @@
       <button type="button" class="profile-close" id="profileClose" aria-label="Close profile dialog" hidden disabled>✕</button>
       <div class="profile-window-head">
         <div class="profile-flask-icon" aria-hidden="true">
-          <img class="sl-brand-icon" src="/assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="36" height="36" alt="">
+          <img class="sl-brand-icon" src="/assets/icon/studylab-pwa.svg?v=studylab-20270102-v2" width="36" height="36" alt="">
         </div>
         <div>
           <p class="profile-eyebrow">StudyLab · Student profile</p>
@@ -812,3 +765,4 @@
   <div id="slFloatingUtilsBar" class="sl-floating-utils-bar" aria-label="Study room tools"></div>
 </body>
 </html>
+

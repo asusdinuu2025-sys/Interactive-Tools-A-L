@@ -2,7 +2,9 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const version = 'sl-infinity-20261127';
+const version = 'studylab-20270102-v2';
+const masterIcon = '/assets/icon/studylab-icon-192.png?v=' + version;
+const touchIcon = '/assets/icon/apple-touch-icon.png?v=' + version;
 const main = 'studylab-favicon';
 const byPage = new Map([
   ['study-room.html', 'studylab-live-study-room'],
@@ -22,27 +24,18 @@ const extraPages = new Set(['study-room-mini.html', 'simulation-viewer.html']);
 const publicEntries = new Set(['index.html','login.html','social.html','plus.html','simulations.html','install.html','study-room-guide.html']);
 
 function stampIcons(page, html) {
-  const stem = byPage.get(page) || main;
-  const png = stem === main ? 'studylab-32' : stem + '-32';
-  const icons = publicEntries.has(page) ? [
+  let next = html.replace(generated, '');
+  next = next.replace(/<link\b(?=[^>]*\brel=["'](?:shortcut\s+)?icon["'])[^>]*>\s*/gi, '');
+  next = next.replace(/<link\b(?=[^>]*\brel=["']apple-touch-icon["'])[^>]*>\s*/gi, '');
+  const icons = [
     '<!-- StudyLab favicons -->',
-    '<link rel="icon" type="image/png" sizes="192x192" href="/assets/icon/studylab-192.png">',
-    '<!-- /StudyLab favicons -->'
-  ].join('\n  ') : [
-    '<!-- StudyLab favicons -->',
-    '<link rel="icon" type="image/png" sizes="32x32" href="assets/icon/' + png + '.png?v=' + version + '">',
-    '<link rel="icon" type="image/svg+xml" sizes="any" href="/assets/icon/' + stem + '.svg' + (page === 'index.html' ? '' : '?v=' + version) + '">',
+    '<link rel="icon" type="image/png" sizes="1024x1024" href="' + masterIcon + '">',
+    '<link rel="apple-touch-icon" href="' + touchIcon + '">',
     '<!-- /StudyLab favicons -->'
   ].join('\n  ');
-  let next = html;
-  if (generated.test(next)) next = next.replace(generated, icons);
-  else if (legacy.test(next)) next = next.replace(legacy, icons);
-  else if (extraPages.has(page)) next = next.replace(/<\/title>/i, '</title>\n  ' + icons);
-  return next
-    .replace(/href="\/?assets\/icon\/(?:icon2|apple-touch-icon|studylab-180)\.png(?:\?[^"]*)?"/g,
-      'href="/assets/icon/apple-touch-icon.png?v=' + version + '"')
-    .replace(/href="\/?manifest\.json(?:\?[^"]*)?"/g,
-      'href="manifest.json?v=' + version + '"');
+  next = next.replace(/<\/head\s*>/i, icons + '\n</head>');
+  return next.replace(/href=["']\/?manifest\.json(?:\?[^"']*)?["']/g,
+    'href="manifest.json?v=' + version + '"');
 }
 
 const root = process.cwd();
