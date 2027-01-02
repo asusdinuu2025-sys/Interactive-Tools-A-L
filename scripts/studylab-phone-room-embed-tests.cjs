@@ -4,6 +4,7 @@ const fs = require('node:fs');
 
 const phone = fs.readFileSync('assets/js/studylab-phone.js', 'utf8');
 const room = fs.readFileSync('study-room.html', 'utf8');
+const home = fs.readFileSync('index.html', 'utf8');
 
 assert.match(phone, /await Promise\.race\(\[\s*Promise\.resolve\(account\?\.startup\)/,
   'Mobile entry must wait for account startup with a bounded recovery path.');
@@ -15,6 +16,10 @@ assert.match(phone, /studylab:phone-room-ready/,
   'The parent must listen for the child readiness handshake.');
 assert.match(phone, /new window\.parent\.CustomEvent\(\s*'studylab:phone-room-ready'/,
   'The embedded child must explicitly notify its parent after readiness.');
+assert.match(room, /studylab-phone\\.js\\?v=20270102-room-unstick-v2/,
+  'The embedded mobile Study Room must not keep a stale cached phone runtime.');
+assert.match(home, /studylab-phone\\.js\\?v=20270102-room-unstick-v2/,
+  'Home and embedded Study Room must use the same current phone runtime.');
 assert.match(phone, /node\._slReadyTimeout = setTimeout/,
   'A real failure timeout must recover instead of leaving an endless loader.');
 const styleScripts = [...room.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
