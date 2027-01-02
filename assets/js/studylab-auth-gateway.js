@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
 "use strict";
 const account=window.StudyLabAccount;if(!account)return;
 // Google only works in the top-level window. The embedded phone Study Room
@@ -29,11 +29,11 @@ const googleMark = '<img class="auth-google-mark" src="assets/icon/google-g.png"
 root.innerHTML=`
 <div class="auth-glow auth-glow-a" aria-hidden="true"></div><div class="auth-glow auth-glow-b" aria-hidden="true"></div><div class="auth-pointer-glow" aria-hidden="true"></div><div class="auth-formula-field" aria-hidden="true"><span class="formula formula-one">F = ma</span><span class="formula formula-two">E = mc²</span><span class="formula formula-three">∫ f(x) dx</span><span class="formula formula-four">v = u + at</span><span class="formula formula-five">PV = nRT</span><span class="formula formula-six">sin²θ + cos²θ = 1</span><span class="formula formula-seven">λ = h / p</span></div>
 <main class="auth-layout">
-<section class="auth-story"><a class="auth-brand" href="/"><img class="sl-brand-icon" src="/assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="42" height="42" alt=""> <span>StudyLab</span></a>
+<section class="auth-story"><a class="auth-brand" href="/"><img class="sl-brand-icon" src="/assets/icon/studylab-pwa.svg?v=studylab-20270102" width="42" height="42" alt=""> <span>StudyLab</span></a>
 <div class="auth-story-copy"><p class="auth-eyebrow"><i></i> YOUR ACADEMIC JOURNEY</p><h1 class="auth-progression-title"><span class="auth-typing-line" data-auth-type>Study Together.</span><span class="auth-typing-line auth-type-blue" data-auth-type>Compete With Friends.</span><span class="auth-typing-line auth-type-purple" data-auth-type>Level Up Your Profile.</span></h1><p class="auth-story-subtitle auth-progression-goal"><span class="auth-typing-line" data-auth-type>Three Subjects. One Goal.</span><span class="auth-typing-line auth-type-purple" data-auth-type>Your Road to 3As.</span></p><p class="auth-story-description" data-auth-type>Earn XP, achieve your study goals, connect with other A/L students and track your progress.</p><div class="auth-stats" aria-label="StudyLab highlights"><div class="auth-stat"><strong data-count-to="1000" data-count-suffix="+">0+</strong><span>Students Visited</span></div><div class="auth-stat"><strong data-count-to="100" data-count-suffix="+">0+</strong><span>Practical Simulations</span></div></div></div>
 <div class="auth-features"><span>Live Study Room</span><span>Academic Progress</span><span>Interactive Learning</span></div><i class="auth-ring auth-ring-a"></i><i class="auth-ring auth-ring-b"></i></section>
 <section class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="auth-heading">
-<div class="auth-panel-shine"></div><div class="auth-panel-brand"><img class="sl-brand-icon" src="/assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="31" height="31" alt=""><span>STUDYLAB ACCOUNT</span><button type="button" class="auth-upgrade-dismiss" data-action="dismiss" aria-label="Return to StudyLab" hidden>${closeIcon}</button></div>
+<div class="auth-panel-shine"></div><div class="auth-panel-brand"><img class="sl-brand-icon" src="/assets/icon/studylab-pwa.svg?v=studylab-20270102" width="31" height="31" alt=""><span>STUDYLAB ACCOUNT</span><button type="button" class="auth-upgrade-dismiss" data-action="dismiss" aria-label="Return to StudyLab" hidden>${closeIcon}</button></div>
 <div class="auth-live-count" role="status" aria-live="polite" data-state="loading"><i class="auth-live-dot" aria-hidden="true"></i><span>Checking live study count…</span></div>
 <div class="auth-screen" data-screen="welcome"><p class="auth-step">WELCOME</p><h2 id="auth-heading">Welcome to StudyLab</h2><p class="auth-desc">Choose how you would like to continue.</p><p class="auth-sinhala" lang="si">අනෙක් සිසුන් සමඟ අධ්‍යයනය කරන්න, ඔබේ ප්‍රගතිය නිරීක්ෂණය කරන්න. උසස් පෙළ පාඩම්, ප්‍රශ්න පත්‍ර සහ අධ්‍යයන මෙවලම් එකම තැනකින් ලබාගන්න.</p>
 <div class="auth-options">
@@ -344,3 +344,4 @@ if(account.startup&&typeof account.startup.then==="function")account.startup.the
   if(root.hidden)showStartup();
 });else showStartup();
 })();
+

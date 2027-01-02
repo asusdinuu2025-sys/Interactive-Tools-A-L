@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -21,12 +21,20 @@ header a{border:1px solid var(--line);border-radius:999px;padding:9px 14px;color
 body.is-ready #frame{display:block}body.is-ready #feedback{display:none}
 @media(max-width:600px){header{padding:10px}#frame{height:calc(100dvh - 145px);min-height:340px}}
 </style>
+  <link rel="icon" type="image/svg+xml" href="/assets/icon/studylab-pwa.svg?v=studylab-20270102" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon/favicon-32x32.png?v=studylab-20270102" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/icon/favicon-16x16.png?v=studylab-20270102" />
+  <link rel="shortcut icon" href="/favicon.ico?v=studylab-20270102" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/icon/apple-touch-icon.png?v=studylab-20270102" />
+  <meta name="theme-color" content="#0b1530" />
+  <meta property="og:image" content="https://studylablk.netlify.app/assets/icon/studylab-og-1200x630.jpg?v=studylab-20270102" />
+  <meta name="twitter:image" content="https://studylablk.netlify.app/assets/icon/studylab-og-1200x630.jpg?v=studylab-20270102" />
 </head>
 <body>
 <main>
 <header>
 <a id="back" href="index.html#practical-simulations" aria-label="Back to StudyLab">← StudyLab</a>
-<div style="flex:1"><div style="display:flex;align-items:center;gap:8px"><img class="sl-brand-icon" src="assets/icon/studylab-pwa.svg?v=sl-infinity-20261127" width="27" height="27" alt=""><h1 id="title">Practical Simulation</h1></div><small id="details">Loading the published tool…</small></div>
+<div style="flex:1"><div style="display:flex;align-items:center;gap:8px"><img class="sl-brand-icon" src="assets/icon/studylab-pwa.svg?v=studylab-20270102" width="27" height="27" alt=""><h1 id="title">Practical Simulation</h1></div><small id="details">Loading the published tool…</small></div>
 <button id="theme" type="button">Theme</button>
 </header>
 <p role="status" id="feedback">Checking the published simulation…</p>
@@ -84,3 +92,4 @@ load().catch(e=>fail(e?.message||"Unable to load the simulation."));
   <script src="/assets/js/studylab-seasonal-snow.js?v=20261221-annual-v2"></script>
 </body>
 </html>
+

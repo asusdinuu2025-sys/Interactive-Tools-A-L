@@ -435,3 +435,222 @@ body:not(.study-room-page) .study-feedback-panel[hidden] {
     max-height: calc(100dvh - 92px);
   }
 }
+
+/* ===== Desktop & Tablet Light Theme Fix: Chat & Social Readable Ink ===== */
+html[data-theme="light"]:not([data-sl-phone]) .study-chat-panel {
+  color: #142f4b !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .study-chat-panel :is(.study-chat-title, .study-chat-head h2, .study-chat-head h3, .study-chat-head strong, .study-chat-title-wrap) {
+  color: #122d48 !important;
+  -webkit-text-fill-color: #122d48 !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .study-chat-panel :is(.study-chat-head-actions button, .study-chat-expand, .sl-chat-mute) {
+  color: #163a5c !important;
+  -webkit-text-fill-color: #163a5c !important;
+  border-color: rgba(45, 92, 138, 0.28) !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .study-chat-panel .study-chat-head-actions button svg {
+  color: currentColor !important;
+  stroke: currentColor !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .study-chat-panel :is(
+  .study-chat-message,
+  .study-chat-message-text,
+  .study-chat-message-content,
+  .study-chat-message-content span,
+  .study-chat-message-content p
+) {
+  color: #132c45 !important;
+  -webkit-text-fill-color: #132c45 !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .study-chat-panel .study-chat-message-content a {
+  color: #0e5a96 !important;
+  -webkit-text-fill-color: #0e5a96 !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .study-chat-panel :is(.study-chat-reply-quote, .study-chat-message-time, .study-chat-compose-meta, .study-chat-meta) {
+  color: #365675 !important;
+  -webkit-text-fill-color: #365675 !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .study-chat-panel .study-chat-input {
+  color: #132c45 !important;
+  -webkit-text-fill-color: #132c45 !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .study-chat-panel .study-chat-input::placeholder {
+  color: #4d6b87 !important;
+  -webkit-text-fill-color: #4d6b87 !important;
+}
+
+/* Social Network modal (desktop & tablet light theme) */
+html[data-theme="light"]:not([data-sl-phone]) .sl-feed-panel {
+  color: #142f4b !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .sl-feed-panel :is(
+  .sl-feed-head-brand,
+  .sl-feed-head-brand strong,
+  .sl-feed-heading h2,
+  .sl-feed-heading h3,
+  .sl-feed-heading strong,
+  .sl-social-own-profile h3,
+  .sl-social-own-profile strong,
+  .sl-social-own-name,
+  .sl-social-own-name .sl-social-identity-text,
+  .sl-feed-members-heading strong,
+  .sl-feed-member-copy strong,
+  .sl-feed-member-copy .sl-social-identity,
+  .sl-feed-member-copy .sl-social-identity-text,
+  .sl-feed-member-name
+) {
+  color: #122d48 !important;
+  -webkit-text-fill-color: #122d48 !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .sl-feed-panel :is(
+  .sl-social-own-profile p,
+  .sl-social-own-profile small,
+  .sl-social-own-bio,
+  .sl-social-post-count,
+  .sl-feed-members-heading span,
+  .sl-feed-member-copy small,
+  .sl-feed-members-empty
+) {
+  color: #365675 !important;
+  -webkit-text-fill-color: #365675 !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .sl-feed-panel :is(
+  .sl-feed-head-actions button,
+  .sl-feed-notifications-toggle,
+  .sl-feed-refresh,
+  .sl-feed-close,
+  .sl-feed-format-toolbar button,
+  .sl-feed-format-toolbar button strong,
+  .sl-feed-format-toolbar button em,
+  .sl-feed-format-toolbar button u,
+  .sl-feed-format-toolbar button s,
+  .sl-social-own-profile button,
+  .sl-social-own-profile .sl-social-modal-button
+) {
+  color: #163a5c !important;
+  -webkit-text-fill-color: #163a5c !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .sl-feed-panel :is(.sl-feed-head-actions button, .sl-feed-notifications-toggle, .sl-feed-refresh, .sl-feed-close, .sl-feed-format-toolbar button) {
+  border-color: rgba(45, 92, 138, 0.28) !important;
+  background-color: rgba(255, 255, 255, 0.72) !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .sl-feed-panel :is(.sl-feed-head-actions button, .sl-feed-notifications-toggle, .sl-feed-refresh, .sl-feed-close) svg {
+  color: currentColor !important;
+  stroke: currentColor !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .sl-feed-panel .sl-feed-format-divider {
+  background: rgba(45, 92, 138, 0.28) !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) .sl-feed-panel .sl-social-own-profile .sl-social-modal-button {
+  background: rgba(38, 108, 178, 0.14) !important;
+  border-color: rgba(38, 108, 178, 0.34) !important;
+}
+
+/* ===== Desktop & Tablet Home: Raise Bottom-Right Utility Buttons Above Netlify Badge ===== */
+html:not([data-sl-phone]) body:not(.study-room-page) :is(
+  .study-feedback-button,
+  .sl-feed-floating-shortcut,
+  .study-quick-button
+) {
+  bottom: 62px !important;
+}
+html:not([data-sl-phone]) body:not(.study-room-page) :is(
+  .study-feedback-panel,
+  .study-quick-panel
+) {
+  bottom: 120px !important;
+}
+
+/* ===== Desktop & Tablet Home: Prototype Background, Sidebar Polish, Light Footer & Social Button Layer ===== */
+
+/* 1. Calmer prototype backgrounds (Light & Dark themes) */
+html[data-theme="light"]:not([data-sl-phone]) body:not(.study-room-page) {
+  background-color: #edf2fb !important;
+  background-image:
+    radial-gradient(900px 560px at 14% 12%, rgba(168, 214, 255, 0.34), transparent 62%),
+    radial-gradient(780px 520px at 88% 8%, rgba(214, 200, 255, 0.24), transparent 60%),
+    radial-gradient(860px 520px at 78% 92%, rgba(176, 224, 250, 0.28), transparent 65%),
+    linear-gradient(160deg, #f3f7fc 0%, #e7f0fa 52%, #edf2fb 100%) !important;
+  background-attachment: fixed !important;
+}
+html[data-theme="dark"]:not([data-sl-phone]) body:not(.study-room-page),
+html:not([data-theme="light"]):not([data-sl-phone]) body:not(.study-room-page) {
+  background-color: #0b1426 !important;
+  background-image:
+    radial-gradient(860px 540px at 14% 12%, rgba(44, 88, 146, 0.28), transparent 62%),
+    radial-gradient(760px 520px at 88% 14%, rgba(68, 86, 152, 0.22), transparent 62%),
+    radial-gradient(880px 560px at 78% 92%, rgba(28, 92, 118, 0.26), transparent 65%),
+    linear-gradient(162deg, #0b1426 0%, #101e36 52%, #13233e 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* 2. Sidebar polish (Pricing contrast, active accent bar, tighter vertical rhythm) */
+html[data-theme="light"]:not([data-sl-phone]) #studyLabHomeNavigation .sl-sidebar-pricing-link,
+html[data-theme="light"]:not([data-sl-phone]) .sl-public-pricing-link {
+  color: #1d4065 !important;
+  -webkit-text-fill-color: #1d4065 !important;
+  opacity: 1 !important;
+}
+html:not([data-sl-phone]) #studyLabHomeNavigation .sl-home-sidebar-nav {
+  gap: 3px !important;
+}
+html:not([data-sl-phone]) #studyLabHomeNavigation .sl-home-nav-item {
+  position: relative;
+  padding-top: 7px !important;
+  padding-bottom: 7px !important;
+  border-radius: 11px !important;
+}
+html[data-theme="light"]:not([data-sl-phone]) #studyLabHomeNavigation .sl-home-nav-item.is-active {
+  background: linear-gradient(90deg, rgba(56, 128, 224, 0.18), rgba(102, 158, 240, 0.08)) !important;
+  color: #123e73 !important;
+}
+html[data-theme="dark"]:not([data-sl-phone]) #studyLabHomeNavigation .sl-home-nav-item.is-active,
+html:not([data-theme="light"]):not([data-sl-phone]) #studyLabHomeNavigation .sl-home-nav-item.is-active {
+  background: linear-gradient(90deg, rgba(84, 148, 245, 0.28), rgba(84, 148, 245, 0.1)) !important;
+  color: #d9ecff !important;
+}
+html:not([data-sl-phone]) #studyLabHomeNavigation .sl-home-nav-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 99px;
+  background: #3159b8;
+}
+html[data-theme="dark"]:not([data-sl-phone]) #studyLabHomeNavigation .sl-home-nav-item.is-active::before,
+html:not([data-theme="light"]):not([data-sl-phone]) #studyLabHomeNavigation .sl-home-nav-item.is-active::before {
+  background: #5e84f2;
+}
+
+/* 3. Light Mode Footer readable dark navy text & links */
+html[data-theme="light"] footer.site-footer {
+  color: #1b3a59 !important;
+}
+html[data-theme="light"] footer.site-footer :is(p, span, div, small, strong, nav, .footer-credits, .footer-credits-label, .footer-credits-list) {
+  color: #1b3a59 !important;
+  -webkit-text-fill-color: #1b3a59 !important;
+}
+html[data-theme="light"] footer.site-footer a,
+html[data-theme="light"] footer.site-footer a.dev-link {
+  color: #164878 !important;
+  -webkit-text-fill-color: #164878 !important;
+  opacity: 1 !important;
+}
+html[data-theme="light"] footer.site-footer a:hover,
+html[data-theme="light"] footer.site-footer a.dev-link:hover {
+  color: #0e2f52 !important;
+  -webkit-text-fill-color: #0e2f52 !important;
+  text-decoration: underline !important;
+}
+
+/* 4. Tuck floating Social button behind footer panel just like Feedback & Quick */
+html:not([data-sl-phone]) body:not(.study-room-page) .sl-feed-floating-shortcut {
+  z-index: 952 !important;
+}
+html:not([data-sl-phone]) body:not(.study-room-page) footer.site-footer {
+  position: relative !important;
+  z-index: 1205 !important;
+}
