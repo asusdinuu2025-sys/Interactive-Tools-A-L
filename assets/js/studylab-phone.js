@@ -1052,8 +1052,10 @@
       if (!frame) {
         const node = make('iframe', {class:'sl-phone-room-frame', title:'Live Study Room'});
         frame = node; frameUser = user.id; frameReady = false; node.hidden = true;
+        let revealingFrame = false;
         async function revealFrame(finalAttempt=false) {
-          if (frame !== node || frameReady) return;
+          if (frame !== node || frameReady || revealingFrame) return;
+          revealingFrame = true;
           try {
             const frameWindow = node.contentWindow;
             if (frameWindow.location.origin !== location.origin ||
@@ -1091,10 +1093,12 @@
               clearFrame();
               showRoomEntry('direct');
             }
+          } finally {
+            revealingFrame = false;
           }
         }
-        // The child sends an explicit signal after its mobile styles and
-        // controller are ready. The iframe load event is only a fallback.
+        // The child announces readiness; this parent independently waits
+        // for the resolved layout/styles before revealing the iframe.
         node.addEventListener('load', () => revealFrame(false));
         node._slRevealRoom = () => revealFrame(false);
         node._slReadyTimeout = setTimeout(() => {
@@ -1636,19 +1640,6 @@
     });
     paintDailyRank();
     showRoomRoute();
-    if (embeddedRoom) {
-      // This event crosses the iframe boundary explicitly. The parent waits
-      // for real layout readiness instead of guessing from elapsed time.
-      Promise.resolve(window.StudyLabLayoutReady).then(status => {
-        if (status !== 'ready') return;
-        try {
-          window.parent.dispatchEvent(new window.parent.CustomEvent(
-            'studylab:phone-room-ready',
-            {detail: {frame: window}}
-          ));
-        } catch (_) {}
-      });
-    }
     if(embeddedRoom){
       // Follow Home's theme while the persistent room is mounted, without
       // changing the independent desktop/tablet room appearance setting.
