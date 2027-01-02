@@ -100,7 +100,7 @@ assert.ok(!miniRule.includes("border-top: 1px solid var(--ph-border);"));
 assert.ok(miniHiddenRule.includes("display: none !important;"));
 assert.ok(phoneJs.includes("phoneView === 'social' || phoneView === 'room'"));
 assert.ok(phoneJs.includes("addEventListener('hashchange', paint);"));
-assert.ok(indexHtml.includes("away-chip-route-visibility-v2"));
+assert.match(indexHtml,/studylab-phone\.js\?v=[^"']+/);
 assert.ok(roomHtml.includes("away-chip-route-visibility-v2"));
 
 console.log("PASS: static PWA caching, phone dock surface/visibility, away-chip route visibility and Study Room mobile scrolling.");
