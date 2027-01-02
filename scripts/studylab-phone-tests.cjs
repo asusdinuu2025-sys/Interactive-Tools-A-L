@@ -297,7 +297,8 @@ const equationScene=document.querySelector('.sl-phone-room-wait .sl-phone-equati
 assert.equal(equationScene.getAttribute('viewBox'),'0 0 240 240');
 assert.equal(equationScene.querySelectorAll('.sl-eq-fragment').length,6);
 assert.equal(equationScene.querySelectorAll('.sl-eq-core').length,1);
-assert.ok(equationScene.querySelector('.sl-eq-core path[d^="M240 244"]'));
+assert.ok(equationScene.querySelector('.sl-eq-core image[href^="/assets/icon/studylab-pwa.svg?v=studylab-20270102-v2"]'),
+  'The equation loader must use the current StudyLab v2 logo asset.');
 assert.equal(document.querySelector('.sl-phone-room-wait .sl-phone-equation-copy strong').textContent,'Assembling your study space…');
 assert.equal(document.querySelector('.sl-phone-room-spinner'),null);
 navigate('learn');
