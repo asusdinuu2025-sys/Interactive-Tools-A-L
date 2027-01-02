@@ -4,6 +4,9 @@ import path from "node:path";
 // Public, indexable HTML only. Keep account pages and application shells out.
 const ROOT = process.cwd();
 const BASE_URL = "https://studylablk.com/";
+const BRAND_LOGO = "/assets/icon/studylab-approved-master.png?v=studylab-20270102-v2";
+const SOCIAL_PREVIEW = "https://studylablk.com/assets/icon/studylab-og-1200x630.jpg?v=studylab-20270102-v2";
+const SOCIAL_PREVIEW_ALT = "StudyLab LK, an interactive learning platform for Sri Lankan G.C.E. A/L students.";
 const TOP_LEVEL = new Set([
   "index.html", "Audio_Books.html", "Telegram_Channels.html",
   "biology.html", "chemistry.html", "exam-hub.html", "generalenglish.html",
@@ -36,18 +39,20 @@ function publicUrl(relative) {
 function normalizeHead(html, relative) {
   const head = html.match(/<head\b[^>]*>[\s\S]*?<\/head\s*>/i)?.[0];
   if (!head) return null;
-  // Skip comments and raw-text elements so metadata-like strings in scripts stay intact.
   const tokens = /<!--[\s\S]*?-->|<(script|style|title|textarea)\b[^>]*>[\s\S]*?<\/\1\s*>|<(meta|link)\b[^>]*>/gi;
   const tags = [...head.matchAll(tokens)].filter(m => m[2]?.toLowerCase() === "meta").map(m => m[0]);
   if (tags.some(tag => /^(?:robots|googlebot|bingbot)$/i.test(attribute(tag,"name")) && /(?:^|[\s,])(?:noindex|none)(?:$|[\s,])/i.test(attribute(tag,"content")))) return null;
   const canonical = escapeHtml(publicUrl(relative));
   let next = head.replace(/<!-- studylab-public-seo:start -->[\s\S]*?<!-- studylab-public-seo:end -->\r?\n?/gi,"");
   next = next.replace(tokens,(tag,raw,kind) => {
-    if (kind?.toLowerCase() === "link" && attribute(tag,"rel").toLowerCase().split(/\s+/).includes("canonical")) return "";
-    if (kind?.toLowerCase() === "meta" && ["og:url","og:site_name"].includes(attribute(tag,"property").toLowerCase())) return "";
+    if (kind?.toLowerCase() === "link" && ["canonical","icon","apple-touch-icon"].some(rel => attribute(tag,"rel").toLowerCase().split(/\s+/).includes(rel))) return "";
+    if (kind?.toLowerCase() === "meta" && (
+      ["og:url","og:site_name","og:image","og:image:alt"].includes(attribute(tag,"property").toLowerCase()) ||
+      ["twitter:image","twitter:image:alt"].includes(attribute(tag,"name").toLowerCase())
+    )) return "";
     return tag;
   });
-  const metadata = '<!-- studylab-public-seo:start -->\n  <link rel="canonical" href="' + canonical + '">\n  <meta property="og:url" content="' + canonical + '">\n  <meta property="og:site_name" content="StudyLab LK">\n<!-- studylab-public-seo:end -->\n';
+  const metadata = '<!-- studylab-public-seo:start -->\n  <link rel="canonical" href="' + canonical + '">\n  <link rel="icon" type="image/png" sizes="1024x1024" href="' + BRAND_LOGO + '">\n  <link rel="apple-touch-icon" href="' + BRAND_LOGO + '">\n  <meta property="og:url" content="' + canonical + '">\n  <meta property="og:site_name" content="StudyLab LK">\n  <meta property="og:image" content="' + SOCIAL_PREVIEW + '">\n  <meta property="og:image:alt" content="' + SOCIAL_PREVIEW_ALT + '">\n  <meta name="twitter:image" content="' + SOCIAL_PREVIEW + '">\n  <meta name="twitter:image:alt" content="' + SOCIAL_PREVIEW_ALT + '">\n<!-- studylab-public-seo:end -->\n';
   next = next.replace(/<\/head\s*>/i, closing => metadata + closing);
   let normalized = html.replace(head,()=>next);
   normalized = normalized.replace(/<img\b[^>]*>/gi, tag => {
