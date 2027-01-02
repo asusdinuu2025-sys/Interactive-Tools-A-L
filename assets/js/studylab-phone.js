@@ -447,7 +447,7 @@
     element.append(make('h1', {class: 'sr-only'}, 'Home'), banner);
 
     let id = null;
-    const defaultMetrics = { level: '1', time: '0h', daily: '-', rank: '-', batchDaily: '-', tasks: '0' };
+    const defaultMetrics = { level: '1', daily: '-', rank: '-', batchDaily: '-', tasks: '0' };
     const setMetric = (key, value) => {
       const node = values.get(key);
       const fallback = defaultMetrics[key] ?? (id ? '—' : '');
