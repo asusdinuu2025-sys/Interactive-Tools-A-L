@@ -88,16 +88,106 @@
   <link rel="stylesheet" href="assets/css/study-room-manual.css?v=manual-v3-switch-v1">
   <link rel="stylesheet" href="assets/css/studylab-plus-ranks.css?v=plus-13">
   <link rel="stylesheet" href="assets/css/study-room-responsive.css?v=20261226-target-selector-fix-v2">
-  <!-- Refactored Study Room Core Stylesheet (loaded last to override legacy backgrounds/frosting) -->
-  <!-- The phone room has its own optimized stylesheet group. Load the full redesigned core only on tablet/laptop/desktop. -->
-  <script id="sl-room-redesign-styles">
+  <!-- Device-isolated Study Room styles. Phone gets its archived phone core;
+       tablet/laptop/desktop get only the redesigned core. -->
+  <script>
   (function () {
-    if (document.documentElement.hasAttribute('data-sl-phone')) return;
-    var stylesheet = document.createElement('link');
-    stylesheet.rel = 'stylesheet';
-    stylesheet.href = 'assets/css/study-room.css?v=20270102-liquid-glass-v23';
-    stylesheet.dataset.slRoomStyleGroup = 'redesign';
-    document.head.appendChild(stylesheet);
+    function StudyLabRoomStyleGroup(group, stylesheetHref, phoneOnly) {
+      var root = document.documentElement;
+      var link = null;
+      function sync() {
+        var isPhone = root.dataset.slLayout === 'phone';
+        var enabled = phoneOnly ? isPhone : !isPhone;
+        if (enabled && !link) {
+          link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = stylesheetHref;
+          link.dataset.slRoomDeviceStyle = group;
+          document.head.appendChild(link);
+        } else if (!enabled && link) {
+          link.remove();
+          link = null;
+        }
+      }
+      sync();
+      window.addEventListener('studylab:layout-change', sync);
+    }
+    StudyLabRoomStyleGroup('phone-core', 'assets/css/study-room-phone-core.css?v=20261231-phone-legacy-core-v1', true);
+  })();
+  </script>
+  <script>
+  (function () {
+    function StudyLabRoomStyleGroup(group, stylesheetHref, phoneOnly) {
+      var root = document.documentElement;
+      var link = null;
+      function sync() {
+        var isPhone = root.dataset.slLayout === 'phone';
+        var enabled = phoneOnly ? isPhone : !isPhone;
+        if (enabled && !link) {
+          link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = stylesheetHref;
+          link.dataset.slRoomDeviceStyle = group;
+          document.head.appendChild(link);
+        } else if (!enabled && link) {
+          link.remove();
+          link = null;
+        }
+      }
+      sync();
+      window.addEventListener('studylab:layout-change', sync);
+    }
+    StudyLabRoomStyleGroup('phone-illustrated-glass', 'assets/css/study-room-illustrated-glass.css?v=20261115-room-watermark-v7-crown-nav-metal-rank-text-v3-rank-movement-v1', true);
+  })();
+  </script>
+  <script>
+  (function () {
+    function StudyLabRoomStyleGroup(group, stylesheetHref, phoneOnly) {
+      var root = document.documentElement;
+      var link = null;
+      function sync() {
+        var isPhone = root.dataset.slLayout === 'phone';
+        var enabled = phoneOnly ? isPhone : !isPhone;
+        if (enabled && !link) {
+          link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = stylesheetHref;
+          link.dataset.slRoomDeviceStyle = group;
+          document.head.appendChild(link);
+        } else if (!enabled && link) {
+          link.remove();
+          link = null;
+        }
+      }
+      sync();
+      window.addEventListener('studylab:layout-change', sync);
+    }
+    StudyLabRoomStyleGroup('phone-mini-glass', 'assets/css/study-room-mini-glass.css?v=20261115-midnight-indigo-v2', true);
+  })();
+  </script>
+  <script>
+  (function () {
+    function StudyLabRoomStyleGroup(group, stylesheetHref, phoneOnly) {
+      var root = document.documentElement;
+      var link = null;
+      function sync() {
+        var isPhone = root.dataset.slLayout === 'phone';
+        var enabled = phoneOnly ? isPhone : !isPhone;
+        if (enabled && !link) {
+          link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = stylesheetHref;
+          link.dataset.slRoomDeviceStyle = group;
+          document.head.appendChild(link);
+        } else if (!enabled && link) {
+          link.remove();
+          link = null;
+        }
+      }
+      sync();
+      window.addEventListener('studylab:layout-change', sync);
+    }
+    StudyLabRoomStyleGroup('redesign', 'assets/css/study-room.css?v=20270102-liquid-glass-v23', false);
   })();
   </script>
 
