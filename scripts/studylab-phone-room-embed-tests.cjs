@@ -1,0 +1,27 @@
+/* Regression coverage for the mobile Study Room iframe readiness contract. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const phone = fs.readFileSync('assets/js/studylab-phone.js', 'utf8');
+const room = fs.readFileSync('study-room.html', 'utf8');
+
+assert.match(phone, /await Promise\.race\(\[\s*Promise\.resolve\(account\?\.startup\)/,
+  'Mobile entry must wait for account startup with a bounded recovery path.');
+assert.doesNotMatch(phone, /frameReady\s*=\s*true;\s*roomWait\.hidden\s*=\s*true;\s*frame\.hidden\s*=\s*false/,
+  'A timeout must never mark an unrendered iframe as ready.');
+assert.match(phone, /await frameWindow\.StudyLabLayoutReady/,
+  'The parent must wait for the child layout and mobile stylesheets.');
+assert.match(phone, /studylab:phone-room-ready/,
+  'The parent must listen for the child readiness handshake.');
+assert.match(phone, /new window\.parent\.CustomEvent\(\s*'studylab:phone-room-ready'/,
+  'The embedded child must explicitly notify its parent after readiness.');
+assert.match(phone, /node\._slReadyTimeout = setTimeout/,
+  'A real failure timeout must recover instead of leaving an endless loader.');
+assert.match(room, /id="sl-room-redesign-styles"/,
+  'Desktop/tablet Study Room CSS must use the device-aware loader.');
+assert.match(room, /if \(document\.documentElement\.hasAttribute\('data-sl-phone'\)\) return/,
+  'The full desktop/tablet stylesheet must not be loaded on phones.');
+assert.doesNotMatch(room, /<link\b[^>]*href=["']assets\/css\/study-room\.css\?v=/,
+  'The full redesigned stylesheet must not be statically loaded on phones.');
+
+console.log('Mobile Study Room iframe readiness and device-specific stylesheet checks passed.');

@@ -90,7 +90,7 @@ assert.ok(!roomHtml.includes(expectedScriptRef),
   "Study Room must not load the legacy interior neon renderer");
 assert.ok(!roomHtml.includes('data-sl-neon-page="study-room"'),
   "Study Room must not opt into the legacy neon page contract");
-assert.ok(roomHtml.includes("assets/css/study-room.css?v=20261231-redesign-v21"),
+assert.match(roomHtml,/assets\\/css\\/study-room\\.css\\?v=[\\w.-]+/);\nassert.ok(roomHtml.includes("assets/css/study-room.css?v="),
   "Redesigned Study Room core stylesheet missing");
 assert.match(roomHtml,/assets\/js\/study-room\.js\?v=[^\s\'"]+/, 
   "Unified Study Room runtime missing");

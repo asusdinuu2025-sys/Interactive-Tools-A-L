@@ -89,7 +89,17 @@
   <link rel="stylesheet" href="assets/css/studylab-plus-ranks.css?v=plus-13">
   <link rel="stylesheet" href="assets/css/study-room-responsive.css?v=20261226-target-selector-fix-v2">
   <!-- Refactored Study Room Core Stylesheet (loaded last to override legacy backgrounds/frosting) -->
-  <link rel="stylesheet" href="assets/css/study-room.css?v=20270102-liquid-glass-v23">
+  <!-- The phone room has its own optimized stylesheet group. Load the full redesigned core only on tablet/laptop/desktop. -->
+  <script id="sl-room-redesign-styles">
+  (function () {
+    if (document.documentElement.hasAttribute('data-sl-phone')) return;
+    var stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = 'assets/css/study-room.css?v=20270102-liquid-glass-v23';
+    stylesheet.dataset.slRoomStyleGroup = 'redesign';
+    document.head.appendChild(stylesheet);
+  })();
+  </script>
 
   <script src="assets/js/studylab-admin-config.js"></script>
   <link rel="icon" type="image/svg+xml" href="/assets/icon/studylab-pwa.svg?v=studylab-20270102-v2" />

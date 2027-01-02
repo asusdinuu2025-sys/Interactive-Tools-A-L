@@ -979,6 +979,7 @@
     let frame = null, frameUser = null, frameReady = false, roomRequest = 0, frameTarget = 'timerSection';
     function clearFrame() {
       ++roomRequest;
+      if (frame?._slReadyTimeout) clearTimeout(frame._slReadyTimeout);
       frame?.remove();
       frame = null; frameUser = null; frameReady = false; frameTimerState = null;
     }
@@ -1006,11 +1007,20 @@
     async function openRoom(section, finishProfile = false) {
       frameTarget = roomSections.has(section) ? section : 'timerSection';
       const account = window.StudyLabAccount;
-      roomWait.hidden = frameReady; roomFallback.hidden = true; setTimeout(() => { if (root.dataset.slPhoneView === "room" && frame) { frameReady = true; roomWait.hidden = true; frame.hidden = false; } }, 3500);
+      roomWait.hidden = frameReady; roomFallback.hidden = true;
       const request = ++roomRequest;
-      try { await Promise.race([account?.startup, new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
       const current = () => request === roomRequest && root.dataset.slPhoneView === 'room';
+      let startupTimer;
+      const startupReady = await Promise.race([
+        Promise.resolve(account?.startup).then(() => true, () => true),
+        new Promise(resolve => { startupTimer = setTimeout(() => resolve(false), 15000); })
+      ]);
+      clearTimeout(startupTimer);
       if (!current()) return;
+      if (!startupReady) {
+        showRoomEntry('direct');
+        return;
+      }
       const user = account?.getUser?.();
       if (frame && frameUser !== user?.id) {
         clearFrame();
@@ -1042,18 +1052,21 @@
       if (!frame) {
         const node = make('iframe', {class:'sl-phone-room-frame', title:'Live Study Room'});
         frame = node; frameUser = user.id; frameReady = false; node.hidden = true;
-        function revealFrame(finalAttempt=false) {
+        async function revealFrame(finalAttempt=false) {
           if (frame !== node || frameReady) return;
           try {
-            if (node.contentWindow.location.origin !== location.origin ||
-                !/\/study-room(?:\.html)?\/?$/i.test(node.contentWindow.location.pathname) ||
-                !node.contentWindow.StudyLabPhoneOpenRoomSection) throw Error('Room layout unavailable');
             const frameWindow = node.contentWindow;
-            if(frameWindow.document.documentElement.hasAttribute('data-sl-first-paint-pending')){
-              // A load event can precede the final style/mount frame. Keep the
-              // parent's approved Equation Assembly visible until child ready.
-              Promise.resolve(frameWindow.StudyLabFirstPaintReady).then(()=>revealFrame(finalAttempt));
-              return;
+            if (frameWindow.location.origin !== location.origin ||
+                !/\/study-room(?:\.html)?\/?$/i.test(frameWindow.location.pathname)) {
+              throw Error('Study Room frame origin or route is invalid');
+            }
+            // Wait for the child layout selector, its phone stylesheets and
+            // the deferred phone controller to finish mounting. A timer is
+            // never allowed to impersonate a successful render.
+            const readiness = await frameWindow.StudyLabLayoutReady;
+            if (frame !== node || frameReady || !current()) return;
+            if (readiness !== 'ready' || !frameWindow.StudyLabPhoneOpenRoomSection) {
+              throw Error('Study Room mobile layout did not become ready');
             }
             const updateSnapshot = event => {
               if (frame === node && frameUser === user.id) {
@@ -1071,15 +1084,25 @@
               window.dispatchEvent(new CustomEvent('studylab:pet-action', {detail: {kind}}));
             });
             updateSnapshot();
+            clearTimeout(node._slReadyTimeout);
             frameReady = true; node.hidden = false; roomWait.hidden = true; selectFrameSection();
           } catch (_) {
-            if(finalAttempt){clearFrame();showRoomEntry('direct');}
+            if (finalAttempt && frame === node && !frameReady) {
+              clearFrame();
+              showRoomEntry('direct');
+            }
           }
         }
-        // The child notifies us after its mobile DOM and theme are ready.
-        // Full load remains a fallback, without creating a second room.
-        node.addEventListener('load', () => revealFrame(true));
+        // The child sends an explicit signal after its mobile styles and
+        // controller are ready. The iframe load event is only a fallback.
+        node.addEventListener('load', () => revealFrame(false));
         node._slRevealRoom = () => revealFrame(false);
+        node._slReadyTimeout = setTimeout(() => {
+          if (frame === node && !frameReady && current()) {
+            clearFrame();
+            showRoomEntry('direct');
+          }
+        }, 15000);
         node.src = roomHref + '&phoneEmbed=1#' + frameTarget;
         roomPane.append(node);
       } else {
@@ -1613,6 +1636,19 @@
     });
     paintDailyRank();
     showRoomRoute();
+    if (embeddedRoom) {
+      // This event crosses the iframe boundary explicitly. The parent waits
+      // for real layout readiness instead of guessing from elapsed time.
+      Promise.resolve(window.StudyLabLayoutReady).then(status => {
+        if (status !== 'ready') return;
+        try {
+          window.parent.dispatchEvent(new window.parent.CustomEvent(
+            'studylab:phone-room-ready',
+            {detail: {frame: window}}
+          ));
+        } catch (_) {}
+      });
+    }
     if(embeddedRoom){
       // Follow Home's theme while the persistent room is mounted, without
       // changing the independent desktop/tablet room appearance setting.
