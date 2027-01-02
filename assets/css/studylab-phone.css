@@ -746,7 +746,7 @@ html[data-sl-phone] .study-chat-panel .study-chat-compose {
   position: absolute !important;
   left: 10px !important;
   right: 10px !important;
-  bottom: max(6px, env(safe-area-inset-bottom)) !important;
+  bottom: calc(44px + env(safe-area-inset-bottom)) !important;
   z-index: 6 !important;
   padding: 0 !important;
   margin: 0 !important;
@@ -1066,7 +1066,7 @@ html[data-sl-phone][data-sl-phone-view="room"] #home-top .brand-title-text { fon
 html[data-sl-phone][data-sl-phone-embedded] { --ph-header:0px; --ph-nav:0px; }
 html[data-sl-phone][data-sl-phone-embedded] .room-site-header { display:none !important; }
 html[data-sl-phone][data-sl-phone-embedded] .room-page {
-  padding-bottom: max(6px, env(safe-area-inset-bottom)) !important;
+  padding-bottom: calc(52px + env(safe-area-inset-bottom)) !important;
 }
 html[data-sl-phone][data-sl-phone-embedded] body.study-room-page { min-height:100% !important; }
 html[data-sl-phone][data-sl-phone-embedded] .sl-phone-mini { bottom:0; }
@@ -3422,12 +3422,12 @@ html[data-sl-phone] body.study-room-page .room-stats .room-stat {
   padding: 11px 12px !important;
 }
 
-/* Keep the standalone Study Room away chip positioned cleanly above the lifted dock */
+/* Keep the standalone Study Room away chip positioned cleanly above the lowered dock */
 html[data-sl-phone] .sl-phone-mini:not([hidden]) {
-  bottom: calc(124px + env(safe-area-inset-bottom)) !important;
+  bottom: calc(60px + env(safe-area-inset-bottom)) !important;
 }
 html[data-sl-phone][data-sl-phone-embedded] .sl-phone-mini:not([hidden]) {
-  bottom: calc(124px + env(safe-area-inset-bottom)) !important;
+  bottom: calc(60px + env(safe-area-inset-bottom)) !important;
 }
 
 /* ===== MORE PAGE MOBILE REDESIGN (matches prototype grouped cards & icons) ===== */
@@ -3735,75 +3735,10 @@ html[data-sl-phone] #home-overview .sl-phone-home-goal-text {
   text-align: right !important;
 }
 
-/* === StudyLab Mobile Bottom Nav Slim + Low (no Netlify badge) === */
-html[data-sl-phone] .sl-phone-nav,
-html[data-sl-phone] .sl-mobile-nav,
-html[data-sl-phone] nav[data-sl-phone-nav] {
-  bottom: max(6px, env(safe-area-inset-bottom)) !important;
-  min-height: 48px !important;
-  height: auto !important;
-  padding: 4px 6px !important;
-  border-radius: 999px !important;
-  gap: 2px !important;
-}
-html[data-sl-phone] .sl-phone-nav button,
-html[data-sl-phone] .sl-phone-nav a,
-html[data-sl-phone] .sl-mobile-nav button,
-html[data-sl-phone] .sl-mobile-nav a {
-  min-height: 40px !important;
-  padding: 4px 8px !important;
-  gap: 2px !important;
-  font-size: 10px !important;
-  line-height: 1.1 !important;
-  transition: background 180ms ease, color 180ms ease, transform 140ms ease !important;
-}
-html[data-sl-phone] .sl-phone-nav svg,
-html[data-sl-phone] .sl-mobile-nav svg {
-  width: 18px !important;
-  height: 18px !important;
-}
-/* Prevent header title overlapping action icons on mobile Study Room */
-html[data-sl-phone] .sl-phone-topbar-title,
-html[data-sl-phone] .room-topbar-title {
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-  min-width: 0 !important;
-  flex: 1 1 auto !important;
-}
-
-/* === StudyLab Mobile Bottom Nav + Header Fix === */
-html[data-sl-phone] nav[class*="nav"],
-html[data-sl-phone] [class*="bottom-nav"],
-html[data-sl-phone] [class*="tabbar"],
-html[data-sl-phone] [class*="dock"] {
-  bottom: max(6px, env(safe-area-inset-bottom)) !important;
-  padding-top: 4px !important;
-  padding-bottom: 4px !important;
-  min-height: 46px !important;
-}
-html[data-sl-phone] [class*="bottom-nav"] a,
-html[data-sl-phone] [class*="bottom-nav"] button,
-html[data-sl-phone] [class*="tabbar"] a,
-html[data-sl-phone] [class*="tabbar"] button {
-  padding-top: 4px !important;
-  padding-bottom: 4px !important;
-  min-height: 38px !important;
-  font-size: 10px !important;
-}
-html[data-sl-phone] header [class*="title"],
-html[data-sl-phone] [class*="topbar"] [class*="title"] {
-  min-width: 0 !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
-  flex: 1 1 auto !important;
-}
-
-/* === StudyLab Exact .sl-phone-nav Low + Slim === */
+/* === StudyLab Mobile Bottom Nav Slim + Paused Pill Right Above Nav === */
 html[data-sl-phone] .sl-phone-nav {
-  inset: auto auto calc(4px + env(safe-area-inset-bottom)) 50% !important;
-  bottom: calc(4px + env(safe-area-inset-bottom)) !important;
+  inset: auto auto calc(6px + env(safe-area-inset-bottom)) 50% !important;
+  bottom: calc(6px + env(safe-area-inset-bottom)) !important;
   padding: 3px 5px !important;
   min-height: 46px !important;
   height: auto !important;
@@ -3821,12 +3756,32 @@ html[data-sl-phone] :is(.sl-phone-nav svg) {
   width: 18px !important;
   height: 18px !important;
 }
-
-
-/* === StudyLab .sl-phone-mini Directly Above Nav === */
-html[data-sl-phone] .sl-phone-mini {
-  inset: auto auto calc(56px + env(safe-area-inset-bottom)) 50% !important;
-  bottom: calc(56px + env(safe-area-inset-bottom)) !important;
+/* Drop the "Paused · 00:05:48" pill right on top of the lowered bottom nav bar */
+html[data-sl-phone] .sl-phone-mini,
+html[data-sl-phone] .sl-phone-mini:not([hidden]),
+html[data-sl-phone][data-sl-phone-away-mini] .sl-phone-mini,
+html[data-sl-phone][data-sl-phone-away-mini] .sl-phone-mini:not([hidden]),
+html[data-sl-phone][data-sl-phone-embedded] .sl-phone-mini:not([hidden]) {
+  inset: auto auto calc(60px + env(safe-area-inset-bottom)) 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: calc(60px + env(safe-area-inset-bottom)) !important;
   transform: translateX(-50%) !important;
-  margin-bottom: 0 !important;
+  margin: 0 !important;
+}
+
+/* Prevent mobile Live Study Room header title from overlapping action icons */
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .brand {
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+html[data-sl-phone] body #home-top.site-header.sl-phone-header .brand-title-text {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html[data-sl-phone][data-sl-phone-view="room"] body #home-top.site-header.sl-phone-header .header-actions > :is(#installStudyLabButton, #studyHeaderSearchButton),
+html[data-sl-phone][data-sl-phone-view="room"] body #home-top.site-header.sl-phone-header .header-actions > :is(#installStudyLabButton, #studyHeaderSearchButton):not([hidden]) {
+  display: none !important;
 }

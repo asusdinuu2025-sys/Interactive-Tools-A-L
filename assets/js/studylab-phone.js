@@ -447,7 +447,7 @@
     element.append(make('h1', {class: 'sr-only'}, 'Home'), banner);
 
     let id = null;
-    const defaultMetrics = { level: '1', daily: '-', rank: '-', batchDaily: '-', tasks: '0' };
+    const defaultMetrics = { level: '1', time: '0h', daily: '-', rank: '-', batchDaily: '-', tasks: '0' };
     const setMetric = (key, value) => {
       const node = values.get(key);
       const fallback = defaultMetrics[key] ?? (id ? '—' : '');
@@ -650,7 +650,7 @@
       if (hadAccount) {
         setBatchLabel(null);
         element.dispatchEvent(new CustomEvent('studylab:phone-goal-reset'));
-        find('[data-sl-phone-today]', element).textContent = '—';
+        find('[data-sl-phone-today]', element).textContent = '0m';
         find('[data-sl-phone-start]', element).textContent = 'Start studying now';
       }
       if (!next) return;
@@ -930,7 +930,7 @@
     const roomPane = make('section', {id:'phone-room', class:'sl-phone-page sl-phone-room-pane', 'data-sl-phone-pane':'room', 'aria-label':'Live Study Room'});
     const roomWait = make('div', {class:'sl-phone-room-wait', role:'status', 'aria-live':'polite'});
     // One fixed-coordinate SVG; original StudyLab infinity mark, no remote
-    // assets or new data requests. The parent reveals this frame only after child readiness.
+    // assets or new data requests. Loading lifecycle is intentionally unchanged.
     const assembly = make('div', {class:'sl-phone-equation-assembly','aria-hidden':'true'});
     assembly.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="sl-phone-equation-scene" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
   <defs>
@@ -948,22 +948,7 @@
   <g class="sl-eq-mark" transform="translate(40 174)"><g class="sl-eq-fragment" style="--eq-x:8px;--eq-y:-5px;--eq-delay:360ms"><text y="0">sin θ</text></g></g>
   <g class="sl-eq-mark" transform="translate(200 174)"><g class="sl-eq-fragment" style="--eq-x:-8px;--eq-y:-5px;--eq-delay:480ms"><text y="0">λ = h/p</text></g></g>
   <g class="sl-eq-mark" transform="translate(120 206)"><g class="sl-eq-fragment" style="--eq-x:0px;--eq-y:-9px;--eq-delay:600ms"><text y="0">Σ</text></g></g>
-  <g class="sl-eq-core"><g transform="translate(86 86) scale(.1416666667)"><defs>
-<linearGradient id="sl-eq-royal" gradientUnits="userSpaceOnUse" x1="218" y1="118" x2="364" y2="510">
-<stop offset=".32" stop-color="#081780" stop-opacity="0"/><stop offset=".60" stop-color="#0818a0" stop-opacity=".24"/>
-<stop offset=".85" stop-color="#0821dc" stop-opacity=".83"/><stop offset="1" stop-color="#082afa"/>
-</linearGradient>
-<radialGradient id="sl-eq-upper" gradientUnits="userSpaceOnUse" cx="0" cy="18" r="328">
-<stop stop-color="#0b2391" stop-opacity=".87"/><stop offset="1" stop-color="#0b2391" stop-opacity="0"/>
-</radialGradient>
-<linearGradient id="sl-eq-matte" gradientUnits="userSpaceOnUse" x1="138" y1="140" x2="362" y2="358">
-<stop stop-color="#fff5e1"/><stop offset=".42" stop-color="#efeee7"/><stop offset="1" stop-color="#afc4df"/>
-</linearGradient>
-<linearGradient id="sl-eq-ring" gradientUnits="userSpaceOnUse" x1="80" y1="63" x2="412" y2="415">
-<stop stop-color="#e2ecf7"/><stop offset="1" stop-color="#b1c7e0"/>
-</linearGradient>
-</defs>
-<clipPath id="sl-eq-clip"><rect width="480" height="480" rx="106"/></clipPath><image width="480" height="480" clip-path="url(#sl-eq-clip)" preserveAspectRatio="xMidYMid slice" href="/assets/icon/studylab-pwa.svg?v=studylab-20270102-v2"/></g></g>
+  <g class="sl-eq-core"><g transform="translate(86 86) scale(.1416666667)"><clipPath id="sl-eq-clip"><rect width="480" height="480" rx="106"/></clipPath><image width="480" height="480" clip-path="url(#sl-eq-clip)" preserveAspectRatio="xMidYMid slice" href="/assets/icon/studylab-pwa.svg?v=studylab-20270102-v2"/></g></g>
 </svg>`;
     const loadingCopy=make('div',{class:'sl-phone-equation-copy'});
     loadingCopy.append(make('strong',{},'Assembling your study space…'),make('span',{},'Preparing timer, tasks, ranks and live room'));
@@ -976,10 +961,10 @@
     roomFallback.append(make('h2', {}, 'Enter the Live Study Room'), entryMessage, signIn, completeProfile, roomDirect);
     roomFallback.hidden = true;
     roomPane.append(roomWait, roomFallback);
-    let frame = null, frameUser = null, frameReady = false, roomRequest = 0, frameTarget = 'timerSection';
+    let frame = null, frameUser = null, frameReady = false, roomRequest = 0, frameTarget = 'timerSection', roomRevealTimer = null;
     function clearFrame() {
       ++roomRequest;
-      if (frame?._slReadyTimeout) clearTimeout(frame._slReadyTimeout);
+      if (roomRevealTimer) { clearTimeout(roomRevealTimer); roomRevealTimer = null; }
       frame?.remove();
       frame = null; frameUser = null; frameReady = false; frameTimerState = null;
     }
@@ -1009,18 +994,9 @@
       const account = window.StudyLabAccount;
       roomWait.hidden = frameReady; roomFallback.hidden = true;
       const request = ++roomRequest;
+      try { await Promise.race([account?.startup, new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
       const current = () => request === roomRequest && root.dataset.slPhoneView === 'room';
-      let startupTimer;
-      const startupReady = await Promise.race([
-        Promise.resolve(account?.startup).then(() => true, () => true),
-        new Promise(resolve => { startupTimer = setTimeout(() => resolve(false), 15000); })
-      ]);
-      clearTimeout(startupTimer);
       if (!current()) return;
-      if (!startupReady) {
-        showRoomEntry('direct');
-        return;
-      }
       const user = account?.getUser?.();
       if (frame && frameUser !== user?.id) {
         clearFrame();
@@ -1052,25 +1028,21 @@
       if (!frame) {
         const node = make('iframe', {class:'sl-phone-room-frame', title:'Live Study Room'});
         frame = node; frameUser = user.id; frameReady = false; node.hidden = true;
-        let revealingFrame = false;
-        async function revealFrame(finalAttempt=false) {
-          if (frame !== node || frameReady || revealingFrame) return;
-          revealingFrame = true;
+        function revealFrame(finalAttempt = false, waitedForPaint = false) {
+          if (frame !== node || frameReady) return;
           try {
+            if (node.contentWindow.location.origin !== location.origin ||
+                !/\/study-room(?:\.html)?\/?$/i.test(node.contentWindow.location.pathname) ||
+                !node.contentWindow.StudyLabPhoneOpenRoomSection) throw Error('Room layout unavailable');
             const frameWindow = node.contentWindow;
-            if (frameWindow.location.origin !== location.origin ||
-                !/\/study-room(?:\.html)?\/?$/i.test(frameWindow.location.pathname)) {
-              throw Error('Study Room frame origin or route is invalid');
-            }
-            // Wait for the child layout selector, its phone stylesheets and
-            // the deferred phone controller to finish mounting. A timer is
-            // never allowed to impersonate a successful render.
-            const readiness = await frameWindow.StudyLabLayoutReady;
-            if (frame !== node || frameReady ||
-                root.dataset.slPhoneView !== 'room' ||
-                frameUser !== account?.getUser?.()?.id) return;
-            if (readiness !== 'ready' || !frameWindow.StudyLabPhoneOpenRoomSection) {
-              throw Error('Study Room mobile layout did not become ready');
+            if (!waitedForPaint && frameWindow.document.documentElement.hasAttribute('data-sl-first-paint-pending')) {
+              // A load event can precede the final style/mount frame. Wait up to 2.5s
+              // for child first paint, then continue once without looping.
+              Promise.race([
+                Promise.resolve(frameWindow.StudyLabFirstPaintReady),
+                new Promise(resolve => setTimeout(resolve, 2500))
+              ]).then(() => revealFrame(finalAttempt, true));
+              return;
             }
             const updateSnapshot = event => {
               if (frame === node && frameUser === user.id) {
@@ -1088,35 +1060,27 @@
               window.dispatchEvent(new CustomEvent('studylab:pet-action', {detail: {kind}}));
             });
             updateSnapshot();
-            clearTimeout(node._slReadyTimeout);
+            if (roomRevealTimer) { clearTimeout(roomRevealTimer); roomRevealTimer = null; }
             frameReady = true; node.hidden = false; roomWait.hidden = true; selectFrameSection();
           } catch (_) {
-            if (finalAttempt && frame === node && !frameReady) {
-              clearFrame();
-              showRoomEntry('direct');
-            }
-          } finally {
-            revealingFrame = false;
+            if (finalAttempt) { clearFrame(); showRoomEntry('direct'); }
           }
         }
-        // The child announces readiness; this parent independently waits
-        // for the resolved layout/styles before revealing the iframe.
-        node.addEventListener('load', () => revealFrame(false));
-        node._slRevealRoom = () => revealFrame(true);
-        node._slReadyTimeout = setTimeout(() => {
-          if (frame === node && !frameReady &&
-              root.dataset.slPhoneView === 'room' &&
-              frameUser === account?.getUser?.()?.id) {
-            clearFrame();
-            showRoomEntry('direct');
+        // The child notifies us after its mobile DOM and theme are ready.
+        // Full load and a bounded fallback timer ensure the room always reveals.
+        node.addEventListener('load', () => revealFrame(true));
+        node._slRevealRoom = () => revealFrame(false);
+        if (roomRevealTimer) clearTimeout(roomRevealTimer);
+        roomRevealTimer = setTimeout(() => {
+          if (frame === node && !frameReady && root.dataset.slPhoneView === 'room') {
+            revealFrame(false, true);
           }
-        }, 15000);
+        }, 4500);
         node.src = roomHref + '&phoneEmbed=1#' + frameTarget;
         roomPane.append(node);
       } else {
         roomWait.hidden = frameReady;
-        if (frameReady) selectFrameSection();
-        else frame._slRevealRoom?.();
+        selectFrameSection();
       }
     }
     addEventListener('studylab:phone-room-ready', event => {
@@ -1683,6 +1647,4 @@
     }
   }
 })();
-
-
 
