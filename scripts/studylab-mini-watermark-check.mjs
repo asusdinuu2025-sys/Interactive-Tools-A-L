@@ -27,13 +27,11 @@ assert.ok(room.includes("assets/js/study-room.js?v="),
   "Desktop Study Room runtime missing");
 assert.ok(room.includes("assets/js/studylab-phone-room.js?v="),
   "Dedicated phone Study Room runtime missing");
-const styleRegistrationScripts = [...room.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/g)]
+const styleRegistrationScripts = [...room.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
   .map(match => match[1]).filter(source => source.includes('StudyLabRoomStyleGroup('));
 assert.equal(styleRegistrationScripts.length,4,
   "Four device-specific Study Room style groups must be registered");
 assert.ok(styleRegistrationScripts.some(source => source.includes("study-room.css?v=")),
-  "Redesigned Study Room CSS must be registered for tablet/laptop/desktop");
-assert.ok(redesignStyleGroup,
   "Redesigned Study Room CSS must be registered for tablet/laptop/desktop");
 assert.ok(!roomLinkTags.some(tag => tag.includes("assets/css/study-room.css")),
   "Redesigned Study Room CSS must not load unconditionally on phones");
