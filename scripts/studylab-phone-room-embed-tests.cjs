@@ -16,6 +16,8 @@ assert.match(phone, /studylab:phone-room-ready/,
   'The parent must listen for the child readiness handshake.');
 assert.match(phone, /new window\.parent\.CustomEvent\(\s*'studylab:phone-room-ready'/,
   'The embedded child must explicitly notify its parent after readiness.');
+assert.doesNotMatch(room, /sl-mobile-loader-failsafe/,
+  'The child page must not hide the loading state on an arbitrary timer.');
 assert.match(room, /studylab-phone\.js\?v=20270102-room-unstick-v2/,
   'The embedded mobile Study Room must not keep a stale cached phone runtime.');
 assert.match(home, /studylab-phone\.js\?v=20270102-room-unstick-v2/,
