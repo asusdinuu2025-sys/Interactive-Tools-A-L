@@ -1066,7 +1066,9 @@
             // the deferred phone controller to finish mounting. A timer is
             // never allowed to impersonate a successful render.
             const readiness = await frameWindow.StudyLabLayoutReady;
-            if (frame !== node || frameReady || !current()) return;
+            if (frame !== node || frameReady ||
+                root.dataset.slPhoneView !== 'room' ||
+                frameUser !== account?.getUser?.()?.id) return;
             if (readiness !== 'ready' || !frameWindow.StudyLabPhoneOpenRoomSection) {
               throw Error('Study Room mobile layout did not become ready');
             }
@@ -1100,9 +1102,11 @@
         // The child announces readiness; this parent independently waits
         // for the resolved layout/styles before revealing the iframe.
         node.addEventListener('load', () => revealFrame(false));
-        node._slRevealRoom = () => revealFrame(false);
+        node._slRevealRoom = () => revealFrame(true);
         node._slReadyTimeout = setTimeout(() => {
-          if (frame === node && !frameReady && current()) {
+          if (frame === node && !frameReady &&
+              root.dataset.slPhoneView === 'room' &&
+              frameUser === account?.getUser?.()?.id) {
             clearFrame();
             showRoomEntry('direct');
           }
@@ -1111,7 +1115,8 @@
         roomPane.append(node);
       } else {
         roomWait.hidden = frameReady;
-        selectFrameSection();
+        if (frameReady) selectFrameSection();
+        else frame._slRevealRoom?.();
       }
     }
     addEventListener('studylab:phone-room-ready', event => {
