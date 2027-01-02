@@ -23,7 +23,7 @@ for(const privatePage of ['admin.html','study-room.html','study-room-mini.html']
   assert.match(read(privatePage),/<meta\s+name=["']robots["'][^>]*content=["'][^"']*noindex/i);
 }
 const homeIcons = [...home.matchAll(/<link\b[^>]*\brel="(?:shortcut )?icon"[^>]*>/gi)].map(match => match[0]);
-assert.deepEqual(homeIcons, ['<link rel="icon" type="image/png" sizes="1024x1024" href="/assets/icon/studylab-approved-master.png?v=studylab-20270102-v2">']);
+assert.deepEqual(homeIcons, ['<link rel="icon" type="image/png" sizes="1024x1024" href="/assets/icon/studylab-icon-192.png?v=studylab-20270102-v2">']);
 assert.match(home, /<link rel="canonical" href="https:\/\/studylablk\.com\/">/);
 assert.match(read('robots.txt'), /^Sitemap: https:\/\/studylablk\.com\/sitemap\.xml$/m);
 const ico=readFileSync('favicon.ico');
