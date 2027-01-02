@@ -82,5 +82,5 @@ for(const html of [roomHtml,homeHtml]){
   assert.match(html,/studylab-avatar\.js\?v=20261116-manual-crop-v1/,
     "The manual crop renderer must have an updated production asset version");
 }
-assert.match(roomHtml,/study-room\\.css\\?v=[\\w.-]+/);
+assert.match(roomHtml,/study-room\.css\?v=[\w.-]+/);
 console.log("Inline Bio, Chat layout/controls and native Study Room doodles passed.");

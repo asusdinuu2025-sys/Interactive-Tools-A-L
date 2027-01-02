@@ -27,10 +27,10 @@ assert.ok(room.includes("assets/js/study-room.js?v="),
   "Desktop Study Room runtime missing");
 assert.ok(room.includes("assets/js/studylab-phone-room.js?v="),
   "Dedicated phone Study Room runtime missing");
-const redesignStyleGroup = [...room.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/g)]
+const redesignStyleGroup = [...room.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)]
   .some(match => /id=["']sl-room-redesign-styles["']/.test(match[0]) &&
     /data-sl-phone/.test(match[1]) &&
-    /assets\\/css\\/study-room\\.css\\?v=/.test(match[1]));
+    /assets\/css\/study-room\.css\?v=/.test(match[1]));
 assert.ok(redesignStyleGroup,
   "Redesigned Study Room CSS must be registered for tablet/laptop/desktop");
 assert.ok(!roomLinkTags.some(tag => tag.includes("assets/css/study-room.css")),
