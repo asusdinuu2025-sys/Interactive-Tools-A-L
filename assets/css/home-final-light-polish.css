@@ -1,4 +1,4 @@
-/* StudyLab Home finishing pass: light wallpaper, readable glass and full-width Social CTA.
+﻿/* StudyLab Home finishing pass: light wallpaper, readable glass and full-width Social CTA.
    Scope: Home-only appearance. Behaviour, destinations and profile colours remain unchanged. */
 
 /* Exact uploaded light wallpaper is served from the existing Home image asset path.
@@ -553,13 +553,13 @@ html:not([data-sl-phone]) body:not(.study-room-page) :is(
   .sl-feed-floating-shortcut,
   .study-quick-button
 ) {
-  bottom: 62px !important;
+  bottom: 16px !important;
 }
 html:not([data-sl-phone]) body:not(.study-room-page) :is(
   .study-feedback-panel,
   .study-quick-panel
 ) {
-  bottom: 120px !important;
+  bottom: 72px !important;
 }
 
 /* ===== Desktop & Tablet Home: Prototype Background, Sidebar Polish, Light Footer & Social Button Layer ===== */
@@ -654,3 +654,4 @@ html:not([data-sl-phone]) body:not(.study-room-page) footer.site-footer {
   position: relative !important;
   z-index: 1205 !important;
 }
+
