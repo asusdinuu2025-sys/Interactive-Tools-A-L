@@ -3822,3 +3822,11 @@ html[data-sl-phone] :is(.sl-phone-nav svg) {
   height: 18px !important;
 }
 
+
+/* === StudyLab .sl-phone-mini Directly Above Nav === */
+html[data-sl-phone] .sl-phone-mini {
+  inset: auto auto calc(56px + env(safe-area-inset-bottom)) 50% !important;
+  bottom: calc(56px + env(safe-area-inset-bottom)) !important;
+  transform: translateX(-50%) !important;
+  margin-bottom: 0 !important;
+}
