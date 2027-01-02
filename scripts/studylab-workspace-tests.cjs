@@ -58,7 +58,8 @@ const source=readFileSync("assets/js/studylab-workspace.js","utf8");
  rw.IntersectionObserver=class{observe(){} disconnect(){}};
  rw.matchMedia=()=>({matches:false});
  rw.HTMLElement.prototype.scrollIntoView=function(){};
- const previous={days:{"2026-01-01":{"Physics":120}},tasks:[{id:"old-open",title:"Old unfinished task",done:false,doneAt:null},{id:"old-done",title:"Old completed task",done:true,doneAt:"2026-01-01"}]};
+ const retainedDay=new Date(Date.now()-7*86400000).toISOString().slice(0,10);
+ const previous={days:{[retainedDay]:{"Physics":120}},tasks:[{id:"old-open",title:"Old unfinished task",done:false,doneAt:null},{id:"old-done",title:"Old completed task",done:true,doneAt:retainedDay}]};
  rw.localStorage.setItem(storageKey,JSON.stringify(previous));
  rw.eval(source);await rw.eval(readFileSync("assets/js/study-room-analytics.js","utf8"));await new Promise(resolve=>setTimeout(resolve,25));
  assert.ok(rd.getElementById("slStudyWorkspace"));assert.equal(rd.querySelector("#slStudyWorkspace [data-tab=Settings]"),null);assert.ok(rd.getElementById("slPie"));assert.ok(rd.getElementById("slTaskBars"));
@@ -69,7 +70,7 @@ const source=readFileSync("assets/js/studylab-workspace.js","utf8");
  form.dispatchEvent(new rw.Event("submit",{bubbles:true,cancelable:true}));
  let saved=JSON.parse(rw.localStorage.getItem(storageKey));assert.equal(saved.tasks.length,3);assert.equal(saved.tasks[0].priority,"high");assert.equal(saved.tasks[0].subject,"Physics");assert.equal(saved.tasks.find(t=>t.id==="old-done").done,true);
  const row=[...rd.querySelectorAll("#slTasks .sl-task")].find(x=>x.textContent.includes("New physics task"));[...row.querySelectorAll("button")].find(b=>b.textContent==="Edit").click();input.value="Revised physics task";form.dispatchEvent(new rw.Event("submit",{bubbles:true,cancelable:true}));
- saved=JSON.parse(rw.localStorage.getItem(storageKey));assert.equal(saved.tasks.length,3);assert.equal(saved.tasks[0].title,"Revised physics task");assert.equal(saved.tasks.find(t=>t.id==="old-open").title,"Old unfinished task");assert.equal(saved.days["2026-01-01"].Physics,120);
+ saved=JSON.parse(rw.localStorage.getItem(storageKey));assert.equal(saved.tasks.length,3);assert.equal(saved.tasks[0].title,"Revised physics task");assert.equal(saved.tasks.find(t=>t.id==="old-open").title,"Old unfinished task");assert.equal(saved.days[retainedDay].Physics,120);
  room.window.close();console.log("PASS: real Study Room analytics task creation, editing, history, and daily filtering.");
 
 })().catch(e=>{console.error(e);process.exitCode=1});

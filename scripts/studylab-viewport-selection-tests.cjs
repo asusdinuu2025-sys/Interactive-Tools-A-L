@@ -10,7 +10,10 @@ const ipad = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Version/18 Safari/60
 function start({w, h, ua = desktop, touch = 0, screenWidth = 1920, screenHeight = 1080,
   host = 'studylablk.netlify.app', query = '', hasMeta = true, storage = new Map(), standalone = false,
   stable = false, path = '/index.html', deferStyles = false}) {
-  const root = {dataset: {}};
+  const root = {dataset: {}, hasAttribute(name) {
+    const key = name.replace(/^data-/, '').replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+    return Object.prototype.hasOwnProperty.call(this.dataset, key);
+  }};
   const links = [];
   const pendingStyles = new Map();
   const events = [];
@@ -119,6 +122,7 @@ async function checkDelayedStyles() {
   await Promise.resolve();
   assert.equal(page.events.length, 0, 'ignore styles that loaded for an earlier viewport');
   page.settle('studylab-phone.css', 'error');
+  page.settle('studylab-phone-performance.css');
   await Promise.resolve();
   await Promise.resolve();
   assert.equal(page.root.dataset.slLayout, 'laptop', 'keep the existing layout on CSS failure');
