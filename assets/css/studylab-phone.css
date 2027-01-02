@@ -34,7 +34,7 @@ html[data-sl-phone] {
   --ph-accent: #a5baff;
   --ph-primary: #4862c5;
   --ph-header: calc(58px + env(safe-area-inset-top));
-  --ph-nav: calc(58px + env(safe-area-inset-bottom));
+  --ph-nav: calc(6px + env(safe-area-inset-bottom));
   background: var(--ph-bg);
   color-scheme: dark;
 }
@@ -3175,7 +3175,7 @@ html[data-sl-phone] #home-overview .sl-phone-dashboard .student-milestone-fill {
 html[data-sl-phone]:not([data-sl-phone-view="social"]):not([data-sl-lite="on"]):not([data-sl-performance="lite"]):not([data-sl-reduce-transparency]) .sl-phone-nav:not([hidden]),
 html[data-sl-phone]:not([data-sl-phone-view="social"]) .sl-phone-nav:not([hidden]) {
   position: fixed !important;
-  inset: auto auto calc(58px + env(safe-area-inset-bottom)) 50% !important;
+  inset: auto auto calc(6px + env(safe-area-inset-bottom)) 50% !important;
   transform: translateX(-50%) !important;
   width: calc(100vw - 24px) !important;
   max-width: 406px !important;
@@ -3289,11 +3289,11 @@ html[data-sl-phone][data-sl-phone-page="room"] {
   --ph-muted: var(--hm-muted);
   --ph-accent: var(--hm-accent-2);
   --ph-primary: var(--hm-cta);
-  --ph-nav: calc(128px + env(safe-area-inset-bottom));
+  --ph-nav: calc(60px + env(safe-area-inset-bottom));
 }
 html[data-sl-phone][data-sl-phone-embedded] {
   --ph-header: 0px;
-  --ph-nav: calc(128px + env(safe-area-inset-bottom));
+  --ph-nav: calc(60px + env(safe-area-inset-bottom));
 }
 html[data-sl-phone][data-sl-phone-embedded] .room-page {
   padding-bottom: calc(148px + env(safe-area-inset-bottom)) !important;
@@ -3821,3 +3821,4 @@ html[data-sl-phone] :is(.sl-phone-nav svg) {
   width: 18px !important;
   height: 18px !important;
 }
+

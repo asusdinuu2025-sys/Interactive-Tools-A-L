@@ -1006,7 +1006,7 @@
     async function openRoom(section, finishProfile = false) {
       frameTarget = roomSections.has(section) ? section : 'timerSection';
       const account = window.StudyLabAccount;
-      roomWait.hidden = frameReady; roomFallback.hidden = true; setTimeout(() => { if (root.dataset.slPhoneView === "room" && frame) { frameReady = true; roomWait.hidden = true; } }, 3500);
+      roomWait.hidden = frameReady; roomFallback.hidden = true; setTimeout(() => { if (root.dataset.slPhoneView === "room" && frame) { frameReady = true; roomWait.hidden = true; frame.hidden = false; } }, 3500);
       const request = ++roomRequest;
       try { await Promise.race([account?.startup, new Promise(r => setTimeout(r, 2500))]); } catch (_) {}
       const current = () => request === roomRequest && root.dataset.slPhoneView === 'room';
@@ -1651,5 +1651,6 @@
     }
   }
 })();
+
 
 

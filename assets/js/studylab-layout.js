@@ -1,4 +1,4 @@
-/* Select the presentation before the page paints. */
+﻿/* Select the presentation before the page paints. */
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -119,7 +119,7 @@
   function loadLayoutStyles(layout, initial) {
     const files = [];
     const phone = layout === 'phone' && !standalone;
-    if (phone) files.push('studylab-phone.css?v=46-chat-floating-pill');
+    if (phone) files.push('studylab-phone.css?v=20270102-nav-6px');
     if (phone) files.push('studylab-phone-performance.css?v=phone-perf-v1');
     if (phone && home) files.push('studylab-phone-learn.css?v=4-mobile-all-pages-v1');
     if (phone && room) files.push('studylab-phone-room.css?v=9-music-embed-rebuild');
@@ -221,3 +221,4 @@
     document.addEventListener('focusout', resize);
   }
 })();
+
