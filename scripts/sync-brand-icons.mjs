@@ -3,7 +3,8 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const version = 'studylab-20270102-v2';
-const masterIcon = '/assets/icon/studylab-approved-master.png?v=' + version;
+const masterIcon = '/assets/icon/studylab-icon-192.png?v=' + version;
+const touchIcon = '/assets/icon/apple-touch-icon.png?v=' + version;
 const main = 'studylab-favicon';
 const byPage = new Map([
   ['study-room.html', 'studylab-live-study-room'],
@@ -29,7 +30,7 @@ function stampIcons(page, html) {
   const icons = [
     '<!-- StudyLab favicons -->',
     '<link rel="icon" type="image/png" sizes="1024x1024" href="' + masterIcon + '">',
-    '<link rel="apple-touch-icon" href="' + masterIcon + '">',
+    '<link rel="apple-touch-icon" href="' + touchIcon + '">',
     '<!-- /StudyLab favicons -->'
   ].join('\n  ');
   next = next.replace(/<\/head\s*>/i, icons + '\n</head>');
