@@ -101,6 +101,6 @@ assert.ok(miniHiddenRule.includes("display: none !important;"));
 assert.ok(phoneJs.includes("phoneView === 'social' || phoneView === 'room'"));
 assert.ok(phoneJs.includes("addEventListener('hashchange', paint);"));
 assert.match(indexHtml,/studylab-phone\.js\?v=[^"']+/);
-assert.match(roomHtml,/studylab-phone\.js\?v=20270102-room-unstick-v2/);
+assert.match(roomHtml,/studylab-phone\.js\?v=20270102-room-unstick-v3/);
 
 console.log("PASS: static PWA caching, phone dock surface/visibility, away-chip route visibility and Study Room mobile scrolling.");

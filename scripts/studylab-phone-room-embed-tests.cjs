@@ -18,9 +18,9 @@ assert.match(phone, /new window\.parent\.CustomEvent\(\s*'studylab:phone-room-re
   'The embedded child must explicitly notify its parent after readiness.');
 assert.doesNotMatch(room, /sl-mobile-loader-failsafe/,
   'The child page must not hide the loading state on an arbitrary timer.');
-assert.match(room, /studylab-phone\.js\?v=20270102-room-unstick-v2/,
+assert.match(room, /studylab-phone\.js\?v=20270102-room-unstick-v3/,
   'The embedded mobile Study Room must not keep a stale cached phone runtime.');
-assert.match(home, /studylab-phone\.js\?v=20270102-room-unstick-v2/,
+assert.match(home, /studylab-phone\.js\?v=20270102-room-unstick-v3/,
   'Home and embedded Study Room must use the same current phone runtime.');
 assert.match(phone, /node\._slReadyTimeout = setTimeout/,
   'A real failure timeout must recover instead of leaving an endless loader.');
