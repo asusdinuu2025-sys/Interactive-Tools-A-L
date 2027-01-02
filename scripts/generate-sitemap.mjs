@@ -5,6 +5,8 @@ import path from "node:path";
 const ROOT = process.cwd();
 const BASE_URL = "https://studylablk.com/";
 const BRAND_LOGO = "/assets/icon/studylab-approved-master.png?v=studylab-20270102-v2";
+const BRAND_ICON = "/assets/icon/studylab-icon-192.png?v=studylab-20270102-v2";
+const BRAND_TOUCH = "/assets/icon/apple-touch-icon.png?v=studylab-20270102-v2";
 const SOCIAL_PREVIEW = "https://studylablk.com/assets/icon/studylab-og-1200x630.jpg?v=studylab-20270102-v2";
 const SOCIAL_PREVIEW_ALT = "StudyLab LK, an interactive learning platform for Sri Lankan G.C.E. A/L students.";
 const TOP_LEVEL = new Set([
@@ -52,7 +54,7 @@ function normalizeHead(html, relative) {
     )) return "";
     return tag;
   });
-  const metadata = '<!-- studylab-public-seo:start -->\n  <link rel="canonical" href="' + canonical + '">\n  <link rel="icon" type="image/png" sizes="1024x1024" href="' + BRAND_LOGO + '">\n  <link rel="apple-touch-icon" href="' + BRAND_LOGO + '">\n  <meta property="og:url" content="' + canonical + '">\n  <meta property="og:site_name" content="StudyLab LK">\n  <meta property="og:image" content="' + SOCIAL_PREVIEW + '">\n  <meta property="og:image:alt" content="' + SOCIAL_PREVIEW_ALT + '">\n  <meta name="twitter:image" content="' + SOCIAL_PREVIEW + '">\n  <meta name="twitter:image:alt" content="' + SOCIAL_PREVIEW_ALT + '">\n<!-- studylab-public-seo:end -->\n';
+  const metadata = '<!-- studylab-public-seo:start -->\n  <link rel="canonical" href="' + canonical + '">\n  <link rel="icon" type="image/png" sizes="192x192" href="' + BRAND_ICON + '">\n  <link rel="apple-touch-icon" href="' + BRAND_TOUCH + '">\n  <meta property="og:url" content="' + canonical + '">\n  <meta property="og:site_name" content="StudyLab LK">\n  <meta property="og:image" content="' + SOCIAL_PREVIEW + '">\n  <meta property="og:image:alt" content="' + SOCIAL_PREVIEW_ALT + '">\n  <meta name="twitter:image" content="' + SOCIAL_PREVIEW + '">\n  <meta name="twitter:image:alt" content="' + SOCIAL_PREVIEW_ALT + '">\n<!-- studylab-public-seo:end -->\n';
   next = next.replace(/<\/head\s*>/i, closing => metadata + closing);
   let normalized = html.replace(head,()=>next);
   normalized = normalized.replace(/<img\b[^>]*>/gi, tag => {
